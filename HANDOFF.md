@@ -1,6 +1,6 @@
 # ArthaVeda | Antigravity handoff
 
-**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 complete on `phase-03-local`, hosted checks passed except `check-user`**
+**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 closed: hosted checks passed, merged into `main` and pushed**
 
 See [Phase 03 progress](docs/phase-03/progress.md) and [verification](docs/phase-03/verification.md). Final corrections are at `039d9da`. Hosted commands were then added locally, with 378 unit and integration tests passing. Work is in the `.claude/worktrees/phase-03-review` worktree. Hosted gaps and approvals are in the [hosted plan](docs/phase-03/hosted-verification-plan.md). Phase 04 is not approved.
 

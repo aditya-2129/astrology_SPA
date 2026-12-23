@@ -142,7 +142,7 @@ H3-02 to H3-07, 23–24 December 2026, under the owner's approval of the remaini
 | ID    | Result                                                                                                                                                                                                     |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | H3-02 | Pass. Apply with hash `e5a9c2be…` created 3 tables and 1 ledger row. New plan hash `6a7f30d9dacf723dc8dc3a79a401cc3ff61927434a46604a48ee5d75465968e7`: 159 matched, no drift. Repeat apply wrote nothing   |
-| H3-03 | Partial. `check` passed H-05, H-06, H-06 function start, H-08, H-09 and H-10, so anonymous access to the new tables is refused. `check-user` (signed-in non-admin) not run: it needs a test user           |
+| H3-03 | Pass. `check` passed H-05, H-06, H-06 function start, H-08, H-09 and H-10. On 24 December `check-user`, run by the owner with a temporary synthetic user, passed H-07 and H-07 function start              |
 | H3-04 | Pass. `seed-config` created 9 languages, 4 flags, 6 providers and 12 settings, then nothing on repeat. Activation 1 published, checksum `d7d26c94faa09b3c0245a410605a87df2c04bdbd52b13a806f768a8bd0ca712c` |
 | H3-05 | Pass                                                                                                                                                                                                       |
 | H3-06 | Pass. A multi-part release with multi-byte text was accepted and read back                                                                                                                                 |
@@ -164,4 +164,4 @@ Accepted as limits: no retry if the ordering flag changes during restore; a disa
 
 ## Closure status
 
-Open: the signed-in user check (`check-user`, the second half of H3-03).
+**Phase 03 closed on 24 December 2026.** All hosted checks H3-01 to H3-07 passed. The limits recorded above and in the [plan](hosted-verification-plan.md) remain. Removing the temporary test user and restoring the project's sign-in setting are the owner's Console tasks and were not verified.
