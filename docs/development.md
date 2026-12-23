@@ -1,0 +1,12 @@
+# Local development
+
+Use one private npm workspace, `apps/web`, and commit only the root package-lock.json. The verified Windows toolchain is Node 24.15.0 with npm 11.12.1. Supported ranges are in the root package.json. Follow the [setup steps](../README.md) after checkout. Installation needs public package and browser downloads.
+
+- Run `npm.cmd run dev` from the root. Both development and production bind to 127.0.0.1. Set PORT to change the default port 3000.
+- Stop the development process before `npm.cmd run build`. Use `npm.cmd run start` to inspect the resulting production build.
+- Run [checks](testing.md) sequentially. Type generation and builds share Next output.
+- Install web-only packages with `npm.cmd install -w @arthaveda/web --save-exact <package>`. Keep repository tooling at the root. Review the lockfile and peer ranges.
+
+Strict compiler options live in tsconfig.base.json. The web project maps `@/*` to src. The root TypeScript project checks test and runner configuration. Leave generated next-env.d.ts, .next and compiler caches ignored.
+
+Tailwind v4 uses PostCSS. components.json configures shadcn/ui aliases and Lucide icons. The cn helper merges classes. Motion and Lucide are installed for later approved UI work. No component gallery or homepage is needed. Fontsource serves Google Fonts Noto Sans Variable locally. Keep [the SIL OFL notice](../apps/web/public/licenses/noto-sans.txt) in sync with the package LICENSE on upgrades. The site serves it at /licenses/noto-sans.txt.

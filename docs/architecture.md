@@ -1,0 +1,29 @@
+# Application architecture
+
+## Phase 01 boundary
+
+The local application is a Next.js App Router development shell. Its job is to verify the toolchain, local assets and safe configuration. No product catalogue, customer data, live provider, worker or hosted resource is required to render it.
+
+## Planned request flow
+
+1. Appwrite Sites hosts the Next.js website. Short server routes validate input, select an immutable product configuration and create an order with a durable job. No sign-in is required to order.
+2. The report Function claims a job, checks cost limits and resumes from its last successful stage. It retrieves approved AstrologyAPI operations, normalises evidence, applies reviewed content and optionally uses permitted free writing tools.
+3. A validator checks factual references and chapter coverage. Only approved content flows into the Typst compiler. The report revision and private file reference are stored separately from order state.
+4. The delivery Function handles authorised WhatsApp and requested Resend deliveries. It also handles recovery and cleanup. The guest download uses a limited, revocable capability. Retries must respect prior success and never bypass cost controls.
+5. Admin changes are reviewed, published and versioned. Existing orders keep their original snapshots. Customer sign-in is mobile-only and conditional on safe verification. An unverified phone number never unlocks personal history.
+
+## Ownership and failure modes
+
+| Boundary | Invariant |
+|---|---|
+| Browser to web server | Only explicitly public information crosses into the client. Do not put profile identifiers or private URLs in analytics. |
+| Web server to TablesDB | Keep the order and first job consistent. Use unique idempotency keys for retried submissions. |
+| Workers to external providers | Check eligibility and budget first. Save results before advancing. Pause ambiguous billable retries for review. |
+| Content to renderer | Render validated data with trusted templates. Never evaluate user-supplied instructions or arbitrary markup. |
+| Storage to customer | Authorise each access. Record expiry and prevent access to unrelated orders. |
+
+## Decision record
+
+The [roadmap](../ROADMAP.md) owns the 30-table inventory, product requirements, phase gates and deployment constraints. Verify Appwrite quotas, provider terms, WhatsApp login feasibility and Linux rendering in their respective phases. These are pending checks.
+
+The current web shell validates the synthetic-only mode during Next configuration. No environment object is passed to the page. See [environment ownership](environment.md) and [test boundaries](testing.md).

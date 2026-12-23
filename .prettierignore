@@ -1,0 +1,16 @@
+package-lock.json
+apps/web/next-env.d.ts
+apps/web/.next
+**/node_modules
+**/generated
+**/private-test-data
+**/provider-responses
+tests/private
+test-results
+playwright-report
+coverage
+HANDOFF.md
+AGENTS.md
+ROADMAP.md
+docs/architecture.md
+docs/folder-structure.md

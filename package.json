@@ -1,0 +1,31 @@
+{
+  "name": "arthaveda",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": "11.x"
+  },
+  "packageManager": "npm@11.12.1",
+  "scripts": {
+    "dev": "npm run dev -w @arthaveda/web",
+    "build": "npm run build -w @arthaveda/web",
+    "start": "npm run start -w @arthaveda/web",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "typecheck": "npm run typecheck -w @arthaveda/web && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm test && node tests/build.mjs && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
