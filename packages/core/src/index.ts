@@ -60,3 +60,6 @@ export {
   type LogLevel,
   type Logger,
 } from "./log.ts";
+export * from "./config/registry.ts";
+export * from "./config/release.ts";
+export { isPlainObject } from "./config/validate.ts";
