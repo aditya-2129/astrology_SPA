@@ -9,6 +9,7 @@ import {
   type MemoryRowStoreSnapshot,
 } from "@arthaveda/database";
 import { applyMigrations } from "./apply.ts";
+import { evaluateHostedGate, type HostedCommand } from "./gate.ts";
 import {
   DEFAULT_MIGRATIONS_DIR,
   generateMigrationSnapshots,
@@ -34,11 +35,15 @@ function parseArgs(argv: readonly string[]): {
   command: string;
   target: string;
   stateFile: string | undefined;
+  project: string | undefined;
+  planHash: string | undefined;
   json: boolean;
 } {
   const command = argv[0] ?? "plan";
   let target = "mock";
   let stateFile: string | undefined;
+  let project: string | undefined;
+  let planHash: string | undefined;
   let json = false;
 
   for (let i = 1; i < argv.length; i += 1) {
@@ -49,11 +54,17 @@ function parseArgs(argv: readonly string[]): {
     } else if (arg === "--state" && argv[i + 1]) {
       stateFile = argv[i + 1]!;
       i += 1;
+    } else if (arg === "--project" && argv[i + 1]) {
+      project = argv[i + 1]!;
+      i += 1;
+    } else if (arg === "--plan-hash" && argv[i + 1]) {
+      planHash = argv[i + 1]!;
+      i += 1;
     } else if (arg === "--json") {
       json = true;
     }
   }
-  return { command, target, stateFile, json };
+  return { command, target, stateFile, project, planHash, json };
 }
 
 function loadMockState(stateFile: string | undefined): {
@@ -88,10 +99,37 @@ export async function runCli(
 ): Promise<CliResult> {
   const args = parseArgs(argv);
   if (args.target === "hosted") {
-    return {
-      exitCode: 3,
-      output: { ok: false, code: "gate_refused", message: "Hosted target is refused in stage 02C" },
-    };
+    try {
+      const cmd = (
+        ["plan", "verify", "inspect", "apply", "seed"].includes(args.command)
+          ? args.command
+          : "plan"
+      ) as HostedCommand;
+      evaluateHostedGate({
+        command: cmd,
+        target: args.target,
+        ...(args.project ? { project: args.project } : {}),
+        ...(args.planHash ? { planHash: args.planHash } : {}),
+        env: process.env,
+      });
+      return {
+        exitCode: 3,
+        output: {
+          ok: false,
+          code: "gate_refused",
+          message: "Hosted execution requires explicit Stage 02I approval",
+        },
+      };
+    } catch (error) {
+      return {
+        exitCode: 3,
+        output: {
+          ok: false,
+          code: "gate_refused",
+          message: error instanceof Error ? error.message : "Hosted gate refused",
+        },
+      };
+    }
   }
   if (args.target !== "mock") {
     return {
