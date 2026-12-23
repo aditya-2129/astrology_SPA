@@ -1,6 +1,8 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 hosted checks passed. Migration key cleanup remains open. Phases 03–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phases 03–21 remain planned. Phase 22 is locked until explicit approval.
+
+**Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
 This is the working checklist for the website rebuild. An unchecked item is work still to do. Creating this file does not authorise development, spending, live customer messaging or publication.
 
@@ -355,7 +357,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 |---|---|---|---|---|
 | 01 | 2026-12-23 | Root workspace and lockfile, apps/web, tests, .github/workflows/check.yml, README.md, docs and ignore rules. Windows Node 24.15.0, npm 11.12.1. | Clean ci (401 packages), dev browser 2/2 and aggregate check passed. ESLint, Prettier, route types, both TS projects, 5 unit and 3 integration tests, production build and start browser 2/2 passed. | Local tag `phase-01-local` on the child of db28444 |
 | 02 | 2026-12-23 | Phase 02 local implementation, awaiting review. Workspaces (`packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/*`), `scripts/package-functions.ts`, migrations `0001`–`0005`, tests and docs. | Local stages 02A–02H passed offline checks; Stage 02I had not started at this checkpoint. See [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No roadmap box ticked. | Branch `phase-02-local` (awaiting review) |
-| 02 | 2026-12-23 | [Hosted evidence](docs/phase-02/verification.md), [progress](docs/phase-02/progress.md), Functions and infrastructure. | H-01 through H-14 passed. Repeat apply made zero changes, anonymous access refused, three synthetic orders completed. Only seven tables provisioned. Step 7 pending. | `a9cc608` plus follow-up verification on `phase-02-local` |
+| 02 | 2026-12-23 | [Hosted evidence](docs/phase-02/verification.md), [progress](docs/phase-02/progress.md), Functions and infrastructure. | H-01 through H-14 passed. Repeat apply made zero changes, anonymous access refused, three synthetic orders completed. Only seven tables provisioned. Step 7 resolved by owner decision to retain `dev`. | `a9cc608` and `b0db9d8` |
 | 02 | 2026-12-23 | Sequential unit, integration, development browser and aggregate checks per [testing](docs/testing.md). | 54 unit and 73 integration tests passed. Development browser, lint, types, mock plan, packaging, guarded build and production browser passed. Module type and colour warnings. | Local verification on `phase-02-local` |
 
 ### Phase 01 verification notes

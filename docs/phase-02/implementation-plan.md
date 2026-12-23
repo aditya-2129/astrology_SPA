@@ -237,6 +237,6 @@ Each hosted step requires separate owner approval. Checks H-01 to H-14 are in ve
 | 4    | Hosted apply of 0001 to 0005, then a second run                                 | Hosted write     |
 | 5    | Synthetic seed, permission and concurrency checks                               | Hosted write     |
 | 6    | Create and deploy both Functions, run synthetic jobs                            | Deployment       |
-| 7    | Owner deletes the migration key                                                 | Owner            |
+| 7    | Owner retained `dev`. No separate temporary migration key was identified.       | Owner            |
 
 **Stop** on any existing resource that conflicts, any drift, a plan other than Free, a refused limit, or any cost prompt.

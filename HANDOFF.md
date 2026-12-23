@@ -1,8 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phase 01 complete locally · Phase 02 built and verified on `arthaveda-dev`, not yet closed · Phase 03 not approved**
+**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 not approved**
 
-Current state and next step: [docs/phase-02/progress.md](docs/phase-02/progress.md). Sections 4 onward were written before Phase 02 where they say it is closed.
+See the [Phase 02 closure record](docs/phase-02/progress.md) for the decision to retain `dev`. Earlier planning instructions in sections 4 onward are historical.
 
 Open the existing Windows folder `C:\Users\aditya\Desktop\Astrology_SPA` in place. Use the local checkout. A fresh clone cannot recover the unpushed work. For Phase 02 review, start at [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No previous agent or chat is needed.
 
