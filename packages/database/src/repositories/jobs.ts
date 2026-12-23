@@ -91,6 +91,24 @@ export interface JobsRepositoryDeps {
   readonly clock?: Clock;
 }
 
+const CLOSED_ORDER_STATUSES: ReadonlySet<OrderStatus> = new Set([
+  "completed",
+  "failed",
+  "cancelled",
+]);
+
+function matchesExpectedFields(row: Row, expected: Record<string, unknown>): boolean {
+  for (const [key, want] of Object.entries(expected)) {
+    const actual = row[key];
+    if (want === null || want === undefined) {
+      if (actual !== null && actual !== undefined) return false;
+    } else if (actual !== want) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function createJobsRepository(deps: JobsRepositoryDeps) {
   const clock = deps.clock ?? defaultClock;
   const { store } = deps;
@@ -104,6 +122,60 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       by: 1,
       max: job.rev + 1,
     };
+  }
+
+  /**
+   * Executes a job compare-and-set commit with unknown_outcome recovery (C5 / D-10).
+   */
+  async function commitJobCas(
+    observed: JobRecord,
+    ops: readonly RowOperation[],
+    expected: Record<string, unknown>,
+    options: {
+      maxUnknownRetries?: number;
+      onLimit?: (fresh: Row | null) => never;
+    } = {},
+  ): Promise<JobRecord> {
+    const maxRetries = options.maxUnknownRetries ?? 3;
+    let unknownAttempts = 0;
+
+    for (;;) {
+      try {
+        await store.commit(ops);
+        const fresh = await store.get("jobs", observed.$id);
+        if (!fresh) {
+          throw new AppError("not_found", "Job missing after commit");
+        }
+        return rowToJob(fresh);
+      } catch (error) {
+        if (isStoreError(error) && error.code === "limit") {
+          if (options.onLimit) {
+            const fresh = await store.get("jobs", observed.$id);
+            options.onLimit(fresh);
+          }
+          throw new AppError("lease_lost", "Lease lost during job commit");
+        }
+        if (isStoreError(error) && error.code === "unknown_outcome") {
+          const fresh = await store.get("jobs", observed.$id);
+          if (
+            fresh &&
+            Number(fresh.rev) === observed.rev + 1 &&
+            matchesExpectedFields(fresh, expected)
+          ) {
+            return rowToJob(fresh);
+          }
+          if (fresh && Number(fresh.rev) === observed.rev) {
+            unknownAttempts += 1;
+            if (unknownAttempts <= maxRetries) {
+              continue;
+            }
+            throw new AppError("unknown_outcome", "Job commit outcome remained unknown");
+          }
+          throw new AppError("lease_lost", "Job changed concurrently during unknown commit");
+        }
+        throw error;
+      }
+    }
   }
 
   async function tryOrderOps(
@@ -139,12 +211,6 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     ];
   }
 
-  const CLOSED_ORDER_STATUSES: ReadonlySet<OrderStatus> = new Set([
-    "completed",
-    "failed",
-    "cancelled",
-  ]);
-
   async function tryClaimJob(
     observed: JobRecord,
     input: {
@@ -174,52 +240,48 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
               failureCode: "uncertain_operation",
             })
           : [];
+      const data = {
+        status: "review_hold" as const,
+        leaseOwner: null,
+        attempt: observed.attempt + 1,
+        lastErrorCode: "uncertain_operation",
+        lastErrorClass: "uncertain" as const,
+      };
       try {
-        await store.commit([
-          revCas(observed),
-          ...orderOps,
-          {
-            kind: "update",
-            table: "jobs",
-            rowId: observed.$id,
-            data: {
-              status: "review_hold",
-              leaseOwner: null,
-              attempt: observed.attempt + 1,
-              lastErrorCode: "uncertain_operation",
-              lastErrorClass: "uncertain",
-            },
-          },
-        ]);
+        const held = await commitJobCas(
+          observed,
+          [
+            revCas(observed),
+            ...orderOps,
+            { kind: "update", table: "jobs", rowId: observed.$id, data },
+          ],
+          data,
+        );
+        return { job: held, heldForUncertainOperation: true };
       } catch (error) {
-        if (isStoreError(error) && error.code === "limit") return null;
+        if (error instanceof AppError && error.code === "lease_lost") return null;
         throw error;
       }
-      const held = await store.get("jobs", observed.$id);
-      return held ? { job: rowToJob(held), heldForUncertainOperation: true } : null;
     }
 
     // R-2: Closed or missing order fails only the job and lets claimNext continue.
     if (!order || orderClosed) {
       const errorCode = !order ? "order_missing" : "order_closed";
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        lastErrorCode: errorCode,
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
       try {
-        await store.commit([
-          revCas(observed),
-          {
-            kind: "update",
-            table: "jobs",
-            rowId: observed.$id,
-            data: {
-              status: "failed",
-              leaseOwner: null,
-              lastErrorCode: errorCode,
-              lastErrorClass: "permanent",
-              finishedAt: nowIso,
-            },
-          },
-        ]);
+        await commitJobCas(
+          observed,
+          [revCas(observed), { kind: "update", table: "jobs", rowId: observed.$id, data }],
+          data,
+        );
       } catch (error) {
-        if (isStoreError(error) && error.code === "limit") return null;
+        if (error instanceof AppError && error.code === "lease_lost") return null;
         throw error;
       }
       return null;
@@ -230,25 +292,25 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         failureCode: "attempts_exhausted",
         closedAt: nowIso,
       });
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        lastErrorCode: "attempts_exhausted",
+        lastErrorClass: "transient" as const,
+        finishedAt: nowIso,
+      };
       try {
-        await store.commit([
-          revCas(observed),
-          ...orderOps,
-          {
-            kind: "update",
-            table: "jobs",
-            rowId: observed.$id,
-            data: {
-              status: "failed",
-              leaseOwner: null,
-              lastErrorCode: "attempts_exhausted",
-              lastErrorClass: "transient",
-              finishedAt: nowIso,
-            },
-          },
-        ]);
+        await commitJobCas(
+          observed,
+          [
+            revCas(observed),
+            ...orderOps,
+            { kind: "update", table: "jobs", rowId: observed.$id, data },
+          ],
+          data,
+        );
       } catch (error) {
-        if (isStoreError(error) && error.code === "limit") return null;
+        if (error instanceof AppError && error.code === "lease_lost") return null;
         throw error;
       }
       return null;
@@ -258,31 +320,29 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     const orderOps = input.moveOrderToProcessing
       ? await tryOrderOps(observed.orderId, "processing")
       : [];
+    const data = {
+      status: "leased" as const,
+      leaseOwner: input.leaseOwner,
+      attempt: observed.attempt + 1,
+      nextActionAt,
+      startedAt: observed.startedAt ?? nowIso,
+    };
 
     try {
-      await store.commit([
-        revCas(observed),
-        ...orderOps,
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: observed.$id,
-          data: {
-            status: "leased",
-            leaseOwner: input.leaseOwner,
-            attempt: observed.attempt + 1,
-            nextActionAt,
-            startedAt: observed.startedAt ?? nowIso,
-          },
-        },
-      ]);
+      const claimed = await commitJobCas(
+        observed,
+        [
+          revCas(observed),
+          ...orderOps,
+          { kind: "update", table: "jobs", rowId: observed.$id, data },
+        ],
+        data,
+      );
+      return { job: claimed, heldForUncertainOperation: false };
     } catch (error) {
-      if (isStoreError(error) && error.code === "limit") return null;
+      if (error instanceof AppError && error.code === "lease_lost") return null;
       throw error;
     }
-
-    const claimed = await store.get("jobs", observed.$id);
-    return claimed ? { job: rowToJob(claimed), heldForUncertainOperation: false } : null;
   }
 
   async function claimNext(input: ClaimNextInput): Promise<ClaimResult | null> {
@@ -331,29 +391,16 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       throw new AppError("lease_lost", "Caller does not hold lease for checkpoint");
     }
     const nextActionAt = addSecondsIso(clock.nowIso(), input.leaseSeconds);
-    try {
-      await store.commit([
-        revCas(input.job),
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: input.job.$id,
-          data: {
-            stage: input.stage,
-            checkpointJson: input.checkpointJson,
-            nextActionAt,
-          },
-        },
-      ]);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during checkpoint");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after checkpoint");
-    return rowToJob(fresh);
+    const data = {
+      stage: input.stage,
+      checkpointJson: input.checkpointJson,
+      nextActionAt,
+    };
+    return commitJobCas(
+      input.job,
+      [revCas(input.job), { kind: "update", table: "jobs", rowId: input.job.$id, data }],
+      { ...data, leaseOwner: input.leaseOwner, status: "leased" },
+    );
   }
 
   async function yieldForBudget(input: {
@@ -367,32 +414,19 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       throw new AppError("lease_lost", "Caller does not hold lease for budget yield");
     }
     assertJobTransition(input.job.status, "retry_wait");
-    try {
-      await store.commit([
-        revCas(input.job),
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: input.job.$id,
-          data: {
-            status: "retry_wait",
-            leaseOwner: null,
-            attempt: Math.max(0, input.job.attempt - 1),
-            stage: input.stage,
-            checkpointJson: input.checkpointJson,
-            nextActionAt: input.nextActionAt,
-          },
-        },
-      ]);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during budget yield");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after budget yield");
-    return rowToJob(fresh);
+    const data = {
+      status: "retry_wait" as const,
+      leaseOwner: null,
+      attempt: Math.max(0, input.job.attempt - 1),
+      stage: input.stage,
+      checkpointJson: input.checkpointJson,
+      nextActionAt: input.nextActionAt,
+    };
+    return commitJobCas(
+      input.job,
+      [revCas(input.job), { kind: "update", table: "jobs", rowId: input.job.$id, data }],
+      data,
+    );
   }
 
   async function finish(input: {
@@ -421,21 +455,17 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       ...(input.nextOrderStatus === "completed" ? { closedAt: nowIso } : {}),
     });
 
+    const data = {
+      status: "succeeded" as const,
+      leaseOwner: null,
+      stage: input.stage,
+      ...(input.checkpointJson !== undefined ? { checkpointJson: input.checkpointJson } : {}),
+      finishedAt: nowIso,
+    };
     const ops: RowOperation[] = [
       revCas(input.job),
       ...orderOps,
-      {
-        kind: "update",
-        table: "jobs",
-        rowId: input.job.$id,
-        data: {
-          status: "succeeded",
-          leaseOwner: null,
-          stage: input.stage,
-          ...(input.checkpointJson !== undefined ? { checkpointJson: input.checkpointJson } : {}),
-          finishedAt: nowIso,
-        },
-      },
+      { kind: "update", table: "jobs", rowId: input.job.$id, data },
     ];
 
     if (input.nextJob) {
@@ -461,17 +491,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       });
     }
 
-    try {
-      await store.commit(ops);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during finish");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after finish");
-    return rowToJob(fresh);
+    return commitJobCas(input.job, ops, data);
   }
 
   async function retry(input: {
@@ -484,7 +504,6 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for retry");
     }
-    // R-4: retrying with an unsettled pendingOperation becomes a review_hold.
     if (input.job.pendingOperation !== undefined) {
       return hold({
         job: input.job,
@@ -512,33 +531,23 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       ...(outcome.status === "failed" ? { closedAt: nowIso } : {}),
     });
 
-    try {
-      await store.commit([
+    const data = {
+      status: outcome.status,
+      leaseOwner: null,
+      lastErrorCode: outcome.errorCode,
+      lastErrorClass: outcome.errorClass,
+      nextActionAt: outcome.shouldRetry ? input.nextActionAt : nowIso,
+      ...(outcome.status === "failed" ? { finishedAt: nowIso } : {}),
+    };
+    return commitJobCas(
+      input.job,
+      [
         revCas(input.job),
         ...orderOps,
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: input.job.$id,
-          data: {
-            status: outcome.status,
-            leaseOwner: null,
-            lastErrorCode: outcome.errorCode,
-            lastErrorClass: outcome.errorClass,
-            nextActionAt: outcome.shouldRetry ? input.nextActionAt : nowIso,
-            ...(outcome.status === "failed" ? { finishedAt: nowIso } : {}),
-          },
-        },
-      ]);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during retry");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after retry");
-    return rowToJob(fresh);
+        { kind: "update", table: "jobs", rowId: input.job.$id, data },
+      ],
+      data,
+    );
   }
 
   async function hold(input: {
@@ -554,31 +563,21 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     const orderOps = await tryOrderOps(input.job.orderId, "review_hold", {
       failureCode: input.errorCode,
     });
-    try {
-      await store.commit([
+    const data = {
+      status: "review_hold" as const,
+      leaseOwner: null,
+      lastErrorCode: input.errorCode,
+      lastErrorClass: input.failureClass,
+    };
+    return commitJobCas(
+      input.job,
+      [
         revCas(input.job),
         ...orderOps,
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: input.job.$id,
-          data: {
-            status: "review_hold",
-            leaseOwner: null,
-            lastErrorCode: input.errorCode,
-            lastErrorClass: input.failureClass,
-          },
-        },
-      ]);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during hold");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after hold");
-    return rowToJob(fresh);
+        { kind: "update", table: "jobs", rowId: input.job.$id, data },
+      ],
+      data,
+    );
   }
 
   async function beginOperation(input: {
@@ -603,8 +602,10 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       throw new AppError("not_found", "Usage counter not found");
     }
     const cap = Math.min(Number(counterRow.hardLimit), input.effectiveLimit);
-    try {
-      await store.commit([
+    const data = { pendingOperation: input.operationKey };
+    return commitJobCas(
+      input.job,
+      [
         revCas(input.job),
         {
           kind: "increment",
@@ -614,29 +615,18 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           by: input.amount,
           max: cap,
         },
-        {
-          kind: "update",
-          table: "jobs",
-          rowId: input.job.$id,
-          data: {
-            pendingOperation: input.operationKey,
-          },
+        { kind: "update", table: "jobs", rowId: input.job.$id, data },
+      ],
+      { ...data, leaseOwner: input.leaseOwner, status: "leased" },
+      {
+        onLimit(fresh) {
+          if (!fresh || Number(fresh.rev) !== input.job.rev) {
+            throw new AppError("stale", "Job revision changed during reservation");
+          }
+          throw new AppError("quota_exhausted", "Usage counter limit reached");
         },
-      ]);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        // Re-read the job to distinguish stale rev from quota exhaustion.
-        const fresh = await store.get("jobs", input.job.$id);
-        if (!fresh || Number(fresh.rev) !== input.job.rev) {
-          throw new AppError("stale", "Job revision changed during reservation");
-        }
-        throw new AppError("quota_exhausted", "Usage counter limit reached");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after beginOperation");
-    return rowToJob(fresh);
+      },
+    );
   }
 
   async function settleOperation(input: {
@@ -665,6 +655,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       throw new AppError("invalid", "unusedAmount must be between 0 and reservedAmount");
     }
     const nextActionAt = addSecondsIso(clock.nowIso(), input.leaseSeconds);
+    const data = {
+      pendingOperation: null,
+      stage: input.stage,
+      checkpointJson: input.checkpointJson,
+      nextActionAt,
+    };
     const ops: RowOperation[] = [revCas(input.job)];
     if (input.unusedAmount > 0) {
       ops.push({
@@ -676,28 +672,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         min: 0,
       });
     }
-    ops.push({
-      kind: "update",
-      table: "jobs",
-      rowId: input.job.$id,
-      data: {
-        pendingOperation: null,
-        stage: input.stage,
-        checkpointJson: input.checkpointJson,
-        nextActionAt,
-      },
+    ops.push({ kind: "update", table: "jobs", rowId: input.job.$id, data });
+    return commitJobCas(input.job, ops, {
+      ...data,
+      leaseOwner: input.leaseOwner,
+      status: "leased",
     });
-    try {
-      await store.commit(ops);
-    } catch (error) {
-      if (isStoreError(error) && error.code === "limit") {
-        throw new AppError("lease_lost", "Lease lost during settleOperation");
-      }
-      throw error;
-    }
-    const fresh = await store.get("jobs", input.job.$id);
-    if (!fresh) throw new AppError("not_found", "Job missing after settleOperation");
-    return rowToJob(fresh);
   }
 
   async function getById(jobId: string): Promise<JobRecord | null> {

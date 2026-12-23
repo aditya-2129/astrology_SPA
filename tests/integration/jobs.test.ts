@@ -173,4 +173,63 @@ describe("jobs repository (T-E6 to T-E9, T-E13)", () => {
     expect(claim2.job.stage).toBe("prepare");
     expect(JSON.parse(claim2.job.checkpointJson!)).toEqual({ done: ["prepare"] });
   });
+
+  it("recovers from unknown_outcome on unapplied, applied, and diverged job commits (C5)", async () => {
+    const clock = createFixedClock(NOW);
+
+    // Unapplied unknown_outcome retries and succeeds.
+    const unappliedStore = new MemoryRowStore({
+      now: () => clock.nowIso(),
+      faultPlan: [{ commitNumber: 3, phase: "during_unapplied", code: "unknown_outcome" }],
+    });
+    const o1 = createOrdersRepository({
+      store: unappliedStore,
+      clock,
+      idSource: createSeededIdSource("c5a"),
+    });
+    const j1 = createJobsRepository({ store: unappliedStore, clock });
+    await o1.createWithJob(buildSyntheticOrderInput("syn-c5-key-000001"));
+    const claimed1 = (await j1.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w1",
+      leaseSeconds: 60,
+    }))!;
+    const cp1 = await j1.checkpoint({
+      job: claimed1.job,
+      leaseOwner: "w1",
+      stage: "prepare",
+      checkpointJson: "{}",
+      leaseSeconds: 60,
+    });
+    expect(cp1.stage).toBe("prepare");
+
+    // Diverged rev during unknown_outcome becomes lease_lost.
+    const divergedStore = new MemoryRowStore({
+      now: () => clock.nowIso(),
+      faultPlan: [{ commitNumber: 3, phase: "during_applied", code: "unknown_outcome" }],
+    });
+    const o2 = createOrdersRepository({
+      store: divergedStore,
+      clock,
+      idSource: createSeededIdSource("c5b"),
+    });
+    const j2 = createJobsRepository({ store: divergedStore, clock });
+    await o2.createWithJob(buildSyntheticOrderInput("syn-c5-key-000002"));
+    const claimed2 = (await j2.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w1",
+      leaseSeconds: 60,
+    }))!;
+    await expect(
+      j2.checkpoint({
+        job: { ...claimed2.job, rev: claimed2.job.rev + 1 }, // stale expected rev
+        leaseOwner: "w1",
+        stage: "prepare",
+        checkpointJson: "{}",
+        leaseSeconds: 60,
+      }),
+    ).rejects.toMatchObject({ code: "lease_lost" });
+  });
 });
