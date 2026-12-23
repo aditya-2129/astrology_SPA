@@ -27,6 +27,7 @@
     "infra:verify:mock": "node infrastructure/appwrite/src/cli.ts verify --target mock --state dist/mock-infra-state.json",
     "infra:seed:mock": "node infrastructure/appwrite/src/cli.ts seed --target mock --state dist/mock-infra-state.json",
     "infra:generate": "node infrastructure/appwrite/src/cli.ts generate",
+    "functions:package": "node scripts/package-functions.ts",
     "check": "npm run lint && npm run typecheck && npm test && node tests/build.mjs && npm run test:e2e"
   },
   "devDependencies": {
