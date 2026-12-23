@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02I in progress. H-01 to H-11 and H-14 pass; H-12 and H-13 are open
-- **Last updated:** 23 December 2026, by Claude
-- **Branch and HEAD:** `phase-02-local`; stages accepted at `a941d89`, `check` command committed after it
-- **Next action:** see the hourly `delivery-engine` run (H-12), note log retention (H-13), then 02I step 7 (delete the migration key).
+- **Current stage:** 02I in progress. H-01 through H-14 pass. Owner cleanup pending.
+- **Last updated:** 23 December 2026, by Codex
+- **Branch and HEAD:** `phase-02-local`; last hosted checkpoint `a9cc608`
+- **Next action:** 02I step 7. Confirm the temporary migration key with the owner before revocation and local cleanup.
 
 ## Stages
 
@@ -23,7 +23,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 | 02H   | Done   | ded7894              | Docs, verification checklist, review handoff                                               |
 | R1    | Done   | a4bc675–b706cb9      | C1–C7 fixed; `review-01.test.ts` 14/14 untouched; `paginateAll` TS fix in `b706cb9`        |
 | R2    | Done   | 05ae45c–ad7c2ac+HEAD | E1–E6 fixed; `review-02.test.ts` 7/7 untouched; 28/28 files (111/111 tests) passed         |
-| 02I   | Closed |                      | Needs review and owner approval                                                            |
+| 02I   | Active | a9cc608              | Steps 1–6 run. Step 7 pending                                                              |
 
 ## Verification evidence
 
@@ -33,10 +33,13 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - H-02 to H-04 (23 December 2026, owner approved hash `e018566390f7...`): first apply created 10 resources and wrote 5 ledger rows; second apply 0 and 0; `verify` 124 matches, no drift. Key read from `APPWRITE_API_KEY` in `.env.local` without being printed; its scopes and expiry are not verified.
 - Step 5 (23 December 2026, owner approved): seed created 3 rows. `check` passed H-05, H-08, H-09 and H-10. H-06 data and file refusals passed; Function starts skipped (not deployed). The first run failed H-06 because Appwrite hides unreadable rows as `404 row_not_found`; the criterion was fixed and the command rerun. Both runs left synthetic rows.
 - H-07 (23 December 2026, owner approved): temporary user `syn-h07-user` passed the data and file refusals, then was deleted; 0 users remain. Function starts skipped. H-06 and H-07 stay `blocked` until those run.
-- Step 6 (23 December 2026, owner approved, deployed with the owner's CLI session): `report-engine` and `delivery-engine` on `node-24`, `s-0.5vcpu-512mb`, one variable `ARTHAVEDA_DATA_TARGET=appwrite`. Builds 6 s and 4 s, deployment about 491 KB each (source 220 KB). 3 synthetic orders reached `completed`; report run 17.3 s for 3 jobs, delivery runs 2.2 to 5.6 s, about 0.004 GB-hours in total at the 512 MB allocation (actual memory use is not reported). H-06 and H-07 function starts refused; second temporary user deleted, 0 remain. A delayed execution ran at its set minute. The hourly run is not yet seen.
+- Step 6 (23 December 2026, owner approved, deployed with the owner's CLI session): `report-engine` and `delivery-engine` on `node-24`, `s-0.5vcpu-512mb`, one variable `ARTHAVEDA_DATA_TARGET=appwrite`. Builds 6 s and 4 s, deployment about 491 KB each (source 220 KB). 3 synthetic orders reached `completed`; report run 17.3 s for 3 jobs, delivery runs 2.2 to 5.6 s, about 0.004 GB-hours in total at the 512 MB allocation (actual memory use is not reported). H-06 and H-07 function starts refused; second temporary user deleted, 0 remain. A delayed execution ran at its set minute. The subsequent hourly run is recorded in [verification.md](verification.md#5-hosted-verification-separate-approval-required).
 - H-14 (23 December 2026): the owner checked the Console usage and billing page and saw no charge.
 - Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
+
+- H-12 and H-13 (23 December 2026) passed. Scheduled delivery completed at 14:59 UTC. All four 14:35 execution logs remained visible at 15:36 UTC. See [evidence and limits](verification.md).
+- Offline rerun passed 54 unit and 73 integration tests, development Playwright and the aggregate check including production Playwright (2/2). Node reported module type and colour environment warnings.
 
 ## Deviations
 
@@ -46,7 +49,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Blockers
 
-- Stage 02I (`H-01` to `H-14`) is closed and requires explicit owner approval for each step.
+- Step 7 requires owner approval and confirmation of migration key removal. Both deployed entry points use the Appwrite-supplied `x-appwrite-key` header. The local `APPWRITE_API_KEY` must be matched to the migration key before cleanup.
 
 ## Decisions for Claude
 
@@ -56,7 +59,7 @@ None.
 
 | Item                                                                                 | Needed by  | Status |
 | ------------------------------------------------------------------------------------ | ---------- | ------ |
-| Hosted inspection, migration, seed and Function deployment, each approved separately | Before 02I | Open   |
+| Hosted inspection, migration, seed and Function deployment, each approved separately | Before 02I | Done   |
 | Availability on a Free plan that pauses without Console activity (conflict C-2)      | Phase 21   | Open   |
 | Retention periods marked _proposed_ in database-schema.md                            | Phase 05   | Open   |
 | Custody of the encryption key for sealed customer data (D-08)                        | Phase 05   | Open   |

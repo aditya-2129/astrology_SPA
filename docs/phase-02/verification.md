@@ -112,22 +112,22 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 
 ## 5. Hosted verification, separate approval required
 
-| ID   | Check                                                                                               | Status  |
-| ---- | --------------------------------------------------------------------------------------------------- | ------- |
-| H-01 | Project active, region and Free plan confirmed. Existing resources inventoried                      | pass    |
-| H-02 | Hosted plan shows only expected creates. Owner reviews its hash                                     | pass    |
-| H-03 | First apply finishes and `verify` reports a match                                                   | pass    |
-| H-04 | Second apply makes zero changes                                                                     | pass    |
-| H-05 | A duplicate of each Phase 02 unique value is refused                                                | pass    |
-| H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | pass    |
-| H-07 | A synthetic signed-in user outside the team is refused as well                                      | pass    |
-| H-08 | Order and job commit together. A forced failure leaves neither                                      | pass    |
-| H-09 | At least 20 rounds of two concurrent claims: always exactly one winner. Stale writes are refused    | pass    |
-| H-10 | A bounded increment above the limit rolls back the whole transaction                                | pass    |
-| H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | pass    |
-| H-12 | Hourly interval accepted and seen to run. Delayed execution tested                                  | blocked |
-| H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | blocked |
-| H-14 | Usage and cost page show no charge                                                                  | pass    |
+| ID   | Check                                                                                               | Status |
+| ---- | --------------------------------------------------------------------------------------------------- | ------ |
+| H-01 | Project active, region and Free plan confirmed. Existing resources inventoried                      | pass   |
+| H-02 | Hosted plan shows only expected creates. Owner reviews its hash                                     | pass   |
+| H-03 | First apply finishes and `verify` reports a match                                                   | pass   |
+| H-04 | Second apply makes zero changes                                                                     | pass   |
+| H-05 | A duplicate of each Phase 02 unique value is refused                                                | pass   |
+| H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | pass   |
+| H-07 | A synthetic signed-in user outside the team is refused as well                                      | pass   |
+| H-08 | Order and job commit together. A forced failure leaves neither                                      | pass   |
+| H-09 | At least 20 rounds of two concurrent claims: always exactly one winner. Stale writes are refused    | pass   |
+| H-10 | A bounded increment above the limit rolls back the whole transaction                                | pass   |
+| H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | pass   |
+| H-12 | Hourly interval accepted and seen to run. Delayed execution tested                                  | pass   |
+| H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | pass   |
+| H-14 | Usage and cost page show no charge                                                                  | pass   |
 
 H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It ran against `arthaveda-dev` on 23 December 2026. All passed, including the Function start refusals after deployment.
 
@@ -143,6 +143,29 @@ node infrastructure/appwrite/src/cli.ts check --target hosted --project <project
 For H-11, `enqueue` (same gate and arguments as `seed`) creates 3 synthetic orders with jobs due now, and `status` (read gate) lists those jobs with their order status.
 
 H-07 needs a temporary synthetic Auth user, which the migration key cannot create. The owner creates and removes it in the Console, or approves another way. With that user's session in `ARTHAVEDA_INFRA_TEST_SESSION`, the `check-user` command (same gate and arguments as `check`) runs H-07. It first confirms that the session works and the user is not an administrator, and stores nothing.
+
+### H-12 evidence (23 December 2026, UTC)
+
+Read-only CLI inspection showed both Functions enabled on Node 24 with no cron expression. The 60-minute `delivery-engine` interval produced a scheduled run at 14:59:29 (HTTP 200, completed, 2.70 s, `run.completed` with code `ok`). The three earlier deliveries at 14:35 were HTTP-triggered. No per-job events appeared in the scheduled log, consistent with an idle sweep. The response body was unavailable, so the exact count is unknown.
+
+The on-demand `report-engine` had interval 0. Its separate delayed test ran at 14:41:01 (schedule, HTTP 200, completed, 0.07 s), matching the previously recorded test minute. Both use the schedule trigger label. The configured intervals and test history distinguish them. No new execution was requested.
+
+### H-13 evidence (23 December 2026, read only)
+
+**Bucket.** The hosted `private-files` bucket, read with the owner's CLI session, matches `bucket.ts` in every defined field: enabled, no permissions, file security off, 10,485,760 bytes maximum, `pdf`, `json` and `svg` only, no compression, encryption on, antivirus on, transformations off. It holds no files. `stripMetadata` is off and not part of our definition. It is the only bucket.
+
+**Encryption.**
+
+- Accepted and reported as on by the hosted project: verified.
+- Availability on Free: the [encryption](https://appwrite.io/docs/advanced/security/encryption) and [buckets](https://appwrite.io/docs/products/storage/buckets) pages state no plan condition for Storage. The pricing table's "Encrypted attributes support" row, unavailable on Free, is about database columns, not files ([table source](https://github.com/appwrite/website/blob/main/src/routes/pricing/compare-plans.svelte)). That table has no file encryption row.
+- What it does: documented as AES-256-GCM with a random key per file, wrapped by the server's key, for files of every size. Older releases stopped at 20 MB, which is still above our 10 MB limit. This is Appwrite's guarantee. It was not and cannot be checked from outside, and no file has been uploaded.
+- What it does not do: the server decrypts for any caller with access, so a leaked API key or an account takeover still exposes reports. Appwrite holds the keys. Application-level encryption of report files would reduce that and would make us responsible for key custody and loss. Decide with D-08 before real reports are stored (Phase 12 or 17). Nothing was changed.
+
+**Free plan log retention.** On 23 December at 15:36:12 UTC, the execution list still returned all four HTTP executions created between 14:35:18 and 14:35:35 UTC, with nonempty logs of the same lengths as before the hour elapsed. This establishes visibility beyond 60 minutes for these records. It does not measure the deletion time.
+
+- [Function documentation](https://appwrite.io/docs/products/functions/executions) gives 24 hours. [Pricing](https://appwrite.io/pricing) lists 100 execution logs and one hour of log retention. The scope and eviction order of the count limit were not tested. Investigate within an hour where possible.
+- [Audit log documentation](https://appwrite.io/docs/advanced/security/audit-logs) gives one hour for Free. The Function measurement says nothing about audit or project activity records. No separate activity window was verified.
+- For overnight failures inspect job status, stage, attempts, timestamps and last error code alongside order status. These fields cannot reconstruct expired stdout, stderr or a full history of attempts. Reassess monitoring before production without copying sensitive payloads.
 
 ## 6. Roadmap items and what proves them
 

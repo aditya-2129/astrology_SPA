@@ -4,6 +4,8 @@ Gemini completes this after stage 02H and corrections rounds. Claude starts the 
 
 **Status:** corrections rounds 1 (C1–C7) and 2 (E1–E6) complete locally on `phase-02-local`; ready for Claude's final review; Stage 02I remains closed
 
+**Later:** sections 1 to 9 describe the state before stage 02I. Hosted results are in [verification.md](verification.md) section 5
+
 ## 1. Checkpoint
 
 - Branch and final commit: `phase-02-local` (final evidence commit on top of `ad7c2ac`)

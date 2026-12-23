@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 awaits explicit approval. Phases 02–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 hosted checks passed. Migration key cleanup remains open. Phases 03–21 remain planned. Phase 22 is locked until explicit approval.
 
 This is the working checklist for the website rebuild. An unchecked item is work still to do. Creating this file does not authorise development, spending, live customer messaging or publication.
 
@@ -95,16 +95,16 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 02 — Appwrite infrastructure
 
-- [ ] Inspect arthaveda-dev, its region, plan, existing permissions and current resource limits without changing credentials.
-- [ ] Specify the 30 tables with column types, defaults, optionality, indexes, relationships by ID, ownership and retention. Record phased migration order.
-- [ ] Build repeatable migration and seed commands with dry-run output, schema drift detection and rollback notes. Apply only tables needed at each phase.
-- [ ] Enforce unique product slugs, SKUs, order numbers, job keys, token hashes and scoped version identifiers.
-- [ ] Configure one private bucket, restricted database permissions and admin Teams. Check server access separately from customer permissions.
-- [ ] Package both Node.js Functions with required workspace dependencies only. Keep Typst binaries and fonts out of the delivery worker.
-- [ ] Define job leases, retry scheduling, failure states and idempotency. Commit order and initial job atomically within plan limits.
-- [ ] Document Sites build settings, runtime environment separation and a recovery procedure before changing hosted resources.
+- [x] Inspect arthaveda-dev, its region, plan, existing permissions and current resource limits without changing credentials.
+- [x] Specify the 30 tables with column types, defaults, optionality, indexes, relationships by ID, ownership and retention. Record phased migration order.
+- [x] Build repeatable migration and seed commands with dry-run output, schema drift detection and rollback notes. Apply only tables needed at each phase.
+- [x] Enforce unique product slugs, SKUs, order numbers, job keys, token hashes and scoped version identifiers.
+- [x] Configure one private bucket, restricted database permissions and admin Teams. Check server access separately from customer permissions.
+- [x] Package both Node.js Functions with required workspace dependencies only. Keep Typst binaries and fonts out of the delivery worker.
+- [x] Define job leases, retry scheduling, failure states and idempotency. Commit order and initial job atomically within plan limits.
+- [x] Document Sites build settings, runtime environment separation and a recovery procedure before changing hosted resources.
 
-- [ ] **Exit check** Run migrations twice against the intended development target. Confirm the second run is a no-op, anonymous reads fail, and both workers can process synthetic jobs.
+- [x] **Exit check** Run migrations twice against the intended development target. Confirm the second run is a no-op, anonymous reads fail, and both workers can process synthetic jobs.
 
 ## Phase 03 — Configuration engine
 
@@ -354,11 +354,13 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | Phase | Date | Paths and checks | Result and outstanding issues | Commit |
 |---|---|---|---|---|
 | 01 | 2026-12-23 | Root workspace and lockfile, apps/web, tests, .github/workflows/check.yml, README.md, docs and ignore rules. Windows Node 24.15.0, npm 11.12.1. | Clean ci (401 packages), dev browser 2/2 and aggregate check passed. ESLint, Prettier, route types, both TS projects, 5 unit and 3 integration tests, production build and start browser 2/2 passed. | Local tag `phase-01-local` on the child of db28444 |
-| 02 | 2026-12-23 | Phase 02 local implementation, awaiting review. Workspaces (`packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/*`), `scripts/package-functions.ts`, migrations `0001`–`0005`, tests and docs. | Local stages 02A–02H passed offline checks; Stage 02I (hosted inspection, migration, seed, deployment) remains closed and unverified. See [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No roadmap box ticked. | Branch `phase-02-local` (awaiting review) |
+| 02 | 2026-12-23 | Phase 02 local implementation, awaiting review. Workspaces (`packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/*`), `scripts/package-functions.ts`, migrations `0001`–`0005`, tests and docs. | Local stages 02A–02H passed offline checks; Stage 02I had not started at this checkpoint. See [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No roadmap box ticked. | Branch `phase-02-local` (awaiting review) |
+| 02 | 2026-12-23 | [Hosted evidence](docs/phase-02/verification.md), [progress](docs/phase-02/progress.md), Functions and infrastructure. | H-01 through H-14 passed. Repeat apply made zero changes, anonymous access refused, three synthetic orders completed. Only seven tables provisioned. Step 7 pending. | `a9cc608` plus follow-up verification on `phase-02-local` |
+| 02 | 2026-12-23 | Sequential unit, integration, development browser and aggregate checks per [testing](docs/testing.md). | 54 unit and 73 integration tests passed. Development browser, lint, types, mock plan, packaging, guarded build and production browser passed. Module type and colour warnings. | Local verification on `phase-02-local` |
 
 ### Phase 01 verification notes
 
 - [Test procedure](docs/testing.md) used Chromium at 360 × 800 and 1280 × 800. Verified the shell, local font, page errors, overflow and outbound traffic guards. A blocked Next npm update probe was handled offline before the final clean run. The build marker was absent from 18 static files and 12 generated page payloads.
 - Reviewed the Git index and ignored paths, lockfile sources and client output. No credential matches. The existing non-secret project identifier appears in planning documents. Root .env.local stayed ignored and byte-identical. No cloud or provider operations, credit usage, deployment or push.
 - npm warns that ESLint 9.39.5 is deprecated. The installed React lint plugin declares compatibility through 9. Review before upgrading. npm ls labels @img/sharp-wasm32, @emnapi/runtime and tslib extraneous on Windows despite their optional lockfile entries. Earlier Playwright colour-variable warnings cleared on the final run.
-- CI is configured but has not run on GitHub. No live verification or hosted changes. The checkout was compared with the local origin/main tracking ref. Phase 02 requires explicit approval.
+- CI is configured but has not run on GitHub. No live verification or hosted changes. The checkout was compared with the local origin/main tracking ref. See the subsequent [Phase 02 approvals](docs/phase-02/progress.md).

@@ -2,7 +2,7 @@
 
 Stages run in order. Read [architecture.md](architecture.md), [database-schema.md](database-schema.md) and [permissions.md](permissions.md) first. Rules for the implementer are in [gemini-instructions.md](gemini-instructions.md). Test IDs (T-, H-) are in [verification.md](verification.md).
 
-Stages 02A to 02H are local and authorised. Stage 02I is closed until the owner approves it.
+Stages 02A to 02H are local and authorised. Stage 02I needed the owner's approval for each step.
 
 | Stage | Objective                                        | Depends on                         |
 | ----- | ------------------------------------------------ | ---------------------------------- |
@@ -223,9 +223,11 @@ tests/integration/appwrite-adapter.test.ts
 
 **Accept when** T-H1 to T-H8 pass from a clean install and review-handoff.md is complete.
 
-## 02I Hosted verification (closed)
+## 02I Hosted verification
 
-Needs Claude's review of 02A to 02H and the owner's written approval for each step below. Checks H-01 to H-14 are in verification.md.
+Steps 1 to 6 were approved one at a time and run on 23 December 2026. Current state: [progress.md](progress.md).
+
+Each hosted step requires separate owner approval. Checks H-01 to H-14 are in verification.md.
 
 | Step | Action                                                                          | Kind             |
 | ---- | ------------------------------------------------------------------------------- | ---------------- |

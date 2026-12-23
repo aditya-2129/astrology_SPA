@@ -2,7 +2,7 @@
 
 Design for the 30 approved tables. Database ID `arthaveda`. This file owns columns, indexes, ownership, retention and provisioning order. [permissions.md](permissions.md) owns access. [architecture.md](architecture.md) owns platform limits and decisions (D-numbers).
 
-Nothing here is deployed. Seven tables are provisioned in Phase 02. The other 23 are designs that their own phase may refine before first creation.
+Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). The other 23 are designs that their own phase may refine before first creation.
 
 ## 1. Notation
 
