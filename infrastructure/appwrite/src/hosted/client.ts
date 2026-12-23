@@ -1,6 +1,6 @@
 import { DATABASE_ID, type AdminPort, type RowStore } from "@arthaveda/database";
 import { createAppwriteRowStore } from "@arthaveda/database/appwrite";
-import type { AnonymousProbe } from "../check.ts";
+import type { AnonymousProbe, UserProbe } from "../check.ts";
 import { evaluateHostedGate, type HostedGateConfig, type HostedGateInput } from "../gate.ts";
 import { createHostedAdminStore } from "./admin.ts";
 import { PRIVATE_FILES_BUCKET } from "../resources/bucket.ts";
@@ -16,36 +16,55 @@ export async function createGatedHostedClients(input: HostedGateInput) {
     .setProject(config.projectId)
     .setKey(config.apiKey);
 
-  // No key and no session: used only to confirm that outsiders are refused.
-  const open = new sdk.Client().setEndpoint(config.endpoint).setProject(config.projectId);
-  const openTables = new sdk.TablesDB(open);
-  const openStorage = new sdk.Storage(open);
-  const openFunctions = new sdk.Functions(open);
+  const openClient = () =>
+    new sdk.Client().setEndpoint(config.endpoint).setProject(config.projectId);
   const databaseId = DATABASE_ID;
   const bucketId = PRIVATE_FILES_BUCKET.id;
-  const anonymous: AnonymousProbe = {
-    getRow: (tableId, rowId) => openTables.getRow({ databaseId, tableId, rowId }),
-    listRows: (tableId) => openTables.listRows({ databaseId, tableId }),
-    createRow: (tableId, rowId, data) => openTables.createRow({ databaseId, tableId, rowId, data }),
-    listFiles: () => openStorage.listFiles({ bucketId }),
-    getFile: (fileId) => openStorage.getFile({ bucketId, fileId }),
-    createFile: (fileId) =>
-      openStorage.createFile({ bucketId, fileId, file: new File(["synthetic"], "probe.txt") }),
-    startFunction: (functionId) => openFunctions.createExecution({ functionId, async: true }),
+  // Calls made without the API key, to confirm that outsiders are refused.
+  const probeFor = (open: InstanceType<typeof sdk.Client>): AnonymousProbe => {
+    const tables = new sdk.TablesDB(open);
+    const storage = new sdk.Storage(open);
+    const functions = new sdk.Functions(open);
+    return {
+      getRow: (tableId, rowId) => tables.getRow({ databaseId, tableId, rowId }),
+      listRows: (tableId) => tables.listRows({ databaseId, tableId }),
+      createRow: (tableId, rowId, data) => tables.createRow({ databaseId, tableId, rowId, data }),
+      listFiles: () => storage.listFiles({ bucketId }),
+      getFile: (fileId) => storage.getFile({ bucketId, fileId }),
+      createFile: (fileId) =>
+        storage.createFile({ bucketId, fileId, file: new File(["synthetic"], "probe.txt") }),
+      startFunction: (functionId) => functions.createExecution({ functionId, async: true }),
+    };
+  };
+  const anonymous = probeFor(openClient());
+  const signedIn = (session: string): UserProbe => {
+    const open = openClient().setSession(session);
+    return {
+      ...probeFor(open),
+      async identity() {
+        const user = await new sdk.Account(open).get();
+        const list = await new sdk.Teams(open).list();
+        return { userId: user.$id, teamIds: list.teams.map((t) => t.$id) };
+      },
+    };
   };
 
   return {
     config,
     anonymous,
+    signedIn,
     tablesDb: new sdk.TablesDB(client),
     storage: new sdk.Storage(client),
     teams: new sdk.Teams(client),
   };
 }
 
-export async function createHostedBundleFromConfig(
-  config: HostedGateConfig,
-): Promise<{ admin: AdminPort; rows: RowStore; anonymous: AnonymousProbe }> {
+export async function createHostedBundleFromConfig(config: HostedGateConfig): Promise<{
+  admin: AdminPort;
+  rows: RowStore;
+  anonymous: AnonymousProbe;
+  signedIn: (session: string) => UserProbe;
+}> {
   const clients = await createGatedHostedClients({
     command: "plan",
     target: "hosted",
@@ -65,5 +84,6 @@ export async function createHostedBundleFromConfig(
     }),
     rows: createAppwriteRowStore(clients.tablesDb, DATABASE_ID),
     anonymous: clients.anonymous,
+    signedIn: clients.signedIn,
   };
 }

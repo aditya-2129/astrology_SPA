@@ -10,9 +10,11 @@ import {
 } from "@arthaveda/database";
 import {
   runHostedChecks,
+  runSignedInUserCheck,
   UNIQUE_PROBES,
   type AnonymousProbe,
   type CheckResult,
+  type UserProbe,
 } from "../../infrastructure/appwrite/src/check.ts";
 import { runCli } from "../../infrastructure/appwrite/src/cli.ts";
 import { createGatedHostedClients } from "../../infrastructure/appwrite/src/hosted/client.ts";
@@ -246,6 +248,51 @@ describe("hosted checks find faults", () => {
   });
 });
 
+describe("signed-in user outside the team (H-07)", () => {
+  const user = (overrides: Partial<UserProbe> = {}): UserProbe => ({
+    ...lockedAnonymous(),
+    identity: async () => ({ userId: "syn-user", teamIds: [] }),
+    ...overrides,
+  });
+
+  async function seededRows() {
+    const rows = new MemoryRowStore();
+    await check(rows);
+    return rows;
+  }
+
+  it("passes for a refused non-member and writes nothing", async () => {
+    const rows = await seededRows();
+    const writes = rows.writeCount;
+    expect(statusOf(await runSignedInUserCheck(rows, user()))).toEqual({
+      "H-07": "pass",
+      "H-07-function-start": "skipped",
+    });
+    expect(rows.writeCount).toBe(writes);
+  });
+
+  it("fails on a dead session, an administrator or an allowed read", async () => {
+    const rows = await seededRows();
+    const reason = async (overrides: Partial<UserProbe>) =>
+      (await runSignedInUserCheck(rows, user(overrides)))[0]!.reason;
+    expect(await reason({ identity: throwing(401) })).toBe("session_not_valid");
+    expect(
+      await reason({
+        identity: async () => ({ userId: "syn-user", teamIds: ["arthaveda-admins"] }),
+      }),
+    ).toBe("user_is_admin");
+    expect(await reason({ listRows: async () => ({}) })).toBe("not_refused:list:settings");
+  });
+
+  it("needs a session in the environment", async () => {
+    const project = await appliedProject();
+    await project.run("apply", await project.planHash());
+    const res = await project.run("check-user", await project.planHash());
+    expect(res.exitCode).toBe(1);
+    expect(res.output.code).toBe("invalid");
+  });
+});
+
 describe("anonymous client", () => {
   it("sends no API key, while the migration client does", async () => {
     const keys: unknown[] = [];
@@ -269,6 +316,17 @@ describe("anonymous client", () => {
     await anonymous.startFunction("report-engine");
     expect(keys.length).toBe(7);
     expect(keys.filter(Boolean)).toEqual([]);
+
+    keys.length = 0;
+    const sessions: unknown[] = [];
+    vi.mocked(Client.prototype.call).mockImplementation(async function (this: Client) {
+      keys.push(this.headers["X-Appwrite-Key"]);
+      sessions.push(this.headers["X-Appwrite-Session"]);
+      return { $id: "syn-user", teams: [] };
+    });
+    await clients.signedIn("stub-session").identity();
+    expect(keys.filter(Boolean)).toEqual([]);
+    expect(sessions).toEqual(["stub-session", "stub-session"]);
 
     await clients.tablesDb.listRows({ databaseId: "db", tableId: "products" });
     expect(keys.at(-1)).toBe(ENV.ARTHAVEDA_INFRA_API_KEY);

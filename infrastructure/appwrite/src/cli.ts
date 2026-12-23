@@ -11,7 +11,12 @@ import {
   type RowStore,
 } from "@arthaveda/database";
 import { applyMigrations } from "./apply.ts";
-import { runHostedChecks, type AnonymousProbe } from "./check.ts";
+import {
+  runHostedChecks,
+  runSignedInUserCheck,
+  type AnonymousProbe,
+  type UserProbe,
+} from "./check.ts";
 import { evaluateHostedGate, type HostedCommand, type HostedGateConfig } from "./gate.ts";
 import {
   DEFAULT_MIGRATIONS_DIR,
@@ -33,6 +38,7 @@ export interface HostedClientBundle {
   readonly admin: AdminPort;
   readonly rows: RowStore;
   readonly anonymous?: AnonymousProbe;
+  readonly signedIn?: (session: string) => UserProbe;
 }
 
 export type HostedClientFactory = (config: HostedGateConfig) => Promise<HostedClientBundle>;
@@ -157,7 +163,15 @@ export async function runCli(
     const { migrations, checksums } = loadMigrationsFromDir(migrationsDir);
 
     if (args.target === "hosted") {
-      const supported: HostedCommand[] = ["inspect", "plan", "verify", "apply", "seed", "check"];
+      const supported: HostedCommand[] = [
+        "inspect",
+        "plan",
+        "verify",
+        "apply",
+        "seed",
+        "check",
+        "check-user",
+      ];
       if (!supported.includes(args.command as HostedCommand)) {
         return {
           exitCode: 1,
@@ -175,7 +189,7 @@ export async function runCli(
       });
 
       const factory = deps.hostedClientFactory ?? defaultHostedClientFactory;
-      const { admin, rows, anonymous } = await factory(readConfig);
+      const { admin, rows, anonymous, signedIn } = await factory(readConfig);
 
       // Step 2: Inspect and plan.
       const inspected = await admin.inspect();
@@ -315,6 +329,34 @@ export async function runCli(
           output: {
             ok: !failed,
             command: "check",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: plan.planHash,
+            checks,
+          },
+        };
+      }
+
+      if (cmd === "check-user") {
+        const session = env.ARTHAVEDA_INFRA_TEST_SESSION;
+        if (!session || !signedIn) {
+          return {
+            exitCode: 1,
+            output: {
+              ok: false,
+              command: cmd,
+              code: "invalid",
+              message: "check-user needs ARTHAVEDA_INFRA_TEST_SESSION",
+            },
+          };
+        }
+        const checks = await runSignedInUserCheck(rows, signedIn(session));
+        const failed = checks.some((c) => c.status === "fail");
+        return {
+          exitCode: failed ? 1 : 0,
+          output: {
+            ok: !failed,
+            command: cmd,
             target: "hosted",
             projectId: readConfig.projectId,
             planHash: plan.planHash,
@@ -480,7 +522,9 @@ export async function runCli(
         ok: false,
         code: "invalid",
         message:
-          args.command !== "check" && error instanceof Error ? error.message : "Request failed",
+          !args.command.startsWith("check") && error instanceof Error
+            ? error.message
+            : "Request failed",
       },
     };
   }

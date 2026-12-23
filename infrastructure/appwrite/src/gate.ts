@@ -1,6 +1,7 @@
 import { AppError } from "@arthaveda/core";
 
-export type HostedCommand = "plan" | "verify" | "inspect" | "apply" | "seed" | "check";
+export type HostedCommand =
+  "plan" | "verify" | "inspect" | "apply" | "seed" | "check" | "check-user";
 
 export interface HostedGateInput {
   readonly command: HostedCommand;
@@ -31,7 +32,9 @@ function isAllowedEndpoint(raw: string): boolean {
 }
 
 function isWriteCommand(command: HostedCommand): boolean {
-  return command === "apply" || command === "seed" || command === "check";
+  return (
+    command === "apply" || command === "seed" || command === "check" || command === "check-user"
+  );
 }
 
 /**

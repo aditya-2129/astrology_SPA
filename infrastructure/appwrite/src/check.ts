@@ -1,5 +1,5 @@
 /**
- * Hosted checks H-05, H-06 and H-08 to H-10. Writes synthetic rows only and never deletes.
+ * Hosted checks H-05 to H-10. Writes synthetic rows only and never deletes.
  * Results carry fixed reason codes and our own error codes, never provider messages.
  */
 import {
@@ -22,6 +22,7 @@ import {
   type TableId,
 } from "@arthaveda/database";
 import { FUNCTION_DEFINITIONS } from "./resources/functions.ts";
+import { ADMIN_TEAM } from "./resources/team.ts";
 
 /** A client with no API key and no session. Every call is expected to be refused. */
 export interface AnonymousProbe {
@@ -32,6 +33,12 @@ export interface AnonymousProbe {
   getFile(fileId: string): Promise<unknown>;
   createFile(fileId: string): Promise<unknown>;
   startFunction(functionId: string): Promise<unknown>;
+}
+
+/** A client holding only a signed-in user's session. */
+export interface UserProbe extends AnonymousProbe {
+  /** The signed-in user's ID and the IDs of the teams they belong to. */
+  identity(): Promise<{ readonly userId: string; readonly teamIds: readonly string[] }>;
 }
 
 export type CheckStatus = "pass" | "fail" | "skipped";
@@ -250,7 +257,7 @@ async function probeOutcome(action: () => Promise<unknown>): Promise<ProbeOutcom
   }
 }
 
-async function checkAnonymousData(rows: RowStore, anonymous: AnonymousProbe): Promise<void> {
+async function checkOutsiderData(rows: RowStore, outsider: AnonymousProbe): Promise<void> {
   const probes: [string, () => Promise<unknown>][] = [];
   const seen = new Set<TableId>();
   for (const { table, base } of UNIQUE_PROBES) {
@@ -260,18 +267,18 @@ async function checkAnonymousData(rows: RowStore, anonymous: AnonymousProbe): Pr
     expect(await rows.get(table, rowId), `fixture_missing:${table}`);
     const newRowId = checkRowId(`anonymous:${table}`);
     probes.push(
-      [`read:${table}`, () => anonymous.getRow(table, rowId)],
-      [`list:${table}`, () => anonymous.listRows(table)],
+      [`read:${table}`, () => outsider.getRow(table, rowId)],
+      [`list:${table}`, () => outsider.listRows(table)],
       // Repeats unique values, so nothing is added even if permissions were open.
-      [`create:${table}`, () => anonymous.createRow(table, newRowId, base)],
+      [`create:${table}`, () => outsider.createRow(table, newRowId, base)],
     );
   }
   const fileId = checkRowId("anonymous:file");
   probes.push(
-    ["file_list", () => anonymous.listFiles()],
-    ["file_read", () => anonymous.getFile(fileId)],
+    ["file_list", () => outsider.listFiles()],
+    ["file_read", () => outsider.getFile(fileId)],
     // The extension is not allowed by the bucket, so nothing is stored either way.
-    ["file_create", () => anonymous.createFile(fileId)],
+    ["file_create", () => outsider.createFile(fileId)],
   );
 
   for (const [name, action] of probes) {
@@ -282,11 +289,10 @@ async function checkAnonymousData(rows: RowStore, anonymous: AnonymousProbe): Pr
   }
 }
 
-async function checkFunctionStarts(anonymous: AnonymousProbe): Promise<CheckResult> {
-  const id = "H-06-function-start";
+async function checkFunctionStarts(id: string, outsider: AnonymousProbe): Promise<CheckResult> {
   const outcomes: ProbeOutcome[] = [];
   for (const fn of FUNCTION_DEFINITIONS) {
-    outcomes.push(await probeOutcome(() => anonymous.startFunction(fn.id)));
+    outcomes.push(await probeOutcome(() => outsider.startFunction(fn.id)));
   }
   if (outcomes.some((o) => o === "allowed" || o === "other")) {
     return { id, status: "fail", reason: "start_not_refused" };
@@ -445,8 +451,8 @@ export async function runHostedChecks(input: RunChecksInput): Promise<CheckResul
 
   const results: CheckResult[] = [await runCheck("H-05", () => checkUniqueness(rows))];
   if (anonymous) {
-    results.push(await runCheck("H-06", () => checkAnonymousData(rows, anonymous)));
-    results.push(await checkFunctionStarts(anonymous));
+    results.push(await runCheck("H-06", () => checkOutsiderData(rows, anonymous)));
+    results.push(await checkFunctionStarts("H-06-function-start", anonymous));
   } else {
     results.push({ id: "H-06", status: "fail", reason: "anonymous_client_unavailable" });
   }
@@ -454,4 +460,26 @@ export async function runHostedChecks(input: RunChecksInput): Promise<CheckResul
   results.push(await runCheck("H-09", () => checkConcurrentClaims(rows, runTag)));
   results.push(await runCheck("H-10", () => checkBoundedIncrement(rows)));
   return results;
+}
+
+/** H-07. Writes nothing: every create attempt is one that could not be stored. */
+export async function runSignedInUserCheck(
+  rows: RowStore,
+  user: UserProbe,
+): Promise<CheckResult[]> {
+  const result = await runCheck("H-07", async () => {
+    // Refusals prove nothing unless the session works and the user is not an administrator.
+    let identity;
+    try {
+      identity = await user.identity();
+    } catch {
+      throw new CheckFailure("session_not_valid");
+    }
+    expect(identity.userId, "session_not_valid");
+    expect(!identity.teamIds.includes(ADMIN_TEAM.id), "user_is_admin");
+    await checkOutsiderData(rows, user);
+  });
+  return result.status === "pass"
+    ? [result, await checkFunctionStarts("H-07-function-start", user)]
+    : [result];
 }
