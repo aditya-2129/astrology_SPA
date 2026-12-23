@@ -27,12 +27,23 @@ interface SeedEntry {
   readonly data: RowData;
 }
 
-function sameSeedData(existing: Row, expected: RowData): boolean {
+function normalizeForCompare(table: TableId, key: string, value: unknown): unknown {
+  if (value === undefined || value === null) return null;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) {
+    const ms = Date.parse(value);
+    if (!Number.isNaN(ms)) return new Date(ms).toISOString();
+  }
+  if (table === "usage_counters" && key === "consumed") return null;
+  return value;
+}
+
+function sameSeedData(table: TableId, existing: Row, expected: RowData): boolean {
   const actualProj: Record<string, unknown> = {};
   const expectedProj: Record<string, unknown> = {};
   for (const key of Object.keys(expected).sort()) {
-    actualProj[key] = existing[key] ?? null;
-    expectedProj[key] = expected[key] ?? null;
+    if (table === "usage_counters" && key === "consumed") continue;
+    actualProj[key] = normalizeForCompare(table, key, existing[key]);
+    expectedProj[key] = normalizeForCompare(table, key, expected[key]);
   }
   return canonicalJson(actualProj) === canonicalJson(expectedProj);
 }
@@ -66,7 +77,7 @@ export async function seedSyntheticFixtures(store: RowStore): Promise<SeedResult
       created.push(`${entry.table}:${entry.rowId}`);
       continue;
     }
-    if (sameSeedData(existing, entry.data)) {
+    if (sameSeedData(entry.table, existing, entry.data)) {
       unchanged.push(`${entry.table}:${entry.rowId}`);
     } else {
       conflicts.push({

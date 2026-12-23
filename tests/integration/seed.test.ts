@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryRowStore, SYNTHETIC_PRODUCT_ID } from "@arthaveda/database";
+import { MemoryRowStore, SYNTHETIC_COUNTER_ID, SYNTHETIC_PRODUCT_ID } from "@arthaveda/database";
 import { seedSyntheticFixtures } from "@arthaveda/infrastructure";
 
 describe("synthetic seeding (T-E19)", () => {
@@ -16,6 +16,21 @@ describe("synthetic seeding (T-E19)", () => {
     expect(second.unchanged).toHaveLength(3);
     expect(second.conflicts).toEqual([]);
     expect(store.writeCount).toBe(writesAfterFirst);
+
+    // Normal usage increments counter consumed; repeat seed ignores consumed (C7).
+    await store.commit([
+      {
+        kind: "increment",
+        table: "usage_counters",
+        rowId: SYNTHETIC_COUNTER_ID,
+        column: "consumed",
+        by: 3,
+        max: 100,
+      },
+    ]);
+    const afterConsume = await seedSyntheticFixtures(store);
+    expect(afterConsume.conflicts).toEqual([]);
+    expect(afterConsume.unchanged).toHaveLength(3);
 
     // Mutate existing product row; seed must report conflict and NOT overwrite it.
     await store.commit([
