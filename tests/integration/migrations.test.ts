@@ -20,7 +20,7 @@ const NOW = "2026-12-23T12:00:00.000Z";
 const noSleep = async () => {};
 
 describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
-  it("applies all Phase 02 snapshot migrations and verifies idempotently (T-C5, T-C8)", async () => {
+  it("applies all snapshot migrations and verifies idempotently (T-C5, T-C8)", async () => {
     const { migrations, checksums } = loadMigrationsFromDir();
     const admin = new MemoryAdminStore();
     const rows = new MemoryRowStore({ now: () => NOW });
@@ -35,10 +35,10 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
       sleep: noSleep,
       pollIntervalMs: 0,
     });
-    expect(first.createdCount).toBe(10);
-    expect(first.ledgerWrites).toBe(5);
-    expect(admin.writeCount).toBe(10);
-    expect(rows.writeCount).toBe(5);
+    expect(first.createdCount).toBe(13);
+    expect(first.ledgerWrites).toBe(6);
+    expect(admin.writeCount).toBe(13);
+    expect(rows.writeCount).toBe(6);
 
     // Adopt matching existing resources in a fresh row store without recreating them (T-C8).
     const freshRows = new MemoryRowStore({ now: () => NOW });
@@ -55,7 +55,7 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
     });
     expect(adopted.createdCount).toBe(0);
     expect(admin.writeCount).toBe(beforeAdminWrites);
-    expect(adopted.ledgerWrites).toBe(5);
+    expect(adopted.ledgerWrites).toBe(6);
 
     const verified = verifyAgainstPlan({
       target: "mock",

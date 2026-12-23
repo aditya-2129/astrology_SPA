@@ -64,6 +64,23 @@ export function buildPhase02Snapshots(
   return snapshots;
 }
 
+export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): MigrationSnapshot[] {
+  const earlier = buildPhase02Snapshots(extra);
+  return [
+    ...earlier,
+    {
+      id: "0006-configuration",
+      order: earlier.length + 1,
+      requires: ["0001-bootstrap"],
+      tables: [
+        getTableDefinition("feature_flags"),
+        getTableDefinition("languages"),
+        getTableDefinition("service_providers"),
+      ],
+    },
+  ];
+}
+
 export interface GenerateResult {
   readonly written: readonly string[];
   readonly unchanged: readonly string[];
@@ -78,7 +95,7 @@ export function generateMigrationSnapshots(
   },
 ): GenerateResult {
   mkdirSync(dir, { recursive: true });
-  const snapshots = buildPhase02Snapshots(extra);
+  const snapshots = buildMigrationSnapshots(extra);
   const checksumPath = join(dir, "checksums.json");
   const existingChecksums: Record<string, string> = existsSync(checksumPath)
     ? (JSON.parse(readFileSync(checksumPath, "utf8")) as Record<string, string>)

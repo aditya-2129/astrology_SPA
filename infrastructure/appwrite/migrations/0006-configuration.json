@@ -1,0 +1,238 @@
+{
+  "id": "0006-configuration",
+  "order": 6,
+  "requires": ["0001-bootstrap"],
+  "tables": [
+    {
+      "id": "feature_flags",
+      "name": "feature_flags",
+      "phase": 3,
+      "group": "configuration",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "flagKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "scope",
+          "type": "enum",
+          "elements": ["global", "product", "language"],
+          "required": true
+        },
+        {
+          "key": "scopeId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "isEnabled",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "key": "reasonCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "updatedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_flag_scope",
+          "type": "unique",
+          "columns": ["flagKey", "scope", "scopeId"]
+        }
+      ],
+      "dependsOn": ["settings"]
+    },
+    {
+      "id": "languages",
+      "name": "languages",
+      "phase": 3,
+      "group": "configuration",
+      "sensitivity": "P0",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "code",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "englishName",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "nativeName",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "script",
+          "type": "varchar",
+          "size": 4,
+          "required": true
+        },
+        {
+          "key": "direction",
+          "type": "enum",
+          "elements": ["ltr", "rtl"],
+          "required": true
+        },
+        {
+          "key": "fontKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "fallbackCode",
+          "type": "varchar",
+          "size": 12,
+          "required": false
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["disabled", "in_review", "enabled"],
+          "required": true
+        },
+        {
+          "key": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 9999
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_code",
+          "type": "unique",
+          "columns": ["code"]
+        },
+        {
+          "key": "ix_status_sort",
+          "type": "key",
+          "columns": ["status", "sortOrder"]
+        }
+      ],
+      "dependsOn": ["settings"]
+    },
+    {
+      "id": "service_providers",
+      "name": "service_providers",
+      "phase": 3,
+      "group": "configuration",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "providerKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "kind",
+          "type": "enum",
+          "elements": ["astrology", "ai", "messaging", "email", "analytics"],
+          "required": true
+        },
+        {
+          "key": "adapterKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "mode",
+          "type": "enum",
+          "elements": ["disabled", "mock", "live"],
+          "required": true
+        },
+        {
+          "key": "secretRef",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "configJson",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "spendCeilingMicros",
+          "type": "bigint",
+          "required": true,
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        },
+        {
+          "key": "termsCheckedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_provider",
+          "type": "unique",
+          "columns": ["providerKey"]
+        },
+        {
+          "key": "ix_kind_mode",
+          "type": "key",
+          "columns": ["kind", "mode"]
+        }
+      ],
+      "dependsOn": ["settings"]
+    }
+  ]
+}
