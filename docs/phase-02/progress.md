@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02D, starting
+- **Current stage:** 02E, starting
 - **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, committing 02C on top of `e648e1e`
-- **Next action:** Implement stage 02D (bucket, team, function settings, migration 0005, and service access matrix)
+- **Branch and HEAD:** `phase-02-local`, committing 02D on top of `7223890`
+- **Next action:** Implement stage 02E (reliability contracts, repositories, logging/redaction, fixtures, seed)
 
 ## Stages
 
@@ -15,9 +15,9 @@ Update after every stage. Keep entries short. Replace the current state instead 
 | ----- | ----------- | ------- | ------------------------------------------------------------------------------------------ |
 | 02A   | Done        | cdcbcb8 | Clean check passed (12 Vitest, build marker scan, 2 Playwright); 9 lockfile packages added |
 | 02B   | Done        | e648e1e | 30 tables validated, 7 Phase 02; 16/16 focused tests, ESLint, Prettier, TS passed          |
-| 02C   | Done        | pending | 0001-0004 generated; 16/16 focused tests, CLI repeat zero-write & verify 122 matches       |
-| 02D   | In progress |         |                                                                                            |
-| 02E   | Not started |         |                                                                                            |
+| 02C   | Done        | 7223890 | 0001-0004 generated; 16/16 focused tests, CLI repeat zero-write & verify 122 matches       |
+| 02D   | Done        | pending | 0005 generated; bucket/team/function settings & access matrix; 19/19 tests, TS/lint pass   |
+| 02E   | In progress |         |                                                                                            |
 | 02F   | Not started |         |                                                                                            |
 | 02G   | Not started |         |                                                                                            |
 | 02H   | Not started |         |                                                                                            |
@@ -27,11 +27,12 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 - 02A (`cdcbcb8`): workspaces, `node-appwrite@33.1.0`, `rolldown@1.5.1`, boundary tests.
 - 02B (`e648e1e`): `packages/core/src/{errors,canonical,ids,index}.ts`, 30 table definitions, schema validator, `ids` and `schema` tests.
-- 02C: `package.json`, `packages/database/src/store/{port,errors}.ts`, `packages/database/src/memory/{rows,admin}.ts`, `infrastructure/appwrite/src/{plan,ledger,apply,verify,generate,cli,index}.ts`, `infrastructure/appwrite/migrations/{0001..0004,checksums}.json`, `tests/unit/{memory-store,migration-plan}.test.ts`, `tests/integration/migrations.test.ts`.
+- 02C (`7223890`): store port, memory stores, planner/apply/ledger/verify/generate/CLI, migrations `0001`-`0004`.
+- 02D: `infrastructure/appwrite/src/resources/{bucket,team,functions}.ts`, `infrastructure/appwrite/migrations/0005-storage-teams.json`, `checksums.json`, `packages/database/src/access.ts`, updates to `generate.ts`, `cli.ts`, `index.ts`, `tests/unit/permissions.test.ts`, and migration test counts (10 creates, 5 ledger writes).
 
 ## Verification evidence
 
-- 02C: `infra:generate` created 4 snapshots (`0001-bootstrap`, `0002-catalogue`, `0003-operations`, `0004-access-usage`). `infra:plan` -> 8 creates, hash `9ce7bf657e621bafc987ec92c66ffe21347f80ba597cd62b1727b34511553594`. First `infra:apply:mock` -> 8 created, 4 ledger writes. Second `infra:apply:mock` -> 0 created, 0 ledger writes, 0 admin writes, 0 row writes. `infra:verify:mock` -> 122 matches, zero drift. Focused tests (16/16), ESLint, Prettier, and TS passed. Fixed one duplicate-ID fixture in `migration-plan.test.ts` and re-ran.
+- 02D: `infra:generate` wrote `0005-storage-teams` leaving `0001`-`0004` unchanged. Focused tests (19/19), ESLint, Prettier, and both TS projects passed after fixing one `NonNullable<typeof delivery>` cast in `permissions.test.ts`.
 
 ## Deviations
 

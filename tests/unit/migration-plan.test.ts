@@ -39,6 +39,7 @@ describe("migration plan validation and drift (T-C3, T-C4, T-C9 to T-C11, T-C13,
       "0002-catalogue",
       "0003-operations",
       "0004-access-usage",
+      "0005-storage-teams",
     ]);
 
     const gap = [base[0]!, { ...base[1]!, order: 3 }];
@@ -66,7 +67,7 @@ describe("migration plan validation and drift (T-C3, T-C4, T-C9 to T-C11, T-C13,
       inspected: await admin.inspect(),
     });
     expect(plan.hasDrift).toBe(false);
-    expect(plan.createCount).toBe(8); // 1 db + 7 tables
+    expect(plan.createCount).toBe(10); // 1 db + 7 tables + 1 bucket + 1 team
     expect(admin.writeCount).toBe(0);
 
     const settings = getTableDefinition("settings");
@@ -223,10 +224,10 @@ describe("migration plan validation and drift (T-C3, T-C4, T-C9 to T-C11, T-C13,
     const tempDir = mkdtempSync(join(tmpdir(), "av-mig-gen-"));
     try {
       const first = generateMigrationSnapshots(tempDir);
-      expect(first.written.length).toBe(4);
+      expect(first.written.length).toBe(5);
       const second = generateMigrationSnapshots(tempDir);
       expect(second.written).toEqual([]);
-      expect(second.unchanged.length).toBe(4);
+      expect(second.unchanged.length).toBe(5);
 
       const filePath = join(tempDir, "0001-bootstrap.json");
       const content = JSON.parse(readFileSync(filePath, "utf8")) as { requires: string[] };

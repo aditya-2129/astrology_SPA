@@ -8,3 +8,10 @@ export {
   type MemoryRowStoreSnapshot,
 } from "./memory/rows.ts";
 export { MemoryAdminStore, type MemoryAdminOptions } from "./memory/admin.ts";
+export {
+  SERVICE_ACCESS_MATRIX,
+  hasForbiddenRole,
+  scopedStore,
+  type ServiceIdentity,
+  type TableAccessRule,
+} from "./access.ts";

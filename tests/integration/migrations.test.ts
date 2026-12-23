@@ -35,10 +35,10 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
       sleep: noSleep,
       pollIntervalMs: 0,
     });
-    expect(first.createdCount).toBe(8);
-    expect(first.ledgerWrites).toBe(4);
-    expect(admin.writeCount).toBe(8);
-    expect(rows.writeCount).toBe(4);
+    expect(first.createdCount).toBe(10);
+    expect(first.ledgerWrites).toBe(5);
+    expect(admin.writeCount).toBe(10);
+    expect(rows.writeCount).toBe(5);
 
     // Adopt matching existing resources in a fresh row store without recreating them (T-C8).
     const freshRows = new MemoryRowStore({ now: () => NOW });
@@ -55,7 +55,7 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
     });
     expect(adopted.createdCount).toBe(0);
     expect(admin.writeCount).toBe(beforeAdminWrites);
-    expect(adopted.ledgerWrites).toBe(4);
+    expect(adopted.ledgerWrites).toBe(5);
 
     const verified = verifyAgainstPlan({
       target: "mock",
@@ -126,7 +126,7 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
     const checksums: Record<string, string> = {};
     for (const m of migrations) checksums[m.id] = digestCanonical(m);
 
-    for (let failAt = 0; failAt < 8; failAt += 1) {
+    for (let failAt = 0; failAt < 10; failAt += 1) {
       const admin = new MemoryAdminStore({ failAfterCreates: failAt });
       const rows = new MemoryRowStore({ now: () => NOW });
       await expect(
@@ -154,9 +154,9 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
         sleep: noSleep,
         pollIntervalMs: 0,
       });
-      expect(result.createdCount).toBe(8 - failAt);
+      expect(result.createdCount).toBe(10 - failAt);
       const ledger = await readLedgerEntries(rows);
-      expect(ledger).toHaveLength(4);
+      expect(ledger).toHaveLength(5);
       expect(
         buildPlan({
           target: "mock",

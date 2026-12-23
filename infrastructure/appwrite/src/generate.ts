@@ -8,6 +8,8 @@ import {
   type BucketDefinition,
   type TeamDefinition,
 } from "@arthaveda/database";
+import { PRIVATE_FILES_BUCKET } from "./resources/bucket.ts";
+import { ADMIN_TEAM, toTeamDefinition } from "./resources/team.ts";
 import type { MigrationSnapshot } from "./plan.ts";
 
 export const DEFAULT_MIGRATIONS_DIR = resolve(import.meta.dirname, "../migrations");
@@ -17,7 +19,12 @@ export interface ExtraResourceSnapshots {
   readonly team?: TeamDefinition;
 }
 
-export function buildPhase02Snapshots(extra: ExtraResourceSnapshots = {}): MigrationSnapshot[] {
+export function buildPhase02Snapshots(
+  extra: ExtraResourceSnapshots = {
+    bucket: PRIVATE_FILES_BUCKET,
+    team: toTeamDefinition(ADMIN_TEAM),
+  },
+): MigrationSnapshot[] {
   const snapshots: MigrationSnapshot[] = [
     {
       id: "0001-bootstrap",
@@ -65,7 +72,10 @@ export interface GenerateResult {
 
 export function generateMigrationSnapshots(
   dir: string = DEFAULT_MIGRATIONS_DIR,
-  extra: ExtraResourceSnapshots = {},
+  extra: ExtraResourceSnapshots = {
+    bucket: PRIVATE_FILES_BUCKET,
+    team: toTeamDefinition(ADMIN_TEAM),
+  },
 ): GenerateResult {
   mkdirSync(dir, { recursive: true });
   const snapshots = buildPhase02Snapshots(extra);

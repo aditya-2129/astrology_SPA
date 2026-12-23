@@ -1,0 +1,23 @@
+{
+  "id": "0005-storage-teams",
+  "order": 5,
+  "requires": ["0001-bootstrap"],
+  "bucket": {
+    "id": "private-files",
+    "name": "Private files",
+    "permissions": [],
+    "fileSecurity": false,
+    "enabled": true,
+    "maximumFileSize": 10485760,
+    "allowedFileExtensions": ["pdf", "json", "svg"],
+    "compression": "none",
+    "encryption": true,
+    "antivirus": true,
+    "transformations": false
+  },
+  "team": {
+    "id": "arthaveda-admins",
+    "name": "ArthaVeda administrators",
+    "roles": ["owner", "administrator", "content", "support", "reviewer", "analyst"]
+  }
+}

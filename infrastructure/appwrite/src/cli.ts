@@ -16,6 +16,7 @@ import {
 } from "./generate.ts";
 import { readLedgerEntries } from "./ledger.ts";
 import { buildPlan } from "./plan.ts";
+import { PENDING_FUNCTION_SPECS } from "./resources/functions.ts";
 import { verifyAgainstPlan } from "./verify.ts";
 
 interface MockStateFile {
@@ -122,6 +123,7 @@ export async function runCli(
         checksums,
         ledgerEntries: await readLedgerEntries(rows),
         inspected: await admin.inspect(),
+        pendingFunctions: PENDING_FUNCTION_SPECS,
       });
       return {
         exitCode: plan.hasDrift ? 2 : 0,
@@ -151,6 +153,7 @@ export async function runCli(
         rows,
         migrations,
         checksums,
+        pendingFunctions: PENDING_FUNCTION_SPECS,
         pollIntervalMs: 0,
         maxPolls: 5,
       });
@@ -177,6 +180,7 @@ export async function runCli(
         checksums,
         ledgerEntries: await readLedgerEntries(rows),
         inspected: await admin.inspect(),
+        pendingFunctions: PENDING_FUNCTION_SPECS,
       });
       return {
         exitCode: verification.plan.hasDrift ? 2 : verification.ok ? 0 : 1,
