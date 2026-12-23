@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSecondsIso, createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import { StoreError, addSecondsIso, createFixedClock, createSeededIdSource } from "@arthaveda/core";
 import {
   MemoryRowStore,
   buildSyntheticOrderInput,
@@ -205,10 +205,22 @@ describe("jobs repository (T-E6 to T-E9, T-E13)", () => {
     expect(cp1.stage).toBe("prepare");
 
     // Diverged rev during unknown_outcome becomes lease_lost.
-    const divergedStore = new MemoryRowStore({
-      now: () => clock.nowIso(),
-      faultPlan: [{ commitNumber: 3, phase: "during_applied", code: "unknown_outcome" }],
-    });
+    const divergedStore = new MemoryRowStore({ now: () => clock.nowIso() });
+    const origCommit = divergedStore.commit.bind(divergedStore);
+    let divergedOnce = false;
+    divergedStore.commit = async (ops) => {
+      const stageOp = ops.find((o) => o.kind === "update" && o.data.stage === "prepare");
+      if (!divergedOnce && stageOp) {
+        divergedOnce = true;
+        // Another worker takes over and bumps rev before our commit outcome is known.
+        await origCommit([
+          { kind: "increment", table: "jobs", rowId: stageOp.rowId, column: "rev", by: 3, max: 10 },
+          { kind: "update", table: "jobs", rowId: stageOp.rowId, data: { leaseOwner: "other" } },
+        ]);
+        throw new StoreError("unknown_outcome", "lost");
+      }
+      return origCommit(ops);
+    };
     const o2 = createOrdersRepository({
       store: divergedStore,
       clock,
@@ -224,7 +236,7 @@ describe("jobs repository (T-E6 to T-E9, T-E13)", () => {
     }))!;
     await expect(
       j2.checkpoint({
-        job: { ...claimed2.job, rev: claimed2.job.rev + 1 }, // stale expected rev
+        job: claimed2.job,
         leaseOwner: "w1",
         stage: "prepare",
         checkpointJson: "{}",
