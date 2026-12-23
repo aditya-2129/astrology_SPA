@@ -168,6 +168,18 @@ describe("hosted checks find faults", () => {
     }
   });
 
+  it("H-06 accepts a hidden row for row reads only", async () => {
+    const hidden = async () => {
+      throw Object.assign(new Error(RAW), { code: 404, type: "row_not_found" });
+    };
+    const status = async (override: Partial<AnonymousProbe>) =>
+      find(await check(new MemoryRowStore(), lockedAnonymous(override)), "H-06").status;
+    expect(await status({ getRow: hidden })).toBe("pass");
+    expect(await status({ listRows: hidden })).toBe("fail");
+    expect(await status({ createRow: hidden })).toBe("fail");
+    expect(await status({ getFile: hidden })).toBe("fail");
+  });
+
   it("reports Function starts as pass, skipped or fail", async () => {
     const id = "H-06-function-start";
     const status = async (startFunction: AnonymousProbe["startFunction"]) =>

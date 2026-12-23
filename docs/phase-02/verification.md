@@ -118,18 +118,18 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 | H-02 | Hosted plan shows only expected creates. Owner reviews its hash                                     | pass    |
 | H-03 | First apply finishes and `verify` reports a match                                                   | pass    |
 | H-04 | Second apply makes zero changes                                                                     | pass    |
-| H-05 | A duplicate of each Phase 02 unique value is refused                                                | blocked |
+| H-05 | A duplicate of each Phase 02 unique value is refused                                                | pass    |
 | H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | blocked |
 | H-07 | A synthetic signed-in user outside the team is refused as well                                      | blocked |
-| H-08 | Order and job commit together. A forced failure leaves neither                                      | blocked |
-| H-09 | At least 20 rounds of two concurrent claims: always exactly one winner. Stale writes are refused    | blocked |
-| H-10 | A bounded increment above the limit rolls back the whole transaction                                | blocked |
+| H-08 | Order and job commit together. A forced failure leaves neither                                      | pass    |
+| H-09 | At least 20 rounds of two concurrent claims: always exactly one winner. Stale writes are refused    | pass    |
+| H-10 | A bounded increment above the limit rolls back the whole transaction                                | pass    |
 | H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | blocked |
 | H-12 | Hourly interval accepted and seen to run. Delayed execution tested                                  | blocked |
 | H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | blocked |
 | H-14 | Usage and cost page show no charge                                                                  | blocked |
 
-H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It has only been run against local stubs (`tests/integration/hosted-check.test.ts`), so these checks stay `blocked`.
+H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It ran against `arthaveda-dev` on 23 December 2026. H-06 stays `blocked` until the Function start checks can run.
 
 ```powershell
 node infrastructure/appwrite/src/cli.ts check --target hosted --project <project-id> --plan-hash <hash from plan>
@@ -137,7 +137,7 @@ node infrastructure/appwrite/src/cli.ts check --target hosted --project <project
 
 - It writes synthetic rows and never deletes. Fixed rows are reused. Each run adds 20 finished H-09 orders and jobs.
 - A row left by a failed check keeps that check failing until the cause is understood.
-- H-06 covers row read, list and create, and file list, read and create, without a key. Function starts show `skipped` until the Functions exist, so repeat the command after step 6.
+- H-06 covers row read, list and create, and file list, read and create, without a key. Function starts show `skipped` until the Functions exist, so repeat the command after step 6. Appwrite answers a keyless row read with `404 row_not_found`; that counts as refused only for a row the key can see.
 - Exit code 0 means no check failed, 1 means at least one did, 3 means the gate refused.
 
 H-07 needs a temporary synthetic Auth user, which the migration key cannot create. The owner creates and removes it in the Console, or approves another way.

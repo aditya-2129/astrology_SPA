@@ -236,16 +236,17 @@ async function checkUniqueness(rows: RowStore): Promise<void> {
   }
 }
 
-type ProbeOutcome = "refused" | "allowed" | "missing" | "other";
+type ProbeOutcome = "refused" | "allowed" | "hidden_row" | "missing" | "other";
 
 async function probeOutcome(action: () => Promise<unknown>): Promise<ProbeOutcome> {
   try {
     await action();
     return "allowed";
   } catch (error) {
-    const status = (error as { code?: unknown } | null)?.code;
+    const { code: status, type } = (error ?? {}) as { code?: unknown; type?: unknown };
     if (status === 401 || status === 403) return "refused";
-    return status === 404 ? "missing" : "other";
+    if (status !== 404) return "other";
+    return type === "row_not_found" ? "hidden_row" : "missing";
   }
 }
 
@@ -274,7 +275,10 @@ async function checkAnonymousData(rows: RowStore, anonymous: AnonymousProbe): Pr
   );
 
   for (const [name, action] of probes) {
-    expect((await probeOutcome(action)) === "refused", `not_refused:${name}`);
+    const outcome = await probeOutcome(action);
+    // Appwrite hides an unreadable row as "not found". The key confirmed above that it exists.
+    const hidden = outcome === "hidden_row" && name.startsWith("read:");
+    expect(outcome === "refused" || hidden, `not_refused:${name}`);
   }
 }
 
@@ -287,7 +291,7 @@ async function checkFunctionStarts(anonymous: AnonymousProbe): Promise<CheckResu
   if (outcomes.some((o) => o === "allowed" || o === "other")) {
     return { id, status: "fail", reason: "start_not_refused" };
   }
-  if (outcomes.includes("missing")) {
+  if (outcomes.some((o) => o !== "refused")) {
     return { id, status: "skipped", reason: "functions_not_deployed" };
   }
   return { id, status: "pass" };
