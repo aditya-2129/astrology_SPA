@@ -1,6 +1,6 @@
 # Phase 03 hosted verification plan
 
-**Not authorised. Nothing here has been run.** Each step needs explicit owner approval. Synthetic data only, Free plan only, no keys created or changed without approval.
+**H3-01 passed. No later step has been approved or run.** Each step needs explicit owner approval. Synthetic data only, Free plan only, no keys created or changed without approval.
 
 ## Before approval
 

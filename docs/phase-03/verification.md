@@ -127,3 +127,12 @@ Added the hosted `seed-config`, `preview-config`, `publish-config`, `check-confi
 - Tests: `tests/integration/hosted-config.test.ts`.
 
 One Antigravity review (`gemini-helium-high`, plan mode, sanitised input). Verdicts: write gate, publish, real-Appwrite risk and probe rows partial; recovery failed. Fixed afterwards: recovery blocked by a damaged new release, ordering left disabled after an unconfirmed write, no operator recovery command, publication of an unfinished seed, raw error text on hosted runs, and an untested publish after probing. Recorded in the [hosted plan](hosted-verification-plan.md) rather than changed: single-round concurrency, the paging boundary, reserved probe keys and byte limits. **The fixes were not independently re-reviewed.**
+
+## Hosted checks
+
+H3-01, 23 December 2026, owner approved. Read-only `plan` against `arthaveda-dev` with `ARTHAVEDA_INFRA_ALLOW=read`. The key was read from `.env.local` and passed to the CLI process without being printed or copied.
+
+- Plan hash `e5a9c2bec6a549c77ff51dd8b5d0dc30a2f4b05c8b300ae6f170e6e0101de8a1`
+- 3 to create (`feature_flags`, `languages`, `service_providers`), 124 matched, 0 unmanaged, no drift
+- 2 pending Function entries, which need separate deployment approval
+- Nothing was written. Charges and quotas were not checked.
