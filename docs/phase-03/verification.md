@@ -136,3 +136,16 @@ H3-01, 23 December 2026, owner approved. Read-only `plan` against `arthaveda-dev
 - 3 to create (`feature_flags`, `languages`, `service_providers`), 124 matched, 0 unmanaged, no drift
 - 2 pending Function entries, which need separate deployment approval
 - Nothing was written. Charges and quotas were not checked.
+
+H3-02 to H3-07, 23–24 December 2026, under the owner's approval of the remaining plan steps. Project `arthaveda-dev`, synthetic data, key passed to each CLI process without being printed.
+
+| ID    | Result                                                                                                                                                                                                     |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H3-02 | Pass. Apply with hash `e5a9c2be…` created 3 tables and 1 ledger row. New plan hash `6a7f30d9dacf723dc8dc3a79a401cc3ff61927434a46604a48ee5d75465968e7`: 159 matched, no drift. Repeat apply wrote nothing   |
+| H3-03 | Partial. `check` passed H-05, H-06, H-06 function start, H-08, H-09 and H-10, so anonymous access to the new tables is refused. `check-user` (signed-in non-admin) not run: it needs a test user           |
+| H3-04 | Pass. `seed-config` created 9 languages, 4 flags, 6 providers and 12 settings, then nothing on repeat. Activation 1 published, checksum `d7d26c94faa09b3c0245a410605a87df2c04bdbd52b13a806f768a8bd0ca712c` |
+| H3-05 | Pass                                                                                                                                                                                                       |
+| H3-06 | Pass. A multi-part release with multi-byte text was accepted and read back                                                                                                                                 |
+| H3-07 | Pass                                                                                                                                                                                                       |
+
+Afterwards `restore-config --to-activation 1` reported nothing to roll back or re-enable, so activation 1's release is active and ordering is enabled. The limits in the [plan](hosted-verification-plan.md) still apply. Row counts, charges and quotas were not checked. The synthetic rows remain.

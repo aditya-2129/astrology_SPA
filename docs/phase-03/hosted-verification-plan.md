@@ -1,6 +1,6 @@
 # Phase 03 hosted verification plan
 
-**H3-01 passed. No later step has been approved or run.** Each step needs explicit owner approval. Synthetic data only, Free plan only, no keys created or changed without approval.
+**H3-01, H3-02 and H3-04 to H3-07 passed. H3-03 is partial: the signed-in user check has not run.** See [verification](verification.md). Further hosted work needs explicit owner approval. Synthetic data only, Free plan only, no keys created or changed without approval.
 
 ## Before approval
 

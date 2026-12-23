@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; its hosted verification is not authorised. Phases 04–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed except the signed-in user check (H3-03). Phases 04–21 remain planned. Phase 22 is locked until explicit approval.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -120,7 +120,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 - [x] **Exit check** Change a business setting and roll it back without redeploying. Verify invalid configurations are rejected and existing orders retain their original settings.
 
-**Phase 03 scope note** Ticked on local evidence only ([verification](docs/phase-03/verification.md)). Migration `0006` is not applied to any hosted project, no web route or Function uses the engine, and hosted checks remain pending in the [plan](docs/phase-03/hosted-verification-plan.md).
+**Phase 03 scope note** Ticked on local evidence ([verification](docs/phase-03/verification.md)). Migration `0006` and the hosted checks were later run on `arthaveda-dev`; the signed-in user check (H3-03) is still open. No web route or Function uses the engine.
 
 ## Phase 04 — Admin authentication and dashboard foundation
 
@@ -365,6 +365,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 03 | 2026-12-23 | [Review corrections](docs/phase-03/verification.md), configuration engine, seed comparison, synthetic orders and regression tests. | Clean install passed with unchanged lockfile. 109 unit and 127 integration tests passed. Development and production browser checks passed 2/2 each. Aggregate, mock infrastructure and rollback demo passed. ESLint deprecation, module type and colour warnings. Hosted verification pending. | `58b1328` |
 | 03 | 2026-12-23 | [Final corrections](docs/phase-03/verification.md): release metadata, seed preflight, activation records and historical source pins. | Clean install passed. 160 unit and 206 integration tests, development and production browser checks, aggregate, mock infrastructure and rollback demo passed. Two Antigravity reviews; the last four small fixes not re-reviewed. Hosted verification pending. | `039d9da` |
 | 03 | 2026-12-23 | [Hosted tooling](docs/phase-03/verification.md): configuration seed, publish, check and restore commands, and access probes for the new tables. | Local only: 378 tests, aggregate and browser checks passed. One Antigravity review; its fixes not re-reviewed. No hosted command run. | See `git log` |
+| 03 | 2026-12-24 | [Hosted checks](docs/phase-03/verification.md) H3-01 to H3-07 on `arthaveda-dev`. | All passed except `check-user`, not run. Charges not checked. | See `git log` |
 
 ### Phase 01 verification notes
 

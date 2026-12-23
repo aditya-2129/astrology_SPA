@@ -2,10 +2,10 @@
 
 ## State
 
-- **Current stage:** 03A–03J complete locally. Hosted verification not authorised.
+- **Current stage:** 03A–03J complete. Hosted verification done except `check-user`.
 - **Last updated:** 23 December 2026, by Claude Code
 - **Branch:** `phase-03-local`, from `b99b4ba`. Not pushed.
-- **Next action:** H3-01 passed. Await separate approval for H3-02 (apply `0006`). See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
+- **Next action:** Hosted checks passed except the signed-in user half of H3-03. Owner to check the Console for charges and create a test user for `check-user`. See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
 
 ## Stages
 
