@@ -1,55 +1,37 @@
-# ArthaVeda | Primary orchestrator handoff
+# ArthaVeda | Antigravity handoff
 
-**23 December 2026 · Windows · Phase 01 paused during initialisation**
+**Phase 01 complete locally · Phase 02 awaiting explicit approval**
 
-Open the existing project at `C:\Users\aditya\Desktop\Astrology_SPA`. Resume in place. The previous implementation agent was interrupted and its status was confirmed. No worker needs to be resumed from the old chat. This document transfers decisions and evidence. It does not start work or grant permission for later phases.
+Open the existing Windows folder `C:\Users\aditya\Desktop\Astrology_SPA` in place. Use the local checkout. A fresh clone cannot recover the unpushed work. No previous agent or chat is needed.
 
 ## 1. Read first
 
 1. Read [AGENTS.md](AGENTS.md) for operating rules and [ROADMAP.md](ROADMAP.md) in full for the approved checklists. Follow the user's latest scope, including any subsequent changes.
 2. Read [architecture](docs/architecture.md) and [folder ownership](docs/folder-structure.md). These describe the target system. Verify the live tree before treating anything as implemented.
 3. Inspect status including untracked files, branch, remotes, HEAD, diffs and ignore rules. Check for overlapping work before editing. Never discard existing local work to match the empty remote.
-4. Follow the current authorised phase only. The next implementation request should be to **resume and complete Phase 01 only**. Keep Phase 02 closed until the user approves it.
+4. Read [development](docs/development.md), [environment](docs/environment.md) and [testing](docs/testing.md). When no phase is explicitly approved, restrict work to read-only orientation.
 
-## 2. Exact state at handoff
+## 2. Verified local baseline
 
-| Item | Observed state |
-|---|---|
-| Local and remote | Local main tracks origin/main. HEAD and the local tracking ref both resolve to db28444c89c57ecc2f7a93700f9737da9e15f537, the empty Fresh start commit. Recheck on resume. |
-| Origin | https://github.com/aditya-2129/astrology_SPA.git |
-| Worktree | .gitignore, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md existed before this file. All six files including HANDOFF.md are local and uncommitted. **A fresh clone will not contain this work.** |
-| Environment | Root .env.local exists, is ignored and matched the private baseline hash at handoff. Do not display, copy into docs, overwrite, upload or stage it. |
-| Tools observed | Node.js v24.15.0, npm 11.12.1 and Git 2.56.1.windows.1. Check compatibility before setting supported ranges. |
-| Absent | No package.json, lockfile, apps/web, dependencies in the workspace, CI workflow, tests, dev server setup or application implementation. |
-| Validation | Git tracking and ignore checks only for this foundation. No clean install, build, lint, type check, browser smoke or app tests completed. All Phase 01 boxes are open. |
-| Prior reset | Local old application removed. GitHub main reset before this build. Existing Appwrite project and keys retained, old application resources cleared in the earlier reset. Do not repeat any reset. Current cloud state and credential validity are unverified. |
-
-The status banner and evidence row in ROADMAP.md predate partial setup. Reconcile them using current evidence during Phase 01. No local implementation checkpoint or new push was made. AGENTS.md links to some planned docs that still need writing.
+- On 23 December 2026, Phase 01 passed all nine checklist items. Local tag `phase-01-local` points to `6fb6a4e65e59f98b5c139cb1b2baff82e91748ac`. Its parent and the last observed origin/main tracking ref are `db28444c89c57ecc2f7a93700f9737da9e15f537`. No push or deployment occurred. Preserve subsequent local changes, including handoff edits.
+- Node 24.15.0 and npm 11.12.1 on Windows. One root lockfile, strict TypeScript, Next.js App Router under apps/web, local fonts and a minimal synthetic shell. Inspect package.json and apps/web/package.json for pinned dependencies.
+- Prior checks passed on Windows. Clean install, lint, formatting, both TypeScript projects, five unit and three integration cases, production build, two development and two production Chromium smoke cases. The private file comparison and output scans passed. See [evidence and warnings](ROADMAP.md#evidence-log) for ESLint deprecation and Windows optional dependency notes. Hosted CI and live providers remain unverified.
+- Root .env.local is private and ignored. Never include it in model context, terminal output, patches or uploads. Use .env.example for configuration guidance. The server selects only synthetic mode. No provider credentials are needed for tests.
 
 ## 3. Primary orchestrator responsibilities
 
 The main chat owns architectural consistency, scope, coordination, final integration, safety and evidence. The user wants independent execution within each approved phase and a stop between phases. Do not ask for routine implementation choices that are already covered.
 
-- Suggested primary model is GPT-6.3 Astra with High reasoning if available. Discover actual model choices and effort levels at runtime. Use host defaults when necessary.
-- The user wants specialised subagents where useful. Suggested Phase 01 implementer is GPT-6.2 Sol, Medium. Use lighter models for isolated routine tasks and stronger reasoning for difficult debugging or review when justified. Do not launch a standing team.
+- Use the available Antigravity model selected by the user. Delegate only when supported and useful. Retain one owner for integration, review and evidence. No model choice grants additional permissions.
 - Prefer fresh context and one responsibility per worker. State the repo, scope, owned paths, exclusions and acceptance tests. Keep shared files, the lockfile, dependency installation, final checks and Git checkpoints under one owner's control at a time.
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next assignment | Phase 01 only
+## 4. Next gate | Phase 02 remains closed
 
-Use the Phase 01 checklist in ROADMAP.md. These details supplement its acceptance criteria.
+Until explicitly approved, report the baseline and stop. Do not scaffold again, install packages, run migrations or inspect hosted resources during orientation.
 
-- Preserve current files and working Git connection. Do not reinitialise Git, reset, force-push, scaffold over the root, start an unrelated history or push. The existing remote commit must remain the parent of the local checkpoint.
-- Initialise an npm workspace with one root package-lock.json, strict TypeScript, shared compiler settings, module aliases and Next.js App Router under apps/web. Select current compatible stable dependencies. Keep the development page neutral and minimal.
-- Configure Tailwind CSS, shadcn/ui, Lucide React, Motion and locally served fonts with licences. Do not design the homepage or build future modules as placeholders.
-- Create a sanitised .env.example and typed configuration validation. Ensure root .env.local handling works from the web workspace without leaking server values into bundles. No provider secret should be required to run Phase 01. Use synthetic fixtures, disabled live integrations and tests that reject unexpected provider traffic.
-- Configure ESLint, Prettier, Vitest, Playwright, unit and integration checks and a GitHub Actions workflow requiring no provider credentials. Verify the root scripts dev, build, start, lint, typecheck, test, test:e2e and check. Keep meaningful tests, including invalid config and browser smoke checks.
-- Finish README.md, docs/development.md, docs/environment.md and docs/testing.md. Reconcile existing docs and ignore rules with actual implementation. Avoid tracking generated files, secrets, private data, provider output and local PDFs.
-- From the root run a clean npm.cmd ci, targeted checks, npm.cmd run check and any missing checks sequentially. Smoke-test dev and production in a browser. Stop only processes started for this work. Avoid racing type generation, type checking and builds.
-- Verify .env.local remains byte-identical using a private before/after comparison. Inspect the index and client output for leaks without printing values. Review ignored and untracked paths, dependency changes, CI configuration and all staged diffs.
-- Update only verified Phase 01 boxes and evidence. Record warnings, test counts and blockers. Make a reviewed **local** Git checkpoint when verification succeeds. Include this handoff and the other intended project docs. Do not push. Report the commit hash, checks, paths, versions, risks and remaining gates. Stop before Phase 02.
-- No Appwrite configuration, live API tests, authentication implementation, report logic, customer pages, messaging, analytics scripts, billing, deployments or payment code in Phase 01.
+After explicit Phase 02 approval, use the exact [roadmap checklist](ROADMAP.md#phase-02--appwrite-infrastructure). Separate local planning and synthetic checks from hosted actions. Confirm the scope of permission before any live access or cloud change. Never repeat the previous reset. Preserve existing resources and credentials. Record blocked live checks separately. No spending, billing, real recipients, deployment, push or payment development is authorised by this handoff.
 
 ## 5. Product and commercial decisions
 
@@ -141,9 +123,5 @@ At the end of each phase, identify what changed, what was actually exercised, wh
 ## New chat starter
 
 ```text
-Act as the primary orchestrator for ArthaVeda in C:\Users\aditya\Desktop\Astrology_SPA. Open this existing folder in place. Read HANDOFF.md, AGENTS.md and ROADMAP.md in full, then docs/architecture.md and docs/folder-structure.md. Inspect Git status including untracked files and verify the actual workspace. The previous worker was stopped during setup.
-
-Resume and complete Phase 01 only. Own the architecture, scope, integration and final review. Discover available models and delegate suitable implementation work to a fresh GPT-6.2 Sol subagent at Medium reasoning if available. Use separate reviewers only where useful. Assign non-overlapping paths, avoid duplicate work and verify results yourself. Follow the Phase 01 acceptance criteria in HANDOFF.md and ROADMAP.md.
-
-Preserve .env.local byte-for-byte and all existing work. No live provider calls, credit use, billing, cloud changes, deployment, push or payment code. Run clean-install, development, build, browser and quality checks sequentially. Update only verified Phase 01 tasks and evidence. Review the staged diff and create a local Git checkpoint when checks pass. Report the commit, actual results, warnings and open issues. Stop before Phase 02 and wait for my approval.
+Open the existing ArthaVeda workspace in place. Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs, the phase-01-local tag and actual implementation. Keep .env.local out of context. Summarise verified Phase 01 work, current local changes and the Phase 02 approval boundary. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
 ```
