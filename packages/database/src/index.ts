@@ -1,1 +1,1 @@
-export const PACKAGE_NAME = "@arthaveda/database";
+export * from "./schema/index.ts";
