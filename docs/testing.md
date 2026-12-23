@@ -12,7 +12,7 @@ Remove-Item Env:E2E_DEV
 npm.cmd run check
 ```
 
-The aggregate command runs ESLint and Prettier (lint), Next type generation and both TypeScript projects (typecheck), Vitest (test), a guarded production build and Playwright (test:e2e). For a production smoke test alone, build first and leave E2E_DEV unset. Playwright starts and stops its own root dev or start process and refuses to reuse another server.
+The aggregate command runs ESLint and Prettier (lint), Next type generation and both TypeScript projects (typecheck), Vitest (test), mock infrastructure planning (infra:plan), reproducible Function packaging (functions:package), a guarded production build and Playwright (test:e2e). For a production smoke test alone, build first and leave E2E_DEV unset. Playwright starts and stops its own root dev or start process and refuses to reuse another server.
 
 - Vitest disables Vite environment-file loading, blocks fetch and TCP in test workers and uses synthetic fixtures. Configuration tests cover defaults, legacy switches, malformed values, temporary files and precedence.
 - The test build and Playwright server preload tests/loopback.mjs to block external Node TCP connections and simulate an offline npm update check. This covers ordinary Node connections. It is not an OS firewall for native binaries or arbitrary subprocesses.

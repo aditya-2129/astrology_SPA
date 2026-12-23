@@ -27,3 +27,7 @@ The local application is a Next.js App Router development shell. Its job is to v
 The [roadmap](../ROADMAP.md) owns the 30-table inventory, product requirements, phase gates and deployment constraints. Verify Appwrite quotas, provider terms, WhatsApp login feasibility and Linux rendering in their respective phases. These are pending checks.
 
 The current web shell validates the synthetic-only mode during Next configuration. No environment object is passed to the page. See [environment ownership](environment.md) and [test boundaries](testing.md).
+
+## Phase 02 local implementation boundary
+
+Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Hosted execution (Stage 02I) remains closed and unverified. The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code.

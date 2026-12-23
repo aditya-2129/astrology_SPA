@@ -5,8 +5,14 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 | Location | Owner and purpose |
 |---|---|
 | apps/web | Next.js routes, UI, local fonts and web runtime configuration. Only the development shell is in scope initially. |
+| packages/core | Shared error types, canonical JSON, digests, deterministic row IDs, state transitions, retry policy, clock, redaction, and allowlisted logging. |
+| packages/database | Typed schema definitions for all 30 tables, validator, RowStore/AdminPort interfaces, memory stores, access matrix, repositories, synthetic fixtures, and `./appwrite` SDK adapter subpath. |
+| infrastructure/appwrite | Immutable Phase 02 migration snapshots (`0001`–`0005`), planner, ledger, apply/verify/generate/seed CLI, bucket/team/function specs, and hosted gate + append-only adapter. |
+| functions/report-engine | Synthetic report-engine Function scaffold, environment validation, and checkpointed handler. |
+| functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
+| scripts | Reusable operational commands (`scripts/package-functions.ts`). |
 | tests | Vitest cases, Node network guards, production output checks and Playwright smoke tests. |
-| docs | Setup, architecture, developer workflow and validation guidance. |
+| docs | Setup, architecture, developer workflow, Phase 02 design/evidence and validation guidance. |
 | .github/workflows | Repeatable CI checks with no provider credentials. |
 | ROADMAP.md | Authorised scope, milestones, logical database design and evidence. |
 | AGENTS.md | Standing instructions for future coding sessions. |
@@ -17,15 +23,10 @@ Create these paths when they have real consumers. A reserved path is not a worki
 
 | Location | Future responsibility |
 |---|---|
-| functions/report-engine | Job processing, checkpoints, rendering and private uploads |
-| functions/delivery-engine | Channel eligibility, dispatch, retries, job recovery and cleanup |
-| packages/core, packages/shared | Domain contracts, validation and narrowly shared helpers |
-| packages/database | Appwrite repositories, storage and typed queries |
+| packages/shared | Narrowly shared helpers when needed across future packages |
 | packages/astrology, packages/interpretation | Approved provider operations, normalisation and evidence |
 | packages/ai, packages/reports, packages/pdf | Free writing providers, generic chapter assembly and Typst assets |
 | packages/delivery, packages/analytics | Messaging adapters, consent and operational measurement |
 | content | Reviewed original seeds, knowledge, prompts, remedies and translations |
-| infrastructure/appwrite | Migrations, ownership, permissions and indexes |
-| scripts | Reusable operational commands when required |
 
 Import stable workspace interfaces. Never import a web route from a worker or pull a server adapter into a client component. Keep product differences in published configuration. A new supported product should need no new route or package.

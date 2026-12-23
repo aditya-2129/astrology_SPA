@@ -354,6 +354,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | Phase | Date | Paths and checks | Result and outstanding issues | Commit |
 |---|---|---|---|---|
 | 01 | 2026-12-23 | Root workspace and lockfile, apps/web, tests, .github/workflows/check.yml, README.md, docs and ignore rules. Windows Node 24.15.0, npm 11.12.1. | Clean ci (401 packages), dev browser 2/2 and aggregate check passed. ESLint, Prettier, route types, both TS projects, 5 unit and 3 integration tests, production build and start browser 2/2 passed. | Local tag `phase-01-local` on the child of db28444 |
+| 02 | 2026-12-23 | Phase 02 local implementation, awaiting review. Workspaces (`packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/*`), `scripts/package-functions.ts`, migrations `0001`–`0005`, tests and docs. | Local stages 02A–02H passed offline checks; Stage 02I (hosted inspection, migration, seed, deployment) remains closed and unverified. See [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No roadmap box ticked. | Branch `phase-02-local` (awaiting review) |
 
 ### Phase 01 verification notes
 

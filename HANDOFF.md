@@ -1,8 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phase 01 complete locally · Phase 02 awaiting explicit approval**
+**Phase 01 complete locally · Phase 02 stages 02A–02H complete locally, awaiting Claude review · Stage 02I closed**
 
-Open the existing Windows folder `C:\Users\aditya\Desktop\Astrology_SPA` in place. Use the local checkout. A fresh clone cannot recover the unpushed work. No previous agent or chat is needed.
+Open the existing Windows folder `C:\Users\aditya\Desktop\Astrology_SPA` in place. Use the local checkout. A fresh clone cannot recover the unpushed work. For Phase 02 review, start at [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No previous agent or chat is needed.
 
 ## 1. Read first
 

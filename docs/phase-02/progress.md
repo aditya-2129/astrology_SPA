@@ -4,24 +4,24 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02H, starting
+- **Current stage:** 02H complete locally; ready for Claude review
 - **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, committing 02G on top of `557c28e`
-- **Next action:** Update project docs, run clean install, dev e2e, and full check, fill verification.md and review-handoff.md, commit, and stop
+- **Branch and HEAD:** `phase-02-local`, committing 02H on top of `d2c84ba`
+- **Next action:** Stop and hand over to Claude via [review-handoff.md](review-handoff.md). Stage 02I remains closed.
 
 ## Stages
 
-| Stage | Status      | Commit  | Evidence                                                                                   |
-| ----- | ----------- | ------- | ------------------------------------------------------------------------------------------ |
-| 02A   | Done        | cdcbcb8 | Clean check passed (12 Vitest, build marker scan, 2 Playwright); 9 lockfile packages added |
-| 02B   | Done        | e648e1e | 30 tables validated, 7 Phase 02; 16/16 focused tests, ESLint, Prettier, TS passed          |
-| 02C   | Done        | 7223890 | 0001-0004 generated; 16/16 focused tests, CLI repeat zero-write & verify 122 matches       |
-| 02D   | Done        | 33cce2e | 0005 generated; bucket/team/function settings & access matrix; 19/19 tests, TS/lint pass   |
-| 02E   | Done        | 4354ab9 | 25/25 focused tests (T-E1 to T-E20), ESLint, Prettier, and both TS projects passed         |
-| 02F   | Done        | 557c28e | Both bundles ~60 KB, reproducible, isolated under loopback.mjs; 11/11 tests, TS/lint pass  |
-| 02G   | Done        | pending | Appwrite adapter, error mapping, hosted gate, contract suite; 17/17 tests, TS/lint pass    |
-| 02H   | In progress |         |                                                                                            |
-| 02I   | Closed      |         | Needs review and owner approval                                                            |
+| Stage | Status | Commit  | Evidence                                                                                   |
+| ----- | ------ | ------- | ------------------------------------------------------------------------------------------ |
+| 02A   | Done   | cdcbcb8 | Clean check passed (12 Vitest, build marker scan, 2 Playwright); 9 lockfile packages added |
+| 02B   | Done   | e648e1e | 30 tables validated, 7 Phase 02; 16/16 focused tests, ESLint, Prettier, TS passed          |
+| 02C   | Done   | 7223890 | 0001-0004 generated; 16/16 focused tests, CLI repeat zero-write & verify 122 matches       |
+| 02D   | Done   | 33cce2e | 0005 generated; bucket/team/function settings & access matrix; 19/19 tests, TS/lint pass   |
+| 02E   | Done   | 4354ab9 | 25/25 focused tests (T-E1 to T-E20), ESLint, Prettier, and both TS projects passed         |
+| 02F   | Done   | 557c28e | Both bundles ~60 KB, reproducible, isolated under loopback.mjs; 11/11 tests, TS/lint pass  |
+| 02G   | Done   | d2c84ba | Appwrite adapter, error mapping, hosted gate, contract suite; 17/17 tests, TS/lint pass    |
+| 02H   | Done   | pending | Clean ci (410 pkgs), dev e2e 2/2, full check (79/79 Vitest, plan, pkg, build, prod e2e)    |
+| 02I   | Closed |         | Needs review and owner approval                                                            |
 
 ## Changed files
 
@@ -31,11 +31,15 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - 02D (`33cce2e`): bucket/team/function settings, migration `0005`, `access.ts`.
 - 02E (`4354ab9`): reliability contracts, repositories, logging, redaction, synthetic fixtures, seeding.
 - 02F (`557c28e`): function scaffolds, handlers, rolldown packaging script.
-- 02G: `packages/database/src/appwrite/{errors,rows,index}.ts`, `packages/database/package.json` (`./appwrite` subpath), `infrastructure/appwrite/src/{gate,hosted/client,hosted/admin,cli,index}.ts`, `tests/unit/{hosted-gate,appwrite-errors}.test.ts`, `tests/integration/appwrite-adapter.test.ts`.
+- 02G (`d2c84ba`): Appwrite adapter (`./appwrite`), error mapping, hosted gate, contract suite.
+- 02H: `package.json` (`check` script), `.env.example`, `README.md`, `HANDOFF.md`, `ROADMAP.md` (evidence row only, zero boxes ticked), `docs/{architecture,development,environment,folder-structure,testing}.md`, `docs/phase-02/{progress,verification,review-handoff}.md`.
 
 ## Verification evidence
 
-- 02G: 5 test files / 17 tests passed with zero network calls. Shared `RowStore` contract suite passed for both `MemoryRowStore` and `AppwriteRowStore` (on stateful stub). Hosted gate refused missing/invalid inputs, `CI`/`VITEST`, stale plan hashes, and legacy `APPWRITE_*` names without importing `node-appwrite` or echoing values. Error mapping dropped raw provider messages. ESLint, Prettier, and both TS projects passed.
+- Final clean run: `npm.cmd ci --no-audit --no-fund` (exit 0, 410 packages), dev Playwright `test:e2e` (2/2), full `npm.cmd run check` (exit 0: ESLint, Prettier, Next typegen, both TS projects, 24 Vitest files / 79 tests, `infra:plan`, `functions:package`, guarded build checking 18 static + 12 server/app files, prod Playwright 2/2).
+- Repeat mock apply: first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift. Repeat mock seed: first 3 created; second 0 created, 3 unchanged, 0 conflicts.
+- `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
+- `apps/web/.next/static` SDK scan: 0 hits.
 
 ## Deviations
 
@@ -45,11 +49,11 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Blockers
 
-None for local work.
+- Stage 02I (`H-01` to `H-14`) is closed and requires Claude's review plus explicit owner approval.
 
 ## Decisions for Claude
 
-1. **Function bundle Appwrite wiring:** `index.ts` in both Functions validates `ARTHAVEDA_DATA_TARGET=appwrite` and `x-appwrite-key` and returns `gate_refused` (500) rather than instantiating `AppwriteRowStore` directly; wiring it requires confirming Appwrite's exact transaction increment/decrement wire format during 02I. Recommendation: verify wire payload in 02I before enabling `dataTarget=appwrite`.
+1. **Function bundle Appwrite wiring:** confirm transaction `increment`/`decrement` wire format in Stage 02I before wiring `AppwriteRowStore` into `functions/*/src/index.ts` for `ARTHAVEDA_DATA_TARGET=appwrite`.
 
 ## Owner decisions and approvals
 

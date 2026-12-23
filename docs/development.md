@@ -1,6 +1,6 @@
 # Local development
 
-Use one private npm workspace, `apps/web`, and commit only the root package-lock.json. The verified Windows toolchain is Node 24.15.0 with npm 11.12.1. Supported ranges are in the root package.json. Follow the [setup steps](../README.md) after checkout. Installation needs public package and browser downloads.
+Use the private npm workspaces declared in the root `package.json` (`apps/web`, `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, `functions/delivery-engine`) and commit only the root `package-lock.json`. The verified Windows toolchain is Node 24.15.0 with npm 11.12.1. Supported ranges are in the root `package.json`. Follow the [setup steps](../README.md) after checkout. Installation needs public package and browser downloads.
 
 - Run `npm.cmd run dev` from the root. Both development and production bind to 127.0.0.1. Set PORT to change the default port 3000.
 - Stop the development process before `npm.cmd run build`. Use `npm.cmd run start` to inspect the resulting production build.
