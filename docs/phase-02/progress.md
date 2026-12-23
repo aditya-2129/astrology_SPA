@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** Corrections rounds 1 (C1–C7) and 2 (E1–E6) complete locally; ready for Claude review
-- **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, final evidence commit on top of `ad7c2ac`
-- **Next action:** Stop and hand over to Claude via [review-handoff.md](review-handoff.md). Stage 02I remains closed.
+- **Current stage:** 02A to 02H accepted by Claude. 02I waits for owner approval, step by step
+- **Last updated:** 23 December 2026, by Claude, final local review
+- **Branch and HEAD:** `phase-02-local`, accepted at `a941d89`
+- **Next action:** the owner completes 02I step 1 in the Console. A script for H-05 to H-10 is needed before step 5.
 
 ## Stages
 
@@ -39,7 +39,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Blockers
 
-- Stage 02I (`H-01` to `H-14`) is closed and requires Claude's review plus explicit owner approval.
+- Stage 02I (`H-01` to `H-14`) is closed and requires explicit owner approval for each step.
 
 ## Decisions for Claude
 
