@@ -102,7 +102,7 @@ export function toStagedOperation(databaseId: string, op: RowOperation): Record<
         databaseId,
         tableId: op.table,
         rowId: op.rowId,
-        data: { [op.column]: { by: op.by, max: op.max } },
+        data: { column: op.column, value: op.by, max: op.max },
       };
     case "decrement":
       return {
@@ -110,7 +110,7 @@ export function toStagedOperation(databaseId: string, op: RowOperation): Record<
         databaseId,
         tableId: op.table,
         rowId: op.rowId,
-        data: { [op.column]: { by: op.by, min: op.min } },
+        data: { column: op.column, value: op.by, min: op.min },
       };
   }
 }

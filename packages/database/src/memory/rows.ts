@@ -345,8 +345,8 @@ export class MemoryRowStore implements RowStore {
         if (!col || (col.type !== "integer" && col.type !== "bigint")) {
           throw new StoreError("invalid", `Column "${op.column}" is not numeric`);
         }
-        if (!Number.isInteger(op.by) || op.by < 0) {
-          throw new StoreError("invalid", `Adjustment "by" must be a non-negative integer`);
+        if (!Number.isInteger(op.by) || op.by < 1) {
+          throw new StoreError("invalid", `Adjustment "by" must be a positive integer`);
         }
         const current = existing[op.column];
         if (typeof current !== "number") {

@@ -217,4 +217,48 @@ describe("MemoryRowStore (T-C1, T-C2)", () => {
     await expect(store.commit(ops)).rejects.toMatchObject({ code: "invalid" });
     expect(store.writeCount).toBe(0);
   });
+
+  it("rejects increment/decrement by less than 1 (C1)", async () => {
+    const store = new MemoryRowStore({ now: () => NOW });
+    await store.commit([
+      {
+        kind: "create",
+        table: "usage_counters",
+        rowId: "ctr_by",
+        data: {
+          counterKey: "by:1",
+          metric: "by",
+          unit: "count",
+          periodStart: NOW,
+          periodEnd: NOW,
+          hardLimit: 10,
+          consumed: 5,
+        },
+      },
+    ]);
+    await expect(
+      store.commit([
+        {
+          kind: "increment",
+          table: "usage_counters",
+          rowId: "ctr_by",
+          column: "consumed",
+          by: 0,
+          max: 10,
+        },
+      ]),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      store.commit([
+        {
+          kind: "decrement",
+          table: "usage_counters",
+          rowId: "ctr_by",
+          column: "consumed",
+          by: 0,
+          min: 0,
+        },
+      ]),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
 });

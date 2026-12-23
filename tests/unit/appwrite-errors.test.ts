@@ -60,5 +60,11 @@ describe("Appwrite error mapping (T-G7)", () => {
       mapAppwriteError(Object.assign(new Error(secretMsg), { code: "ECONNRESET" }), "during_commit")
         .code,
     ).toBe("unknown_outcome");
+    expect(mapAppwriteError({ code: 408, message: secretMsg }, "during_commit").code).toBe(
+      "unknown_outcome",
+    );
+    expect(mapAppwriteError({ code: 408, message: secretMsg }, "before_commit").code).toBe(
+      "invalid",
+    );
   });
 });

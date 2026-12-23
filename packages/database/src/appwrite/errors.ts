@@ -74,6 +74,8 @@ export function mapAppwriteError(error: unknown, phase: AppwriteErrorPhase): Sto
     code = "not_found";
   } else if (httpCode === 429) {
     code = "unavailable";
+  } else if (httpCode === 408 && phase === "during_commit") {
+    code = "unknown_outcome";
   } else if (httpCode !== undefined && httpCode >= 400 && httpCode < 500) {
     code = "invalid";
   } else if (phase === "during_commit") {

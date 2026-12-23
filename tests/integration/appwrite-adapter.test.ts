@@ -69,28 +69,36 @@ function createStatefulStubTablesDb() {
               data: op.data as never,
             };
           }
-          const [col, spec] = Object.entries(op.data)[0] as [
-            string,
-            { by: number; max?: number; min?: number },
-          ];
-          if (op.action === "increment") {
+          if (op.action === "increment" || op.action === "decrement") {
+            const col = op.data.column;
+            const value = op.data.value;
+            if (typeof col !== "string" || typeof value !== "number") {
+              throw {
+                type: "general_argument_invalid",
+                code: 400,
+                message: "missing data.column or data.value",
+              };
+            }
+            if (op.action === "increment") {
+              return {
+                kind: "increment" as const,
+                table: op.tableId,
+                rowId: op.rowId,
+                column: col,
+                by: value,
+                max: op.data.max as number,
+              };
+            }
             return {
-              kind: "increment" as const,
+              kind: "decrement" as const,
               table: op.tableId,
               rowId: op.rowId,
               column: col,
-              by: spec.by,
-              max: spec.max!,
+              by: value,
+              min: op.data.min as number,
             };
           }
-          return {
-            kind: "decrement" as const,
-            table: op.tableId,
-            rowId: op.rowId,
-            column: col,
-            by: spec.by,
-            min: spec.min!,
-          };
+          throw { type: "general_argument_invalid", code: 400, message: "unknown action" };
         });
         try {
           await mem.commit(mapped);
