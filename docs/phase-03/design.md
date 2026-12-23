@@ -38,6 +38,18 @@ All reserved rows have `isPublic = false`. Every language write also claims a sh
 
 Code defaults (frozen into each release) → global → product → published product version. Mandatory privacy and zero-spend values are then applied over the result. Unsafe values are also rejected at draft and publish time, so the override matters only for rows written around the workflow.
 
+## Release integrity
+
+Every load of a release checks its checksum and then validates its content, for reads, publication and rollback alike. Frozen defaults must hold exactly the registered keys, each passing the registry parser, including the mandatory privacy, spend and delivery values. Flags (by key, scope and scope ID), languages, providers, products and product versions (by ID and by product and version number) must be unique. Adding or removing a registry key therefore makes earlier releases unloadable: such a change needs a release schema version and a compatibility path.
+
+The reader deep-freezes cached releases and keeps the eight most recently used, so historical reads are served from memory. Resolved settings are copies.
+
+`report.rules` operands depend on the operator: `equals` and `notEquals` take a scalar, `greaterThan` and `lessThan` a bounded integer, `in` a list of 1 to 50 strings, and `exists` a boolean.
+
+## Seeding
+
+A seed row is `unchanged` only if it matches in both directions, ignoring `rev` and write metadata. An optional field added or removed by an operator is reported as `preserved` and left alone.
+
 ## Live restrictions
 
 Flags, languages, providers, product status and version status are re-read for every new order. They can only tighten the frozen release. Loosening needs a new publish. Any read failure refuses the new order.
@@ -48,7 +60,9 @@ A setting is public only if the registry allows it **and** the winning revision 
 
 ## Orders
 
-`snapshotJson` holds IDs, versions and checksums plus a digest of the request. No order column changed. An existing order is resolved by its deterministic ID before any configuration is read, and again after a create conflict.
+`snapshotJson` holds only IDs, versions and checksums plus a digest of the request: no labels, names or personal data. No order column changed. An existing order is resolved by its deterministic ID before any configuration is read, and again after a create conflict. The snapshot is checked against `snapshotChecksum` before a replay or historical lookup, and the pinned product version against the pinned release.
+
+The legacy Phase 02 queue fixture keeps its earlier snapshot shape, including a constant synthetic label, so that stored rows with fixed idempotency keys still replay. It has no configuration pins, and a configured request reusing its key is refused.
 
 ## Refinements to the agreed design
 

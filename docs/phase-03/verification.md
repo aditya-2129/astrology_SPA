@@ -13,6 +13,25 @@
 | Mock `apply` twice, `seed`, `seed-config` twice, `verify` | Repeat apply wrote nothing. Repeat seed created nothing. 159 matches, no drift                                                                                                                 |
 | `npm.cmd run config:demo`                                 | Publish, change and rollback in one process. Three orders kept retry limits 5, 2, 5. Unsafe spend setting rejected                                                                             |
 
+## Owner review corrections
+
+Run on 23 December 2026 in the `phase-03-review` worktree, one command at a time. These results supersede the counts above. Codex verified a clean install with `npm.cmd ci --no-audit --no-fund --prefer-offline` (410 packages, exit 0, lockfile unchanged). npm warned that ESLint 9.39.5 is deprecated. Codex then reran the checks below, including both browser modes.
+
+- `npm.cmd test -- tests/unit`: 16 files, 109 tests passed.
+- `npm.cmd test -- tests/integration`: 23 files, 127 tests passed.
+- `npm.cmd run check`: exit 0, including lint, type checks, all tests, mock plan, packaging, guarded build and 2 production browser tests.
+- `npm.cmd run config:demo`: three orders kept retry limits 5, 2, 5. Unsafe spend setting rejected.
+- `npm.cmd run test:e2e` with `E2E_DEV=1`: 2 passed on the Codex rerun (mobile and desktop).
+- Aggregate Vitest ran 236 tests in 39 files. Mock apply twice, seed, configuration seed twice and verification all exited 0. The second configuration seed created no rows.
+
+Corrections and their tests:
+
+- Immutable cached releases and cached historical reads: `tests/integration/configuration-integrity.test.ts`.
+- Strict frozen defaults and duplicate identities, enforced on load: `tests/unit/config-release.test.ts` and the integrity test.
+- Rule operands per operator: `tests/unit/config-release.test.ts`.
+- Symmetric seed comparison: `tests/integration/configuration-seed-compare.test.ts`.
+- Order snapshot contents, integrity and legacy compatibility: `tests/integration/configuration-integrity.test.ts`.
+
 ## Where each requirement is tested
 
 | Requirement                                                                 | Test file                                       |
@@ -28,10 +47,16 @@
 
 One read-only Claude Sonnet review of publication and order retry code found no serious defect and three low-severity edge cases: a late-applied draft write could duplicate a draft, two language writes could form a fallback cycle, and rollback did not check retired products. All three were fixed with tests in `c9a3648`. The reviewer did not re-review the fixes.
 
+## Independent review of 58b1328
+
+Antigravity (Gemini Helium High) reviewed the corrected source and regression tests in read-only mode. It passed all five code corrections. It accepted the clean installation evidence from Codex without independently running npm. The install used an empty worktree dependency directory and allowed npm to reuse its package cache.
+
+Additional observations outside the six findings include stricter checks on source and product metadata, duplicate and visibility checks before seed writes, and comparing individual source pins during historical reads. The reader already checks the order snapshot, release and product version checksums. Phase 02 synthetic fixtures retain their original constant label for replay compatibility. No hosted behaviour was tested.
+
 ## Warnings
 
 - `MODULE_TYPELESS_PACKAGE_JSON` when Node runs scripts, and `NO_COLOR`/`FORCE_COLOR` from Playwright.
-- The work ran in a git worktree. `npm ci --offline` failed on an uncached `zod-validation-error` tarball, so installed dependencies were copied from the main checkout. A clean install was not verified. `package-lock.json` is unchanged.
+- In the original run before corrections, the work ran in a git worktree. `npm ci --offline` failed on an uncached `zod-validation-error` tarball, so installed dependencies were copied from the main checkout. The review run above resolved this limitation. `package-lock.json` is unchanged.
 - The worktree has no `.env.local`. The file in the main checkout was not opened, copied or edited.
 
 ## Limits of this evidence

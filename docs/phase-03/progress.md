@@ -3,19 +3,20 @@
 ## State
 
 - **Current stage:** 03A–03J complete locally. Hosted verification not authorised.
-- **Last updated:** 23 December 2026, by Claude
+- **Last updated:** 23 December 2026, by Codex
 - **Branch:** `phase-03-local`, from `b99b4ba`. Not pushed.
-- **Next action:** Owner review. See the [hosted verification plan](hosted-verification-plan.md).
+- **Next action:** Await separate approval before any hosted verification. See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
 
 ## Stages
 
-| Stage                                                       | Status | Commit           |
-| ----------------------------------------------------------- | ------ | ---------------- |
-| 03A–03B design, registry, validators                        | Done   | `b3a919d`        |
-| 03C migration `0006`                                        | Done   | `23d4e08`        |
-| 03D–03I seeds, resolution, workflows, cache, orders, safety | Done   | `87c65ec`        |
-| Review fixes                                                | Done   | `c9a3648`        |
-| 03J demonstration, checks, records                          | Done   | Following commit |
+| Stage                                                       | Status | Commit    |
+| ----------------------------------------------------------- | ------ | --------- |
+| 03A–03B design, registry, validators                        | Done   | `b3a919d` |
+| 03C migration `0006`                                        | Done   | `23d4e08` |
+| 03D–03I seeds, resolution, workflows, cache, orders, safety | Done   | `87c65ec` |
+| Review fixes                                                | Done   | `c9a3648` |
+| 03J demonstration, checks, records                          | Done   | `8df40d1` |
+| Owner review corrections                                    | Done   | `58b1328` |
 
 ## Restart
 
