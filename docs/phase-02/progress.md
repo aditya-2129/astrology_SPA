@@ -7,7 +7,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - **Current stage:** 02A to 02H accepted. The `check` command for H-05, H-06 and H-08 to H-10 is built and stub-tested. 02I waits for owner approval, step by step
 - **Last updated:** 23 December 2026, by Claude
 - **Branch and HEAD:** `phase-02-local`; stages accepted at `a941d89`, `check` command committed after it
-- **Next action:** H-07 (needs a temporary Auth user from the owner) and 02I step 6 (Functions), each after the owner's approval.
+- **Next action:** 02I step 6 (create and deploy both Functions), after the owner's approval. It needs a different credential. Then repeat `check` and `check-user` for the Function start checks.
 
 ## Stages
 
@@ -32,6 +32,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - H-01 (23 December 2026, read-only CLI with the owner's approval): `arthaveda-dev` active, region `sgp`, organisation plan `tier-0` (Free). No databases, buckets, Functions, sites, teams, messaging providers or topics, webhooks or users. API keys not listed (session lacks the scope).
 - H-02 to H-04 (23 December 2026, owner approved hash `e018566390f7...`): first apply created 10 resources and wrote 5 ledger rows; second apply 0 and 0; `verify` 124 matches, no drift. Key read from `APPWRITE_API_KEY` in `.env.local` without being printed; its scopes and expiry are not verified.
 - Step 5 (23 December 2026, owner approved): seed created 3 rows. `check` passed H-05, H-08, H-09 and H-10. H-06 data and file refusals passed; Function starts skipped (not deployed). The first run failed H-06 because Appwrite hides unreadable rows as `404 row_not_found`; the criterion was fixed and the command rerun. Both runs left synthetic rows.
+- H-07 (23 December 2026, owner approved): temporary user `syn-h07-user` passed the data and file refusals, then was deleted; 0 users remain. Function starts skipped. H-06 and H-07 stay `blocked` until those run.
 - Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
 
