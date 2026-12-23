@@ -7,7 +7,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - **Current stage:** 02A to 02H accepted. The `check` command for H-05, H-06 and H-08 to H-10 is built and stub-tested. 02I waits for owner approval, step by step
 - **Last updated:** 23 December 2026, by Claude
 - **Branch and HEAD:** `phase-02-local`; stages accepted at `a941d89`, `check` command committed after it
-- **Next action:** 02I step 1. The owner gives the Console details: project status, plan, region and existing resource names.
+- **Next action:** 02I step 2. The owner creates the limited migration key with an expiry.
 
 ## Stages
 
@@ -29,6 +29,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 - Final clean run: `npm.cmd ci --no-audit --no-fund` (exit 0, 410 packages), dev Playwright `test:e2e` (2/2), full `npm.cmd run check` (exit 0: ESLint, Prettier, Next typegen, both TS projects, 28 Vitest files / 111 tests including 14/14 `review-01.test.ts` and 7/7 `review-02.test.ts`, `infra:plan`, `functions:package` at ~1.09 MB each with bundled `node-appwrite@33.1.0`, guarded web build checking 18 static + 12 server/app files, prod Playwright 2/2).
 - `check` command: full `npm.cmd run check` on Windows exit 0 (29 Vitest files / 122 tests, 11 of them in `hosted-check.test.ts`, prod Playwright 2/2). Stubs only; never run against Appwrite.
+- H-01 (23 December 2026, read-only CLI with the owner's approval): `arthaveda-dev` active, region `sgp`, organisation plan `tier-0` (Free). No databases, buckets, Functions, sites, teams, messaging providers or topics, webhooks or users. API keys not listed (session lacks the scope).
 - Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
 
