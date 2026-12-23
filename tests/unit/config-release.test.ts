@@ -13,7 +13,7 @@ const version = {
   id: "v1",
   productId: "p1",
   version: 1,
-  checksum: "c",
+  checksum: "c".repeat(64),
   priceMinor: 0,
   currency: "INR",
   languageCodes: ["en"],

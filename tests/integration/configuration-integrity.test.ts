@@ -92,13 +92,14 @@ describe("cached releases", () => {
     const content = JSON.parse(String(part.valueJson)) as { defaults: Record<string, unknown> };
     delete content.defaults["spend.policy"];
     const json = canonicalJson(content);
+    const record = canonicalJson({ ...head, releaseChecksum: digest(json) });
     await store.commit([
       { kind: "update", table: "settings", rowId: part.$id, data: { valueJson: json } },
       {
         kind: "update",
         table: "settings",
         rowId: activation.$id,
-        data: { valueJson: canonicalJson({ ...head, releaseChecksum: digest(json) }) },
+        data: { valueJson: record, checksum: digestCanonical(record) },
       },
     ]);
 

@@ -106,6 +106,9 @@ export function createConfiguredOrders(deps: {
     if (!snapshot.configuration) {
       throw new AppError("not_found", "Order has no pinned configuration");
     }
+    if (snapshot.configuration.productVersion?.id !== order.productVersionId) {
+      throw new AppError("invalid", "Pinned product version mismatch", "config_corrupt");
+    }
     return reader.forPins(order.productId, snapshot.configuration);
   }
 

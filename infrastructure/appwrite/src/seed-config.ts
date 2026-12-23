@@ -1,12 +1,16 @@
 /**
- * Seeds non-secret configuration. Everything is validated before the first
- * write, and an existing row is never overwritten, so customisations survive.
+ * Seeds non-secret configuration. The whole seed, and how it fits the existing
+ * rows, is checked before the first write, so a rejected seed writes nothing.
+ * Writes are separate transactions: an infrastructure failure can leave part of
+ * a valid seed behind, and running it again completes it. An existing row is
+ * never overwritten, so customisations survive.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   AppError,
   canonicalJson,
+  getConfigKey,
   isPlainObject,
   parseSetting,
   validateFlag,
@@ -21,6 +25,7 @@ import {
   flagRowId,
   readLiveControls,
   type RowStore,
+  type SettingRevision,
 } from "@arthaveda/database";
 
 export const DEFAULT_CONFIG_SEED = resolve(
@@ -44,15 +49,143 @@ export function loadConfigurationSeed(path: string = DEFAULT_CONFIG_SEED): Confi
   return JSON.parse(readFileSync(path, "utf8")) as ConfigurationSeed;
 }
 
+const SECTION_FIELDS = {
+  languages: [
+    "code",
+    "englishName",
+    "nativeName",
+    "script",
+    "direction",
+    "fontKey",
+    "fallbackCode",
+    "status",
+    "sortOrder",
+  ],
+  flags: ["flagKey", "scope", "scopeId", "isEnabled"],
+  providers: [
+    "providerKey",
+    "kind",
+    "adapterKey",
+    "mode",
+    "secretRef",
+    "config",
+    "spendCeilingMicros",
+    "currency",
+  ],
+  // Settings are always global: a "scope" field is refused rather than ignored.
+  settings: ["key", "value", "isPublic"],
+} as const;
+const MAX_SETTING_CHARS = 16_000;
+
+function reject(path: string, reason: string): never {
+  throw new AppError("invalid", `Invalid configuration seed at "${path}": ${reason}`);
+}
+
+function assertUnique<T>(items: readonly T[], path: string, identity: (item: T) => string): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    const id = identity(item);
+    if (seen.has(id)) reject(path, `duplicate "${id}"`);
+    seen.add(id);
+  }
+}
+
+/** Everything that can be decided from the seed alone. */
 export function validateConfigurationSeed(seed: ConfigurationSeed): void {
-  const sections = ["languages", "flags", "providers", "settings"] as const;
+  const sections = Object.keys(SECTION_FIELDS) as (keyof typeof SECTION_FIELDS)[];
   if (!isPlainObject(seed) || sections.some((s) => !Array.isArray(seed[s]))) {
     throw new AppError("invalid", "Configuration seed is missing a section");
   }
+  for (const name of Object.keys(seed)) {
+    if (!Object.hasOwn(SECTION_FIELDS, name)) reject(name, "unknown section");
+  }
+  for (const section of sections) {
+    const allowed: readonly string[] = SECTION_FIELDS[section];
+    for (const [i, entry] of (seed[section] as readonly unknown[]).entries()) {
+      if (!isPlainObject(entry)) reject(`${section}[${i}]`, "expected a plain object");
+      const extra = Object.keys(entry as object).find((k) => !allowed.includes(k));
+      if (extra !== undefined) reject(`${section}[${i}].${extra}`, "unknown field");
+    }
+  }
+
   validateLanguageGraph(seed.languages);
   seed.flags.forEach(validateFlag);
   seed.providers.forEach(validateProvider);
-  for (const s of seed.settings) parseSetting(s.key, "global", s.value);
+  assertUnique(seed.flags, "flags", (f) => `${f.flagKey}:${f.scope}:${f.scopeId}`);
+  assertUnique(seed.providers, "providers", (p) => p.providerKey);
+  assertUnique(seed.settings, "settings", (s) => s.key);
+
+  for (const s of seed.settings) {
+    parseSetting(s.key, "global", s.value);
+    if (typeof s.isPublic !== "boolean") reject(s.key, "isPublic must be a boolean");
+    if (s.isPublic && getConfigKey(s.key)!.publicAllowed !== true) {
+      reject(s.key, "may not be public");
+    }
+    if (canonicalJson(s.value).length > MAX_SETTING_CHARS) reject(s.key, "value is too large");
+    if (s.key === "language.policy") {
+      const enabled = seed.languages.filter((l) => l.status === "enabled").map((l) => l.code);
+      const { offered } = s.value as { offered: string[] };
+      if (offered.some((code) => !enabled.includes(code))) {
+        reject(s.key, "offers a language the seed does not enable");
+      }
+    }
+  }
+}
+
+/**
+ * Reads everything the writes depend on and checks the seed against it. A
+ * damaged existing row or a broken relationship is found before any write.
+ */
+async function preflight(store: RowStore, seed: ConfigurationSeed) {
+  validateConfigurationSeed(seed);
+  const repo = createConfigurationRepository({ store });
+  const live = await readLiveControls(store);
+
+  // Existing rows are preserved, not repaired, so a damaged one stops the seed.
+  live.flags.forEach(validateFlag);
+  live.providers.forEach(validateProvider);
+  validateLanguageGraph(live.languages);
+
+  // Replay the inserts in file order: each must leave a valid fallback graph.
+  const languages: Omit<LanguageRecord, "rev">[] = [...live.languages];
+  for (const language of seed.languages) {
+    if (languages.some((l) => l.code === language.code)) continue;
+    languages.push(language);
+    validateLanguageGraph(languages);
+  }
+  for (const flag of seed.flags) {
+    const label = `flag:${flag.flagKey}:${flag.scope}:${flag.scopeId}`;
+    if (flag.scope === "language" && !languages.some((l) => l.code === flag.scopeId)) {
+      reject(label, "language does not exist");
+    }
+    if (flag.scope === "product") {
+      const product = await store.get("products", flag.scopeId);
+      if (!["draft", "active", "paused"].includes(product?.status as string)) {
+        reject(label, "product is not available");
+      }
+    }
+  }
+
+  const settings = new Map<string, { revision: SettingRevision; updatedBy: unknown }>();
+  for (const { key } of seed.settings) {
+    const rows = await store.list("settings", {
+      filters: [
+        { field: "scope", op: "eq", value: "global" },
+        { field: "scopeId", op: "eq", value: "*" },
+        { field: "settingKey", op: "eq", value: key },
+      ],
+      orderBy: { field: "version", direction: "desc" },
+      limit: 1,
+    });
+    const latest = rows[0];
+    if (latest) {
+      settings.set(key, {
+        revision: await repo.getRevision(latest.$id),
+        updatedBy: latest.updatedBy,
+      });
+    }
+  }
+  return { repo, live, settings };
 }
 
 export interface ConfigSeedResult {
@@ -68,8 +201,7 @@ export async function seedConfiguration(
   store: RowStore,
   seed: ConfigurationSeed = loadConfigurationSeed(),
 ): Promise<ConfigSeedResult> {
-  validateConfigurationSeed(seed);
-  const repo = createConfigurationRepository({ store });
+  const { repo, live, settings } = await preflight(store, seed);
   const result: ConfigSeedResult = {
     created: [],
     unchanged: [],
@@ -77,7 +209,6 @@ export async function seedConfiguration(
     awaitingPublish: [],
   };
 
-  const live = await readLiveControls(store);
   // Both directions: a field only the operator added is a customisation too.
   const same = (existing: object, wanted: object) => {
     const current = existing as Record<string, unknown>;
@@ -120,17 +251,8 @@ export async function seedConfiguration(
   }
   for (const setting of seed.settings) {
     const label = `setting:${setting.key}`;
-    const rows = await store.list("settings", {
-      filters: [
-        { field: "scope", op: "eq", value: "global" },
-        { field: "scopeId", op: "eq", value: "*" },
-        { field: "settingKey", op: "eq", value: setting.key },
-      ],
-      orderBy: { field: "version", direction: "desc" },
-      limit: 1,
-    });
-    const latest = rows[0];
-    if (!latest) {
+    const existing = settings.get(setting.key);
+    if (!existing) {
       const draft = await repo.createDraft({
         scope: "global",
         scopeId: "*",
@@ -144,12 +266,12 @@ export async function seedConfiguration(
       result.awaitingPublish.push(draft.id);
       continue;
     }
-    let revision = await repo.getRevision(latest.$id);
+    let { revision } = existing;
     const matches =
       canonicalJson(revision.value) === canonicalJson(setting.value) &&
       revision.isPublic === setting.isPublic;
     // Finish a seed that stopped between draft and submit.
-    if (matches && revision.status === "draft" && latest.updatedBy === SEED_ACTOR) {
+    if (matches && revision.status === "draft" && existing.updatedBy === SEED_ACTOR) {
       revision = await repo.submitForReview({
         id: revision.id,
         expectedRev: revision.rev,

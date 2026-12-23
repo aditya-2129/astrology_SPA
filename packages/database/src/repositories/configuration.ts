@@ -10,6 +10,8 @@ import {
   isStoreError,
   parseSetting,
   registryDefaults,
+  revisionChecksum,
+  revisionRowId,
   rowIdFrom,
   validateFlag,
   validateLanguageGraph,
@@ -39,8 +41,6 @@ import {
   readHead,
   releaseRowId,
   reservedRow,
-  revisionChecksum,
-  revisionRowId,
   rowToRevision,
   splitParts,
   type ActivationRecord,
@@ -102,16 +102,26 @@ export async function loadRelease(store: RowStore, releaseNumber: number) {
   if (!record || record.releaseNumber !== releaseNumber || record.releaseChecksum === null) {
     throw new AppError("not_found", `Release ${releaseNumber} does not exist`);
   }
+  const corrupt = (reason: string) => new AppError("invalid", reason, "config_corrupt");
+  // Only a publication creates a release, and it takes that activation's number.
+  const { parts } = record;
+  if (record.kind !== "publish" || !Number.isSafeInteger(parts)) {
+    throw corrupt("Release record is damaged");
+  }
+  if (parts < 1 || parts > MAX_RELEASE_PARTS) throw corrupt("Release record is damaged");
   let json = "";
   for (let part = 0; part < record.parts; part += 1) {
     const row = await store.get("settings", releaseRowId(releaseNumber, part));
     if (!row) throw new AppError("unavailable", "Release is incomplete");
     json += String(row.valueJson);
   }
-  if (digest(json) !== record.releaseChecksum) {
-    throw new AppError("invalid", "Release checksum mismatch", "config_corrupt");
+  if (digest(json) !== record.releaseChecksum) throw corrupt("Release checksum mismatch");
+  let content: ReleaseContent;
+  try {
+    content = JSON.parse(json) as ReleaseContent;
+  } catch {
+    throw corrupt("Release is not readable");
   }
-  const content = JSON.parse(json) as ReleaseContent;
   // A matching checksum only proves the bytes are unchanged, not that they are acceptable.
   validateReleaseContent(content);
   return { content, checksum: record.releaseChecksum };
@@ -483,6 +493,9 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       throw new AppError("not_found", `Activation ${toActivation} has no release`);
     }
     const { content, checksum } = await loadRelease(store, target.releaseNumber);
+    if (target.releaseChecksum !== checksum) {
+      throw new AppError("invalid", "Release checksum mismatch", "config_corrupt");
+    }
     for (const source of content.sources) {
       if ((await getRevision(source.id)).status === "retired") {
         throw new AppError("invalid_transition", `Release uses a retired "${source.key}" revision`);
@@ -608,7 +621,8 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       const applied =
         after !== null &&
         Number(after.rev) === wanted &&
-        Object.entries(data).every(([k, v]) => v === undefined || after[k] === v);
+        // A cleared optional column may be read back as null or not at all.
+        Object.entries(data).every(([k, v]) => v === undefined || (after[k] ?? null) === v);
       if (!applied) throw error;
     }
   }

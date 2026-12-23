@@ -3,6 +3,7 @@ import {
   AppError,
   canonicalJson,
   digestCanonical,
+  revisionChecksum,
   rowIdFrom,
   type ConfigScope,
 } from "@arthaveda/core";
@@ -72,28 +73,6 @@ export interface SettingRevision {
   readonly isPublic: boolean;
   readonly checksum: string;
   readonly rev: number;
-}
-
-export function revisionChecksum(
-  input: Pick<SettingRevision, "scope" | "scopeId" | "key" | "version" | "value" | "isPublic">,
-): string {
-  return digestCanonical({
-    scope: input.scope,
-    scopeId: input.scopeId,
-    key: input.key,
-    version: input.version,
-    value: input.value,
-    isPublic: input.isPublic,
-  });
-}
-
-export function revisionRowId(
-  scope: string,
-  scopeId: string,
-  key: string,
-  version: number,
-): string {
-  return rowIdFrom("set_", `config-setting:${scope}:${scopeId}:${key}:${version}`);
 }
 
 export function rowToRevision(row: Row): SettingRevision {
@@ -192,15 +171,62 @@ export interface ActivationRecord {
   readonly retiredId?: string;
 }
 
+const corruptActivation = () =>
+  new AppError("invalid", "Activation record is damaged", "config_corrupt");
+
+/**
+ * An activation row that was altered after it was written is refused. A publish
+ * creates the release with its own number. A rollback or retirement can only
+ * point at an earlier one.
+ */
+function rowToActivation(row: Row): ActivationRecord {
+  const json = String(row.valueJson);
+  if (row.settingKey !== ACTIVATION_KEY || row.checksum !== digestCanonical(json)) {
+    throw corruptActivation();
+  }
+  let record: Partial<ActivationRecord> | null;
+  try {
+    record = JSON.parse(json) as ActivationRecord | null;
+  } catch {
+    throw corruptActivation();
+  }
+  const activation = record?.activation;
+  if (
+    !record ||
+    !Number.isSafeInteger(activation) ||
+    activation! < 1 ||
+    activation !== row.version ||
+    row.$id !== activationRowId(activation!)
+  ) {
+    throw corruptActivation();
+  }
+  const { kind, releaseNumber, releaseChecksum } = record;
+  const hasChecksum = typeof releaseChecksum === "string";
+  const earlier =
+    Number.isSafeInteger(releaseNumber) && releaseNumber! >= 1 && releaseNumber! < activation!;
+  const consistent =
+    kind === "publish"
+      ? releaseNumber === activation && hasChecksum
+      : kind === "rollback"
+        ? earlier && hasChecksum
+        : kind === "retire" &&
+          ((releaseNumber === null && releaseChecksum === null) || (earlier && hasChecksum));
+  if (!consistent) throw corruptActivation();
+  return record as ActivationRecord;
+}
+
 export async function readActivation(
   store: RowStore,
   activation: number,
 ): Promise<ActivationRecord | null> {
   const row = await store.get("settings", activationRowId(activation));
-  return row ? (JSON.parse(String(row.valueJson)) as ActivationRecord) : null;
+  if (!row) return null;
+  const record = rowToActivation(row);
+  if (record.activation !== activation) throw corruptActivation();
+  return record;
 }
 
 export async function readHead(store: RowStore): Promise<ActivationRecord | null> {
   const row = await latestVersionRow(store, "global", "*", ACTIVATION_KEY);
-  return row ? (JSON.parse(String(row.valueJson)) as ActivationRecord) : null;
+  return row ? rowToActivation(row) : null;
 }

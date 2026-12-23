@@ -9,8 +9,11 @@ import type {
 import type { Row, RowStore } from "../store/port.ts";
 import { listAll } from "./configuration-rows.ts";
 
+/** Only an unset column is omitted. A wrong type is kept so that validation refuses it. */
 const optional = <K extends string>(key: K, value: unknown) =>
-  (typeof value === "string" && value !== "" ? { [key]: value } : {}) as { [P in K]?: string };
+  (value === undefined || value === null || value === "" ? {} : { [key]: value }) as {
+    [P in K]?: string;
+  };
 
 export function rowToFlag(row: Row): FlagRecord {
   return {
@@ -62,12 +65,15 @@ export function rowToProduct(row: Row): ReleaseProduct {
 export function rowToProductVersion(row: Row): ReleaseProductVersion {
   return {
     id: row.$id,
-    productId: String(row.productId),
-    version: Number(row.version),
-    checksum: String(row.checksum),
-    priceMinor: Number(row.priceMinor),
-    currency: String(row.currency),
-    languageCodes: Array.isArray(row.languageCodes) ? [...row.languageCodes] : [],
+    // Not coerced: a wrong type must reach validation and be refused.
+    productId: row.productId as string,
+    version: row.version as number,
+    checksum: row.checksum as string,
+    priceMinor: row.priceMinor as number,
+    currency: row.currency as string,
+    languageCodes: (Array.isArray(row.languageCodes)
+      ? [...row.languageCodes]
+      : (row.languageCodes ?? [])) as string[],
     ...optional("formDefinitionId", row.formDefinitionId),
     ...optional("calculationPlanId", row.calculationPlanId),
     ...optional("reportDefinitionId", row.reportDefinitionId),

@@ -5,15 +5,18 @@
  */
 import {
   AppError,
+  configId,
+  isPlainObject,
   projectPublic,
   resolveConfig,
+  sha256Hex,
   type ProviderRecord,
   type ReleaseContent,
   type ResolveTarget,
 } from "@arthaveda/core";
 import type { RowStore } from "../store/port.ts";
 import { readLiveControls, rowToProduct } from "./configuration-live.ts";
-import { readHead } from "./configuration-rows.ts";
+import { readActivation, readHead } from "./configuration-rows.ts";
 import { loadRelease } from "./configuration.ts";
 
 export interface LoadedRelease {
@@ -43,6 +46,54 @@ function deepFreeze<T>(value: T): T {
     Object.freeze(value);
   }
   return value;
+}
+
+const corruptPins = (reason: string) => new AppError("invalid", reason, "config_corrupt");
+
+const exactKeys = (value: unknown, keys: readonly string[]): value is Record<string, unknown> =>
+  isPlainObject(value) &&
+  Object.keys(value).length === keys.length &&
+  keys.every((k) => Object.hasOwn(value, k));
+
+const passes = (parse: (value: unknown, path: string) => unknown, value: unknown) => {
+  try {
+    parse(value, "pins");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const isCount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 1;
+
+/** Pins come from a stored snapshot, so their shape is not assumed. */
+function assertPinShape(pins: unknown): asserts pins is ConfigurationPins {
+  const fields = [
+    "activation",
+    "releaseNumber",
+    "releaseChecksum",
+    "productVersion",
+    "sources",
+  ] as const;
+  if (
+    !exactKeys(pins, fields) ||
+    !isCount(pins.activation) ||
+    !isCount(pins.releaseNumber) ||
+    !passes(sha256Hex, pins.releaseChecksum) ||
+    !exactKeys(pins.productVersion, ["id", "checksum"]) ||
+    !passes(configId, pins.productVersion.id) ||
+    !passes(sha256Hex, pins.productVersion.checksum) ||
+    !Array.isArray(pins.sources) ||
+    !pins.sources.every(
+      (s: unknown) =>
+        exactKeys(s, ["id", "version", "checksum"]) &&
+        passes(configId, s.id) &&
+        isCount(s.version) &&
+        passes(sha256Hex, s.checksum),
+    )
+  ) {
+    throw corruptPins("Configuration pins are malformed");
+  }
 }
 
 export function createConfigurationReader(deps: { store: RowStore }) {
@@ -187,20 +238,54 @@ export function createConfigurationReader(deps: { store: RowStore }) {
     return { version, values, flags, providers, pins };
   }
 
-  /** The settings an existing order was created with, whatever is active now. */
+  /**
+   * The settings an existing order was created with, whatever is active now.
+   * Every pin is checked against the immutable release. Nothing falls back to
+   * the latest configuration.
+   */
   async function forPins(productId: string, pins: ConfigurationPins) {
+    assertPinShape(pins);
     const loaded = await release(pins.releaseNumber);
     if (loaded.checksum !== pins.releaseChecksum) {
-      throw new AppError("invalid", "Pinned release checksum mismatch", "config_corrupt");
+      throw corruptPins("Pinned release checksum mismatch");
+    }
+    // A publish activation has the release's own number, which loading verified.
+    // A rollback or retirement does not, so its record is read.
+    if (pins.activation !== pins.releaseNumber) {
+      const record = await readActivation(store, pins.activation);
+      if (
+        record?.releaseNumber !== pins.releaseNumber ||
+        record.releaseChecksum !== pins.releaseChecksum
+      ) {
+        throw corruptPins("Pinned activation does not use the pinned release");
+      }
     }
     const version = loaded.content.productVersions.find((v) => v.id === pins.productVersion.id);
-    if (version?.productId !== productId || version.checksum !== pins.productVersion.checksum) {
-      throw new AppError("invalid", "Pinned product version mismatch", "config_corrupt");
+    const product = loaded.content.products.find((p) => p.id === productId);
+    if (
+      version?.productId !== productId ||
+      version.checksum !== pins.productVersion.checksum ||
+      product?.publishedVersionId !== version.id
+    ) {
+      throw corruptPins("Pinned product version mismatch");
     }
-    return resolveConfig(loaded.content, {
+
+    const { values, applied } = resolveConfig(loaded.content, {
       productId,
-      productVersionId: pins.productVersion.id,
-    }).values;
+      productVersionId: version.id,
+    });
+    const expected = new Map(Object.values(applied).map((s) => [s.id, s]));
+    const pinned = new Set(pins.sources.map((s) => s.id));
+    if (pinned.size !== pins.sources.length || pinned.size !== expected.size) {
+      throw corruptPins("Pinned sources are missing, extra or repeated");
+    }
+    for (const pin of pins.sources) {
+      const source = expected.get(pin.id);
+      if (source?.version !== pin.version || source.checksum !== pin.checksum) {
+        throw corruptPins("Pinned source does not match the pinned release");
+      }
+    }
+    return values;
   }
 
   return { current, publicView, forNewOrder, forPins };

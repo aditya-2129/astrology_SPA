@@ -1,7 +1,10 @@
 /** Compiled release shape, dependency validation, precedence and public projection. */
+import { digestCanonical } from "../canonical.ts";
+import { rowIdFrom } from "../ids.ts";
 import {
   ALLOWED_CURRENCIES,
   CONFIG_KEYS,
+  CONFIG_SCOPES,
   FLAG_KEYS,
   FLAG_SCOPES,
   KNOWN_SECRET_NAMES,
@@ -21,6 +24,7 @@ import {
   integer,
   invalid,
   isPlainObject,
+  list,
   matching,
   object,
   oneOf,
@@ -113,6 +117,150 @@ export interface ResolvedConfig {
   readonly values: Record<string, unknown>;
   /** The winning revision for each key that came from a release source. */
   readonly applied: Record<string, ReleaseSource>;
+}
+
+export const configId = matching(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/, "a row ID");
+export const sha256Hex = matching(/^[0-9a-f]{64}$/, "a SHA-256 checksum");
+
+export function revisionChecksum(
+  input: Pick<ReleaseSource, "scope" | "scopeId" | "key" | "version" | "value" | "isPublic">,
+): string {
+  return digestCanonical({
+    scope: input.scope,
+    scopeId: input.scopeId,
+    key: input.key,
+    version: input.version,
+    value: input.value,
+    isPublic: input.isPublic,
+  });
+}
+
+export function revisionRowId(
+  scope: string,
+  scopeId: string,
+  key: string,
+  version: number,
+): string {
+  return rowIdFrom("set_", `config-setting:${scope}:${scopeId}:${key}:${version}`);
+}
+
+const asIs = (value: unknown) => value;
+const positive = integer(1, 2_147_483_647);
+const configKey = (value: unknown, path: string) =>
+  typeof value === "string" && getConfigKey(value) ? value : invalid(path, "unknown setting key");
+
+const sourceShape = object({
+  id: configId,
+  scope: oneOf(CONFIG_SCOPES),
+  scopeId: (value: unknown, path: string) => (value === "*" ? "*" : configId(value, path)),
+  key: configKey,
+  version: positive,
+  checksum: sha256Hex,
+  isPublic: boolean,
+  value: asIs,
+});
+
+/** A release keeps retired products and unpublished versions out. */
+const productShape = object(
+  {
+    id: configId,
+    status: oneOf(["draft", "active", "paused"] as const),
+    publishedVersionId: configId,
+  },
+  ["publishedVersionId"],
+);
+
+/** Definition IDs are checked for form only: their tables belong to later phases. */
+const productVersionShape = object(
+  {
+    id: configId,
+    productId: configId,
+    version: positive,
+    checksum: sha256Hex,
+    priceMinor: integer(0, 2_147_483_647),
+    currency: oneOf(ALLOWED_CURRENCIES),
+    languageCodes: list(languageCode, { max: 100, unique: true }),
+    formDefinitionId: configId,
+    calculationPlanId: configId,
+    reportDefinitionId: configId,
+    pdfTemplateId: configId,
+  },
+  ["formDefinitionId", "calculationPlanId", "reportDefinitionId", "pdfTemplateId"],
+);
+
+/** A source must be exactly what the draft workflow writes, value and visibility included. */
+function validateSource(source: ReleaseSource, index: number): void {
+  sourceShape(source, `sources[${index}]`);
+  parseSetting(source.key, source.scope, source.value);
+  if (source.isPublic && getConfigKey(source.key)!.publicAllowed !== true) {
+    invalid(source.key, "may not be public");
+  }
+  const { scope, scopeId, key, version } = source;
+  if (source.id !== revisionRowId(scope, scopeId, key, version)) {
+    invalid(source.key, "revision ID does not match its scope, key and version");
+  }
+  if (source.checksum !== revisionChecksum(source)) {
+    invalid(source.key, "revision checksum mismatch");
+  }
+}
+
+/** Frozen control records hold exactly these fields. Their values are checked separately. */
+function exactRecords(
+  items: readonly unknown[],
+  path: string,
+  required: readonly string[],
+  optional: readonly string[] = [],
+): void {
+  const fields = [...required, "rev", ...optional];
+  const shape = object(
+    Object.fromEntries(fields.map((f) => [f, f === "rev" ? integer(0, 2_147_483_647) : asIs])),
+    optional,
+  );
+  items.forEach((item, i) => shape(item, `${path}[${i}]`));
+}
+
+function validateControlShapes(content: ReleaseContent): void {
+  exactRecords(content.flags, "flags", ["flagKey", "scope", "scopeId", "isEnabled"]);
+  exactRecords(
+    content.languages,
+    "languages",
+    ["code", "englishName", "nativeName", "script", "direction", "fontKey", "status", "sortOrder"],
+    ["fallbackCode"],
+  );
+  exactRecords(
+    content.providers,
+    "providers",
+    ["providerKey", "kind", "adapterKey", "mode", "config", "spendCeilingMicros", "currency"],
+    ["secretRef"],
+  );
+}
+
+function validateCatalogue(content: ReleaseContent): void {
+  content.products.forEach((p, i) => productShape(p, `products[${i}]`));
+  content.productVersions.forEach((v, i) => productVersionShape(v, `productVersions[${i}]`));
+  unique(content.products, "products", (p) => [p.id]);
+  unique(content.productVersions, "productVersions", (v) => [v.id]);
+  unique(content.productVersions, "productVersions", (v) => [v.productId, v.version]);
+
+  const products = new Set(content.products.map((p) => p.id));
+  const languages = new Set(content.languages.map((l) => l.code));
+  for (const version of content.productVersions) {
+    if (!products.has(version.productId)) invalid(version.id, "product is not in the release");
+    if (version.languageCodes.some((code) => !languages.has(code))) {
+      invalid(version.id, "unknown language code");
+    }
+  }
+  for (const product of content.products) {
+    if (product.publishedVersionId === undefined) continue;
+    const version = content.productVersions.find((v) => v.id === product.publishedVersionId);
+    // Only an active product can be ordered, so only it must resolve its version.
+    if (!version && product.status === "active") {
+      invalid(product.id, "published version is not available");
+    }
+    if (version && version.productId !== product.id) {
+      invalid(product.id, "published version belongs to another product");
+    }
+  }
 }
 
 export function registryDefaults(): Record<string, unknown> {
@@ -277,24 +425,28 @@ function unique<T>(items: readonly T[], path: string, identity: (item: T) => unk
 export function validateReleaseContent(content: ReleaseContent): void {
   if (!isPlainObject(content)) invalid("release", "expected a plain object");
   if (content.schema !== RELEASE_SCHEMA_VERSION) invalid("schema", "unsupported release schema");
+  const sections: readonly string[] = ["schema", "defaults", ...RELEASE_LISTS];
+  for (const key of Object.keys(content)) {
+    if (!sections.includes(key)) invalid(key, "unknown release section");
+  }
   for (const key of RELEASE_LISTS) {
     if (!Array.isArray(content[key])) invalid(key, "expected a list");
   }
   validateDefaults(content.defaults);
+  validateControlShapes(content);
   unique(content.flags, "flags", (f) => [f.flagKey, f.scope, f.scopeId]);
   unique(content.providers, "providers", (p) => [p.providerKey]);
-  unique(content.products, "products", (p) => [p.id]);
-  unique(content.productVersions, "productVersions", (v) => [v.id]);
-  unique(content.productVersions, "productVersions", (v) => [v.productId, v.version]);
   validateLanguageGraph(content.languages);
   content.flags.forEach(validateFlag);
   content.providers.forEach(validateProvider);
+  validateCatalogue(content);
 
   const productIds = new Set(content.products.map((p) => p.id));
   const versionIds = new Set(content.productVersions.map((v) => v.id));
   const seen = new Set<string>();
+  content.sources.forEach(validateSource);
+  unique(content.sources, "sources", (s) => [s.id]);
   for (const source of content.sources) {
-    parseSetting(source.key, source.scope, source.value);
     const slot = `${source.scope}|${source.scopeId}|${source.key}`;
     if (seen.has(slot)) invalid(source.key, "two revisions for the same scope and key");
     seen.add(slot);
