@@ -2,7 +2,7 @@ import { AppError } from "@arthaveda/core";
 import type { Row, RowOperation, RowQuery, RowStore, TableId } from "./store/port.ts";
 
 export type ServiceIdentity =
-  "web_server" | "report_engine" | "delivery_engine" | "migration_operator";
+  "web_server" | "report_engine" | "delivery_engine" | "migration_operator" | "config_admin";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -23,8 +23,36 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     write: ["orders", "jobs", "usage_counters", "access_tokens"],
   },
   migration_operator: {
-    read: ["settings", "products", "product_versions", "usage_counters"],
-    write: ["settings", "products", "product_versions", "usage_counters"],
+    read: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+      "usage_counters",
+    ],
+    write: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+      "usage_counters",
+    ],
+  },
+  // Configuration workflows. No web route uses it until admin authentication exists.
+  config_admin: {
+    read: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+    ],
+    write: ["settings", "feature_flags", "languages", "service_providers"],
   },
 };
 

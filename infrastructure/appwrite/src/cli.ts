@@ -27,6 +27,7 @@ import { readLedgerEntries } from "./ledger.ts";
 import { buildPlan } from "./plan.ts";
 import { PENDING_FUNCTION_SPECS } from "./resources/functions.ts";
 import { seedSyntheticFixtures } from "./seed.ts";
+import { seedConfiguration } from "./seed-config.ts";
 import { enqueueSyntheticJobs, readSyntheticJobs } from "./synthetic-jobs.ts";
 import { verifyAgainstPlan } from "./verify.ts";
 
@@ -530,6 +531,16 @@ export async function runCli(
           unchanged: seedResult.unchanged,
           conflicts: seedResult.conflicts,
         },
+      };
+    }
+
+    // Mock only. Hosted configuration seeding has not been approved.
+    if (args.command === "seed-config") {
+      const seeded = await seedConfiguration(rows);
+      saveMockState(args.stateFile, admin, rows);
+      return {
+        exitCode: 0,
+        output: { ok: true, command: "seed-config", target: "mock", ...seeded },
       };
     }
 

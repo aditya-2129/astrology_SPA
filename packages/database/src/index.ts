@@ -20,3 +20,13 @@ export * from "./repositories/jobs.ts";
 export * from "./repositories/usage.ts";
 export * from "./repositories/tokens.ts";
 export * from "./fixtures/synthetic.ts";
+export * from "./repositories/configuration.ts";
+export * from "./repositories/configuration-reader.ts";
+export * from "./repositories/configured-orders.ts";
+export {
+  MAX_RELEASE_PARTS,
+  PART_SIZE,
+  type ActivationRecord,
+  type SettingRevision,
+} from "./repositories/configuration-rows.ts";
+export { readCatalogue, readLiveControls } from "./repositories/configuration-live.ts";

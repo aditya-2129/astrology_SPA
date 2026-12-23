@@ -7,4 +7,5 @@ export * from "./resources/bucket.ts";
 export * from "./resources/team.ts";
 export * from "./resources/functions.ts";
 export * from "./seed.ts";
+export * from "./seed-config.ts";
 export * from "./gate.ts";

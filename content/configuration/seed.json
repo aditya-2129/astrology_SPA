@@ -1,0 +1,313 @@
+{
+  "languages": [
+    {
+      "code": "en",
+      "englishName": "English",
+      "nativeName": "English",
+      "script": "Latn",
+      "direction": "ltr",
+      "fontKey": "noto-sans",
+      "status": "enabled",
+      "sortOrder": 10
+    },
+    {
+      "code": "hi",
+      "englishName": "Hindi",
+      "nativeName": "हिन्दी",
+      "script": "Deva",
+      "direction": "ltr",
+      "fontKey": "noto-sans-devanagari",
+      "status": "in_review",
+      "sortOrder": 20,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "mr",
+      "englishName": "Marathi",
+      "nativeName": "मराठी",
+      "script": "Deva",
+      "direction": "ltr",
+      "fontKey": "noto-sans-devanagari",
+      "status": "disabled",
+      "sortOrder": 30,
+      "fallbackCode": "hi"
+    },
+    {
+      "code": "gu",
+      "englishName": "Gujarati",
+      "nativeName": "ગુજરાતી",
+      "script": "Gujr",
+      "direction": "ltr",
+      "fontKey": "noto-sans-gujarati",
+      "status": "disabled",
+      "sortOrder": 40,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "pa",
+      "englishName": "Punjabi",
+      "nativeName": "ਪੰਜਾਬੀ",
+      "script": "Guru",
+      "direction": "ltr",
+      "fontKey": "noto-sans-gurmukhi",
+      "status": "disabled",
+      "sortOrder": 50,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "bn",
+      "englishName": "Bengali",
+      "nativeName": "বাংলা",
+      "script": "Beng",
+      "direction": "ltr",
+      "fontKey": "noto-sans-bengali",
+      "status": "disabled",
+      "sortOrder": 60,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "ta",
+      "englishName": "Tamil",
+      "nativeName": "தமிழ்",
+      "script": "Taml",
+      "direction": "ltr",
+      "fontKey": "noto-sans-tamil",
+      "status": "disabled",
+      "sortOrder": 70,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "te",
+      "englishName": "Telugu",
+      "nativeName": "తెలుగు",
+      "script": "Telu",
+      "direction": "ltr",
+      "fontKey": "noto-sans-telugu",
+      "status": "disabled",
+      "sortOrder": 80,
+      "fallbackCode": "en"
+    },
+    {
+      "code": "kn",
+      "englishName": "Kannada",
+      "nativeName": "ಕನ್ನಡ",
+      "script": "Knda",
+      "direction": "ltr",
+      "fontKey": "noto-sans-kannada",
+      "status": "disabled",
+      "sortOrder": 90,
+      "fallbackCode": "en"
+    }
+  ],
+  "flags": [
+    {
+      "flagKey": "ordering.enabled",
+      "scope": "global",
+      "scopeId": "*",
+      "isEnabled": true
+    },
+    {
+      "flagKey": "delivery.whatsapp",
+      "scope": "global",
+      "scopeId": "*",
+      "isEnabled": false
+    },
+    {
+      "flagKey": "delivery.email",
+      "scope": "global",
+      "scopeId": "*",
+      "isEnabled": false
+    },
+    {
+      "flagKey": "ai.writing",
+      "scope": "global",
+      "scopeId": "*",
+      "isEnabled": false
+    }
+  ],
+  "providers": [
+    {
+      "providerKey": "astrologyapi",
+      "kind": "astrology",
+      "adapterKey": "mock-astrology",
+      "mode": "mock",
+      "secretRef": "ASTROLOGY_API_KEY",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    },
+    {
+      "providerKey": "gemini",
+      "kind": "ai",
+      "adapterKey": "mock-gemini",
+      "mode": "disabled",
+      "secretRef": "GEMINI_API_KEY",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    },
+    {
+      "providerKey": "groq",
+      "kind": "ai",
+      "adapterKey": "mock-groq",
+      "mode": "disabled",
+      "secretRef": "GROQ_API_KEY",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    },
+    {
+      "providerKey": "meta-whatsapp",
+      "kind": "messaging",
+      "adapterKey": "mock-whatsapp",
+      "mode": "disabled",
+      "secretRef": "META_WHATSAPP_ACCESS_TOKEN",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    },
+    {
+      "providerKey": "resend",
+      "kind": "email",
+      "adapterKey": "mock-resend",
+      "mode": "disabled",
+      "secretRef": "RESEND_API_KEY",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    },
+    {
+      "providerKey": "meta-capi",
+      "kind": "analytics",
+      "adapterKey": "mock-analytics",
+      "mode": "disabled",
+      "secretRef": "META_CAPI_ACCESS_TOKEN",
+      "config": {
+        "timeoutMs": 10000,
+        "maxRetries": 2
+      },
+      "spendCeilingMicros": 0,
+      "currency": "INR"
+    }
+  ],
+  "settings": [
+    {
+      "key": "site.notice",
+      "value": "Development preview. Sample data only.",
+      "isPublic": true
+    },
+    {
+      "key": "commerce.currencies",
+      "value": {
+        "default": "INR",
+        "supported": ["INR"]
+      },
+      "isPublic": true
+    },
+    {
+      "key": "commerce.maxPriceMinor",
+      "value": 500000,
+      "isPublic": false
+    },
+    {
+      "key": "limits.familyProfiles",
+      "value": 5,
+      "isPublic": false
+    },
+    {
+      "key": "retry.jobs",
+      "value": {
+        "maxAttempts": 5,
+        "baseBackoffSeconds": 60,
+        "maxBackoffSeconds": 3600
+      },
+      "isPublic": false
+    },
+    {
+      "key": "language.policy",
+      "value": {
+        "default": "en",
+        "offered": ["en"]
+      },
+      "isPublic": true
+    },
+    {
+      "key": "report.chapters",
+      "value": [
+        "introduction",
+        "chart_overview",
+        "wealth_combinations",
+        "strengths_weaknesses",
+        "money_retention",
+        "income",
+        "career_business",
+        "property_vehicles",
+        "dasha_periods",
+        "five_year_outlook",
+        "remedies",
+        "vastu",
+        "summary"
+      ],
+      "isPublic": false
+    },
+    {
+      "key": "report.renderer",
+      "value": "mock-renderer",
+      "isPublic": false
+    },
+    {
+      "key": "report.rules",
+      "value": [],
+      "isPublic": false
+    },
+    {
+      "key": "delivery.policy",
+      "value": {
+        "primary": "website",
+        "websiteDownload": true,
+        "emailOptional": false,
+        "emailRequired": false,
+        "paidFallback": false,
+        "retentionDays": 30,
+        "maxAttempts": 3
+      },
+      "isPublic": false
+    },
+    {
+      "key": "spend.policy",
+      "value": {
+        "paidAiEnabled": false,
+        "paidMessagingEnabled": false,
+        "paidOtpEnabled": false,
+        "autoUpgradeEnabled": false,
+        "ceilingMicros": 0
+      },
+      "isPublic": false
+    },
+    {
+      "key": "privacy.policy",
+      "value": {
+        "birthDataInAiPrompts": false,
+        "contactInAiPrompts": false,
+        "personalDataInLogs": false,
+        "emailRequired": false
+      },
+      "isPublic": false
+    }
+  ]
+}
