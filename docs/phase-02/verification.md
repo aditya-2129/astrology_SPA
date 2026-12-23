@@ -115,9 +115,9 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 | ID   | Check                                                                                               | Status  |
 | ---- | --------------------------------------------------------------------------------------------------- | ------- |
 | H-01 | Project active, region and Free plan confirmed. Existing resources inventoried                      | pass    |
-| H-02 | Hosted plan shows only expected creates. Owner reviews its hash                                     | blocked |
-| H-03 | First apply finishes and `verify` reports a match                                                   | blocked |
-| H-04 | Second apply makes zero changes                                                                     | blocked |
+| H-02 | Hosted plan shows only expected creates. Owner reviews its hash                                     | pass    |
+| H-03 | First apply finishes and `verify` reports a match                                                   | pass    |
+| H-04 | Second apply makes zero changes                                                                     | pass    |
 | H-05 | A duplicate of each Phase 02 unique value is refused                                                | blocked |
 | H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | blocked |
 | H-07 | A synthetic signed-in user outside the team is refused as well                                      | blocked |
