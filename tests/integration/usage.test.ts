@@ -50,6 +50,18 @@ describe("usage reservations and uncertain recovery (T-E14 to T-E17)", () => {
     });
     expect((await usage.getById(ctr.$id))?.consumed).toBe(2);
 
+    // Settle the first operation (consuming all 2 units) before attempting another reservation.
+    job = await jobs.settleOperation({
+      job,
+      leaseOwner: "w1",
+      counterId: ctr.$id,
+      reservedAmount: 2,
+      unusedAmount: 0,
+      stage: "compose",
+      checkpointJson: "{}",
+      leaseSeconds: 1080,
+    });
+
     let called = false;
     await expect(
       jobs
@@ -216,6 +228,7 @@ describe("usage reservations and uncertain recovery (T-E14 to T-E17)", () => {
       job,
       leaseOwner: "w1",
       counterId: ctr.$id,
+      reservedAmount: 5,
       unusedAmount: 3,
       stage: "compose",
       checkpointJson: "{}",
@@ -231,6 +244,7 @@ describe("usage reservations and uncertain recovery (T-E14 to T-E17)", () => {
         job: current,
         leaseOwner: "w1",
         counterId: ctr.$id,
+        reservedAmount: 5,
         unusedAmount: 3,
         stage: "compose",
         checkpointJson: "{}",
@@ -238,5 +252,62 @@ describe("usage reservations and uncertain recovery (T-E14 to T-E17)", () => {
       }),
     ).rejects.toMatchObject({ code: "invalid" });
     expect((await usage.getById(ctr.$id))?.consumed).toBe(2);
+  });
+
+  it("refuses releasing more than reservedAmount and retrying with pendingOperation holds for review (C4)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const usage = createUsageRepository(store);
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("use-c4"),
+    });
+    const jobs = createJobsRepository({ store, clock });
+
+    const ctr = await usage.ensureCounter({
+      metric: "syn_c4",
+      period: "2026-12",
+      unit: "count",
+      periodStart: "2026-12-01T00:00:00.000Z",
+      periodEnd: "2026-12-31T23:59:59.000Z",
+      hardLimit: 10,
+    });
+    await orders.createWithJob(buildSyntheticOrderInput("syn-use-key-0000c4"));
+    let job = (await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w1",
+      leaseSeconds: 1080,
+    }))!.job;
+    job = await jobs.beginOperation({
+      job,
+      leaseOwner: "w1",
+      operationKey: "op:c4",
+      counterId: ctr.$id,
+      amount: 2,
+      effectiveLimit: 10,
+    });
+    await expect(
+      jobs.settleOperation({
+        job,
+        leaseOwner: "w1",
+        counterId: ctr.$id,
+        reservedAmount: 2,
+        unusedAmount: 3,
+        stage: "compose",
+        checkpointJson: "{}",
+        leaseSeconds: 1080,
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    const held = await jobs.retry({
+      job,
+      leaseOwner: "w1",
+      errorCode: "timeout",
+      failureClass: "transient",
+      nextActionAt: NOW,
+    });
+    expect(held.status).toBe("review_hold");
+    expect(held.lastErrorClass).toBe("uncertain");
   });
 });

@@ -159,7 +159,11 @@ export function createTokensRepository(deps: TokensRepositoryDeps) {
 
     const updated = await store.get("access_tokens", token.$id);
     if (!updated) throw new AppError("not_found", "Token missing after consume");
-    return rowToToken(updated);
+    const parsed = rowToToken(updated);
+    if (parsed.revokedAt !== undefined) {
+      throw new AppError("token_revoked", "Token was revoked concurrently");
+    }
+    return parsed;
   }
 
   async function revoke(input: {

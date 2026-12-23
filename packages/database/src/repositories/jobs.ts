@@ -139,6 +139,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     ];
   }
 
+  const CLOSED_ORDER_STATUSES: ReadonlySet<OrderStatus> = new Set([
+    "completed",
+    "failed",
+    "cancelled",
+  ]);
+
   async function tryClaimJob(
     observed: JobRecord,
     input: {
@@ -150,8 +156,76 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
   ): Promise<ClaimResult | null> {
     const nowIso = clock.nowIso();
 
+    assertJobTransition(observed.status, "leased");
+
+    const orderRow = await store.get("orders", observed.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    const orderClosed = order !== null && CLOSED_ORDER_STATUSES.has(order.status);
+
+    // Recovery rule (R-3): unsettled pendingOperation wins over attempt limit and closed orders.
+    const unsafePending =
+      observed.pendingOperation !== undefined &&
+      !(input.safeOperations?.has(observed.pendingOperation) ?? false);
+
+    if (unsafePending) {
+      const orderOps =
+        order && !orderClosed
+          ? await tryOrderOps(observed.orderId, "review_hold", {
+              failureCode: "uncertain_operation",
+            })
+          : [];
+      try {
+        await store.commit([
+          revCas(observed),
+          ...orderOps,
+          {
+            kind: "update",
+            table: "jobs",
+            rowId: observed.$id,
+            data: {
+              status: "review_hold",
+              leaseOwner: null,
+              attempt: observed.attempt + 1,
+              lastErrorCode: "uncertain_operation",
+              lastErrorClass: "uncertain",
+            },
+          },
+        ]);
+      } catch (error) {
+        if (isStoreError(error) && error.code === "limit") return null;
+        throw error;
+      }
+      const held = await store.get("jobs", observed.$id);
+      return held ? { job: rowToJob(held), heldForUncertainOperation: true } : null;
+    }
+
+    // R-2: Closed or missing order fails only the job and lets claimNext continue.
+    if (!order || orderClosed) {
+      const errorCode = !order ? "order_missing" : "order_closed";
+      try {
+        await store.commit([
+          revCas(observed),
+          {
+            kind: "update",
+            table: "jobs",
+            rowId: observed.$id,
+            data: {
+              status: "failed",
+              leaseOwner: null,
+              lastErrorCode: errorCode,
+              lastErrorClass: "permanent",
+              finishedAt: nowIso,
+            },
+          },
+        ]);
+      } catch (error) {
+        if (isStoreError(error) && error.code === "limit") return null;
+        throw error;
+      }
+      return null;
+    }
+
     if (observed.attempt >= observed.maxAttempts) {
-      assertJobTransition(observed.status, "leased");
       const orderOps = await tryOrderOps(observed.orderId, "failed", {
         failureCode: "attempts_exhausted",
         closedAt: nowIso,
@@ -178,42 +252,6 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         throw error;
       }
       return null;
-    }
-
-    assertJobTransition(observed.status, "leased");
-
-    // Recovery rule: a claimed job with an unsettled pendingOperation must hold for review.
-    const unsafePending =
-      observed.pendingOperation !== undefined &&
-      !(input.safeOperations?.has(observed.pendingOperation) ?? false);
-
-    if (unsafePending) {
-      const orderOps = await tryOrderOps(observed.orderId, "review_hold", {
-        failureCode: "uncertain_operation",
-      });
-      try {
-        await store.commit([
-          revCas(observed),
-          ...orderOps,
-          {
-            kind: "update",
-            table: "jobs",
-            rowId: observed.$id,
-            data: {
-              status: "review_hold",
-              leaseOwner: null,
-              attempt: observed.attempt + 1,
-              lastErrorCode: "uncertain_operation",
-              lastErrorClass: "uncertain",
-            },
-          },
-        ]);
-      } catch (error) {
-        if (isStoreError(error) && error.code === "limit") return null;
-        throw error;
-      }
-      const held = await store.get("jobs", observed.$id);
-      return held ? { job: rowToJob(held), heldForUncertainOperation: true } : null;
     }
 
     const nextActionAt = addSecondsIso(nowIso, input.leaseSeconds);
@@ -250,12 +288,17 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
   async function claimNext(input: ClaimNextInput): Promise<ClaimResult | null> {
     const limit = Math.min(10, Math.max(1, input.maxCandidates ?? 10));
     const nowIso = clock.nowIso();
+    const filters = [
+      { field: "queue", op: "eq" as const, value: input.queue },
+      { field: "status", op: "in" as const, value: ["queued", "retry_wait", "leased"] },
+      { field: "kind", op: "in" as const, value: [...input.allowedKinds] },
+      ...(input.onlySynthetic !== false
+        ? [{ field: "isSynthetic", op: "eq" as const, value: true }]
+        : []),
+      { field: "nextActionAt", op: "lte" as const, value: nowIso },
+    ];
     const candidates = await store.list("jobs", {
-      filters: [
-        { field: "queue", op: "eq", value: input.queue },
-        { field: "status", op: "in", value: ["queued", "retry_wait", "leased"] },
-        { field: "nextActionAt", op: "lte", value: nowIso },
-      ],
+      filters,
       orderBy: { field: "nextActionAt", direction: "asc" },
       limit,
     });
@@ -334,6 +377,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           data: {
             status: "retry_wait",
             leaseOwner: null,
+            attempt: Math.max(0, input.job.attempt - 1),
             stage: input.stage,
             checkpointJson: input.checkpointJson,
             nextActionAt: input.nextActionAt,
@@ -367,6 +411,9 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
   }): Promise<JobRecord> {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for finish");
+    }
+    if (input.job.pendingOperation !== undefined) {
+      throw new AppError("invalid", "Cannot finish job while an operation is pending");
     }
     assertJobTransition(input.job.status, "succeeded");
     const nowIso = clock.nowIso();
@@ -436,6 +483,15 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
   }): Promise<JobRecord> {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for retry");
+    }
+    // R-4: retrying with an unsettled pendingOperation becomes a review_hold.
+    if (input.job.pendingOperation !== undefined) {
+      return hold({
+        job: input.job,
+        leaseOwner: input.leaseOwner,
+        errorCode: "uncertain_operation",
+        failureClass: "uncertain",
+      });
     }
     const outcome = resolveFailureOutcome(
       input.failureClass,
@@ -536,6 +592,17 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for beginOperation");
     }
+    if (input.job.pendingOperation !== undefined) {
+      throw new AppError("invalid", "Cannot begin a second operation while one is pending");
+    }
+    if (!Number.isInteger(input.amount) || input.amount < 1) {
+      throw new AppError("invalid", "Reservation amount must be a positive integer");
+    }
+    const counterRow = await store.get("usage_counters", input.counterId);
+    if (!counterRow) {
+      throw new AppError("not_found", "Usage counter not found");
+    }
+    const cap = Math.min(Number(counterRow.hardLimit), input.effectiveLimit);
     try {
       await store.commit([
         revCas(input.job),
@@ -545,7 +612,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           rowId: input.counterId,
           column: "consumed",
           by: input.amount,
-          max: input.effectiveLimit,
+          max: cap,
         },
         {
           kind: "update",
@@ -576,6 +643,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     job: JobRecord;
     leaseOwner: string;
     counterId: string;
+    reservedAmount: number;
     unusedAmount: number;
     stage: string;
     checkpointJson: string;
@@ -586,6 +654,15 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     }
     if (!input.job.pendingOperation) {
       throw new AppError("invalid", "No pendingOperation to settle");
+    }
+    if (
+      !Number.isInteger(input.reservedAmount) ||
+      input.reservedAmount < 1 ||
+      !Number.isInteger(input.unusedAmount) ||
+      input.unusedAmount < 0 ||
+      input.unusedAmount > input.reservedAmount
+    ) {
+      throw new AppError("invalid", "unusedAmount must be between 0 and reservedAmount");
     }
     const nextActionAt = addSecondsIso(clock.nowIso(), input.leaseSeconds);
     const ops: RowOperation[] = [revCas(input.job)];
