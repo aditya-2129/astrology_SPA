@@ -28,7 +28,9 @@ async function restoreRelease(rows: RowStore, toActivation: number, idempotencyK
   const repo = createConfigurationRepository({ store: rows });
   const back = await repo.previewRollback(toActivation);
   const [head] = await repo.history({ limit: 1 });
-  if (head?.releaseChecksum === back.checksum) return false;
+  const [target] = await repo.history({ before: toActivation + 1, limit: 1 });
+  // By release number: a later release with the same content may still be damaged.
+  if (head?.releaseNumber === target?.releaseNumber) return false;
   await repo.rollback({
     toActivation,
     expectedActivation: back.expectedActivation,
@@ -53,10 +55,15 @@ async function restoreOrdering(rows: RowStore) {
 /** The operator's way back after an interrupted or failed check. */
 export async function restoreConfiguration(rows: RowStore, toActivation: number) {
   const tag = defaultIdSource.randomHex(8);
-  return {
-    rolledBack: await restoreRelease(rows, toActivation, `restore-config-${tag}`),
-    orderingEnabled: await restoreOrdering(rows),
-  };
+  let rolledBack = false;
+  let orderingEnabled = false;
+  try {
+    rolledBack = await restoreRelease(rows, toActivation, `restore-config-${tag}`);
+  } finally {
+    // Attempted even when the release cannot be restored.
+    orderingEnabled = await restoreOrdering(rows);
+  }
+  return { rolledBack, orderingEnabled };
 }
 
 export async function runConfigChecks(input: {

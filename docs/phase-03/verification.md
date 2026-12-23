@@ -149,3 +149,11 @@ H3-02 to H3-07, 23–24 December 2026, under the owner's approval of the remaini
 | H3-07 | Pass                                                                                                                                                                                                       |
 
 Afterwards `restore-config --to-activation 1` reported nothing to roll back or re-enable, so activation 1's release is active and ordering is enabled. The limits in the [plan](hosted-verification-plan.md) still apply. Row counts, charges and quotas were not checked. The synthetic rows remain.
+
+## Re-review of the recovery fixes
+
+24 December 2026, Antigravity (`gemini-helium-high`, plan mode, sanitised input). Raw errors, unfinished seed, damaged-release rollback and publish after probing: pass. Ordering restore and the recovery command: partial.
+
+Fixed afterwards: `restore-config` now re-enables ordering even if the release cannot be restored, and decides rollback by release number rather than checksum. `npm.cmd run check` passed with 379 tests. Run locally only, and not re-reviewed.
+
+Accepted as limits: no retry if the ordering flag changes during restore; a disable still in flight after a timeout can land later, so run `restore-config` again; if `check-config` is killed, read the baseline activation from history.

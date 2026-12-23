@@ -177,6 +177,19 @@ describe("hosted configuration commands", () => {
     expect(p.rows.writeCount).toBe(writes);
   });
 
+  it("re-enables ordering even when the release cannot be restored", async () => {
+    const p = await published();
+    await createConfigurationRepository({ store: p.rows }).setFlag(
+      { ...ORDERING, isEnabled: false },
+      { expectedRev: 0, actorId: "test-admin" },
+    );
+
+    const failed = await p.write("restore-config", "--to-activation", "99");
+    expect(failed.output).toMatchObject({ ok: false });
+    const flag = await p.rows.get("feature_flags", flagRowId(ORDERING));
+    expect(flag?.isEnabled).toBe(true);
+  });
+
   it("restores a release and the ordering flag left behind", async () => {
     const p = await published();
     const baseline = await release(p.rows);
