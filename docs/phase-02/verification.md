@@ -127,7 +127,7 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 | H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | pass    |
 | H-12 | Hourly interval accepted and seen to run. Delayed execution tested                                  | blocked |
 | H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | blocked |
-| H-14 | Usage and cost page show no charge                                                                  | blocked |
+| H-14 | Usage and cost page show no charge                                                                  | pass    |
 
 H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It ran against `arthaveda-dev` on 23 December 2026. All passed, including the Function start refusals after deployment.
 
