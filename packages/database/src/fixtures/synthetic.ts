@@ -62,6 +62,11 @@ export const SYNTHETIC_COUNTER: { readonly rowId: string; readonly data: RowData
   },
 };
 
+/**
+ * Legacy Phase 02 queue fixture. Its snapshot carries a constant synthetic label
+ * and no configuration pins. The shape is kept so that stored rows with fixed
+ * idempotency keys still replay. Configured orders never write this shape.
+ */
 export function buildSyntheticOrderInput(
   idempotencyKey = "syn-idempotency-key-0001",
   overrides: Partial<CreateOrderWithJobInput> = {},

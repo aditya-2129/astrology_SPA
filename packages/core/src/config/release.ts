@@ -15,7 +15,17 @@ import {
   type ConfigScope,
   type ProviderKind,
 } from "./registry.ts";
-import { boolean, fixed, integer, invalid, matching, object, oneOf, safeText } from "./validate.ts";
+import {
+  boolean,
+  fixed,
+  integer,
+  invalid,
+  isPlainObject,
+  matching,
+  object,
+  oneOf,
+  safeText,
+} from "./validate.ts";
 
 export const RELEASE_SCHEMA_VERSION = 1;
 
@@ -234,8 +244,48 @@ function validateResolved(content: ReleaseContent, target: ResolveTarget): void 
   }
 }
 
+const RELEASE_LISTS = [
+  "sources",
+  "flags",
+  "languages",
+  "providers",
+  "products",
+  "productVersions",
+] as const;
+
+/** Frozen defaults must hold exactly the registered keys, each passing its own parser. */
+function validateDefaults(defaults: unknown): void {
+  if (!isPlainObject(defaults)) return invalid("defaults", "expected a plain object");
+  for (const key of Object.keys(defaults)) {
+    if (!getConfigKey(key)) invalid(`defaults.${key}`, "unknown setting key");
+  }
+  for (const def of CONFIG_KEYS) {
+    if (!Object.hasOwn(defaults, def.key)) invalid(`defaults.${def.key}`, "missing default");
+    def.parse(defaults[def.key], `defaults.${def.key}`);
+  }
+}
+
+function unique<T>(items: readonly T[], path: string, identity: (item: T) => unknown[]): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    const id = JSON.stringify(identity(item));
+    if (seen.has(id)) invalid(path, "duplicate entry");
+    seen.add(id);
+  }
+}
+
 export function validateReleaseContent(content: ReleaseContent): void {
+  if (!isPlainObject(content)) invalid("release", "expected a plain object");
   if (content.schema !== RELEASE_SCHEMA_VERSION) invalid("schema", "unsupported release schema");
+  for (const key of RELEASE_LISTS) {
+    if (!Array.isArray(content[key])) invalid(key, "expected a list");
+  }
+  validateDefaults(content.defaults);
+  unique(content.flags, "flags", (f) => [f.flagKey, f.scope, f.scopeId]);
+  unique(content.providers, "providers", (p) => [p.providerKey]);
+  unique(content.products, "products", (p) => [p.id]);
+  unique(content.productVersions, "productVersions", (v) => [v.id]);
+  unique(content.productVersions, "productVersions", (v) => [v.productId, v.version]);
   validateLanguageGraph(content.languages);
   content.flags.forEach(validateFlag);
   content.providers.forEach(validateProvider);

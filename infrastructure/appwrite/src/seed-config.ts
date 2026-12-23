@@ -78,10 +78,12 @@ export async function seedConfiguration(
   };
 
   const live = await readLiveControls(store);
+  // Both directions: a field only the operator added is a customisation too.
   const same = (existing: object, wanted: object) => {
     const current = existing as Record<string, unknown>;
-    return Object.entries(wanted).every(
-      ([k, v]) => k === "rev" || canonicalJson(current[k] ?? null) === canonicalJson(v ?? null),
+    const target = wanted as Record<string, unknown>;
+    return [...new Set([...Object.keys(current), ...Object.keys(target)])].every(
+      (k) => k === "rev" || canonicalJson(current[k] ?? null) === canonicalJson(target[k] ?? null),
     );
   };
   const note = (label: string, existing: object, wanted: object) =>
@@ -99,7 +101,8 @@ export async function seedConfiguration(
   }
   for (const flag of seed.flags) {
     const label = `flag:${flag.flagKey}:${flag.scope}:${flag.scopeId}`;
-    const existing = await store.get("feature_flags", flagRowId(flag));
+    // Compare the record, not the raw row, which also carries write metadata.
+    const existing = live.flags.find((f) => flagRowId(f) === flagRowId(flag));
     if (existing) note(label, existing, flag);
     else {
       await repo.setFlag(flag, { expectedRev: null, actorId: SEED_ACTOR });

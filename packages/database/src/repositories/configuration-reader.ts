@@ -7,7 +7,6 @@ import {
   AppError,
   projectPublic,
   resolveConfig,
-  validateReleaseContent,
   type ProviderRecord,
   type ReleaseContent,
   type ResolveTarget,
@@ -37,15 +36,29 @@ export interface ConfigurationPins {
 
 const MAX_CACHED_RELEASES = 8;
 
+/** Cached releases are shared by every caller, so nothing reachable from one may change. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    for (const entry of Object.values(value)) deepFreeze(entry);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export function createConfigurationReader(deps: { store: RowStore }) {
   const { store } = deps;
   const cache = new Map<number, LoadedRelease>();
 
   async function release(releaseNumber: number): Promise<LoadedRelease> {
     const cached = cache.get(releaseNumber);
-    if (cached) return cached;
+    if (cached) {
+      // Move to the newest position so current reads are not evicted by old pins.
+      cache.delete(releaseNumber);
+      cache.set(releaseNumber, cached);
+      return cached;
+    }
     const { content, checksum } = await loadRelease(store, releaseNumber);
-    const loaded = { releaseNumber, checksum, content };
+    const loaded = deepFreeze({ releaseNumber, checksum, content });
     cache.set(releaseNumber, loaded);
     if (cache.size > MAX_CACHED_RELEASES) cache.delete(cache.keys().next().value!);
     return loaded;
@@ -94,7 +107,6 @@ export function createConfigurationReader(deps: { store: RowStore }) {
     languageCode: string;
   }) {
     const { activation, releaseNumber, checksum, content } = await current();
-    validateReleaseContent(content);
     const live = await readLiveControls(store);
     const refuse = (reason: string): never => {
       throw new AppError("invalid", reason, "config_refused");
@@ -180,6 +192,10 @@ export function createConfigurationReader(deps: { store: RowStore }) {
     const loaded = await release(pins.releaseNumber);
     if (loaded.checksum !== pins.releaseChecksum) {
       throw new AppError("invalid", "Pinned release checksum mismatch", "config_corrupt");
+    }
+    const version = loaded.content.productVersions.find((v) => v.id === pins.productVersion.id);
+    if (version?.productId !== productId || version.checksum !== pins.productVersion.checksum) {
+      throw new AppError("invalid", "Pinned product version mismatch", "config_corrupt");
     }
     return resolveConfig(loaded.content, {
       productId,

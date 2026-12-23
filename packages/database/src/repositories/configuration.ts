@@ -111,7 +111,10 @@ export async function loadRelease(store: RowStore, releaseNumber: number) {
   if (digest(json) !== record.releaseChecksum) {
     throw new AppError("invalid", "Release checksum mismatch", "config_corrupt");
   }
-  return { content: JSON.parse(json) as ReleaseContent, checksum: record.releaseChecksum };
+  const content = JSON.parse(json) as ReleaseContent;
+  // A matching checksum only proves the bytes are unchanged, not that they are acceptable.
+  validateReleaseContent(content);
+  return { content, checksum: record.releaseChecksum };
 }
 
 function requireActor(actorId: string): void {
@@ -480,7 +483,6 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       throw new AppError("not_found", `Activation ${toActivation} has no release`);
     }
     const { content, checksum } = await loadRelease(store, target.releaseNumber);
-    validateReleaseContent(content);
     for (const source of content.sources) {
       if ((await getRevision(source.id)).status === "retired") {
         throw new AppError("invalid_transition", `Release uses a retired "${source.key}" revision`);

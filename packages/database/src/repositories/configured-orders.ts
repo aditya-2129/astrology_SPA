@@ -1,13 +1,13 @@
 /** Synthetic order creation pinned to the published configuration. */
 import {
   AppError,
+  digest,
   digestCanonical,
   isAppError,
   rowIdFrom,
   type Clock,
   type IdSource,
 } from "@arthaveda/core";
-import { SYNTHETIC_SUBJECT_NAME } from "../fixtures/synthetic.ts";
 import type { RowStore } from "../store/port.ts";
 import {
   createConfigurationReader,
@@ -36,8 +36,19 @@ export function createConfiguredOrders(deps: {
   const reader = deps.reader ?? createConfigurationReader({ store: deps.store });
   const orders = createOrdersRepository(deps);
 
+  /** Refuses a snapshot that no longer matches the checksum stored with the order. */
+  function readSnapshot(order: OrderRecord) {
+    if (digest(order.snapshotJson) !== order.snapshotChecksum) {
+      throw new AppError("invalid", "Order snapshot checksum mismatch", "snapshot_corrupt");
+    }
+    return JSON.parse(order.snapshotJson) as {
+      request?: { digest?: string };
+      configuration?: ConfigurationPins;
+    };
+  }
+
   function replay(order: OrderRecord, requestDigest: string): CreateOrderWithJobResult {
-    const snapshot = JSON.parse(order.snapshotJson) as { request?: { digest?: string } };
+    const snapshot = readSnapshot(order);
     if (snapshot.request?.digest !== requestDigest) {
       throw new AppError("idempotency_mismatch", "Idempotency key reused with a different request");
     }
@@ -72,8 +83,6 @@ export function createConfiguredOrders(deps: {
         snapshot: {
           productId: input.productId,
           productVersionId: version.id,
-          subjectLabel: SYNTHETIC_SUBJECT_NAME,
-          isSynthetic: true,
           request: { digest: requestDigest },
           configuration: pins,
         },
@@ -93,7 +102,7 @@ export function createConfiguredOrders(deps: {
   async function settingsFor(orderId: string) {
     const order = await orders.getById(orderId);
     if (!order) throw new AppError("not_found", "Order does not exist");
-    const snapshot = JSON.parse(order.snapshotJson) as { configuration?: ConfigurationPins };
+    const snapshot = readSnapshot(order);
     if (!snapshot.configuration) {
       throw new AppError("not_found", "Order has no pinned configuration");
     }

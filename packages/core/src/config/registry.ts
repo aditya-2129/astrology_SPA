@@ -61,11 +61,31 @@ const fieldPath = matching(
   "a field path",
 );
 
-const ruleValue: Parser<string | number | boolean | string[]> = (value, path) => {
+const ruleNumber = integer(-1_000_000_000, 1_000_000_000);
+const ruleScalar: Parser<string | number | boolean> = (value, path) => {
   if (typeof value === "boolean") return value;
-  if (typeof value === "number") return integer(-1_000_000_000, 1_000_000_000)(value, path);
-  if (Array.isArray(value)) return list(safeText(100), { max: 50 })(value, path);
+  if (typeof value === "number") return ruleNumber(value, path);
   return safeText(100)(value, path);
+};
+
+/** The operand type each operator accepts. */
+const RULE_OPERANDS: Record<(typeof REGISTERED_OPERATORS)[number], Parser<unknown>> = {
+  equals: ruleScalar,
+  notEquals: ruleScalar,
+  in: list(safeText(100), { min: 1, max: 50 }),
+  exists: boolean,
+  greaterThan: ruleNumber,
+  lessThan: ruleNumber,
+};
+
+const ruleShape = object({
+  field: fieldPath,
+  operator: oneOf(REGISTERED_OPERATORS),
+  value: (value: unknown) => value,
+});
+const rule: Parser<{ field: string; operator: string; value: unknown }> = (value, path) => {
+  const out = ruleShape(value, path);
+  return { ...out, value: RULE_OPERANDS[out.operator](out.value, `${path}.value`) };
 };
 
 const currencies: Parser<{ default: string; supported: string[] }> = (value, path) => {
@@ -179,16 +199,7 @@ export const CONFIG_KEYS: readonly ConfigKeyDefinition[] = [
     list(slug, { min: 1, max: 40, unique: true }),
   ),
   define("report.renderer", "string", ALL, false, "mock-renderer", oneOf(REGISTERED_RENDERERS)),
-  define(
-    "report.rules",
-    "json",
-    ALL,
-    false,
-    [],
-    list(object({ field: fieldPath, operator: oneOf(REGISTERED_OPERATORS), value: ruleValue }), {
-      max: 50,
-    }),
-  ),
+  define("report.rules", "json", ALL, false, [], list(rule, { max: 50 })),
   define(
     "delivery.policy",
     "json",
