@@ -1,6 +1,11 @@
 import { createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
+import { DATABASE_ID } from "@arthaveda/database";
+import {
+  createAppwriteExecutionClient,
+  createAppwriteRowStoreFromConfig,
+} from "@arthaveda/database/appwrite";
 import { validateDeliveryEnvironment } from "./environment.ts";
-import { handleDeliveryRequest, type FunctionRequest } from "./handler.ts";
+import { DELIVERY_FUNCTION_ID, handleDeliveryRequest, type FunctionRequest } from "./handler.ts";
 
 export interface AppwriteFunctionContext {
   readonly req: FunctionRequest;
@@ -28,8 +33,8 @@ export async function runDeliveryEngine(context: AppwriteFunctionContext) {
   }
 
   if (env.dataTarget === "appwrite") {
-    const key = context.req.headers?.["x-appwrite-key"];
-    if (!key) {
+    const apiKey = context.req.headers?.["x-appwrite-key"];
+    if (!apiKey) {
       return context.res.json(
         {
           ok: false,
@@ -40,15 +45,33 @@ export async function runDeliveryEngine(context: AppwriteFunctionContext) {
         500,
       );
     }
-    return context.res.json(
-      {
-        ok: false,
-        requestId: `req_${defaultIdSource.randomHex(8)}`,
-        counts: { claimed: 0, succeeded: 0, retried: 0, held: 0, failed: 0 },
-        code: "gate_refused",
-      },
-      500,
-    );
+    const store = createAppwriteRowStoreFromConfig({
+      endpoint: env.endpoint!,
+      projectId: env.projectId!,
+      apiKey,
+      databaseId: DATABASE_ID,
+    });
+    const execClient = createAppwriteExecutionClient({
+      endpoint: env.endpoint!,
+      projectId: env.projectId!,
+      apiKey,
+    });
+    const response = await handleDeliveryRequest(context.req, {
+      store,
+      clock: defaultClock,
+      idSource: defaultIdSource,
+      logger,
+      wakeReportEngine: () =>
+        execClient.wake({ functionId: "report-engine", action: "drain", limit: 1 }),
+      scheduleRetry: (scheduledAt) =>
+        execClient.wake({
+          functionId: DELIVERY_FUNCTION_ID,
+          action: "drain",
+          limit: 1,
+          scheduledAt,
+        }),
+    });
+    return context.res.json(response.body, response.status);
   }
 
   const response = await handleDeliveryRequest(context.req, {

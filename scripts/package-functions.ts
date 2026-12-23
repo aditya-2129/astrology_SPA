@@ -63,9 +63,6 @@ export async function packageFunction(
   const build = await rolldown({
     input: entryPath,
     platform: "node",
-    resolve: {
-      conditionNames: ["import", "module", "node", "default"],
-    },
     external(id) {
       if (NODE_BUILTINS.has(id)) {
         externalImports.add(id);

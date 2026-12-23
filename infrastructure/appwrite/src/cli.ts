@@ -3,7 +3,6 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isAppError } from "@arthaveda/core";
 import {
-  DATABASE_ID,
   MemoryAdminStore,
   MemoryRowStore,
   type AdminPort,
@@ -113,28 +112,8 @@ function saveMockState(
 }
 
 async function defaultHostedClientFactory(config: HostedGateConfig): Promise<HostedClientBundle> {
-  const { createGatedHostedClients } = await import("./hosted/client.ts");
-  const { createHostedAdminStore } = await import("./hosted/admin.ts");
-  const { createAppwriteRowStore } = await import("@arthaveda/database/appwrite");
-  const clients = await createGatedHostedClients({
-    command: "plan",
-    target: "hosted",
-    project: config.projectId,
-    env: {
-      ARTHAVEDA_INFRA_ENDPOINT: config.endpoint,
-      ARTHAVEDA_INFRA_PROJECT_ID: config.projectId,
-      ARTHAVEDA_INFRA_API_KEY: config.apiKey,
-      ARTHAVEDA_INFRA_ALLOW: config.mode,
-    },
-  });
-  return {
-    admin: createHostedAdminStore({
-      tablesDb: clients.tablesDb,
-      storage: clients.storage,
-      teams: clients.teams,
-    }),
-    rows: createAppwriteRowStore(clients.tablesDb, DATABASE_ID),
-  };
+  const { createHostedBundleFromConfig } = await import("./hosted/client.ts");
+  return createHostedBundleFromConfig(config);
 }
 
 export async function runCli(

@@ -175,4 +175,74 @@ describe("function handlers (T-F2 to T-F7)", () => {
     expect((await store.get("jobs", "job_real_1"))?.status).toBe("queued");
     expect((await store.get("jobs", "job_real_2"))?.status).toBe("queued");
   });
+
+  it("yields on low timeout budget and logs failed wake-ups without failing (C6)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("c6-yield"),
+    });
+    const logs: string[] = [];
+    const logger = createLogger((line) => logs.push(line));
+    await orders.createWithJob(buildSyntheticOrderInput("syn-c6-key-000001"));
+
+    // timeoutSeconds 59 with margin 60 forces skip before first claim.
+    const yielded = await handleReportRequest(
+      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
+      {
+        store,
+        clock,
+        idSource: createSeededIdSource("y1"),
+        logger,
+        timeoutSeconds: 59,
+        budgetMarginSeconds: 60,
+      },
+    );
+    expect(yielded.status).toBe(200);
+    expect(yielded.body.counts.claimed).toBe(0);
+
+    // Budget expires right after claim: yields without consuming attempt or setting error.
+    let calls = 0;
+    const stepClock = {
+      nowMs: () => {
+        calls += 1;
+        return Date.parse(NOW) + (calls > 2 ? 120_000 : 0);
+      },
+      nowIso: () => NOW,
+    };
+    const res = await handleReportRequest(
+      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
+      {
+        store,
+        clock: stepClock,
+        idSource: createSeededIdSource("y2"),
+        logger,
+        timeoutSeconds: 150,
+        budgetMarginSeconds: 60,
+      },
+    );
+    expect(res.status).toBe(200);
+    const jobsAfter = await store.list("jobs", {});
+    expect(jobsAfter[0]?.status).toBe("retry_wait");
+    expect(jobsAfter[0]?.attempt).toBe(0);
+
+    // Now finish with a failing wakeDeliveryEngine: run still returns 200 and logs wake.failed.
+    const fin = await handleReportRequest(
+      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
+      {
+        store,
+        clock,
+        idSource: createSeededIdSource("y3"),
+        logger,
+        wakeDeliveryEngine: async () => {
+          throw new Error("wake boom");
+        },
+      },
+    );
+    expect(fin.status).toBe(200);
+    expect(fin.body.counts.succeeded).toBe(1);
+    expect(logs.some((l) => l.includes('"event":"wake.failed"'))).toBe(true);
+  });
 });
