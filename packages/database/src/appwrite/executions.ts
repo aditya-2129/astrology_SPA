@@ -1,5 +1,8 @@
 import { Client, ExecutionMethod, Functions } from "node-appwrite";
+import { roundUpToNextMinuteIso } from "@arthaveda/core";
 import { mapAppwriteError } from "./errors.ts";
+
+export { roundUpToNextMinuteIso };
 
 export interface ExecutionClient {
   wake(input: {
@@ -8,17 +11,6 @@ export interface ExecutionClient {
     readonly limit?: number;
     readonly scheduledAt?: string;
   }): Promise<void>;
-}
-
-/**
- * Rounds an ISO timestamp up to the next whole minute (Appwrite scheduledAt precision).
- */
-export function roundUpToNextMinuteIso(iso: string): string {
-  const ms = Date.parse(iso);
-  const minuteMs = 60_000;
-  const rounded = Math.ceil(ms / minuteMs) * minuteMs;
-  const safe = rounded === ms ? ms + minuteMs : rounded;
-  return new Date(safe).toISOString();
 }
 
 export function createAppwriteExecutionClient(config: {

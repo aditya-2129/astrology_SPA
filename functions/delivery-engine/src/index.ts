@@ -62,7 +62,7 @@ export async function runDeliveryEngine(context: AppwriteFunctionContext) {
       idSource: defaultIdSource,
       logger,
       wakeReportEngine: () =>
-        execClient.wake({ functionId: "report-engine", action: "drain", limit: 1 }),
+        execClient.wake({ functionId: "report-engine", action: "drain", limit: 10 }),
       scheduleRetry: (scheduledAt) =>
         execClient.wake({
           functionId: DELIVERY_FUNCTION_ID,

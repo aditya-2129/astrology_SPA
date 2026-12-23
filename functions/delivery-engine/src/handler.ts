@@ -1,14 +1,18 @@
 import {
   addSecondsIso,
+  classifyFailure,
   computeBackoffSeconds,
   createLogger,
   defaultClock,
   defaultIdSource,
   isAppError,
+  jitterUnitFrom,
+  readRawBody,
+  roundUpToNextMinuteIso,
   type Clock,
-  type FailureClass,
   type IdSource,
   type Logger,
+  type RawRequestLike,
 } from "@arthaveda/core";
 import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
 
@@ -16,14 +20,10 @@ export const DELIVERY_FUNCTION_ID = "delivery-engine";
 export const DELIVERY_TIMEOUT_SECONDS = 300;
 export const DELIVERY_LEASE_SECONDS = 480;
 export const BUDGET_MARGIN_SECONDS = 60;
+export const SCHEDULED_RUN_LIMIT = 10;
 export const DELIVERY_STAGES = ["authorise", "record"] as const;
 
-export interface FunctionRequest {
-  readonly method?: string;
-  readonly body?: unknown;
-  readonly bodyText?: string;
-  readonly headers?: Record<string, string | undefined>;
-}
+export type FunctionRequest = RawRequestLike;
 
 export interface FunctionCounts {
   claimed: number;
@@ -60,31 +60,6 @@ function emptyCounts(): FunctionCounts {
   return { claimed: 0, succeeded: 0, retried: 0, held: 0, failed: 0 };
 }
 
-function jitterUnitFrom(idSource: IdSource): number {
-  return parseInt(idSource.randomHex(4), 16) / 0x1_0000_0000;
-}
-
-function classifyFailure(err: unknown): FailureClass {
-  if (isAppError(err)) {
-    if (err.code === "invalid_transition" || err.code === "invalid") return "permanent";
-    if (err.code === "unavailable") return "transient";
-  }
-  return "transient";
-}
-
-function roundUpToNextMinuteIso(iso: string): string {
-  const ms = Date.parse(iso);
-  const minuteMs = 60_000;
-  const rounded = Math.ceil(ms / minuteMs) * minuteMs;
-  return new Date(rounded === ms ? ms + minuteMs : rounded).toISOString();
-}
-
-function readRawBody(req: FunctionRequest): string {
-  if (typeof req.bodyText === "string") return req.bodyText.trim();
-  if (typeof req.body === "string") return req.body.trim();
-  return "";
-}
-
 function parseRequest(
   req: FunctionRequest,
 ): { version: 1; action: "drain" | "sweep"; limit: number } | null {
@@ -93,7 +68,7 @@ function parseRequest(
 
   const raw = readRawBody(req);
   if (!raw) {
-    return { version: 1, action: "sweep", limit: 1 };
+    return { version: 1, action: "sweep", limit: SCHEDULED_RUN_LIMIT };
   }
   let parsed: unknown;
   try {
@@ -255,6 +230,19 @@ export async function handleDeliveryRequest(
               attempt: current.attempt,
               code: "budget_low",
             });
+            if (deps.scheduleRetry) {
+              await deps.scheduleRetry(roundUpToNextMinuteIso(clock.nowIso())).catch((schedErr) => {
+                logger.write({
+                  time: clock.nowIso(),
+                  level: "warn",
+                  event: "wake.failed",
+                  requestId,
+                  functionId: DELIVERY_FUNCTION_ID,
+                  jobId: current.$id,
+                  code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
+                });
+              });
+            }
             yielded = true;
             break;
           }
@@ -286,10 +274,14 @@ export async function handleDeliveryRequest(
             jobId: current.$id,
             stage,
             attempt: current.attempt,
-            code: "ok",
+            code: current.status === "failed" ? (current.lastErrorCode ?? "failed") : "ok",
           });
         }
         if (yielded) break;
+        if (current.status === "failed") {
+          counts.failed += 1;
+          continue;
+        }
         counts.succeeded += 1;
       } catch (err) {
         if (isAppError(err) && err.code === "lease_lost") {
@@ -305,35 +297,49 @@ export async function handleDeliveryRequest(
           });
           continue;
         }
-        const delay = computeBackoffSeconds(current.attempt, jitterUnitFrom(idSource));
-        const nextActionAt = addSecondsIso(clock.nowIso(), delay);
-        const failureClass = classifyFailure(err);
-        const updated = await jobs.retry({
-          job: current,
-          leaseOwner,
-          errorCode: isAppError(err) ? err.code : "transient_error",
-          failureClass,
-          nextActionAt,
-        });
-        if (updated.status === "retry_wait") {
-          counts.retried += 1;
-          if (delay <= 3_600 && deps.scheduleRetry) {
-            await deps.scheduleRetry(roundUpToNextMinuteIso(nextActionAt)).catch((schedErr) => {
-              logger.write({
-                time: clock.nowIso(),
-                level: "warn",
-                event: "wake.failed",
-                requestId,
-                functionId: DELIVERY_FUNCTION_ID,
-                jobId: current.$id,
-                code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
+        try {
+          const delay = computeBackoffSeconds(current.attempt, jitterUnitFrom(idSource));
+          const nextActionAt = addSecondsIso(clock.nowIso(), delay);
+          const failureClass = classifyFailure(err);
+          const updated = await jobs.retry({
+            job: current,
+            leaseOwner,
+            errorCode: isAppError(err) ? err.code : "transient_error",
+            failureClass,
+            nextActionAt,
+          });
+          if (updated.status === "retry_wait") {
+            counts.retried += 1;
+            if (delay <= 3_600 && deps.scheduleRetry) {
+              await deps.scheduleRetry(roundUpToNextMinuteIso(nextActionAt)).catch((schedErr) => {
+                logger.write({
+                  time: clock.nowIso(),
+                  level: "warn",
+                  event: "wake.failed",
+                  requestId,
+                  functionId: DELIVERY_FUNCTION_ID,
+                  jobId: current.$id,
+                  code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
+                });
               });
-            });
+            }
+          } else if (updated.status === "review_hold") {
+            counts.held += 1;
+          } else {
+            counts.failed += 1;
           }
-        } else if (updated.status === "review_hold") {
-          counts.held += 1;
-        } else {
-          counts.failed += 1;
+        } catch (retryErr) {
+          logger.write({
+            time: clock.nowIso(),
+            level: "warn",
+            event: "job.retry_failed",
+            requestId,
+            functionId: DELIVERY_FUNCTION_ID,
+            jobId: current.$id,
+            attempt: current.attempt,
+            code: isAppError(retryErr) ? retryErr.code : "retry_failed",
+          });
+          continue;
         }
       }
     }

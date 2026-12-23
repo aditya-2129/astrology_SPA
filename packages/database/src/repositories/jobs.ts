@@ -7,6 +7,8 @@ import {
   isStoreError,
   resolveFailureOutcome,
   rowIdFrom,
+  canTransitionOrder,
+  valuesEqualAsInstant,
   type Clock,
   type FailureClass,
   type JobStatus,
@@ -99,10 +101,7 @@ const CLOSED_ORDER_STATUSES: ReadonlySet<OrderStatus> = new Set([
 
 function matchesExpectedFields(row: Row, expected: Record<string, unknown>): boolean {
   for (const [key, want] of Object.entries(expected)) {
-    const actual = row[key];
-    if (want === null || want === undefined) {
-      if (actual !== null && actual !== undefined) return false;
-    } else if (actual !== want) {
+    if (!valuesEqualAsInstant(row[key], want)) {
       return false;
     }
   }
@@ -317,6 +316,30 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     }
 
     const nextActionAt = addSecondsIso(nowIso, input.leaseSeconds);
+    if (
+      input.moveOrderToProcessing &&
+      order.status !== "processing" &&
+      !canTransitionOrder(order.status, "processing")
+    ) {
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        lastErrorCode: "order_state_invalid",
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
+      try {
+        await commitJobCas(
+          observed,
+          [revCas(observed), { kind: "update", table: "jobs", rowId: observed.$id, data }],
+          data,
+        );
+      } catch (error) {
+        if (error instanceof AppError && error.code === "lease_lost") return null;
+        throw error;
+      }
+      return null;
+    }
     const orderOps = input.moveOrderToProcessing
       ? await tryOrderOps(observed.orderId, "processing")
       : [];
@@ -451,6 +474,26 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     }
     assertJobTransition(input.job.status, "succeeded");
     const nowIso = clock.nowIso();
+
+    // E3: if the order closed or disappeared while processing, fail only the job.
+    const orderRow = await store.get("orders", input.job.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    if (!order || CLOSED_ORDER_STATUSES.has(order.status)) {
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        stage: input.stage,
+        lastErrorCode: !order ? "order_missing" : "order_closed",
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
+      return commitJobCas(
+        input.job,
+        [revCas(input.job), { kind: "update", table: "jobs", rowId: input.job.$id, data }],
+        data,
+      );
+    }
+
     const orderOps = await tryOrderOps(input.job.orderId, input.nextOrderStatus, {
       ...(input.nextOrderStatus === "completed" ? { closedAt: nowIso } : {}),
     });
@@ -520,6 +563,22 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     );
     assertJobTransition(input.job.status, outcome.status);
     const nowIso = clock.nowIso();
+    const orderRow = await store.get("orders", input.job.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    if (!order || CLOSED_ORDER_STATUSES.has(order.status)) {
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        lastErrorCode: !order ? "order_missing" : "order_closed",
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
+      return commitJobCas(
+        input.job,
+        [revCas(input.job), { kind: "update", table: "jobs", rowId: input.job.$id, data }],
+        data,
+      );
+    }
     const orderStatus: OrderStatus | undefined =
       outcome.status === "review_hold"
         ? "review_hold"
@@ -560,9 +619,15 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       throw new AppError("lease_lost", "Caller does not hold lease for hold");
     }
     assertJobTransition(input.job.status, "review_hold");
-    const orderOps = await tryOrderOps(input.job.orderId, "review_hold", {
-      failureCode: input.errorCode,
-    });
+    const orderRow = await store.get("orders", input.job.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    const orderClosed = order !== null && CLOSED_ORDER_STATUSES.has(order.status);
+    const orderOps =
+      order && !orderClosed
+        ? await tryOrderOps(input.job.orderId, "review_hold", {
+            failureCode: input.errorCode,
+          })
+        : [];
     const data = {
       status: "review_hold" as const,
       leaseOwner: null,
