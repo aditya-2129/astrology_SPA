@@ -1,0 +1,13 @@
+{
+  "name": "@arthaveda/report-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arthaveda/core": "0.0.0",
+    "@arthaveda/database": "0.0.0"
+  }
+}

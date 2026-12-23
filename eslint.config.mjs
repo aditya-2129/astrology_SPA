@@ -13,6 +13,7 @@ export default defineConfig([
     "**/private-test-data/**",
     "**/provider-responses/**",
     "**/generated/**",
+    "**/dist/**",
   ]),
   ...next,
   ...ts,

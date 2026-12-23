@@ -2,7 +2,12 @@
   "name": "arthaveda",
   "private": true,
   "workspaces": [
-    "apps/web"
+    "apps/web",
+    "packages/core",
+    "packages/database",
+    "infrastructure/appwrite",
+    "functions/report-engine",
+    "functions/delivery-engine"
   ],
   "engines": {
     "node": ">=24.15.0 <25",
@@ -25,6 +30,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "prettier": "3.10.3",
+    "rolldown": "1.5.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

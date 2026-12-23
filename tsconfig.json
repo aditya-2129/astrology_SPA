@@ -1,5 +1,17 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
-  "include": ["tests/**/*.ts", "*.config.ts", "*.config.mts"]
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "infrastructure/appwrite/src/**/*.ts",
+    "functions/*/src/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "*.config.ts",
+    "*.config.mts"
+  ]
 }
