@@ -16,3 +16,36 @@ export {
   type IdSource,
   type RowIdPrefix,
 } from "./ids.ts";
+export {
+  JOB_TRANSITIONS,
+  ORDER_TRANSITIONS,
+  TERMINAL_JOB_STATUSES,
+  assertJobTransition,
+  assertOrderTransition,
+  canTransitionJob,
+  canTransitionOrder,
+  type JobStatus,
+  type OrderStatus,
+} from "./states.ts";
+export {
+  BASE_BACKOFF_SECONDS,
+  DEFAULT_MAX_ATTEMPTS,
+  MAX_ALLOWED_ATTEMPTS,
+  MAX_BACKOFF_SECONDS,
+  MAX_JITTER_RATIO,
+  computeBackoffSeconds,
+  resolveFailureOutcome,
+  type FailureClass,
+  type FailureOutcome,
+} from "./retry.ts";
+export { addSecondsIso, createFixedClock, defaultClock, type Clock } from "./time.ts";
+export { redact } from "./redact.ts";
+export {
+  ALLOWED_LOG_KEYS,
+  createLogger,
+  sanitizeLogEntry,
+  type LogEntry,
+  type LogKey,
+  type LogLevel,
+  type Logger,
+} from "./log.ts";

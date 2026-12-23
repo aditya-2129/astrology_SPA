@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import { addSecondsIso, createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import {
+  MemoryRowStore,
+  buildSyntheticOrderInput,
+  createJobsRepository,
+  createOrdersRepository,
+  rowToJob,
+} from "@arthaveda/database";
+
+const NOW = "2026-12-23T12:00:00.000Z";
+
+describe("jobs repository (T-E6 to T-E9, T-E13)", () => {
+  it("allows exactly one of two workers that read the same job to claim it (T-E6)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("job-6"),
+    });
+    const jobs = createJobsRepository({ store, clock });
+
+    const { jobId } = await orders.createWithJob(buildSyntheticOrderInput("syn-job-key-000006"));
+    const observed = rowToJob((await store.get("jobs", jobId))!);
+
+    // Both workers act on the exact same pre-read snapshot.
+    const w1 = await jobs.tryClaimJob(observed, {
+      leaseOwner: "worker-1",
+      leaseSeconds: 1080,
+      moveOrderToProcessing: true,
+    });
+    const w2 = await jobs.tryClaimJob(observed, {
+      leaseOwner: "worker-2",
+      leaseSeconds: 1080,
+      moveOrderToProcessing: true,
+    });
+    expect(w1).not.toBeNull();
+    expect(w2).toBeNull();
+    expect(w1?.job.leaseOwner).toBe("worker-1");
+  });
+
+  it("honours queue, status, due time, and candidate limit (T-E7)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("job-7"),
+    });
+    const jobs = createJobsRepository({ store, clock });
+
+    await orders.createWithJob(buildSyntheticOrderInput("syn-job-key-000007a"));
+    // Wrong queue returns null
+    expect(
+      await jobs.claimNext({
+        queue: "delivery",
+        allowedKinds: ["synthetic_delivery"],
+        leaseOwner: "w-del",
+        leaseSeconds: 480,
+      }),
+    ).toBeNull();
+
+    // Future nextActionAt is skipped
+    const future = addSecondsIso(NOW, 3600);
+    const created = await orders.createWithJob(buildSyntheticOrderInput("syn-job-key-000007b"));
+    await store.commit([
+      { kind: "update", table: "jobs", rowId: created.jobId, data: { nextActionAt: future } },
+    ]);
+
+    const claimed = await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w-rep",
+      leaseSeconds: 1080,
+    });
+    expect(claimed?.job.leaseOwner).toBe("w-rep");
+    expect(claimed?.job.$id).not.toBe(created.jobId);
+
+    // No more due jobs
+    expect(
+      await jobs.claimNext({
+        queue: "report",
+        allowedKinds: ["synthetic_report"],
+        leaseOwner: "w-rep-2",
+        leaseSeconds: 1080,
+      }),
+    ).toBeNull();
+  });
+
+  it("takes over an expired lease and rejects the old worker's writes (T-E8)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("job-8"),
+    });
+    const jobs = createJobsRepository({ store, clock });
+
+    await orders.createWithJob(buildSyntheticOrderInput("syn-job-key-000008"));
+    const first = (await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "old-worker",
+      leaseSeconds: 60,
+    }))!;
+
+    clock.advanceSeconds(120);
+    const takeover = (await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "new-worker",
+      leaseSeconds: 60,
+    }))!;
+    expect(takeover.job.leaseOwner).toBe("new-worker");
+    expect(takeover.job.attempt).toBe(2);
+
+    await expect(
+      jobs.checkpoint({
+        job: first.job,
+        leaseOwner: "old-worker",
+        stage: "compose",
+        checkpointJson: "{}",
+        leaseSeconds: 60,
+      }),
+    ).rejects.toMatchObject({ code: "lease_lost" });
+
+    await expect(
+      jobs.finish({
+        job: first.job,
+        leaseOwner: "old-worker",
+        stage: "finalise",
+      }),
+    ).rejects.toMatchObject({ code: "lease_lost" });
+  });
+
+  it("resumes from saved checkpoint stages and yields on low budget without error count (T-E9, T-E13)", async () => {
+    const clock = createFixedClock(NOW);
+    const store = new MemoryRowStore({ now: () => clock.nowIso() });
+    const orders = createOrdersRepository({
+      store,
+      clock,
+      idSource: createSeededIdSource("job-9"),
+    });
+    const jobs = createJobsRepository({ store, clock });
+
+    await orders.createWithJob(buildSyntheticOrderInput("syn-job-key-000009"));
+    const claim1 = (await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w1",
+      leaseSeconds: 1080,
+    }))!;
+
+    const yielded = await jobs.yieldForBudget({
+      job: claim1.job,
+      leaseOwner: "w1",
+      stage: "prepare",
+      checkpointJson: JSON.stringify({ done: ["prepare"] }),
+      nextActionAt: NOW,
+    });
+    expect(yielded.status).toBe("retry_wait");
+    expect(yielded.lastErrorCode).toBeUndefined();
+    expect(yielded.lastErrorClass).toBeUndefined();
+
+    const claim2 = (await jobs.claimNext({
+      queue: "report",
+      allowedKinds: ["synthetic_report"],
+      leaseOwner: "w2",
+      leaseSeconds: 1080,
+    }))!;
+    expect(claim2.job.stage).toBe("prepare");
+    expect(JSON.parse(claim2.job.checkpointJson!)).toEqual({ done: ["prepare"] });
+  });
+});

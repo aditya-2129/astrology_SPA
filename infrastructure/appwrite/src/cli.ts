@@ -17,6 +17,7 @@ import {
 import { readLedgerEntries } from "./ledger.ts";
 import { buildPlan } from "./plan.ts";
 import { PENDING_FUNCTION_SPECS } from "./resources/functions.ts";
+import { seedSyntheticFixtures } from "./seed.ts";
 import { verifyAgainstPlan } from "./verify.ts";
 
 interface MockStateFile {
@@ -192,6 +193,23 @@ export async function runCli(
           createCount: verification.plan.createCount,
           matchCount: verification.plan.matchCount,
           hasDrift: verification.plan.hasDrift,
+        },
+      };
+    }
+
+    if (args.command === "seed") {
+      const seedResult = await seedSyntheticFixtures(rows);
+      saveMockState(args.stateFile, admin, rows);
+      const hasConflicts = seedResult.conflicts.length > 0;
+      return {
+        exitCode: hasConflicts ? 2 : 0,
+        output: {
+          ok: !hasConflicts,
+          command: "seed",
+          target: "mock",
+          created: seedResult.created,
+          unchanged: seedResult.unchanged,
+          conflicts: seedResult.conflicts,
         },
       };
     }

@@ -15,3 +15,8 @@ export {
   type ServiceIdentity,
   type TableAccessRule,
 } from "./access.ts";
+export * from "./repositories/orders.ts";
+export * from "./repositories/jobs.ts";
+export * from "./repositories/usage.ts";
+export * from "./repositories/tokens.ts";
+export * from "./fixtures/synthetic.ts";
