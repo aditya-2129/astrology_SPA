@@ -400,7 +400,7 @@ export function createHostedAdminStore(deps: HostedAdminDeps): AdminPort {
       }
 
       const bucketDocs = await wrapAdminCall("read", () =>
-        paginateAll(async (queries) => {
+        paginateAll<Record<string, unknown> & { $id: string }>(async (queries) => {
           const res = await deps.storage.listBuckets({ queries });
           return {
             items: res.buckets.map((b) => ({ ...b, $id: String(b.$id) })),

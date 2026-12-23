@@ -34,31 +34,31 @@ Status values: `pending`, `pass`, `fail`, `blocked`. Gemini fills sections 1 to 
 
 ## 2. Mock-backed tests
 
-| ID    | Check                                                                                            | Status |
-| ----- | ------------------------------------------------------------------------------------------------ | ------ |
-| T-C1  | Memory store enforces required fields, types, bounds and unique indexes                          | pass   |
-| T-C2  | A failed commit leaves no partial change, at every position in the operation list                | pass   |
-| T-C3  | Migrations apply in ID order. A gap, duplicate ID or missing requirement is refused              | pass   |
-| T-C4  | Plan and dry run make zero write calls                                                           | pass   |
-| T-C5  | First apply creates all resources                                                                | pass   |
-| T-C6  | Second apply, in a separate process, makes zero writes including the ledger                      | pass   |
-| T-C7  | Interruption after each create, and after resources but before the ledger, recovers on rerun     | pass   |
-| T-C8  | Matching existing resources are adopted without changes                                          | pass   |
-| T-C9  | Each kind of drift is detected and blocks apply                                                  | pass   |
-| T-C10 | Unmanaged resources are reported and untouched                                                   | pass   |
-| T-C11 | A missing column or index is planned as a create                                                 | pass   |
-| T-C12 | Processing becomes available. Failed, stuck and timed-out states stop with a clear code          | pass   |
-| T-C13 | A changed snapshot or ledger checksum is refused. `generate` will not overwrite                  | pass   |
-| T-C14 | The admin port has no update or delete method, and no code path calls one                        | pass   |
-| T-G1  | Hosted read is refused when any one gate input is missing or wrong                               | pass   |
-| T-G2  | Hosted write is refused when any one gate input is missing or wrong, including a stale plan hash | pass   |
-| T-G3  | Hosted use is refused in CI and in tests                                                         | pass   |
-| T-G4  | Older `APPWRITE_*` variables alone never open the gate                                           | pass   |
-| T-G5  | Missing credentials are reported by name, never by value                                         | pass   |
-| T-G6  | A refused gate creates no SDK client and makes no network call                                   | pass   |
-| T-G7  | Appwrite errors map to the store codes, including doubt during commit                            | pass   |
-| T-G8  | The adapter stages operations in order and commits once, checked with a stub                     | pass   |
-| T-G9  | The shared contract suite passes for the memory store, and for the adapter on a stateful stub    | pass   |
+| ID    | Check                                                                                            | Status           |
+| ----- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| T-C1  | Memory store enforces required fields, types, bounds and unique indexes                          | pass             |
+| T-C2  | A failed commit leaves no partial change, at every position in the operation list                | pass             |
+| T-C3  | Migrations apply in ID order. A gap, duplicate ID or missing requirement is refused              | pass             |
+| T-C4  | Plan and dry run make zero write calls                                                           | pass             |
+| T-C5  | First apply creates all resources                                                                | pass             |
+| T-C6  | Second apply, in a separate process, makes zero writes including the ledger                      | pass             |
+| T-C7  | Interruption after each create, and after resources but before the ledger, recovers on rerun     | pass             |
+| T-C8  | Matching existing resources are adopted without changes                                          | pass             |
+| T-C9  | Each kind of drift is detected and blocks apply                                                  | pass             |
+| T-C10 | Unmanaged resources are reported and untouched                                                   | pass             |
+| T-C11 | A missing column or index is planned as a create                                                 | pass             |
+| T-C12 | Processing becomes available. Failed, stuck and timed-out states stop with a clear code          | pass             |
+| T-C13 | A changed snapshot or ledger checksum is refused. `generate` will not overwrite                  | pass             |
+| T-C14 | The admin port has no update or delete method, and no code path calls one                        | pass             |
+| T-G1  | Hosted read is refused when any one gate input is missing or wrong                               | pass (stub only) |
+| T-G2  | Hosted write is refused when any one gate input is missing or wrong, including a stale plan hash | pass (stub only) |
+| T-G3  | Hosted use is refused in CI and in tests                                                         | pass             |
+| T-G4  | Older `APPWRITE_*` variables alone never open the gate                                           | pass             |
+| T-G5  | Missing credentials are reported by name, never by value                                         | pass             |
+| T-G6  | A refused gate creates no SDK client and makes no network call                                   | pass             |
+| T-G7  | Appwrite errors map to the store codes, including doubt during commit                            | pass             |
+| T-G8  | The adapter stages operations in order and commits once, checked with a stub                     | pass (stub only) |
+| T-G9  | The shared contract suite passes for the memory store, and for the adapter on a stateful stub    | pass (stub only) |
 
 ## 3. Synthetic integration tests
 
@@ -94,19 +94,19 @@ Status values: `pending`, `pass`, `fail`, `blocked`. Gemini fills sections 1 to 
 
 ## 4. Packaging and regression
 
-| ID    | Check                                                                                                          | Status |
-| ----- | -------------------------------------------------------------------------------------------------------------- | ------ |
-| T-F8  | Both packages build twice with identical hashes and stay within the size limit                                 | pass   |
-| T-F9  | Neither package includes the web app, infrastructure, the other engine, Typst, fonts, `.node` files or secrets | pass   |
-| T-F10 | A package copied outside the repository starts under the network guard and answers a synthetic request         | pass   |
-| T-H1  | Clean install from the lockfile                                                                                | pass   |
-| T-H2  | Lint, formatting and both TypeScript projects                                                                  | pass   |
-| T-H3  | All unit and integration tests, including the unchanged Phase 01 cases                                         | pass   |
-| T-H4  | Development and production browser tests, web build and private marker scan                                    | pass   |
-| T-H5  | `.env.local` is byte-identical, compared without printing content or digest                                    | pass   |
-| T-H6  | Diff and index contain no secrets, personal data, generated output or files outside the plan                   | pass   |
-| T-H7  | The web bundle contains no database, infrastructure or Appwrite SDK code                                       | pass   |
-| T-H8  | No Phase 03 or later feature, and no payment code                                                              | pass   |
+| ID    | Check                                                                                                          | Status               |
+| ----- | -------------------------------------------------------------------------------------------------------------- | -------------------- |
+| T-F8  | Both packages build twice with identical hashes and stay within the size limit                                 | pass                 |
+| T-F9  | Neither package includes the web app, infrastructure, the other engine, Typst, fonts, `.node` files or secrets | pass                 |
+| T-F10 | A package copied outside the repository starts under the network guard and answers a synthetic request         | pass (loopback stub) |
+| T-H1  | Clean install from the lockfile                                                                                | pass                 |
+| T-H2  | Lint, formatting and both TypeScript projects                                                                  | pass                 |
+| T-H3  | All unit and integration tests, including the unchanged Phase 01 cases and `review-01.test.ts` (14/14)         | pass                 |
+| T-H4  | Development and production browser tests, web build and private marker scan                                    | pass                 |
+| T-H5  | `.env.local` is byte-identical, compared without printing content or digest                                    | pass                 |
+| T-H6  | Diff and index contain no secrets, personal data, generated output or files outside the plan                   | pass                 |
+| T-H7  | The web bundle contains no database, infrastructure or Appwrite SDK code                                       | pass                 |
+| T-H8  | No Phase 03 or later feature, and no payment code                                                              | pass                 |
 
 Hosted CI has never run for this repository. Record it as unverified until a push is approved.
 
