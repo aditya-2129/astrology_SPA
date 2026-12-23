@@ -3,13 +3,16 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isAppError } from "@arthaveda/core";
 import {
+  DATABASE_ID,
   MemoryAdminStore,
   MemoryRowStore,
+  type AdminPort,
   type InspectedState,
   type MemoryRowStoreSnapshot,
+  type RowStore,
 } from "@arthaveda/database";
 import { applyMigrations } from "./apply.ts";
-import { evaluateHostedGate, type HostedCommand } from "./gate.ts";
+import { evaluateHostedGate, type HostedCommand, type HostedGateConfig } from "./gate.ts";
 import {
   DEFAULT_MIGRATIONS_DIR,
   generateMigrationSnapshots,
@@ -24,6 +27,22 @@ import { verifyAgainstPlan } from "./verify.ts";
 interface MockStateFile {
   readonly admin: InspectedState;
   readonly rows: MemoryRowStoreSnapshot;
+}
+
+export interface HostedClientBundle {
+  readonly admin: AdminPort;
+  readonly rows: RowStore;
+}
+
+export type HostedClientFactory = (config: HostedGateConfig) => Promise<HostedClientBundle>;
+
+export interface CliDeps {
+  readonly migrationsDir?: string;
+  readonly env?: Record<string, string | undefined>;
+  readonly hostedClientFactory?: HostedClientFactory;
+  readonly pollIntervalMs?: number;
+  readonly retryDelayMs?: number;
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 export interface CliResult {
@@ -93,53 +112,48 @@ function saveMockState(
   writeFileSync(abs, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
 }
 
+async function defaultHostedClientFactory(config: HostedGateConfig): Promise<HostedClientBundle> {
+  const { createGatedHostedClients } = await import("./hosted/client.ts");
+  const { createHostedAdminStore } = await import("./hosted/admin.ts");
+  const { createAppwriteRowStore } = await import("@arthaveda/database/appwrite");
+  const clients = await createGatedHostedClients({
+    command: "plan",
+    target: "hosted",
+    project: config.projectId,
+    env: {
+      ARTHAVEDA_INFRA_ENDPOINT: config.endpoint,
+      ARTHAVEDA_INFRA_PROJECT_ID: config.projectId,
+      ARTHAVEDA_INFRA_API_KEY: config.apiKey,
+      ARTHAVEDA_INFRA_ALLOW: config.mode,
+    },
+  });
+  return {
+    admin: createHostedAdminStore({
+      tablesDb: clients.tablesDb,
+      storage: clients.storage,
+      teams: clients.teams,
+    }),
+    rows: createAppwriteRowStore(clients.tablesDb, DATABASE_ID),
+  };
+}
+
 export async function runCli(
   argv: readonly string[],
-  migrationsDir: string = DEFAULT_MIGRATIONS_DIR,
+  depsOrDir: string | CliDeps = DEFAULT_MIGRATIONS_DIR,
 ): Promise<CliResult> {
+  const deps: CliDeps = typeof depsOrDir === "string" ? { migrationsDir: depsOrDir } : depsOrDir;
+  const migrationsDir = deps.migrationsDir ?? DEFAULT_MIGRATIONS_DIR;
+  const env = deps.env ?? process.env;
   const args = parseArgs(argv);
-  if (args.target === "hosted") {
-    try {
-      const cmd = (
-        ["plan", "verify", "inspect", "apply", "seed"].includes(args.command)
-          ? args.command
-          : "plan"
-      ) as HostedCommand;
-      evaluateHostedGate({
-        command: cmd,
-        target: args.target,
-        ...(args.project ? { project: args.project } : {}),
-        ...(args.planHash ? { planHash: args.planHash } : {}),
-        env: process.env,
-      });
-      return {
-        exitCode: 3,
-        output: {
-          ok: false,
-          code: "gate_refused",
-          message: "Hosted execution requires explicit Stage 02I approval",
-        },
-      };
-    } catch (error) {
-      return {
-        exitCode: 3,
-        output: {
-          ok: false,
-          code: "gate_refused",
-          message: error instanceof Error ? error.message : "Hosted gate refused",
-        },
-      };
-    }
-  }
-  if (args.target !== "mock") {
-    return {
-      exitCode: 1,
-      output: { ok: false, code: "invalid", message: `Unknown target "${args.target}"` },
-    };
-  }
 
   try {
     if (args.command === "generate") {
+      if (args.target === "hosted") {
+        return {
+          exitCode: 3,
+          output: { ok: false, code: "gate_refused", message: "generate is local only" },
+        };
+      }
       const result = generateMigrationSnapshots(migrationsDir);
       return {
         exitCode: 0,
@@ -152,16 +166,211 @@ export async function runCli(
       };
     }
 
+    if (args.target !== "mock" && args.target !== "hosted") {
+      return {
+        exitCode: 1,
+        output: { ok: false, code: "invalid", message: `Unknown target "${args.target}"` },
+      };
+    }
+
     const { migrations, checksums } = loadMigrationsFromDir(migrationsDir);
+
+    if (args.target === "hosted") {
+      const supported: HostedCommand[] = ["inspect", "plan", "verify", "apply", "seed"];
+      if (!supported.includes(args.command as HostedCommand)) {
+        return {
+          exitCode: 1,
+          output: { ok: false, code: "invalid", message: `Unknown command "${args.command}"` },
+        };
+      }
+      const cmd = args.command as HostedCommand;
+
+      // Step 1: Read gate before importing SDK or creating any client.
+      const readConfig = evaluateHostedGate({
+        command: "plan",
+        target: "hosted",
+        ...(args.project ? { project: args.project } : {}),
+        env,
+      });
+
+      const factory = deps.hostedClientFactory ?? defaultHostedClientFactory;
+      const { admin, rows } = await factory(readConfig);
+
+      // Step 2: Inspect and plan.
+      const inspected = await admin.inspect();
+      const hasSettings = inspected.tables.some((t) => t.id === "settings");
+      const ledgerEntries = hasSettings ? await readLedgerEntries(rows) : [];
+      const plan = buildPlan({
+        target: "hosted",
+        projectId: readConfig.projectId,
+        migrations,
+        checksums,
+        ledgerEntries,
+        inspected,
+        pendingFunctions: PENDING_FUNCTION_SPECS,
+      });
+
+      if (cmd === "inspect") {
+        return {
+          exitCode: 0,
+          output: {
+            ok: true,
+            command: "inspect",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            databases: inspected.databases.map((d) => d.id),
+            tables: inspected.tables.map((t) => t.id),
+            buckets: inspected.buckets.map((b) => b.id),
+            teams: inspected.teams.map((t) => t.id),
+          },
+        };
+      }
+
+      if (cmd === "plan") {
+        return {
+          exitCode: plan.hasDrift ? 2 : 0,
+          output: {
+            ok: !plan.hasDrift,
+            command: "plan",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: plan.planHash,
+            createCount: plan.createCount,
+            matchCount: plan.matchCount,
+            unmanagedCount: plan.unmanagedCount,
+            pendingCount: plan.pendingCount,
+            hasDrift: plan.hasDrift,
+            actions: plan.actions.map((a) => ({
+              kind: a.kind,
+              resourceKey: a.resourceKey,
+              reason: a.reason,
+            })),
+          },
+        };
+      }
+
+      if (cmd === "verify") {
+        const verification = verifyAgainstPlan({
+          target: "hosted",
+          projectId: readConfig.projectId,
+          migrations,
+          checksums,
+          ledgerEntries,
+          inspected,
+          pendingFunctions: PENDING_FUNCTION_SPECS,
+        });
+        return {
+          exitCode: verification.plan.hasDrift ? 2 : verification.ok ? 0 : 1,
+          output: {
+            ok: verification.ok,
+            command: "verify",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: verification.plan.planHash,
+            createCount: verification.plan.createCount,
+            matchCount: verification.plan.matchCount,
+            hasDrift: verification.plan.hasDrift,
+          },
+        };
+      }
+
+      // Step 3: Write gate with the computed plan hash before apply or seed.
+      evaluateHostedGate({
+        command: cmd,
+        target: "hosted",
+        ...(args.project ? { project: args.project } : {}),
+        ...(args.planHash ? { planHash: args.planHash } : {}),
+        computedPlanHash: plan.planHash,
+        env,
+      });
+
+      if (cmd === "apply") {
+        const result = await applyMigrations({
+          target: "hosted",
+          projectId: readConfig.projectId,
+          admin,
+          rows,
+          migrations,
+          checksums,
+          pendingFunctions: PENDING_FUNCTION_SPECS,
+          ...(deps.pollIntervalMs !== undefined ? { pollIntervalMs: deps.pollIntervalMs } : {}),
+          ...(deps.retryDelayMs !== undefined ? { retryDelayMs: deps.retryDelayMs } : {}),
+          ...(deps.sleep ? { sleep: deps.sleep } : {}),
+        });
+        return {
+          exitCode: 0,
+          output: {
+            ok: true,
+            command: "apply",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: result.plan.planHash,
+            createdCount: result.createdCount,
+            ledgerWrites: result.ledgerWrites,
+          },
+        };
+      }
+
+      // cmd === "seed": require clean plan with nothing to create and no drift.
+      if (plan.hasDrift || plan.createCount > 0) {
+        return {
+          exitCode: plan.hasDrift ? 2 : 1,
+          output: {
+            ok: false,
+            command: "seed",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: plan.planHash,
+            code: plan.hasDrift ? "drift" : "invalid",
+            message: "Hosted seed requires a verified schema with no pending creates or drift",
+          },
+        };
+      }
+      const seedResult = await seedSyntheticFixtures(rows);
+      const hasConflicts = seedResult.conflicts.length > 0;
+      return {
+        exitCode: hasConflicts ? 2 : 0,
+        output: {
+          ok: !hasConflicts,
+          command: "seed",
+          target: "hosted",
+          projectId: readConfig.projectId,
+          planHash: plan.planHash,
+          created: seedResult.created,
+          unchanged: seedResult.unchanged,
+          conflicts: seedResult.conflicts,
+        },
+      };
+    }
+
+    // Mock target
     const { admin, rows } = loadMockState(args.stateFile);
 
+    if (args.command === "inspect") {
+      const inspected = await admin.inspect();
+      return {
+        exitCode: 0,
+        output: {
+          ok: true,
+          command: "inspect",
+          target: "mock",
+          databases: inspected.databases.map((d) => d.id),
+          tables: inspected.tables.map((t) => t.id),
+          buckets: inspected.buckets.map((b) => b.id),
+          teams: inspected.teams.map((t) => t.id),
+        },
+      };
+    }
+
     if (args.command === "plan") {
+      const inspected = await admin.inspect();
+      const hasSettings = inspected.tables.some((t) => t.id === "settings");
       const plan = buildPlan({
         target: "mock",
         migrations,
         checksums,
-        ledgerEntries: await readLedgerEntries(rows),
-        inspected: await admin.inspect(),
+        ledgerEntries: hasSettings ? await readLedgerEntries(rows) : [],
+        inspected,
         pendingFunctions: PENDING_FUNCTION_SPECS,
       });
       return {
@@ -193,7 +402,9 @@ export async function runCli(
         migrations,
         checksums,
         pendingFunctions: PENDING_FUNCTION_SPECS,
-        pollIntervalMs: 0,
+        pollIntervalMs: deps.pollIntervalMs ?? 0,
+        retryDelayMs: deps.retryDelayMs ?? 0,
+        ...(deps.sleep ? { sleep: deps.sleep } : {}),
         maxPolls: 5,
       });
       saveMockState(args.stateFile, admin, rows);
@@ -213,12 +424,14 @@ export async function runCli(
     }
 
     if (args.command === "verify") {
+      const inspected = await admin.inspect();
+      const hasSettings = inspected.tables.some((t) => t.id === "settings");
       const verification = verifyAgainstPlan({
         target: "mock",
         migrations,
         checksums,
-        ledgerEntries: await readLedgerEntries(rows),
-        inspected: await admin.inspect(),
+        ledgerEntries: hasSettings ? await readLedgerEntries(rows) : [],
+        inspected,
         pendingFunctions: PENDING_FUNCTION_SPECS,
       });
       return {
