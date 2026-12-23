@@ -119,17 +119,17 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 | H-03 | First apply finishes and `verify` reports a match                                                   | pass    |
 | H-04 | Second apply makes zero changes                                                                     | pass    |
 | H-05 | A duplicate of each Phase 02 unique value is refused                                                | pass    |
-| H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | blocked |
-| H-07 | A synthetic signed-in user outside the team is refused as well                                      | blocked |
+| H-06 | Anonymous reads, lists, creates, file access and Function starts are refused                        | pass    |
+| H-07 | A synthetic signed-in user outside the team is refused as well                                      | pass    |
 | H-08 | Order and job commit together. A forced failure leaves neither                                      | pass    |
 | H-09 | At least 20 rounds of two concurrent claims: always exactly one winner. Stale writes are refused    | pass    |
 | H-10 | A bounded increment above the limit rolls back the whole transaction                                | pass    |
-| H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | blocked |
+| H-11 | Both Functions build, deploy and process synthetic jobs. Record duration, memory, size and GB-hours | pass    |
 | H-12 | Hourly interval accepted and seen to run. Delayed execution tested                                  | blocked |
 | H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | blocked |
 | H-14 | Usage and cost page show no charge                                                                  | blocked |
 
-H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It ran against `arthaveda-dev` on 23 December 2026. H-06 stays `blocked` until the Function start checks can run.
+H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It ran against `arthaveda-dev` on 23 December 2026. All passed, including the Function start refusals after deployment.
 
 ```powershell
 node infrastructure/appwrite/src/cli.ts check --target hosted --project <project-id> --plan-hash <hash from plan>

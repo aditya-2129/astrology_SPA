@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02A to 02H accepted. The `check` command for H-05, H-06 and H-08 to H-10 is built and stub-tested. 02I waits for owner approval, step by step
+- **Current stage:** 02I in progress. H-01 to H-11 pass; H-12 to H-14 are open
 - **Last updated:** 23 December 2026, by Claude
 - **Branch and HEAD:** `phase-02-local`; stages accepted at `a941d89`, `check` command committed after it
-- **Next action:** 02I step 6 (create and deploy both Functions), after the owner's approval. It needs a different credential. Then repeat `check` and `check-user` for the Function start checks.
+- **Next action:** see the hourly `delivery-engine` run (H-12), note log retention (H-13), check the usage and cost page (H-14), then 02I step 7 (delete the migration key).
 
 ## Stages
 
@@ -33,6 +33,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 - H-02 to H-04 (23 December 2026, owner approved hash `e018566390f7...`): first apply created 10 resources and wrote 5 ledger rows; second apply 0 and 0; `verify` 124 matches, no drift. Key read from `APPWRITE_API_KEY` in `.env.local` without being printed; its scopes and expiry are not verified.
 - Step 5 (23 December 2026, owner approved): seed created 3 rows. `check` passed H-05, H-08, H-09 and H-10. H-06 data and file refusals passed; Function starts skipped (not deployed). The first run failed H-06 because Appwrite hides unreadable rows as `404 row_not_found`; the criterion was fixed and the command rerun. Both runs left synthetic rows.
 - H-07 (23 December 2026, owner approved): temporary user `syn-h07-user` passed the data and file refusals, then was deleted; 0 users remain. Function starts skipped. H-06 and H-07 stay `blocked` until those run.
+- Step 6 (23 December 2026, owner approved, deployed with the owner's CLI session): `report-engine` and `delivery-engine` on `node-24`, `s-0.5vcpu-512mb`, one variable `ARTHAVEDA_DATA_TARGET=appwrite`. Builds 6 s and 4 s, deployment about 491 KB each (source 220 KB). 3 synthetic orders reached `completed`; report run 17.3 s for 3 jobs, delivery runs 2.2 to 5.6 s, about 0.004 GB-hours in total at the 512 MB allocation (actual memory use is not reported). H-06 and H-07 function starts refused; second temporary user deleted, 0 remain. A delayed execution ran at its set minute. The hourly run is not yet seen.
 - Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
 
