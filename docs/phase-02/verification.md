@@ -94,19 +94,19 @@ Status values: `pending`, `pass`, `fail`, `blocked`. Gemini fills sections 1 to 
 
 ## 4. Packaging and regression
 
-| ID    | Check                                                                                                          | Status               |
-| ----- | -------------------------------------------------------------------------------------------------------------- | -------------------- |
-| T-F8  | Both packages build twice with identical hashes and stay within the size limit                                 | pass                 |
-| T-F9  | Neither package includes the web app, infrastructure, the other engine, Typst, fonts, `.node` files or secrets | pass                 |
-| T-F10 | A package copied outside the repository starts under the network guard and answers a synthetic request         | pass (loopback stub) |
-| T-H1  | Clean install from the lockfile                                                                                | pass                 |
-| T-H2  | Lint, formatting and both TypeScript projects                                                                  | pass                 |
-| T-H3  | All unit and integration tests, including the unchanged Phase 01 cases and `review-01.test.ts` (14/14)         | pass                 |
-| T-H4  | Development and production browser tests, web build and private marker scan                                    | pass                 |
-| T-H5  | `.env.local` is byte-identical, compared without printing content or digest                                    | pass                 |
-| T-H6  | Diff and index contain no secrets, personal data, generated output or files outside the plan                   | pass                 |
-| T-H7  | The web bundle contains no database, infrastructure or Appwrite SDK code                                       | pass                 |
-| T-H8  | No Phase 03 or later feature, and no payment code                                                              | pass                 |
+| ID    | Check                                                                                                                    | Status               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| T-F8  | Both packages build twice with identical hashes and stay within the size limit                                           | pass                 |
+| T-F9  | Neither package includes the web app, infrastructure, the other engine, Typst, fonts, `.node` files or secrets           | pass                 |
+| T-F10 | A package copied outside the repository starts under the network guard and answers a synthetic request                   | pass (loopback stub) |
+| T-H1  | Clean install from the lockfile                                                                                          | pass                 |
+| T-H2  | Lint, formatting and both TypeScript projects                                                                            | pass                 |
+| T-H3  | All unit and integration tests, including unchanged Phase 01, `review-01.test.ts` (14/14), and `review-02.test.ts` (7/7) | pass                 |
+| T-H4  | Development and production browser tests, web build and private marker scan                                              | pass                 |
+| T-H5  | `.env.local` is byte-identical, compared without printing content or digest                                              | pass                 |
+| T-H6  | Diff and index contain no secrets, personal data, generated output or files outside the plan                             | pass                 |
+| T-H7  | The web bundle contains no database, infrastructure or Appwrite SDK code                                                 | pass                 |
+| T-H8  | No Phase 03 or later feature, and no payment code                                                                        | pass                 |
 
 Hosted CI has never run for this repository. Record it as unverified until a push is approved.
 

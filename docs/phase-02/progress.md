@@ -4,9 +4,9 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** Corrections round 1 (C1–C7) complete locally; ready for Claude re-review
+- **Current stage:** Corrections rounds 1 (C1–C7) and 2 (E1–E6) complete locally; ready for Claude review
 - **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, final commit on top of `fe46cd4`
+- **Branch and HEAD:** `phase-02-local`, final evidence commit on top of `ad7c2ac`
 - **Next action:** Stop and hand over to Claude via [review-handoff.md](review-handoff.md). Stage 02I remains closed.
 
 ## Stages
@@ -21,13 +21,14 @@ Update after every stage. Keep entries short. Replace the current state instead 
 | 02F   | Done   | 557c28e              | Initial scaffolds and packaging                                                            |
 | 02G   | Done   | d2c84ba              | Appwrite adapter (`./appwrite`), error mapping, hosted gate, contract suite                |
 | 02H   | Done   | ded7894              | Docs, verification checklist, review handoff                                               |
-| R1    | Done   | a4bc675–fe46cd4+HEAD | C1–C7 fixed; `review-01.test.ts` 14/14 untouched; 104/104 tests + real-SDK loopback pass   |
+| R1    | Done   | a4bc675–b706cb9      | C1–C7 fixed; `review-01.test.ts` 14/14 untouched; `paginateAll` TS fix in `b706cb9`        |
+| R2    | Done   | 05ae45c–ad7c2ac+HEAD | E1–E6 fixed; `review-02.test.ts` 7/7 untouched; 28/28 files (111/111 tests) passed         |
 | 02I   | Closed |                      | Needs review and owner approval                                                            |
 
 ## Verification evidence
 
-- Final clean run: `npm.cmd ci --no-audit --no-fund` (exit 0, 410 packages), dev Playwright `test:e2e` (2/2), full `npm.cmd run check` (exit 0: ESLint, Prettier, Next typegen, both TS projects, 27 Vitest files / 104 tests including 14/14 `review-01.test.ts`, `infra:plan`, `functions:package` at ~1.09 MB each with bundled `node-appwrite@33.1.0`, guarded web build checking 18 static + 12 server/app files, prod Playwright 2/2).
-- Repeat mock apply: first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
+- Final clean run: `npm.cmd ci --no-audit --no-fund` (exit 0, 410 packages), dev Playwright `test:e2e` (2/2), full `npm.cmd run check` (exit 0: ESLint, Prettier, Next typegen, both TS projects, 28 Vitest files / 111 tests including 14/14 `review-01.test.ts` and 7/7 `review-02.test.ts`, `infra:plan`, `functions:package` at ~1.09 MB each with bundled `node-appwrite@33.1.0`, guarded web build checking 18 static + 12 server/app files, prod Playwright 2/2).
+- Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
 
 ## Deviations
@@ -38,7 +39,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Blockers
 
-- Stage 02I (`H-01` to `H-14`) is closed and requires Claude's re-review plus explicit owner approval.
+- Stage 02I (`H-01` to `H-14`) is closed and requires Claude's review plus explicit owner approval.
 
 ## Decisions for Claude
 
