@@ -133,8 +133,8 @@ describe("hosted check command gate", () => {
 });
 
 describe("hosted checks find faults", () => {
-  it("covers every unique index of the Phase 02 tables", () => {
-    const expected = ALL_TABLES.filter((t) => t.phase === 2).flatMap((t) =>
+  it("covers every unique index of the provisioned tables", () => {
+    const expected = ALL_TABLES.filter((t) => t.phase === 2 || t.phase === 3).flatMap((t) =>
       t.indexes.filter((i) => i.type === "unique").map((i) => `${t.id}.${i.key}`),
     );
     expect(UNIQUE_PROBES.map((p) => `${p.table}.${p.index}`).sort()).toEqual(expected.sort());

@@ -69,16 +69,16 @@ export const CONCURRENCY_ROUNDS = 20;
 
 /** Far ahead, so no Function ever picks up a job that a check created. */
 const CHECK_NOW = "2099-01-01T00:00:00.000Z";
-const CHECK_CLOCK: Clock = { nowIso: () => CHECK_NOW, nowMs: () => Date.parse(CHECK_NOW) };
+export const CHECK_CLOCK: Clock = { nowIso: () => CHECK_NOW, nowMs: () => Date.parse(CHECK_NOW) };
 const PAST = "2000-01-01T00:00:00.000Z";
 
-class CheckFailure extends Error {}
+export class CheckFailure extends Error {}
 
 function checkRowId(value: string): string {
   return `chk_${digest(value).slice(0, 32)}`;
 }
 
-function expect(condition: unknown, reason: string): asserts condition {
+export function expect(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new CheckFailure(reason);
 }
 
@@ -169,6 +169,36 @@ function buildProbes(): UniqueProbe[] {
     consumed: 0,
   };
 
+  // Valid and inert: a release captures these rows, so they must pass validation.
+  const flag: RowData = {
+    flagKey: "ai.writing",
+    scope: "language",
+    scopeId: "zz",
+    isEnabled: false,
+    rev: 0,
+  };
+  const language: RowData = {
+    code: "zz",
+    englishName: "Synthetic Check",
+    nativeName: "Synthetic Check",
+    script: "Latn",
+    direction: "ltr",
+    fontKey: "noto-sans",
+    status: "disabled",
+    sortOrder: 9999,
+    rev: 0,
+  };
+  const provider: RowData = {
+    providerKey: "synthetic-check",
+    kind: "analytics",
+    adapterKey: "mock-analytics",
+    mode: "disabled",
+    configJson: "{}",
+    spendCeilingMicros: 0,
+    currency: "INR",
+    rev: 0,
+  };
+
   return [
     { table: "settings", index: "uq_setting_version", base: setting, duplicate: setting },
     {
@@ -199,6 +229,9 @@ function buildProbes(): UniqueProbe[] {
     { table: "jobs", index: "uq_job_key", base: job, duplicate: job },
     { table: "access_tokens", index: "uq_token_hash", base: token, duplicate: token },
     { table: "usage_counters", index: "uq_counter", base: counter, duplicate: counter },
+    { table: "feature_flags", index: "uq_flag_scope", base: flag, duplicate: flag },
+    { table: "languages", index: "uq_code", base: language, duplicate: language },
+    { table: "service_providers", index: "uq_provider", base: provider, duplicate: provider },
   ];
 }
 
@@ -435,7 +468,7 @@ async function checkBoundedIncrement(rows: RowStore): Promise<void> {
   expect((await usage.getById(counter.$id))?.consumed === 0, "counter_changed");
 }
 
-async function runCheck(id: string, action: () => Promise<void>): Promise<CheckResult> {
+export async function runCheck(id: string, action: () => Promise<void>): Promise<CheckResult> {
   try {
     await action();
     return { id, status: "pass" };

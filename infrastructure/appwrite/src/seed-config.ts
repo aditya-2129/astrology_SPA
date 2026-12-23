@@ -32,7 +32,7 @@ export const DEFAULT_CONFIG_SEED = resolve(
   import.meta.dirname,
   "../../../content/configuration/seed.json",
 );
-const SEED_ACTOR = "seed";
+export const SEED_ACTOR = "seed";
 
 export interface ConfigurationSeed {
   readonly languages: readonly Omit<LanguageRecord, "rev">[];

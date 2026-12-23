@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { isAppError } from "@arthaveda/core";
+import { AppError, isAppError } from "@arthaveda/core";
 import {
   MemoryAdminStore,
   MemoryRowStore,
@@ -17,6 +17,8 @@ import {
   type AnonymousProbe,
   type UserProbe,
 } from "./check.ts";
+import { restoreConfiguration, runConfigChecks } from "./check-config.ts";
+import { previewSeedPublication, publishSeed } from "./publish-config.ts";
 import { evaluateHostedGate, type HostedCommand, type HostedGateConfig } from "./gate.ts";
 import {
   DEFAULT_MIGRATIONS_DIR,
@@ -65,6 +67,9 @@ function parseArgs(argv: readonly string[]): {
   stateFile: string | undefined;
   project: string | undefined;
   planHash: string | undefined;
+  checksum: string | undefined;
+  expectedActivation: number | undefined;
+  toActivation: number | undefined;
   json: boolean;
 } {
   const command = argv[0] ?? "plan";
@@ -72,6 +77,9 @@ function parseArgs(argv: readonly string[]): {
   let stateFile: string | undefined;
   let project: string | undefined;
   let planHash: string | undefined;
+  let checksum: string | undefined;
+  let expectedActivation: number | undefined;
+  let toActivation: number | undefined;
   let json = false;
 
   for (let i = 1; i < argv.length; i += 1) {
@@ -88,11 +96,30 @@ function parseArgs(argv: readonly string[]): {
     } else if (arg === "--plan-hash" && argv[i + 1]) {
       planHash = argv[i + 1]!;
       i += 1;
+    } else if (arg === "--checksum" && argv[i + 1]) {
+      checksum = argv[i + 1]!;
+      i += 1;
+    } else if (arg === "--expected-activation" && argv[i + 1]) {
+      expectedActivation = Number(argv[i + 1]);
+      i += 1;
+    } else if (arg === "--to-activation" && argv[i + 1]) {
+      toActivation = Number(argv[i + 1]);
+      i += 1;
     } else if (arg === "--json") {
       json = true;
     }
   }
-  return { command, target, stateFile, project, planHash, json };
+  return {
+    command,
+    target,
+    stateFile,
+    project,
+    planHash,
+    checksum,
+    expectedActivation,
+    toActivation,
+    json,
+  };
 }
 
 function loadMockState(stateFile: string | undefined): {
@@ -124,6 +151,22 @@ function saveMockState(
 async function defaultHostedClientFactory(config: HostedGateConfig): Promise<HostedClientBundle> {
   const { createHostedBundleFromConfig } = await import("./hosted/client.ts");
   return createHostedBundleFromConfig(config);
+}
+
+function approvalOf(args: ReturnType<typeof parseArgs>) {
+  return {
+    ...(args.checksum ? { checksum: args.checksum } : {}),
+    ...(args.expectedActivation !== undefined
+      ? { expectedActivation: args.expectedActivation }
+      : {}),
+  };
+}
+
+function restoreTarget(args: ReturnType<typeof parseArgs>): number {
+  if (!Number.isSafeInteger(args.toActivation)) {
+    throw new AppError("invalid", "restore-config needs --to-activation");
+  }
+  return args.toActivation!;
 }
 
 export async function runCli(
@@ -171,6 +214,11 @@ export async function runCli(
         "verify",
         "apply",
         "seed",
+        "seed-config",
+        "preview-config",
+        "publish-config",
+        "check-config",
+        "restore-config",
         "check",
         "check-user",
         "enqueue",
@@ -286,9 +334,28 @@ export async function runCli(
         };
       }
 
+      const done = (ok: boolean, exitCode: number, data: object): CliResult => ({
+        exitCode,
+        output: {
+          ok,
+          command: cmd,
+          target: "hosted",
+          projectId: readConfig.projectId,
+          planHash: plan.planHash,
+          ...data,
+        },
+      });
+      const schemaReady = !plan.hasDrift && plan.createCount === 0;
+
+      // Read only. It still needs the configuration tables to exist.
+      if (cmd === "preview-config" && schemaReady) {
+        return done(true, 0, await previewSeedPublication(rows));
+      }
+
       // Step 3: Write gate with the computed plan hash before apply, seed or check.
+      // A preview against an incomplete schema falls through to the refusal below.
       evaluateHostedGate({
-        command: cmd,
+        command: cmd === "preview-config" ? "plan" : cmd,
         target: "hosted",
         ...(args.project ? { project: args.project } : {}),
         ...(args.planHash ? { planHash: args.planHash } : {}),
@@ -323,8 +390,8 @@ export async function runCli(
         };
       }
 
-      // seed and check: require clean plan with nothing to create and no drift.
-      if (plan.hasDrift || plan.createCount > 0) {
+      // Data commands: require a clean plan with nothing to create and no drift.
+      if (!schemaReady) {
         return {
           exitCode: plan.hasDrift ? 2 : 1,
           output: {
@@ -349,6 +416,24 @@ export async function runCli(
             created: await enqueueSyntheticJobs(rows),
           },
         };
+      }
+
+      if (cmd === "seed-config") {
+        return done(true, 0, await seedConfiguration(rows));
+      }
+
+      if (cmd === "publish-config") {
+        return done(true, 0, await publishSeed(rows, approvalOf(args)));
+      }
+
+      if (cmd === "check-config") {
+        const checks = await runConfigChecks({ rows });
+        const failed = checks.some((c) => c.status === "fail");
+        return done(!failed, failed ? 1 : 0, { checks });
+      }
+
+      if (cmd === "restore-config") {
+        return done(true, 0, await restoreConfiguration(rows, restoreTarget(args)));
       }
 
       if (cmd === "check") {
@@ -534,7 +619,46 @@ export async function runCli(
       };
     }
 
-    // Mock only. Hosted configuration seeding has not been approved.
+    if (args.command === "preview-config") {
+      return {
+        exitCode: 0,
+        output: {
+          ok: true,
+          command: "preview-config",
+          target: "mock",
+          ...(await previewSeedPublication(rows)),
+        },
+      };
+    }
+
+    if (args.command === "publish-config") {
+      const published = await publishSeed(rows, approvalOf(args));
+      saveMockState(args.stateFile, admin, rows);
+      return {
+        exitCode: 0,
+        output: { ok: true, command: "publish-config", target: "mock", ...published },
+      };
+    }
+
+    if (args.command === "restore-config") {
+      const restored = await restoreConfiguration(rows, restoreTarget(args));
+      saveMockState(args.stateFile, admin, rows);
+      return {
+        exitCode: 0,
+        output: { ok: true, command: "restore-config", target: "mock", ...restored },
+      };
+    }
+
+    if (args.command === "check-config") {
+      const checks = await runConfigChecks({ rows });
+      saveMockState(args.stateFile, admin, rows);
+      const failed = checks.some((c) => c.status === "fail");
+      return {
+        exitCode: failed ? 1 : 0,
+        output: { ok: !failed, command: "check-config", target: "mock", checks },
+      };
+    }
+
     if (args.command === "seed-config") {
       const seeded = await seedConfiguration(rows);
       saveMockState(args.stateFile, admin, rows);
@@ -562,7 +686,7 @@ export async function runCli(
         ok: false,
         code: "invalid",
         message:
-          !args.command.startsWith("check") && error instanceof Error
+          args.target !== "hosted" && !args.command.startsWith("check") && error instanceof Error
             ? error.message
             : "Request failed",
       },

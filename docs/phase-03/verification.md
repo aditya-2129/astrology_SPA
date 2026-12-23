@@ -117,3 +117,13 @@ B6 rests on the author's install output; the reviewer did not run npm.
 - Changing the registry keys needs a release schema version and a path that still loads earlier releases, before live orders exist.
 - The seed's `language.policy` is checked against the seed, not against a language an operator has since disabled. Publication still refuses it.
 - Flag, language and provider columns are still converted on read, relying on the store's column types.
+
+## Hosted tooling, local only
+
+Added the hosted `seed-config`, `preview-config`, `publish-config`, `check-config` and `restore-config` commands, and access probes for the three new tables. Nothing was run against a hosted project.
+
+- `npm.cmd run check`: exit 0, 378 tests in 42 files, build and 2 production browser tests. `E2E_DEV=1` browser tests: 2 passed.
+- On the mock target: apply, seed, seed-config, preview, publish, repeat publish, `check-config` twice and verify all exited 0.
+- Tests: `tests/integration/hosted-config.test.ts`.
+
+One Antigravity review (`gemini-helium-high`, plan mode, sanitised input). Verdicts: write gate, publish, real-Appwrite risk and probe rows partial; recovery failed. Fixed afterwards: recovery blocked by a damaged new release, ordering left disabled after an unconfirmed write, no operator recovery command, publication of an unfinished seed, raw error text on hosted runs, and an untested publish after probing. Recorded in the [hosted plan](hosted-verification-plan.md) rather than changed: single-round concurrency, the paging boundary, reserved probe keys and byte limits. **The fixes were not independently re-reviewed.**

@@ -1,7 +1,20 @@
 import { AppError } from "@arthaveda/core";
 
 export type HostedCommand =
-  "plan" | "verify" | "inspect" | "apply" | "seed" | "check" | "check-user" | "enqueue" | "status";
+  | "plan"
+  | "verify"
+  | "inspect"
+  | "apply"
+  | "seed"
+  | "seed-config"
+  | "preview-config"
+  | "publish-config"
+  | "check"
+  | "check-config"
+  | "restore-config"
+  | "check-user"
+  | "enqueue"
+  | "status";
 
 export interface HostedGateInput {
   readonly command: HostedCommand;
@@ -35,6 +48,10 @@ function isWriteCommand(command: HostedCommand): boolean {
   return (
     command === "apply" ||
     command === "seed" ||
+    command === "seed-config" ||
+    command === "publish-config" ||
+    command === "check-config" ||
+    command === "restore-config" ||
     command === "check" ||
     command === "check-user" ||
     command === "enqueue"

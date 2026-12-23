@@ -2,7 +2,7 @@
 
 **Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 complete locally on `phase-03-local`, hosted checks not authorised**
 
-See [Phase 03 progress](docs/phase-03/progress.md) and [verification](docs/phase-03/verification.md). Final corrections are at `039d9da`: 366 unit and integration tests passed after a clean install. Work is in the `.claude/worktrees/phase-03-review` worktree. Hosted gaps and approvals are in the [hosted plan](docs/phase-03/hosted-verification-plan.md). Phase 04 is not approved.
+See [Phase 03 progress](docs/phase-03/progress.md) and [verification](docs/phase-03/verification.md). Final corrections are at `039d9da`. Hosted commands were then added locally, with 378 unit and integration tests passing. Work is in the `.claude/worktrees/phase-03-review` worktree. Hosted gaps and approvals are in the [hosted plan](docs/phase-03/hosted-verification-plan.md). Phase 04 is not approved.
 
 See the [Phase 02 closure record](docs/phase-02/progress.md) for the decision to retain `dev`. Earlier planning instructions in sections 4 onward are historical.
 
