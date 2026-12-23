@@ -140,6 +140,8 @@ node infrastructure/appwrite/src/cli.ts check --target hosted --project <project
 - H-06 covers row read, list and create, and file list, read and create, without a key. Function starts show `skipped` until the Functions exist, so repeat the command after step 6. Appwrite answers a keyless row read with `404 row_not_found`; that counts as refused only for a row the key can see.
 - Exit code 0 means no check failed, 1 means at least one did, 3 means the gate refused.
 
+For H-11, `enqueue` (same gate and arguments as `seed`) creates 3 synthetic orders with jobs due now, and `status` (read gate) lists those jobs with their order status.
+
 H-07 needs a temporary synthetic Auth user, which the migration key cannot create. The owner creates and removes it in the Console, or approves another way. With that user's session in `ARTHAVEDA_INFRA_TEST_SESSION`, the `check-user` command (same gate and arguments as `check`) runs H-07. It first confirms that the session works and the user is not an administrator, and stores nothing.
 
 ## 6. Roadmap items and what proves them

@@ -27,6 +27,7 @@ import { readLedgerEntries } from "./ledger.ts";
 import { buildPlan } from "./plan.ts";
 import { PENDING_FUNCTION_SPECS } from "./resources/functions.ts";
 import { seedSyntheticFixtures } from "./seed.ts";
+import { enqueueSyntheticJobs, readSyntheticJobs } from "./synthetic-jobs.ts";
 import { verifyAgainstPlan } from "./verify.ts";
 
 interface MockStateFile {
@@ -171,6 +172,8 @@ export async function runCli(
         "seed",
         "check",
         "check-user",
+        "enqueue",
+        "status",
       ];
       if (!supported.includes(args.command as HostedCommand)) {
         return {
@@ -269,6 +272,19 @@ export async function runCli(
         };
       }
 
+      if (cmd === "status") {
+        return {
+          exitCode: 0,
+          output: {
+            ok: true,
+            command: cmd,
+            target: "hosted",
+            projectId: readConfig.projectId,
+            jobs: await readSyntheticJobs(rows),
+          },
+        };
+      }
+
       // Step 3: Write gate with the computed plan hash before apply, seed or check.
       evaluateHostedGate({
         command: cmd,
@@ -321,6 +337,19 @@ export async function runCli(
           },
         };
       }
+      if (cmd === "enqueue") {
+        return {
+          exitCode: 0,
+          output: {
+            ok: true,
+            command: cmd,
+            target: "hosted",
+            projectId: readConfig.projectId,
+            created: await enqueueSyntheticJobs(rows),
+          },
+        };
+      }
+
       if (cmd === "check") {
         const checks = await runHostedChecks({ rows, ...(anonymous ? { anonymous } : {}) });
         const failed = checks.some((c) => c.status === "fail");
