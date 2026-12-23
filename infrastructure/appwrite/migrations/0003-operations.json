@@ -1,0 +1,320 @@
+{
+  "id": "0003-operations",
+  "order": 3,
+  "requires": ["0002-catalogue"],
+  "tables": [
+    {
+      "id": "orders",
+      "name": "orders",
+      "phase": 2,
+      "group": "operations",
+      "sensitivity": "P2",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "orderNumber",
+          "type": "varchar",
+          "size": 20,
+          "required": true
+        },
+        {
+          "key": "idempotencyHash",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "requestHash",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": [
+            "submitted",
+            "validated",
+            "queued",
+            "processing",
+            "review_hold",
+            "report_ready",
+            "delivery_pending",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "required": true
+        },
+        {
+          "key": "productId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "productVersionId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "customerId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "birthProfileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "languageCode",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "priceMinor",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        },
+        {
+          "key": "snapshotJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "snapshotChecksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "currentReportId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "isSynthetic",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "key": "failureCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "placedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "closedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "retainUntil",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_order_number",
+          "type": "unique",
+          "columns": ["orderNumber"]
+        },
+        {
+          "key": "uq_idempotency",
+          "type": "unique",
+          "columns": ["idempotencyHash"]
+        },
+        {
+          "key": "ix_status_placed",
+          "type": "key",
+          "columns": ["status", "placedAt"]
+        },
+        {
+          "key": "ix_customer_placed",
+          "type": "key",
+          "columns": ["customerId", "placedAt"]
+        },
+        {
+          "key": "ix_retain",
+          "type": "key",
+          "columns": ["retainUntil"]
+        }
+      ],
+      "dependsOn": ["products", "product_versions"]
+    },
+    {
+      "id": "jobs",
+      "name": "jobs",
+      "phase": 2,
+      "group": "operations",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "jobKey",
+          "type": "varchar",
+          "size": 128,
+          "required": true
+        },
+        {
+          "key": "orderId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "queue",
+          "type": "enum",
+          "elements": ["report", "delivery"],
+          "required": true
+        },
+        {
+          "key": "kind",
+          "type": "enum",
+          "elements": [
+            "synthetic_report",
+            "synthetic_delivery",
+            "report_generate",
+            "delivery_dispatch",
+            "retention_cleanup"
+          ],
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": [
+            "queued",
+            "leased",
+            "retry_wait",
+            "review_hold",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "required": true
+        },
+        {
+          "key": "stage",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "checkpointJson",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "attempt",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "maxAttempts",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "key": "nextActionAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "leaseOwner",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "pendingOperation",
+          "type": "varchar",
+          "size": 128,
+          "required": false
+        },
+        {
+          "key": "lastErrorCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "lastErrorClass",
+          "type": "enum",
+          "elements": ["transient", "permanent", "validation", "uncertain"],
+          "required": false
+        },
+        {
+          "key": "isSynthetic",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "key": "startedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "finishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_job_key",
+          "type": "unique",
+          "columns": ["jobKey"]
+        },
+        {
+          "key": "ix_queue_status_next",
+          "type": "key",
+          "columns": ["queue", "status", "nextActionAt"]
+        },
+        {
+          "key": "ix_order_kind",
+          "type": "key",
+          "columns": ["orderId", "kind"]
+        }
+      ],
+      "dependsOn": ["orders"]
+    }
+  ]
+}

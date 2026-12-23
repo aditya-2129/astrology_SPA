@@ -22,6 +22,10 @@
     "typecheck": "npm run typecheck -w @arthaveda/web && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "infra:plan": "node infrastructure/appwrite/src/cli.ts plan --target mock",
+    "infra:apply:mock": "node infrastructure/appwrite/src/cli.ts apply --target mock --state dist/mock-infra-state.json",
+    "infra:verify:mock": "node infrastructure/appwrite/src/cli.ts verify --target mock --state dist/mock-infra-state.json",
+    "infra:generate": "node infrastructure/appwrite/src/cli.ts generate",
     "check": "npm run lint && npm run typecheck && npm test && node tests/build.mjs && npm run test:e2e"
   },
   "devDependencies": {

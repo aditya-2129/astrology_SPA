@@ -1,0 +1,101 @@
+{
+  "id": "0001-bootstrap",
+  "order": 1,
+  "requires": [],
+  "database": {
+    "id": "arthaveda",
+    "name": "arthaveda",
+    "enabled": true
+  },
+  "tables": [
+    {
+      "id": "settings",
+      "name": "settings",
+      "phase": 2,
+      "group": "configuration",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "scope",
+          "type": "enum",
+          "elements": ["system", "global", "product", "product_version"],
+          "required": true
+        },
+        {
+          "key": "scopeId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "settingKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "valueType",
+          "type": "enum",
+          "elements": ["string", "integer", "boolean", "json"],
+          "required": true
+        },
+        {
+          "key": "valueJson",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "key": "updatedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_setting_version",
+          "type": "unique",
+          "columns": ["scope", "scopeId", "settingKey", "version"]
+        },
+        {
+          "key": "ix_scope_status",
+          "type": "key",
+          "columns": ["scope", "scopeId", "status"]
+        }
+      ],
+      "dependsOn": []
+    }
+  ]
+}

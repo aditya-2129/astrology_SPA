@@ -1,0 +1,170 @@
+{
+  "id": "0004-access-usage",
+  "order": 4,
+  "requires": ["0003-operations"],
+  "tables": [
+    {
+      "id": "access_tokens",
+      "name": "access_tokens",
+      "phase": 2,
+      "group": "delivery",
+      "sensitivity": "P3",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "tokenHash",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "pepperVersion",
+          "type": "integer",
+          "required": true,
+          "min": 1
+        },
+        {
+          "key": "purpose",
+          "type": "enum",
+          "elements": ["guest_order", "report_download", "delivery_request", "login_challenge"],
+          "required": true
+        },
+        {
+          "key": "orderId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "reportId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "customerId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "maxUses",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "key": "useCount",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "revokedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "revokedCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "lastUsedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_token_hash",
+          "type": "unique",
+          "columns": ["tokenHash"]
+        },
+        {
+          "key": "ix_order_purpose",
+          "type": "key",
+          "columns": ["orderId", "purpose"]
+        },
+        {
+          "key": "ix_expires",
+          "type": "key",
+          "columns": ["expiresAt"]
+        }
+      ],
+      "dependsOn": ["orders"]
+    },
+    {
+      "id": "usage_counters",
+      "name": "usage_counters",
+      "phase": 2,
+      "group": "measurement",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "counterKey",
+          "type": "varchar",
+          "size": 128,
+          "required": true
+        },
+        {
+          "key": "metric",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "unit",
+          "type": "enum",
+          "elements": ["count", "micros", "bytes"],
+          "required": true
+        },
+        {
+          "key": "periodStart",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "periodEnd",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "hardLimit",
+          "type": "bigint",
+          "required": true,
+          "min": 0
+        },
+        {
+          "key": "consumed",
+          "type": "bigint",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_counter",
+          "type": "unique",
+          "columns": ["counterKey"]
+        },
+        {
+          "key": "ix_metric_period",
+          "type": "key",
+          "columns": ["metric", "periodStart"]
+        }
+      ],
+      "dependsOn": []
+    }
+  ]
+}

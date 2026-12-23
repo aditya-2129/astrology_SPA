@@ -4,19 +4,19 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02C, starting
+- **Current stage:** 02D, starting
 - **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, committing 02B on top of `cdcbcb8`
-- **Next action:** Implement stage 02C (store port, memory store, migrations, CLI)
+- **Branch and HEAD:** `phase-02-local`, committing 02C on top of `e648e1e`
+- **Next action:** Implement stage 02D (bucket, team, function settings, migration 0005, and service access matrix)
 
 ## Stages
 
 | Stage | Status      | Commit  | Evidence                                                                                   |
 | ----- | ----------- | ------- | ------------------------------------------------------------------------------------------ |
 | 02A   | Done        | cdcbcb8 | Clean check passed (12 Vitest, build marker scan, 2 Playwright); 9 lockfile packages added |
-| 02B   | Done        | pending | 30 tables validated, 7 Phase 02; 16/16 focused tests, ESLint, Prettier, TS passed          |
-| 02C   | In progress |         |                                                                                            |
-| 02D   | Not started |         |                                                                                            |
+| 02B   | Done        | e648e1e | 30 tables validated, 7 Phase 02; 16/16 focused tests, ESLint, Prettier, TS passed          |
+| 02C   | Done        | pending | 0001-0004 generated; 16/16 focused tests, CLI repeat zero-write & verify 122 matches       |
+| 02D   | In progress |         |                                                                                            |
 | 02E   | Not started |         |                                                                                            |
 | 02F   | Not started |         |                                                                                            |
 | 02G   | Not started |         |                                                                                            |
@@ -25,14 +25,13 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Changed files
 
-- 02A: workspace manifests, root `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.mjs`, `tests/unit/boundaries.test.ts`.
-- 02B: `packages/core/src/{errors,canonical,ids,index}.ts`, `packages/database/src/schema/{types,columns,validate,index}.ts`, `packages/database/src/schema/tables/*.ts`, `packages/database/src/index.ts`, `tests/unit/{ids,schema}.test.ts`.
+- 02A (`cdcbcb8`): workspaces, `node-appwrite@33.1.0`, `rolldown@1.5.1`, boundary tests.
+- 02B (`e648e1e`): `packages/core/src/{errors,canonical,ids,index}.ts`, 30 table definitions, schema validator, `ids` and `schema` tests.
+- 02C: `package.json`, `packages/database/src/store/{port,errors}.ts`, `packages/database/src/memory/{rows,admin}.ts`, `infrastructure/appwrite/src/{plan,ledger,apply,verify,generate,cli,index}.ts`, `infrastructure/appwrite/migrations/{0001..0004,checksums}.json`, `tests/unit/{memory-store,migration-plan}.test.ts`, `tests/integration/migrations.test.ts`.
 
 ## Verification evidence
 
-- Baseline: `main` at `6fb6a4e65e59f98b5c139cb1b2baff82e91748ac`, tag `phase-01-local`, Node `v24.15.0`, npm `11.12.1`. Private `.env.local` baseline copy saved outside repo.
-- 02A (`cdcbcb8`): `npm.cmd install --no-audit --no-fund` added 9 packages (`node-appwrite@33.1.0` in `@arthaveda/database`, `rolldown@1.5.1` deduped at root). Full `npm.cmd run check` passed.
-- 02B: All 30 tables validated (`validateSchema` returned `[]`). Phase 02 tables (7): `settings`, `products`, `product_versions`, `orders`, `jobs`, `access_tokens`, `usage_counters`. Widest row: `jobs` (7,152 bytes vs 65,535 limit; +5 bytes over planning estimate due to 2-byte UTF-8MB4 length prefixes for varchar size >= 64). Widest index: 546 chars (`settings.ix_scope_status`, `consents.ix_subject_purpose`) vs 767 limit. Provisioning counts by phase: P2=7, P3=3, P4=1, P5=3, P7=4, P9=2, P10=1, P11=4, P12=1, P14=2, P17=1, P19=1 (sum=30). Focused tests (16/16), ESLint, Prettier (after formatting progress.md), and both TS projects passed.
+- 02C: `infra:generate` created 4 snapshots (`0001-bootstrap`, `0002-catalogue`, `0003-operations`, `0004-access-usage`). `infra:plan` -> 8 creates, hash `9ce7bf657e621bafc987ec92c66ffe21347f80ba597cd62b1727b34511553594`. First `infra:apply:mock` -> 8 created, 4 ledger writes. Second `infra:apply:mock` -> 0 created, 0 ledger writes, 0 admin writes, 0 row writes. `infra:verify:mock` -> 122 matches, zero drift. Focused tests (16/16), ESLint, Prettier, and TS passed. Fixed one duplicate-ID fixture in `migration-plan.test.ts` and re-ran.
 
 ## Deviations
 

@@ -1,0 +1,216 @@
+{
+  "id": "0002-catalogue",
+  "order": 2,
+  "requires": ["0001-bootstrap"],
+  "tables": [
+    {
+      "id": "products",
+      "name": "products",
+      "phase": 2,
+      "group": "catalogue",
+      "sensitivity": "P0",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "slug",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "sku",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "kind",
+          "type": "enum",
+          "elements": ["birth_report", "name_report", "remedy_guide"],
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "active", "paused", "retired"],
+          "required": true
+        },
+        {
+          "key": "categoryId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedVersionId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "sortOrder",
+          "type": "integer",
+          "required": false,
+          "min": 0,
+          "max": 9999,
+          "default": 0
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_slug",
+          "type": "unique",
+          "columns": ["slug"]
+        },
+        {
+          "key": "uq_sku",
+          "type": "unique",
+          "columns": ["sku"]
+        },
+        {
+          "key": "ix_status_sort",
+          "type": "key",
+          "columns": ["status", "sortOrder"]
+        },
+        {
+          "key": "ix_category_status",
+          "type": "key",
+          "columns": ["categoryId", "status"]
+        }
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "product_versions",
+      "name": "product_versions",
+      "phase": 2,
+      "group": "catalogue",
+      "sensitivity": "P0",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "productId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "priceMinor",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        },
+        {
+          "key": "compareAtMinor",
+          "type": "integer",
+          "required": false,
+          "min": 0
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        },
+        {
+          "key": "languageCodes",
+          "type": "varchar",
+          "size": 12,
+          "required": false,
+          "array": true
+        },
+        {
+          "key": "formDefinitionId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "calculationPlanId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "reportDefinitionId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "pdfTemplateId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_product_version",
+          "type": "unique",
+          "columns": ["productId", "version"]
+        },
+        {
+          "key": "ix_product_status",
+          "type": "key",
+          "columns": ["productId", "status"]
+        }
+      ],
+      "dependsOn": ["products"]
+    }
+  ]
+}
