@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02H complete locally; ready for Claude review
-- **Last updated:** 23 December 2026, by Gemini Helium in Antigravity
-- **Branch and HEAD:** `phase-02-local`, committing 02H on top of `d2c84ba`
-- **Next action:** Stop and hand over to Claude via [review-handoff.md](review-handoff.md). Stage 02I remains closed.
+- **Current stage:** review 1 complete, corrections required
+- **Last updated:** 23 December 2026, by Claude, review 1
+- **Branch and HEAD:** `phase-02-local` at `ded7894`, reviewer files uncommitted
+- **Next action:** Gemini completes [corrections-01.md](corrections-01.md). Stage 02I remains closed.
 
 ## Stages
 
@@ -53,7 +53,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## Decisions for Claude
 
-1. **Function bundle Appwrite wiring:** confirm transaction `increment`/`decrement` wire format in Stage 02I before wiring `AppwriteRowStore` into `functions/*/src/index.ts` for `ARTHAVEDA_DATA_TARGET=appwrite`.
+1. **Function bundle Appwrite wiring:** answered. Wire it now, see corrections C1 and C6.
 
 ## Owner decisions and approvals
 

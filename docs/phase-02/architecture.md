@@ -221,7 +221,8 @@ succeeded, failed, cancelled                    final
 - **Lease length:** function timeout plus 180 seconds. A living worker therefore cannot outlast its lease. Reject configuration that breaks this rule.
 - **Checkpoint:** after each stage, compare-and-set the new `stage` and `checkpointJson` and extend the lease. Skip finished stages on resume.
 - **Lost lease:** a `stale` result means stop at once, write nothing else and report `lease_lost`.
-- **Budget:** stop starting stages when less than 60 seconds of execution time remain. Save and return the job to `retry_wait` without counting it as an error.
+- **Budget:** stop starting stages when less than 60 seconds of execution time remain. Save and return the job to `retry_wait` without counting it as an error or an attempt.
+- **Order of checks:** an unsettled `pendingOperation` first (6.6), then a closed or missing order (job `failed` with `order_closed` or `order_missing`, order unchanged), then the attempt limit. One bad job never blocks the queue.
 - **Exhausted attempts:** when `attempt` has reached `maxAttempts` before a claim, move the job to `failed` with `attempts_exhausted`.
 
 ### 6.5 Retries and failure classes

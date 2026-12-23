@@ -12,7 +12,7 @@ Each table has one fenced block. Gemini transcribes blocks literally into typed 
 column type flag        flag: ! required, ? optional, =x optional with default x
 str(n)                  varchar of n characters        str(n)[]   varchar array
 text / mtext            text (16,383 chars) / mediumtext (4,194,303 chars)
-int(a..b) bigint(a..b)  bounded integers, open end allowed
+int(a..b) bigint(a..b)  bounded integers, open end means the safe maximum below
 bool  dt  enum(a|b)     boolean, ISO 8601 UTC datetime, native enum
 unique name: cols       unique index                   index name: cols   plain index
 +versioned              expands to the block in section 2.3
@@ -31,6 +31,7 @@ A column with a default is never required, because Appwrite allows defaults only
 ### 2.2 Columns
 
 - Money is an integer in minor units with an ISO 4217 code. Provider cost is `bigint` in millionths of the currency unit.
+- An open upper end is written explicitly: 2147483647 for `int` and 9007199254740991 for `bigint`. The server would otherwise fill in a 64-bit limit and report drift.
 - `rev` is the optimistic concurrency version used in [architecture.md section 6](architecture.md). Create it at 0. Every mutation of a row that has `rev` goes through compare-and-set.
 - Text columns ending `Json` hold JSON validated by a code-owned schema before write and after read. Limit `text` JSON to 12,000 characters and `mtext` JSON to 200,000. Larger payloads go to private Storage and the row keeps a file ID.
 - Columns ending `Sealed` hold application-encrypted text (D-08). Columns ending `Lookup` or `Hash` hold a keyed digest, never the raw value.

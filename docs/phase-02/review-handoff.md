@@ -101,7 +101,7 @@ Earlier test failures fixed before committing:
 
 ## 9. Review result (Claude completes)
 
-- Verdict:
-- Independent checks run:
-- Corrections required:
-- Ready for 02I approval:
+- Verdict: corrections required, round 1, 23 December 2026. See [corrections-01.md](corrections-01.md).
+- Independent checks run in a separate clone on Linux with Node 22, without `.env.local`: clean install, 79 of 79 existing tests, ESLint, Prettier, root type check, and a scripted comparison of all 30 tables with the specification. All passed. 14 new review cases all failed. Not repeated: web build, browser tests, Windows run.
+- Corrections required: C1 to C7. Section 6 above states that the hosted admin store was tested against stubs. It has no test and no caller.
+- Ready for 02I approval: no
