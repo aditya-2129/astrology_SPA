@@ -22,7 +22,7 @@ Source revisions are ordinary rows with scope `global`, `product` or `product_ve
 | `config.request`    | Idempotency record for publish, rollback and retire. scopeId is a hash of the key.                   |
 | `config.guard`      | Compare-and-swap marker for a mutable row. scopeId is the row ID, `version` is the next `rev`.       |
 
-All reserved rows have `isPublic = false`.
+All reserved rows have `isPublic = false`. Every language write also claims a shared guard (`scopeId = language-graph`), so two writes cannot together create a fallback cycle.
 
 ## Lifecycle
 

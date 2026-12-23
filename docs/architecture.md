@@ -31,3 +31,7 @@ The current web shell validates the synthetic-only mode during Next configuratio
 ## Phase 02 local implementation boundary
 
 Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Stage 02I created these resources and deployed both Functions on `arthaveda-dev` for synthetic data only (see [verification record](phase-02/verification.md)). The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code.
+
+## Phase 03 configuration engine (local only)
+
+Allowlisted keys, validators and precedence live in `packages/core/src/config`. `packages/database` holds the draft, review, publish, rollback and retire workflows, a revision-aware reader and pinned synthetic order creation. Migration `0006` adds `feature_flags`, `languages` and `service_providers` and has not been applied to any hosted project. No web route or Function calls this code yet. See [the design](phase-03/design.md).

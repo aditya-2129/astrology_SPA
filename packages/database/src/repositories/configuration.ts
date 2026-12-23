@@ -27,6 +27,7 @@ import type { RowData, RowOperation, RowStore, TableId } from "../store/port.ts"
 import { readCatalogue, readLiveControls } from "./configuration-live.ts";
 import {
   ACTIVATION_KEY,
+  GUARD_KEY,
   MAX_RELEASE_PARTS,
   RELEASE_KEY,
   REQUEST_KEY,
@@ -49,6 +50,7 @@ import {
 /** Keeps one publish inside the 100-operation transaction limit. */
 export const MAX_PUBLISH_CHANGES = 40;
 const MAX_VALUE_CHARS = 16_000;
+const LANGUAGE_GRAPH = "language-graph";
 const MAX_ATTEMPTS = 4;
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 
@@ -156,9 +158,14 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     const isPublic = checkedVisibility(input.key, input.isPublic ?? false);
     const { scope, scopeId, key } = input;
 
+    // A write with an unknown outcome may still land, so it is retried at the same version.
+    let uncertain: number | undefined;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-      const latest = await latestVersionRow(store, scope, scopeId, key);
-      const version = latest ? Number(latest.version) + 1 : 1;
+      let version = uncertain;
+      if (version === undefined) {
+        const latest = await latestVersionRow(store, scope, scopeId, key);
+        version = latest ? Number(latest.version) + 1 : 1;
+      }
       const id = revisionRowId(scope, scopeId, key, version);
       const checksum = revisionChecksum({ scope, scopeId, key, version, value, isPublic });
       try {
@@ -186,11 +193,18 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       } catch (error) {
         if (!isStoreError(error)) throw error;
         if (error.code !== "conflict" && error.code !== "unknown_outcome") throw error;
-        const existing = await store.get("settings", id);
-        if (error.code === "unknown_outcome" && existing?.checksum === checksum) {
-          return getRevision(id);
+        const unknown = error.code === "unknown_outcome";
+        if (unknown || uncertain !== undefined) {
+          const existing = await store.get("settings", id);
+          if (existing?.checksum === checksum && existing.updatedBy === input.actorId) {
+            return getRevision(id);
+          }
         }
+        uncertain = unknown ? version : undefined;
       }
+    }
+    if (uncertain !== undefined) {
+      throw new AppError("unknown_outcome", "Draft outcome remained unknown");
     }
     throw new AppError("conflict", "Could not allocate a setting version");
   }
@@ -472,6 +486,12 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         throw new AppError("invalid_transition", `Release uses a retired "${source.key}" revision`);
       }
     }
+    for (const product of content.products) {
+      const row = await store.get("products", product.id);
+      if (!row || row.status === "retired") {
+        throw new AppError("invalid_transition", "Release uses a retired product");
+      }
+    }
     for (const version of content.productVersions) {
       const row = await store.get("product_versions", version.id);
       if (!row || row.status === "retired") {
@@ -566,6 +586,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     rowId: string,
     expectedRev: number | null,
     data: RowData,
+    extra: readonly RowOperation[] = [],
   ): Promise<void> {
     const existing = await store.get(table, rowId);
     const rev = existing ? Number(existing.rev) : null;
@@ -575,7 +596,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         ? [{ kind: "create", table, rowId, data: { ...data, rev: 0 } }]
         : guardedUpdate(table, { id: rowId, rev }, data);
     try {
-      await store.commit(operations);
+      await store.commit([...operations, ...extra]);
     } catch (error) {
       if (!isStoreError(error)) throw error;
       if (error.code === "conflict") throw new AppError("stale", "Row has changed");
@@ -609,14 +630,29 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     language: Omit<LanguageRecord, "rev">,
     options: { expectedRev: number | null },
   ): Promise<void> {
+    // Fallbacks span rows, so every language write also claims the next graph revision.
+    // It is read before the validation it protects.
+    const graph = await latestVersionRow(store, "global", LANGUAGE_GRAPH, GUARD_KEY);
+    const next = graph ? Number(graph.version) + 1 : 1;
     const others = (await readLiveControls(store)).languages.filter(
       (l) => l.code !== language.code,
     );
     validateLanguageGraph([...others, language]);
-    await writeControl("languages", languageRowId(language.code), options.expectedRev, {
-      ...language,
-      fallbackCode: language.fallbackCode ?? null,
-    });
+    await writeControl(
+      "languages",
+      languageRowId(language.code),
+      options.expectedRev,
+      { ...language, fallbackCode: language.fallbackCode ?? null },
+      [
+        reservedRow(
+          rowIdFrom("set_", `config-guard:${LANGUAGE_GRAPH}:${next}`),
+          LANGUAGE_GRAPH,
+          GUARD_KEY,
+          next,
+          canonicalJson({ table: "languages" }),
+        ),
+      ],
+    );
   }
 
   async function setProvider(

@@ -10,3 +10,5 @@ Use the private npm workspaces declared in the root `package.json` (`apps/web`, 
 Strict compiler options live in tsconfig.base.json. The web project maps `@/*` to src. The root TypeScript project checks test and runner configuration. Leave generated next-env.d.ts, .next and compiler caches ignored.
 
 Tailwind v4 uses PostCSS. components.json configures shadcn/ui aliases and Lucide icons. The cn helper merges classes. Motion and Lucide are installed for later approved UI work. No component gallery or homepage is needed. Fontsource serves Google Fonts Noto Sans Variable locally. Keep [the SIL OFL notice](../apps/web/public/licenses/noto-sans.txt) in sync with the package LICENSE on upgrades. The site serves it at /licenses/noto-sans.txt.
+
+Run `npm.cmd run config:demo` to publish, change and roll back a setting on an in-memory store. `npm.cmd run infra:apply:mock`, `infra:seed:mock` and `infra:seed-config:mock` build a mock state file under dist/. Configuration workflows are library calls in `@arthaveda/database`. See [the Phase 03 design](phase-03/design.md).
