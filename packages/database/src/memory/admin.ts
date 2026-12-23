@@ -150,26 +150,32 @@ export class MemoryAdminStore implements AdminPort {
 
   async columnStatus(_databaseId: string, tableId: string, key: string): Promise<ResourceStatus> {
     const scriptKey = `column:${tableId}.${key}`;
-    const script = this.statusScripts.get(scriptKey);
-    if (script && script.length > 0) {
-      return script.shift()!;
-    }
     const table = this.tables.get(tableId);
     if (!table || !table.columns.some((c) => c.key === key)) {
       throw new StoreError("not_found", `Column "${tableId}.${key}" not found`);
+    }
+    const script = this.statusScripts.get(scriptKey);
+    if (script && script.length > 0) {
+      const next = script.shift()!;
+      const columnStatuses = { ...(table.columnStatuses ?? {}), [key]: next };
+      this.tables.set(tableId, { ...table, columnStatuses });
+      return next;
     }
     return table.columnStatuses?.[key] ?? "available";
   }
 
   async indexStatus(_databaseId: string, tableId: string, key: string): Promise<ResourceStatus> {
     const scriptKey = `index:${tableId}.${key}`;
-    const script = this.statusScripts.get(scriptKey);
-    if (script && script.length > 0) {
-      return script.shift()!;
-    }
     const table = this.tables.get(tableId);
     if (!table || !table.indexes.some((i) => i.key === key)) {
       throw new StoreError("not_found", `Index "${tableId}.${key}" not found`);
+    }
+    const script = this.statusScripts.get(scriptKey);
+    if (script && script.length > 0) {
+      const next = script.shift()!;
+      const indexStatuses = { ...(table.indexStatuses ?? {}), [key]: next };
+      this.tables.set(tableId, { ...table, indexStatuses });
+      return next;
     }
     return table.indexStatuses?.[key] ?? "available";
   }

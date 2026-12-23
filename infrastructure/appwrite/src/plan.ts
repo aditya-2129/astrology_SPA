@@ -4,8 +4,10 @@ import type {
   ColumnDefinition,
   DatabaseSpec,
   IndexDefinition,
+  InspectedColumnDefinition,
   InspectedState,
   InspectedTable,
+  ResourceStatus,
   TableDefinition,
   TeamDefinition,
 } from "@arthaveda/database";
@@ -53,6 +55,7 @@ export interface PlanAction {
 
 export interface MigrationPlan {
   readonly target: "mock" | "hosted";
+  readonly projectId?: string;
   readonly planHash: string;
   readonly actions: readonly PlanAction[];
   readonly hasDrift: boolean;
@@ -64,6 +67,7 @@ export interface MigrationPlan {
 
 export interface BuildPlanInput {
   readonly target: "mock" | "hosted";
+  readonly projectId?: string;
   readonly migrations: readonly MigrationSnapshot[];
   readonly checksums: Record<string, string>;
   readonly ledgerEntries: readonly LedgerEntry[];
@@ -140,11 +144,13 @@ function normalizeColumn(col: ColumnDefinition): Record<string, unknown> {
 }
 
 function normalizeIndex(idx: IndexDefinition): Record<string, unknown> {
+  const orders =
+    idx.orders && idx.orders.length > 0 ? [...idx.orders] : idx.columns.map(() => "ASC");
   return {
     key: idx.key,
     type: idx.type,
     columns: [...idx.columns],
-    orders: idx.orders ? [...idx.orders] : idx.columns.map(() => "ASC"),
+    orders,
   };
 }
 
@@ -168,12 +174,16 @@ function normalizeTeam(t: TeamDefinition): Record<string, unknown> {
   return {
     id: t.id,
     name: t.name,
-    roles: [...t.roles].sort(),
   };
 }
 
-function columnsEqual(expected: ColumnDefinition, actual: ColumnDefinition): boolean {
+function columnsEqual(expected: ColumnDefinition, actual: InspectedColumnDefinition): boolean {
+  if (actual.type === "unknown") return false;
   return canonicalJson(normalizeColumn(expected)) === canonicalJson(normalizeColumn(actual));
+}
+
+function isBlockingStatus(status: ResourceStatus | undefined): boolean {
+  return status === "failed" || status === "stuck" || status === "deleting";
 }
 
 function indexesEqual(expected: IndexDefinition, actual: IndexDefinition): boolean {
@@ -286,6 +296,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
       const actualCols = new Map(actualTable.columns.map((c) => [c.key, c]));
       for (const col of table.columns) {
         const actualCol = actualCols.get(col.key);
+        const colStatus = actualTable.columnStatuses?.[col.key];
         if (!actualCol) {
           actions.push({
             kind: "create",
@@ -297,13 +308,26 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
             tableId: table.id,
             payload: col,
           });
+        } else if (isBlockingStatus(colStatus)) {
+          actions.push({
+            kind: "drift",
+            resourceType: "column",
+            resourceKey: `column:${table.id}.${col.key}`,
+            migrationId: mig.id,
+            reason: `column_status_${colStatus}`,
+            databaseId: currentDbId,
+            tableId: table.id,
+          });
         } else if (!columnsEqual(col, actualCol)) {
           actions.push({
             kind: "drift",
             resourceType: "column",
             resourceKey: `column:${table.id}.${col.key}`,
             migrationId: mig.id,
-            reason: "column_definition_differs",
+            reason:
+              actualCol.type === "unknown"
+                ? `unknown_column_type_${actualCol.rawType}`
+                : "column_definition_differs",
             databaseId: currentDbId,
             tableId: table.id,
           });
@@ -313,7 +337,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
             resourceType: "column",
             resourceKey: `column:${table.id}.${col.key}`,
             migrationId: mig.id,
-            reason: "matched",
+            reason: colStatus === "processing" ? "processing" : "matched",
             databaseId: currentDbId,
             tableId: table.id,
           });
@@ -323,6 +347,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
       const actualIdxs = new Map(actualTable.indexes.map((i) => [i.key, i]));
       for (const idx of table.indexes) {
         const actualIdx = actualIdxs.get(idx.key);
+        const idxStatus = actualTable.indexStatuses?.[idx.key];
         if (!actualIdx) {
           actions.push({
             kind: "create",
@@ -333,6 +358,16 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
             databaseId: currentDbId,
             tableId: table.id,
             payload: idx,
+          });
+        } else if (isBlockingStatus(idxStatus)) {
+          actions.push({
+            kind: "drift",
+            resourceType: "index",
+            resourceKey: `index:${table.id}.${idx.key}`,
+            migrationId: mig.id,
+            reason: `index_status_${idxStatus}`,
+            databaseId: currentDbId,
+            tableId: table.id,
           });
         } else if (!indexesEqual(idx, actualIdx)) {
           actions.push({
@@ -350,7 +385,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
             resourceType: "index",
             resourceKey: `index:${table.id}.${idx.key}`,
             migrationId: mig.id,
-            reason: "matched",
+            reason: idxStatus === "processing" ? "processing" : "matched",
             databaseId: currentDbId,
             tableId: table.id,
           });
@@ -510,6 +545,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
 
   const planHash = digestCanonical({
     target: input.target,
+    ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
     migrations: ordered.map((m) => ({ id: m.id, checksum: input.checksums[m.id] })),
     actions: actions.map((a) => ({
       kind: a.kind,
@@ -522,6 +558,7 @@ export function buildPlan(input: BuildPlanInput): MigrationPlan {
 
   return {
     target: input.target,
+    ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
     planHash,
     actions,
     hasDrift: actions.some((a) => a.kind === "drift"),

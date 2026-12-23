@@ -20,6 +20,7 @@ import {
 
 export interface ApplyOptions {
   readonly target: "mock" | "hosted";
+  readonly projectId?: string;
   readonly admin: AdminPort;
   readonly rows: RowStore;
   readonly migrations: readonly MigrationSnapshot[];
@@ -30,6 +31,7 @@ export interface ApplyOptions {
   readonly pollIntervalMs?: number;
   readonly maxPolls?: number;
   readonly maxCreateAttempts?: number;
+  readonly retryDelayMs?: number;
 }
 
 export interface ApplyResult {
@@ -72,6 +74,7 @@ async function createWithRetry(
   execute: () => Promise<void>,
 ): Promise<boolean> {
   const maxAttempts = options.maxCreateAttempts ?? 3;
+  const retryDelayMs = options.retryDelayMs ?? 250;
   const sleep = options.sleep ?? defaultSleep;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -80,10 +83,10 @@ async function createWithRetry(
       return true;
     } catch (error) {
       if (isStoreError(error) && error.code === "conflict") {
-        // Re-inspect: match means idempotent success; anything else is drift.
         const inspected = await options.admin.inspect();
         const recheck = buildPlan({
           target: options.target,
+          ...(options.projectId !== undefined ? { projectId: options.projectId } : {}),
           migrations: options.migrations,
           checksums: options.checksums,
           ledgerEntries: [],
@@ -97,7 +100,7 @@ async function createWithRetry(
         );
       }
       if (isStoreError(error) && error.code === "unavailable" && attempt < maxAttempts) {
-        await sleep(0);
+        await sleep(retryDelayMs * attempt);
         continue;
       }
       throw error;
@@ -113,9 +116,11 @@ export async function applyMigrations(options: ApplyOptions): Promise<ApplyResul
   const now = options.now ?? (() => new Date().toISOString());
 
   const initialInspected = await options.admin.inspect();
-  const initialLedger = await readLedgerEntries(options.rows);
+  const hasSettingsInitially = initialInspected.tables.some((t) => t.id === "settings");
+  const initialLedger = hasSettingsInitially ? await readLedgerEntries(options.rows) : [];
   const plan = buildPlan({
     target: options.target,
+    ...(options.projectId !== undefined ? { projectId: options.projectId } : {}),
     migrations: options.migrations,
     checksums: options.checksums,
     ledgerEntries: initialLedger,
@@ -143,11 +148,11 @@ export async function applyMigrations(options: ApplyOptions): Promise<ApplyResul
             return;
           case "table": {
             const table = action.payload as TableDefinition;
-            await options.admin.createTable(action.databaseId ?? "arthaveda", table);
+            const dbId = action.databaseId ?? "arthaveda";
+            await options.admin.createTable(dbId, table);
             for (const col of table.columns) {
               await waitForStatus(
-                () =>
-                  options.admin.columnStatus(action.databaseId ?? "arthaveda", table.id, col.key),
+                () => options.admin.columnStatus(dbId, table.id, col.key),
                 `column:${table.id}.${col.key}`,
                 pollIntervalMs,
                 maxPolls,
@@ -156,8 +161,7 @@ export async function applyMigrations(options: ApplyOptions): Promise<ApplyResul
             }
             for (const idx of table.indexes) {
               await waitForStatus(
-                () =>
-                  options.admin.indexStatus(action.databaseId ?? "arthaveda", table.id, idx.key),
+                () => options.admin.indexStatus(dbId, table.id, idx.key),
                 `index:${table.id}.${idx.key}`,
                 pollIntervalMs,
                 maxPolls,
@@ -207,11 +211,52 @@ export async function applyMigrations(options: ApplyOptions): Promise<ApplyResul
       if (created) createdCount += 1;
     }
 
-    if (createdCount > 0 || !existingLedgerIds.has(mig.id)) {
-      const hasSettingsTable = (await options.admin.inspect()).tables.some(
-        (t) => t.id === "settings",
-      );
-      if (hasSettingsTable && !existingLedgerIds.has(mig.id)) {
+    // Re-inspect and wait for any processing resources of this migration before writing ledger.
+    const postInspected = await options.admin.inspect();
+    for (const table of mig.tables ?? []) {
+      const inspectedTable = postInspected.tables.find((t) => t.id === table.id);
+      if (!inspectedTable) continue;
+      for (const col of table.columns) {
+        if (inspectedTable.columnStatuses?.[col.key] === "processing") {
+          await waitForStatus(
+            () => options.admin.columnStatus("arthaveda", table.id, col.key),
+            `column:${table.id}.${col.key}`,
+            pollIntervalMs,
+            maxPolls,
+            sleep,
+          );
+        }
+      }
+      for (const idx of table.indexes) {
+        if (inspectedTable.indexStatuses?.[idx.key] === "processing") {
+          await waitForStatus(
+            () => options.admin.indexStatus("arthaveda", table.id, idx.key),
+            `index:${table.id}.${idx.key}`,
+            pollIntervalMs,
+            maxPolls,
+            sleep,
+          );
+        }
+      }
+    }
+
+    if (!existingLedgerIds.has(mig.id)) {
+      const verifyInspected = await options.admin.inspect();
+      const verifyPlan = buildPlan({
+        target: options.target,
+        ...(options.projectId !== undefined ? { projectId: options.projectId } : {}),
+        migrations: options.migrations,
+        checksums: options.checksums,
+        ledgerEntries: [],
+        inspected: verifyInspected,
+      });
+      const migEntries = verifyPlan.actions.filter((a) => a.migrationId === mig.id);
+      const allMatchedAndAvailable =
+        migEntries.length > 0 &&
+        migEntries.every((a) => a.kind === "match" && a.reason !== "processing");
+
+      const hasSettingsTable = verifyInspected.tables.some((t) => t.id === "settings");
+      if (allMatchedAndAvailable && hasSettingsTable) {
         const wrote = await writeLedgerEntry(options.rows, {
           migrationId: mig.id,
           checksum: digestCanonical(mig),
@@ -222,6 +267,14 @@ export async function applyMigrations(options: ApplyOptions): Promise<ApplyResul
           ledgerWrites += 1;
           existingLedgerIds.add(mig.id);
         }
+      } else if (verifyPlan.hasDrift) {
+        const drifted = verifyPlan.actions
+          .filter((a) => a.kind === "drift")
+          .map((a) => a.resourceKey);
+        throw new AppError(
+          "drift",
+          `Drift detected after applying "${mig.id}": ${drifted.join(", ")}`,
+        );
       }
     }
   }

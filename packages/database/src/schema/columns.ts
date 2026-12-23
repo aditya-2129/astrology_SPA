@@ -57,6 +57,9 @@ export function mtext(key: string, opts: Opts<string> = {}): MediumTextColumn {
   };
 }
 
+export const INT_MAX = 2_147_483_647;
+export const BIGINT_MAX = 9_007_199_254_740_991;
+
 export function int(
   key: string,
   bounds: { min?: number; max?: number } = {},
@@ -67,7 +70,7 @@ export function int(
     type: "integer",
     required: opts.required ?? true,
     ...(bounds.min !== undefined ? { min: bounds.min } : {}),
-    ...(bounds.max !== undefined ? { max: bounds.max } : {}),
+    max: bounds.max ?? INT_MAX,
     ...(opts.default !== undefined ? { default: opts.default } : {}),
     ...(opts.array ? { array: true } : {}),
   };
@@ -83,7 +86,7 @@ export function bigintCol(
     type: "bigint",
     required: opts.required ?? true,
     ...(bounds.min !== undefined ? { min: bounds.min } : {}),
-    ...(bounds.max !== undefined ? { max: bounds.max } : {}),
+    max: bounds.max ?? BIGINT_MAX,
     ...(opts.default !== undefined ? { default: opts.default } : {}),
     ...(opts.array ? { array: true } : {}),
   };

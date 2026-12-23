@@ -60,7 +60,8 @@
           "key": "rev",
           "type": "integer",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 2147483647
         }
       ],
       "indexes": [
@@ -106,7 +107,8 @@
           "key": "version",
           "type": "integer",
           "required": true,
-          "min": 1
+          "min": 1,
+          "max": 2147483647
         },
         {
           "key": "status",
@@ -123,13 +125,15 @@
           "key": "priceMinor",
           "type": "integer",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 2147483647
         },
         {
           "key": "compareAtMinor",
           "type": "integer",
           "required": false,
-          "min": 0
+          "min": 0,
+          "max": 2147483647
         },
         {
           "key": "currency",
@@ -195,7 +199,8 @@
           "key": "rev",
           "type": "integer",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 2147483647
         }
       ],
       "indexes": [

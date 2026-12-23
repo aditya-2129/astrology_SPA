@@ -1,4 +1,4 @@
-import { canonicalJson, digestCanonical, rowIdFrom } from "@arthaveda/core";
+import { canonicalJson, digestCanonical, isStoreError, rowIdFrom } from "@arthaveda/core";
 import type { RowStore } from "@arthaveda/database";
 import type { LedgerEntry } from "./plan.ts";
 
@@ -23,8 +23,11 @@ export async function readLedgerEntries(store: RowStore): Promise<LedgerEntry[]>
       }
     }
     return entries;
-  } catch {
-    return [];
+  } catch (err) {
+    if (isStoreError(err) && err.code === "not_found") {
+      return [];
+    }
+    throw err;
   }
 }
 

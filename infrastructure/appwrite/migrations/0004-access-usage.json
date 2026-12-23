@@ -22,7 +22,8 @@
           "key": "pepperVersion",
           "type": "integer",
           "required": true,
-          "min": 1
+          "min": 1,
+          "max": 2147483647
         },
         {
           "key": "purpose",
@@ -59,7 +60,8 @@
           "key": "useCount",
           "type": "integer",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 2147483647
         },
         {
           "key": "expiresAt",
@@ -143,13 +145,15 @@
           "key": "hardLimit",
           "type": "bigint",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 9007199254740991
         },
         {
           "key": "consumed",
           "type": "bigint",
           "required": true,
-          "min": 0
+          "min": 0,
+          "max": 9007199254740991
         }
       ],
       "indexes": [

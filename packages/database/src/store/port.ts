@@ -104,7 +104,18 @@ export interface TeamDefinition {
   readonly roles: readonly string[];
 }
 
-export interface InspectedTable extends TableDefinition {
+export interface UnknownInspectedColumn {
+  readonly key: string;
+  readonly type: "unknown";
+  readonly rawType: string;
+  readonly required: boolean;
+  readonly array?: boolean;
+}
+
+export type InspectedColumnDefinition = ColumnDefinition | UnknownInspectedColumn;
+
+export interface InspectedTable extends Omit<TableDefinition, "columns"> {
+  readonly columns: readonly InspectedColumnDefinition[];
   readonly columnStatuses?: Record<string, ResourceStatus>;
   readonly indexStatuses?: Record<string, ResourceStatus>;
 }

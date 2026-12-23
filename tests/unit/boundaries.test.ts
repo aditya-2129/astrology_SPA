@@ -126,12 +126,17 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         isNode ||
         spec === "@arthaveda/core" ||
         spec === "@arthaveda/database" ||
+        (spec === "@arthaveda/database/appwrite" && allowAppwrite) ||
         (spec === "node-appwrite" && allowAppwrite);
       if (!allowed) {
         errors.push(`${norm}: forbidden import in infrastructure "${spec}"`);
       }
     } else if (norm.startsWith("functions/")) {
-      const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/database";
+      const allowed =
+        isNode ||
+        spec === "@arthaveda/core" ||
+        spec === "@arthaveda/database" ||
+        spec === "@arthaveda/database/appwrite";
       if (!allowed) {
         errors.push(`${norm}: forbidden import in function "${spec}"`);
       }
