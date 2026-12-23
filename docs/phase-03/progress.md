@@ -3,7 +3,7 @@
 ## State
 
 - **Current stage:** 03A–03J complete locally. Hosted verification not authorised.
-- **Last updated:** 23 December 2026, by Codex
+- **Last updated:** 23 December 2026, by Claude Code
 - **Branch:** `phase-03-local`, from `b99b4ba`. Not pushed.
 - **Next action:** Await separate approval before any hosted verification. See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
 
@@ -17,6 +17,7 @@
 | Review fixes                                                | Done   | `c9a3648` |
 | 03J demonstration, checks, records                          | Done   | `8df40d1` |
 | Owner review corrections                                    | Done   | `58b1328` |
+| Final corrections and second independent review             | Done   | `039d9da` |
 
 ## Restart
 

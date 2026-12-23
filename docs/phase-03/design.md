@@ -50,6 +50,27 @@ The reader deep-freezes cached releases and keeps the eight most recently used, 
 
 A seed row is `unchanged` only if it matches in both directions, ignoring `rev` and write metadata. An optional field added or removed by an operator is reported as `preserved` and left alone.
 
+## Metadata and record integrity
+
+A release is refused, even when its checksum matches, unless:
+
+- It has only the known sections, and every record has exactly its expected fields.
+- Each source has a registered key, allowed scope, valid value and permitted visibility, and its ID and checksum match the draft workflow's derivation.
+- Each product is `draft`, `active` or `paused`. An active product's published version is in the release, and no product points at another product's version.
+- Each product version belongs to a product in the release, with a SHA-256 checksum (format only: the definition is not frozen), supported currency, non-negative integer price and known language codes. Definition IDs are checked for form only.
+
+Catalogue columns are not coerced on read, so a wrong type is refused. Activation rows are verified against their row checksum, ID and version. A publish owns its release number; a rollback or retirement points at an earlier one.
+
+One consequence: an active product whose published version is retired blocks publication until it is repointed or paused.
+
+## Historical pins
+
+`forPins` checks the pin shape, release checksum, activation, product and version, then requires the pinned sources to equal the sources the immutable release resolves for that product version: same IDs, versions and checksums, in any order. It never reads current settings. Only a rollback or retirement activation needs one extra read.
+
+## Seed preflight
+
+The whole seed is validated, then checked against existing rows (language graph, flags, providers, product references, latest setting revisions) before the first write. A rejected seed writes nothing. Writes are separate transactions, so an infrastructure failure can leave a partial seed; running it again completes it.
+
 ## Live restrictions
 
 Flags, languages, providers, product status and version status are re-read for every new order. They can only tighten the frozen release. Loosening needs a new publish. Any read failure refuses the new order.

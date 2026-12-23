@@ -66,3 +66,54 @@ Additional observations outside the six findings include stricter checks on sour
 - Review is a state plus a checksum approval. Separate reviewer roles need Phase 04 authentication.
 - Backoff, delivery, chapter, renderer and rule settings are validated and frozen but nothing consumes them yet. Only job `maxAttempts` affects an order's job.
 - Form, calculation, report and template definitions are frozen by ID. Their tables belong to later phases.
+
+## Final corrections, `039d9da`
+
+Run on 23 December 2026 by Claude Code in the `phase-03-review` worktree, one command at a time. These results supersede all counts above.
+
+### Corrections
+
+| Finding                                                                          | Correction                                                     | Tests                                                                                |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Source and product metadata not strictly validated                               | `packages/core/src/config/release.ts`, `configuration-live.ts` | `tests/unit/config-metadata.test.ts`, `tests/integration/configuration-pins.test.ts` |
+| Seed duplicates, visibility and existing relationships not checked before writes | `infrastructure/appwrite/src/seed-config.ts`                   | `tests/integration/configuration-seed.test.ts`                                       |
+| Pinned sources not verified individually                                         | `configuration-reader.ts`, `configured-orders.ts`              | `tests/integration/configuration-pins.test.ts`                                       |
+
+Existing unit fixtures gained real-shaped checksums and IDs, and two integration helpers now keep the activation row checksum consistent. No assertion was removed.
+
+### Results
+
+| Check                                                     | Result                                                                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm.cmd ci --no-audit --no-fund --prefer-offline`        | 410 packages, exit 0, lockfile hash unchanged                                                                                           |
+| `npm.cmd test -- tests/unit`                              | 17 files, 160 tests passed (was 109)                                                                                                    |
+| `npm.cmd test -- tests/integration`                       | 24 files, 206 tests passed (was 127)                                                                                                    |
+| `npm.cmd run test:e2e` with `E2E_DEV=1`                   | 2 passed                                                                                                                                |
+| `npm.cmd run check`                                       | Exit 0: lint, format, both TypeScript projects, 366 tests, mock plan, packaging, guarded build, 2 production browser tests              |
+| Mock `apply` twice, `seed`, `seed-config` twice, `verify` | Repeat apply wrote nothing, repeat configuration seed created nothing, 159 matches, no drift. Fresh state file in a temporary directory |
+| `npm.cmd run config:demo`                                 | Orders kept retry limits 5, 2, 5. Unsafe spend setting rejected                                                                         |
+
+Warnings: ESLint 9.39.5 deprecation and `MODULE_TYPELESS_PACKAGE_JSON`.
+
+### Independent review
+
+Antigravity CLI 1.6.3, `gemini-helium-high`, plan mode, from an empty directory, with selected source and tests as sanitised input. No tool calls.
+
+First pass, on the three corrections: A1, A2, A3, B2, B6 partial; B1, B3, B4, B5, C passed; hosted readiness not yet. Its input was truncated, so it did not see the unit tests. Confirmed and fixed: coercion of catalogue columns, unverified activation and release records, ignored rollback checksum, unshaped control records, seed checks skipped for existing rows and retired products, and `null` versus absent in write recovery.
+
+Second pass, on those fixes and the unit tests: B2, B3 and four fixes passed; column coercion and activation checks partial. It found no critical or high defect. Its four remaining gaps were then fixed with tests. **Those last fixes were not independently re-reviewed.**
+
+Not adopted:
+
+- Treating `""` in an optional column as invalid: kept as unset until hosted read-back is known.
+- Requiring `parts = 0` on rollback activations: they record the target release's part count.
+- Byte-based release splitting: 16,000 UTF-16 units are at most 48,000 bytes. Confirm in H3-06.
+
+B6 rests on the author's install output; the reviewer did not run npm.
+
+### Known limitations (optional improvements or later phases)
+
+- Every retained published product version is validated, so tightening a price, currency or language limit can block publication until old versions are retired.
+- Changing the registry keys needs a release schema version and a path that still loads earlier releases, before live orders exist.
+- The seed's `language.policy` is checked against the seed, not against a language an operator has since disabled. Publication still refuses it.
+- Flag, language and provider columns are still converted on read, relying on the store's column types.

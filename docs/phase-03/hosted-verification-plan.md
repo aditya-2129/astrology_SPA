@@ -14,6 +14,8 @@
 - The hosted anonymous-access probe covers Phase 02 tables only. Extend it to `feature_flags`, `languages` and `service_providers`.
 - Publication lists rows with `cursorAfter` and ordering on `settings`. Only the memory store has exercised this.
 
+- Unknown until tried: whether cleared optional columns read back as `null`, absent or `""`, and whether a 16,000-character part (up to 48,000 UTF-8 bytes) is accepted.
+
 ## Approvals and checks
 
 | ID    | Approval needed                                | Check                                                                                              |
