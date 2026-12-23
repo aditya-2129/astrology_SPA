@@ -1,6 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 not approved**
+**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 complete locally on `phase-03-local`, hosted checks not authorised**
+
+Current checkpoint: [Phase 03 progress](docs/phase-03/progress.md). Phase 04 is not approved.
 
 See the [Phase 02 closure record](docs/phase-02/progress.md) for the decision to retain `dev`. Earlier planning instructions in sections 4 onward are historical.
 

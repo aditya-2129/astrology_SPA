@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phases 03–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; its hosted verification is not authorised. Phases 04–21 remain planned. Phase 22 is locked until explicit approval.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -110,15 +110,17 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 03 — Configuration engine
 
-- [ ] Seed settings, flags, language options and non-secret provider configuration with validated defaults.
-- [ ] Define the order of precedence for global, product and published version overrides. Expose only explicitly public settings.
-- [ ] Create draft, review, publish, rollback and retirement flows. Freeze all dependent version references at publication.
-- [ ] Validate configurable currencies, limits, retries, language fallbacks, chapter order and delivery rules.
-- [ ] Allow only registered adapters, renderers and rule operators. Reject executable configuration and unknown secret references.
-- [ ] Cache published settings with revision-aware invalidation. Prevent drafts from appearing publicly.
-- [ ] Enforce non-overridable privacy and spending restrictions even if an administrator enters unsafe settings.
+- [x] Seed settings, flags, language options and non-secret provider configuration with validated defaults.
+- [x] Define the order of precedence for global, product and published version overrides. Expose only explicitly public settings.
+- [x] Create draft, review, publish, rollback and retirement flows. Freeze all dependent version references at publication.
+- [x] Validate configurable currencies, limits, retries, language fallbacks, chapter order and delivery rules.
+- [x] Allow only registered adapters, renderers and rule operators. Reject executable configuration and unknown secret references.
+- [x] Cache published settings with revision-aware invalidation. Prevent drafts from appearing publicly.
+- [x] Enforce non-overridable privacy and spending restrictions even if an administrator enters unsafe settings.
 
-- [ ] **Exit check** Change a business setting and roll it back without redeploying. Verify invalid configurations are rejected and existing orders retain their original settings.
+- [x] **Exit check** Change a business setting and roll it back without redeploying. Verify invalid configurations are rejected and existing orders retain their original settings.
+
+**Phase 03 scope note** Ticked on local evidence only ([verification](docs/phase-03/verification.md)). Migration `0006` is not applied to any hosted project, no web route or Function uses the engine, and hosted checks remain pending in the [plan](docs/phase-03/hosted-verification-plan.md).
 
 ## Phase 04 — Admin authentication and dashboard foundation
 
@@ -359,6 +361,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 02 | 2026-12-23 | Phase 02 local implementation, awaiting review. Workspaces (`packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/*`), `scripts/package-functions.ts`, migrations `0001`–`0005`, tests and docs. | Local stages 02A–02H passed offline checks; Stage 02I had not started at this checkpoint. See [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No roadmap box ticked. | Branch `phase-02-local` (awaiting review) |
 | 02 | 2026-12-23 | [Hosted evidence](docs/phase-02/verification.md), [progress](docs/phase-02/progress.md), Functions and infrastructure. | H-01 through H-14 passed. Repeat apply made zero changes, anonymous access refused, three synthetic orders completed. Only seven tables provisioned. Step 7 resolved by owner decision to retain `dev`. | `a9cc608` and `b0db9d8` |
 | 02 | 2026-12-23 | Sequential unit, integration, development browser and aggregate checks per [testing](docs/testing.md). | 54 unit and 73 integration tests passed. Development browser, lint, types, mock plan, packaging, guarded build and production browser passed. Module type and colour warnings. | Local verification on `phase-02-local` |
+| 03 | 2026-12-23 | `packages/core/src/config`, configuration repositories, `0006`, `content/configuration`, tests. Sequential unit, integration, development browser and aggregate checks. [Evidence](docs/phase-03/verification.md). | Local pass: 193 tests, lint, types, mock plan, packaging, build and browser checks. In-process publish and rollback kept earlier orders unchanged. Hosted verification pending. Dependencies were copied into the worktree, so no clean install. | `b3a919d` to `c9a3648` on `phase-03-local` |
 
 ### Phase 01 verification notes
 
