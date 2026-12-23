@@ -5,7 +5,7 @@
 - **Current stage:** 03A–03J complete. Hosted verification done except `check-user`.
 - **Last updated:** 23 December 2026, by Claude Code
 - **Branch:** `phase-03-local`, from `b99b4ba`. Not pushed.
-- **Next action:** Hosted checks passed except the signed-in user half of H3-03. Owner to check the Console for charges and create a test user for `check-user`. See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
+- **Next action:** Hosted checks passed except the signed-in user half of H3-03. No charges shown in the Console. Owner to create a test user and run `check-user`. See [verification](verification.md) and the [hosted verification plan](hosted-verification-plan.md).
 
 ## Stages
 

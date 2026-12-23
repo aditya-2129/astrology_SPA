@@ -157,3 +157,11 @@ Afterwards `restore-config --to-activation 1` reported nothing to roll back or r
 Fixed afterwards: `restore-config` now re-enables ordering even if the release cannot be restored, and decides rollback by release number rather than checksum. `npm.cmd run check` passed with 379 tests. Run locally only, and not re-reviewed.
 
 Accepted as limits: no retry if the ordering flag changes during restore; a disable still in flight after a timeout can land later, so run `restore-config` again; if `check-config` is killed, read the baseline activation from history.
+
+## Charges
+
+24 December 2026, Appwrite Console billing page, read only: Free plan, no payment method on file, no invoices. Organization usage for the cycle 30 November to 30 December was far below the listed limits (database reads 1.9K of 500K, writes 1.3K of 250K, storage 16.2 MB of 2 GB, executions 9 of 750K). The page says estimates may lag by up to 4 hours.
+
+## Closure status
+
+Open: the signed-in user check (`check-user`, the second half of H3-03).
