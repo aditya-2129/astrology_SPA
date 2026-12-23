@@ -4,10 +4,10 @@ Update after every stage. Keep entries short. Replace the current state instead 
 
 ## State
 
-- **Current stage:** 02A to 02H accepted by Claude. 02I waits for owner approval, step by step
-- **Last updated:** 23 December 2026, by Claude, final local review
-- **Branch and HEAD:** `phase-02-local`, accepted at `a941d89`
-- **Next action:** the owner completes 02I step 1 in the Console. A script for H-05 to H-10 is needed before step 5.
+- **Current stage:** 02A to 02H accepted. The `check` command for H-05, H-06 and H-08 to H-10 is built and stub-tested. 02I waits for owner approval, step by step
+- **Last updated:** 23 December 2026, by Claude
+- **Branch and HEAD:** `phase-02-local`; stages accepted at `a941d89`, `check` command committed after it
+- **Next action:** 02I step 1. The owner gives the Console details: project status, plan, region and existing resource names.
 
 ## Stages
 
@@ -28,6 +28,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 ## Verification evidence
 
 - Final clean run: `npm.cmd ci --no-audit --no-fund` (exit 0, 410 packages), dev Playwright `test:e2e` (2/2), full `npm.cmd run check` (exit 0: ESLint, Prettier, Next typegen, both TS projects, 28 Vitest files / 111 tests including 14/14 `review-01.test.ts` and 7/7 `review-02.test.ts`, `infra:plan`, `functions:package` at ~1.09 MB each with bundled `node-appwrite@33.1.0`, guarded web build checking 18 static + 12 server/app files, prod Playwright 2/2).
+- `check` command: full `npm.cmd run check` on Windows exit 0 (29 Vitest files / 122 tests, 11 of them in `hosted-check.test.ts`, prod Playwright 2/2). Stubs only; never run against Appwrite.
 - Repeat mock apply (verified at round 1): first 10 creates + 5 ledger writes; second 0 creates + 0 ledger writes; verify 124 matches, zero drift.
 - `.env.local` byte-for-byte comparison against temporary external copy: `identical` (copy deleted).
 
@@ -40,6 +41,7 @@ Update after every stage. Keep entries short. Replace the current state instead 
 ## Blockers
 
 - Stage 02I (`H-01` to `H-14`) is closed and requires explicit owner approval for each step.
+- Unverified risk for H-09: if Appwrite answers a losing concurrent claim with `transaction_conflict` instead of a limit error, `commitJobCas` throws. H-09 would then fail with `errorCode: conflict` and the jobs repository needs a fix.
 
 ## Decisions for Claude
 

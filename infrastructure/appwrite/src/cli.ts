@@ -11,6 +11,7 @@ import {
   type RowStore,
 } from "@arthaveda/database";
 import { applyMigrations } from "./apply.ts";
+import { runHostedChecks, type AnonymousProbe } from "./check.ts";
 import { evaluateHostedGate, type HostedCommand, type HostedGateConfig } from "./gate.ts";
 import {
   DEFAULT_MIGRATIONS_DIR,
@@ -31,6 +32,7 @@ interface MockStateFile {
 export interface HostedClientBundle {
   readonly admin: AdminPort;
   readonly rows: RowStore;
+  readonly anonymous?: AnonymousProbe;
 }
 
 export type HostedClientFactory = (config: HostedGateConfig) => Promise<HostedClientBundle>;
@@ -155,7 +157,7 @@ export async function runCli(
     const { migrations, checksums } = loadMigrationsFromDir(migrationsDir);
 
     if (args.target === "hosted") {
-      const supported: HostedCommand[] = ["inspect", "plan", "verify", "apply", "seed"];
+      const supported: HostedCommand[] = ["inspect", "plan", "verify", "apply", "seed", "check"];
       if (!supported.includes(args.command as HostedCommand)) {
         return {
           exitCode: 1,
@@ -173,7 +175,7 @@ export async function runCli(
       });
 
       const factory = deps.hostedClientFactory ?? defaultHostedClientFactory;
-      const { admin, rows } = await factory(readConfig);
+      const { admin, rows, anonymous } = await factory(readConfig);
 
       // Step 2: Inspect and plan.
       const inspected = await admin.inspect();
@@ -253,7 +255,7 @@ export async function runCli(
         };
       }
 
-      // Step 3: Write gate with the computed plan hash before apply or seed.
+      // Step 3: Write gate with the computed plan hash before apply, seed or check.
       evaluateHostedGate({
         command: cmd,
         target: "hosted",
@@ -290,21 +292,37 @@ export async function runCli(
         };
       }
 
-      // cmd === "seed": require clean plan with nothing to create and no drift.
+      // seed and check: require clean plan with nothing to create and no drift.
       if (plan.hasDrift || plan.createCount > 0) {
         return {
           exitCode: plan.hasDrift ? 2 : 1,
           output: {
             ok: false,
-            command: "seed",
+            command: cmd,
             target: "hosted",
             projectId: readConfig.projectId,
             planHash: plan.planHash,
             code: plan.hasDrift ? "drift" : "invalid",
-            message: "Hosted seed requires a verified schema with no pending creates or drift",
+            message: `Hosted ${cmd} requires a verified schema with no pending creates or drift`,
           },
         };
       }
+      if (cmd === "check") {
+        const checks = await runHostedChecks({ rows, ...(anonymous ? { anonymous } : {}) });
+        const failed = checks.some((c) => c.status === "fail");
+        return {
+          exitCode: failed ? 1 : 0,
+          output: {
+            ok: !failed,
+            command: "check",
+            target: "hosted",
+            projectId: readConfig.projectId,
+            planHash: plan.planHash,
+            checks,
+          },
+        };
+      }
+
       const seedResult = await seedSyntheticFixtures(rows);
       const hasConflicts = seedResult.conflicts.length > 0;
       return {
@@ -461,7 +479,8 @@ export async function runCli(
       output: {
         ok: false,
         code: "invalid",
-        message: error instanceof Error ? error.message : "Error",
+        message:
+          args.command !== "check" && error instanceof Error ? error.message : "Request failed",
       },
     };
   }

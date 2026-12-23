@@ -129,6 +129,17 @@ Hosted CI has never run for this repository. Record it as unverified until a pus
 | H-13 | Bucket settings accepted, including encryption. Log retention noted                                 | blocked |
 | H-14 | Usage and cost page show no charge                                                                  | blocked |
 
+H-05, H-06 and H-08 to H-10 run through one command, after H-03 and H-04, with the same gate and plan hash as `seed`. It has only been run against local stubs (`tests/integration/hosted-check.test.ts`), so these checks stay `blocked`.
+
+```powershell
+node infrastructure/appwrite/src/cli.ts check --target hosted --project <project-id> --plan-hash <hash from plan>
+```
+
+- It writes synthetic rows and never deletes. Fixed rows are reused. Each run adds 20 finished H-09 orders and jobs.
+- A row left by a failed check keeps that check failing until the cause is understood.
+- H-06 covers row read, list and create, and file list, read and create, without a key. Function starts show `skipped` until the Functions exist, so repeat the command after step 6.
+- Exit code 0 means no check failed, 1 means at least one did, 3 means the gate refused.
+
 H-07 needs a temporary synthetic Auth user, which the migration key cannot create. The owner creates and removes it in the Console, or approves another way.
 
 ## 6. Roadmap items and what proves them
