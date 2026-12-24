@@ -62,6 +62,11 @@ export function problemText({ code, retryAfter }: OrderProblem): readonly [strin
         "This order can't be opened here",
         "It opens only in the browser that placed it. It also closes after 30 days, or when access was removed or the order was cancelled.",
       ];
+    case "ended":
+      return [
+        "This order was already sent, and access to it has ended",
+        "It was cancelled or removed in another tab. Pressing the button again places a new order.",
+      ];
     case "product_unavailable":
       return ["This report is not available", ""];
     case "checkout_expired":

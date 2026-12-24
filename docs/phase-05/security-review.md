@@ -1,8 +1,8 @@
 # Phase 05 | Security review
 
-24 December 2026. Code reading and tests on this computer with made-up data. **Nothing ran against Appwrite.** An independent reviewer, who had not written the code, read the whole change against [the plan](implementation-plan.md) and ran small scripts to confirm suspicions. The writer then fixed the findings. The fixes were tested, but not reviewed a second time.
+24 December 2026. Code reading and tests on this computer with made-up data. **Nothing ran against Appwrite.** An independent reviewer, who had not written the code, read the whole change against [the plan](implementation-plan.md) and ran small scripts to confirm suspicions. The writer then fixed the findings. The reviewer then checked the fixes: all six hold, and four smaller problems came up (R7 to R10). Those are fixed and tested, but not reviewed again.
 
-**Result: no high finding. Two medium and four low findings, all fixed.**
+**Result: no high finding. Two medium and eight low findings, all fixed.**
 
 ## Fixed
 
@@ -13,7 +13,11 @@
 | R3  | Low      | A keyed digest of the sent details stayed on the order after deletion, as did relation and time precision                                                                | The digest is removed and the two values are neutralised. `retention.test.ts`, H-05                                                                                             |
 | R4  | Low      | A guest cancelling at a certain moment made a worker stop its batch instead of taking the next job. The data stayed right                                                | The claim skips that job. `retention.test.ts`, both ways it can happen                                                                                                          |
 | R5  | Low      | The clean-up could close an order whose paid operation still had an unknown result                                                                                       | Such orders wait. `retention.test.ts`                                                                                                                                           |
-| R6  | Low      | Opening a fourth form silently ended the first, and could lose an order being saved                                                                                      | Forms younger than 10 minutes are kept, up to 10. `checkout-access.test.ts`                                                                                                     |
+| R6  | Low      | Opening a fourth form silently ended the first, and could lose an order being saved                                                                                      | Forms younger than 10 minutes are kept, up to 10 together with orders. `checkout-access.test.ts`                                                                                |
+| R7  | Low      | An order stuck on an operation nobody settled kept its details for ever                                                                                                  | Details go at the latest date, 210 days after the order. The job stays to be settled. `retention.test.ts`                                                                       |
+| R8  | Low      | One damaged order row stopped the whole clean-up                                                                                                                         | It is erased like the others and stays marked as damaged. `retention.test.ts`                                                                                                   |
+| R9  | Low      | A browser could collect 19 orders instead of 10                                                                                                                          | Orders and open forms share one limit. `checkout-access.test.ts`                                                                                                                |
+| R10 | Low      | A form could get stuck when its order was removed in another tab                                                                                                         | The page says so, and the next press starts afresh. Browser test                                                                                                                |
 
 R4 changed the shared job code. One existing test of the hosted checker (H-09) used the now handled error as its example of an unhandled one, so its example changed. What it expects did not. **The Functions on `arthaveda-dev` still run the older code.**
 
@@ -37,5 +41,5 @@ R4 changed the shared job code. One existing test of the hosted checker (H-09) u
 | O5  | Notice text, the 3-year period for choices, and whether a proof without a name is enough need a lawyer                                                                                        | Real customers            |
 | O6  | A buyer can lie about age, agreement or the number. No message is sent to a typed number                                                                                                      | Accepted                  |
 | O7  | On Appwrite the server key can reach every table. The narrow access is enforced in our code only                                                                                              | Known since Phase 02      |
-| O8  | An order waits for as long as nobody settles an unknown paid operation, and its details are kept meanwhile. The clean-up reports it as `waiting`                                              | Paid operations, Phase 07 |
+| O8  | An order with an unsettled paid operation cannot be closed by the clean-up, which reports it as `waiting`. There is no tool to settle one yet                                                 | Paid operations, Phase 07 |
 | O9  | If the answer to a cancellation is lost after the browser already dropped its cookie, the page says that the order can't be opened instead of confirming the deletion. The order is cancelled | Accepted                  |

@@ -360,6 +360,66 @@ describe("clean-up by date", () => {
     expect(await run(f)).toEqual({ ...NOTHING, closed: 1 });
   });
 
+  it("deletes the details at the latest date even if an operation is never settled", async () => {
+    const f = await checkoutFixture();
+    await new Shopper(f).order();
+    const values = personalValues(f);
+    const [order, job] = [f.rows("orders")[0]!, f.rows("jobs")[0]!];
+    const data = { status: "review_hold" };
+    await f.store.commit([
+      { kind: "update", table: "orders", rowId: order.$id, data },
+      {
+        kind: "update",
+        table: "jobs",
+        rowId: job.$id,
+        data: { ...data, pendingOperation: "paid.call" },
+      },
+    ]);
+    f.clock.advanceSeconds(210 * DAY - 1);
+    expect(await run(f)).toEqual({ ...NOTHING, waiting: 1 });
+    f.clock.advanceSeconds(1);
+    expect(await run(f)).toEqual({ ...NOTHING, waiting: 1, erased: 1 });
+    expectNothingLeft(f, values);
+    // What happened to the paid operation is still there to be settled.
+    expect(f.rows("jobs")[0]).toMatchObject({ ...data, pendingOperation: "paid.call" });
+    expect(f.rows("orders")[0]!.status).toBe("review_hold");
+    // A normal open order is never touched like this.
+    const g = await checkoutFixture();
+    await new Shopper(g).order();
+    await claim(g.store, g);
+    await g.store.commit([
+      {
+        kind: "update",
+        table: "jobs",
+        rowId: g.rows("jobs")[0]!.$id,
+        data: { nextActionAt: "2030-01-01T00:00:00.000Z" },
+      },
+    ]);
+    g.clock.advanceSeconds(300 * DAY);
+    expect(await run(g)).toEqual({ ...NOTHING, waiting: 1 });
+    expect(g.rows("customers")[0]!.phoneSealed).toBeTruthy();
+  });
+
+  it("is not stopped by a damaged order, and does not make it look intact", async () => {
+    for (const snapshotJson of ["{broken", '{"request":{"digest":"abc"},"changed":true}']) {
+      const f = await checkoutFixture();
+      for (let i = 0; i < 3; i += 1) {
+        await new Shopper(f).order();
+        await finish(
+          f,
+          f.rows("orders").findIndex((o) => o.status === "queued"),
+        );
+      }
+      const rowId = f.rows("orders")[0]!.$id;
+      await f.store.commit([{ kind: "update", table: "orders", rowId, data: { snapshotJson } }]);
+      f.clock.advanceSeconds(180 * DAY);
+      expect((await run(f)).erased).toBe(3);
+      const after = f.rows("orders").find((o) => o.$id === rowId)!;
+      expect(String(after.snapshotJson)).not.toContain("digest");
+      expect(digest(String(after.snapshotJson))).not.toBe(after.snapshotChecksum);
+    }
+  });
+
   it("can stop half way, repeat, and run twice at once (H-02)", async () => {
     const f = await checkoutFixture();
     for (let i = 0; i < 5; i += 1) {

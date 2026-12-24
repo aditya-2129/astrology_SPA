@@ -201,7 +201,8 @@ describe("opening an order (E)", () => {
     expect(other.cookies.size).toBe(6);
     expect((await other.submit(forms[0]!)).status).toBe(200);
     for (let i = 0; i < 12; i += 1) await other.start();
-    expect(other.cookies.size).toBe(11);
+    // Orders and open forms together stay within the limit.
+    expect(other.cookies.size).toBe(10);
     await other.call("POST orders/[ref]/forget", forms[0]);
     f.clock.advanceSeconds(10 * 60);
     await other.start();

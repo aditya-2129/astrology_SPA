@@ -11,8 +11,6 @@ import { findProduct, loadOffer } from "./offer.ts";
 const MAX_WAITING = 3;
 /** A newer one is kept beyond that, because its order may be on its way. */
 const SETTLE_SECONDS = 10 * 60;
-/** Keeps all cookies together well below the size a server accepts. */
-const MAX_WAITING_EVER = 10;
 
 export async function startCheckout(
   runtime: CheckoutRuntime,
@@ -40,7 +38,8 @@ export async function startCheckout(
         state === "none" && cookie && now - cookie.startedAt < CHECKOUT_SECONDS * 1000,
     )
     .sort((a, b) => b.cookie!.startedAt - a.cookie!.startedAt)
-    .slice(0, MAX_WAITING_EVER - 1)
+    // Orders and forms together never pass the limit, however many forms are sent.
+    .slice(0, Math.max(0, MAX_ORDERS_PER_BROWSER - orders.length - 1))
     .filter(
       ({ cookie }, i) => i < MAX_WAITING - 1 || now - cookie!.startedAt < SETTLE_SECONDS * 1000,
     );

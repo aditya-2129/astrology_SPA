@@ -5,9 +5,9 @@ import type {
   DetailProblems,
 } from "@arthaveda/checkout/contract";
 
-/** `offline` means nothing was sent. */
+/** `offline` means nothing was sent. `ended` means a sent order was closed or removed elsewhere. */
 export interface OrderProblem {
-  readonly code: CheckoutErrorCode | "offline";
+  readonly code: CheckoutErrorCode | "offline" | "ended";
   readonly fields?: DetailProblems | undefined;
   readonly retryAfter?: number | undefined;
 }

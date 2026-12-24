@@ -62,6 +62,7 @@ Title: **Your order**. Order number, report, language, date, status. No name, nu
 | `invalid_request`      | Something went wrong with this form. Reload the page and try again.                                                                                                    |
 | `bad_origin`           | Same as `invalid_request`                                                                                                                                              |
 | `order_unavailable`    | **This order can't be opened here.** It opens only in the browser that placed it. It also closes after 30 days, or when access was removed or the order was cancelled. |
+| same, when sending     | **This order was already sent, and access to it has ended.** It was cancelled or removed in another tab. Pressing the button again places a new order.                 |
 | `product_unavailable`  | **This report is not available.**                                                                                                                                      |
 | `checkout_expired`     | This order form had to be renewed. Your details are still here. Review them and place the order again.                                                                 |
 | `already_ordered`      | You already placed this order, with other details. The saved order has not changed. (Link to it)                                                                       |

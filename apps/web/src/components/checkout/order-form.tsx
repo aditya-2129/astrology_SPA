@@ -198,6 +198,11 @@ export function OrderForm({ offer }: { offer: Offer }) {
     }
     setBusy(false);
     if (answer.code === "checkout_expired") setCheckout(null);
+    if (answer.code === "order_unavailable") {
+      setCheckout(null);
+      setProblem({ code: "ended" });
+      return;
+    }
     if (answer.code === "invalid_details" && answer.fields) {
       refused(answer.fields);
       if (Object.keys(answer.fields).some((field) => field !== "agreement")) {

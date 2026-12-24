@@ -26,7 +26,7 @@ import {
   type TableId,
 } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
-import { rowToJob } from "./jobs.ts";
+import { rowToJob, type JobRecord } from "./jobs.ts";
 import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
 
 const CLOSED: readonly OrderStatus[] = ["completed", "failed", "cancelled"];
@@ -94,12 +94,19 @@ function emptyOps(customer: Row, profileIds: readonly string[], nowIso: string):
 
 /** The order keeps its settings, without the digest of what the guest sent. */
 function withoutRequest(order: OrderRecord) {
-  const snapshot = JSON.parse(order.snapshotJson) as Record<string, unknown>;
+  // A damaged snapshot must not stop the deletion, and must not look intact afterwards.
+  let snapshot: Record<string, unknown> = {};
+  let intact = digest(order.snapshotJson) === order.snapshotChecksum;
+  try {
+    snapshot = { ...(JSON.parse(order.snapshotJson) as Record<string, unknown>) };
+  } catch {
+    intact = false;
+  }
   delete snapshot.request;
   const snapshotJson = canonicalJson(snapshot);
   return {
     snapshotJson,
-    snapshotChecksum: digest(snapshotJson),
+    snapshotChecksum: digest(intact ? snapshotJson : `damaged:${order.$id}`),
     requestHash: digest(`erased:${order.$id}`),
   };
 }
@@ -270,6 +277,23 @@ export async function runRetention(
     counts[kind] += 1;
   }
 
+  const isWorking = (job: JobRecord) => job.status === "leased" && !isPast(job.nextActionAt);
+
+  const openJobsOf = async (orderId: string) =>
+    (await all("jobs", { filters: [{ field: "orderId", op: "eq", value: orderId }] }))
+      .map(rowToJob)
+      .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status));
+
+  /**
+   * An order that cannot close because nobody settled an operation. Its job stays for a person to
+   * decide, but that must not keep the details beyond the latest date.
+   */
+  async function isStuck(order: OrderRecord): Promise<boolean> {
+    if (CLOSED.includes(order.status)) return false;
+    const jobs = await openJobsOf(order.$id);
+    return jobs.some((job) => job.pendingOperation !== undefined) && !jobs.some(isWorking);
+  }
+
   async function closeUnfinished() {
     const rows = await all("orders", {
       filters: [
@@ -281,17 +305,9 @@ export async function runRetention(
     for (const row of rows) {
       if (counts.closed >= limit) return;
       const order = rowToOrder(row);
-      const jobs = (
-        await all("jobs", { filters: [{ field: "orderId", op: "eq", value: order.$id }] })
-      )
-        .map(rowToJob)
-        .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status));
+      const jobs = await openJobsOf(order.$id);
       // Work in progress ends by itself, and an operation with an unknown result is settled first.
-      const active = jobs.some(
-        (job) =>
-          job.pendingOperation !== undefined ||
-          (job.status === "leased" && !isPast(job.nextActionAt)),
-      );
+      const active = jobs.some((job) => job.pendingOperation !== undefined || isWorking(job));
       if (active || !canTransitionOrder(order.status, "cancelled")) {
         counts.waiting += 1;
         continue;
@@ -335,15 +351,12 @@ export async function runRetention(
       const orders = (
         await all("orders", { filters: [{ field: "customerId", op: "eq", value: customer.$id }] })
       ).map(rowToOrder);
-      const due =
-        orders.length === 0
-          ? isPast(String(customer.retainUntil))
-          : orders.every(
-              (o) =>
-                CLOSED.includes(o.status) &&
-                o.closedAt !== undefined &&
-                isPast(personalEndDate(o.closedAt)),
-            );
+      const pastLatest = isPast(String(customer.retainUntil));
+      let due = orders.length > 0 || pastLatest;
+      for (const o of orders) {
+        const ended = o.closedAt !== undefined && CLOSED.includes(o.status);
+        due &&= ended ? isPast(personalEndDate(o.closedAt!)) : pastLatest && (await isStuck(o));
+      }
       if (!due) continue;
       const profiles = await profilesOf(customer.$id);
       const tokens = (

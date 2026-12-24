@@ -1,6 +1,6 @@
 # ArthaVeda | Antigravity handoff
 
-**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked locally with made-up data on the branch `phase-05/guest-checkout`. It is not pushed, not merged and not checked on Appwrite.**
+**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked locally with made-up data ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5)). It is not checked on Appwrite and not deployed.**
 
 Work in the checkout of this repository that you were given. For records, see [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
@@ -35,7 +35,7 @@ The main chat owns architectural consistency, scope, coordination, final integra
 
 ## 4. Next gate | Phase 05 on Appwrite is not approved
 
-The owner approved Phase 05 for local work with made-up data and local commits. Pushing, a pull request, merging, applying `0008`, creating keys, hosted checks and Phase 06 each need a new approval.
+The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge. Applying `0008`, creating keys, hosted checks and Phase 06 each need a new approval.
 
 The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left there: the next-day reading of C15. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
 

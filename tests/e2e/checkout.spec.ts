@@ -289,6 +289,39 @@ test("keeps the details and one order when the connection fails (G-02)", async (
   await page.reload();
   expect(await orderNumber(page)).toBe(number);
 
+  // The new form was sent, its answer lost, and the order then removed elsewhere: no dead end.
+  await tab.route("**/api/checkout/submit", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await agreeAndPlace(tab, "Place another order");
+  await expect(tab.getByRole("alert").getByText("We could not confirm this")).toBeVisible();
+  await tab.unroute("**/api/checkout/submit");
+  const opened = new URL(page.url()).pathname.split("/").pop()!;
+  const kept = await context.cookies();
+  const newest = kept.find((c) => !c.name.endsWith(opened))!;
+  const gone = await tab.evaluate(
+    async (ref) =>
+      (
+        await fetch(`/api/orders/${ref}/forget`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-arthaveda-order": "1" },
+          body: "{}",
+        })
+      ).status,
+    newest.name.split("_").pop()!,
+  );
+  expect(gone).toBe(200);
+  await context.addCookies(kept);
+  await button(tab, "Place another order").click();
+  await expect(tab.getByRole("alert").getByText("access to it has ended")).toBeVisible();
+  // The next press starts afresh and first shows the other order this browser holds.
+  await button(tab, "Place order").click();
+  await expect(tab.getByText("You placed an order for this report")).toBeVisible();
+  await expect(tab.getByText(number)).toBeVisible();
+  await expect(tab.getByText("access to it has ended")).toHaveCount(0);
+  await expect(button(tab, "Place another order")).toBeEnabled();
+
   // Cancelling asks once more, then the order is gone for good.
   await button(page, "Cancel and delete my details").click();
   await expect(page.getByRole("dialog").getByText("It cannot be undone.")).toBeVisible();
