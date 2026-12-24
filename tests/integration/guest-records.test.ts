@@ -42,6 +42,7 @@ const rowsFor = (over: Partial<GuestDetails> = {}, orderKey = ORDER_KEY) =>
     details: { ...details, ...over },
     languageCode: "en",
     noticeVersion: "order-notice.v1",
+    noticeLanguage: "en",
     placedAt: NOW,
     keys,
   });

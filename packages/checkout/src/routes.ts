@@ -1,0 +1,30 @@
+import { parseEmpty, parseStart, parseSubmission } from "./input.ts";
+import type { CheckoutRuntime } from "./runtime.ts";
+import { placeOrder } from "./services/place-order.ts";
+import { startCheckout } from "./services/start-checkout.ts";
+import { forgetOrder, viewOrder } from "./services/view-order.ts";
+
+export interface RouteContext {
+  readonly runtime: CheckoutRuntime;
+  readonly headers: Headers;
+  readonly body: unknown;
+  /** The `[ref]` in the address, already checked for shape. */
+  readonly ref: string;
+  readonly requestId: string;
+  readonly setCookie: (header: string) => void;
+}
+
+/** Every guest endpoint. A test compares this with the route files on disk. */
+export const CHECKOUT_ROUTES = {
+  "POST checkout/start": (c: RouteContext) =>
+    startCheckout(c.runtime, c.headers, parseStart(c.body), c.setCookie),
+  "POST checkout/submit": (c: RouteContext) =>
+    placeOrder(c.runtime, c.headers, parseSubmission(c.body, c.runtime.clock.nowMs())),
+  "GET orders/[ref]": (c: RouteContext) => viewOrder(c.runtime, c.headers, c.ref),
+  "POST orders/[ref]/forget": (c: RouteContext) => {
+    parseEmpty(c.body);
+    return forgetOrder(c.runtime, c.headers, c.ref, c.setCookie);
+  },
+} satisfies Record<string, (context: RouteContext) => Promise<unknown>>;
+
+export type CheckoutRouteName = keyof typeof CHECKOUT_ROUTES;

@@ -61,6 +61,8 @@ export function buildGuestRows(input: {
   readonly details: GuestDetails;
   readonly languageCode: string;
   readonly noticeVersion: string;
+  /** The language the notice was shown in, which can differ from the report. */
+  readonly noticeLanguage: string;
   readonly placedAt: string;
   readonly keys: PersonalKeys;
 }): RowOperation[] {
@@ -141,7 +143,7 @@ export function buildGuestRows(input: {
             purpose,
             decision: decision ? "granted" : "denied",
             noticeVersion: input.noticeVersion,
-            languageCode,
+            languageCode: input.noticeLanguage,
             source: "web",
             decidedAt: placedAt,
           },

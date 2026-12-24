@@ -19,6 +19,15 @@ import { readLiveControls, rowToProduct } from "./configuration-live.ts";
 import { readActivation, readHead } from "./configuration-rows.ts";
 import { loadRelease } from "./configuration.ts";
 
+/** Why a new order is refused, so callers can tell the reasons apart. */
+export const ORDER_REFUSALS = Object.freeze({
+  product: "Product is not available",
+  notPublished: "Product version is not the published one",
+  version: "Product version is not available",
+  language: "Language is not available",
+  ordering: "Ordering is disabled",
+});
+
 export interface LoadedRelease {
   readonly releaseNumber: number;
   readonly checksum: string;
@@ -169,19 +178,19 @@ export function createConfigurationReader(deps: { store: RowStore }) {
       (v) => v.id === versionId && v.productId === input.productId,
     );
     if (!product || product.status !== "active" || !version) {
-      return refuse("Product is not available");
+      return refuse(ORDER_REFUSALS.product);
     }
     if (input.productVersionId !== undefined && input.productVersionId !== version.id) {
-      return refuse("Product version is not the published one");
+      return refuse(ORDER_REFUSALS.notPublished);
     }
 
     const liveProductRow = await store.get("products", product.id);
     const liveVersionRow = await store.get("product_versions", version.id);
     if (!liveProductRow || rowToProduct(liveProductRow).status !== "active") {
-      return refuse("Product is not available");
+      return refuse(ORDER_REFUSALS.product);
     }
     if (liveVersionRow?.status !== "published" || liveVersionRow.checksum !== version.checksum) {
-      return refuse("Product version is not available");
+      return refuse(ORDER_REFUSALS.version);
     }
 
     const { values, applied } = resolveConfig(content, {
@@ -199,7 +208,7 @@ export function createConfigurationReader(deps: { store: RowStore }) {
       !enabled(live.languages) ||
       (version.languageCodes.length > 0 && !version.languageCodes.includes(code))
     ) {
-      return refuse("Language is not available");
+      return refuse(ORDER_REFUSALS.language);
     }
 
     const flagAllows = (flags: ReleaseContent["flags"], flagKey: string) => {
@@ -218,7 +227,7 @@ export function createConfigurationReader(deps: { store: RowStore }) {
         flagAllows(content.flags, key) && flagAllows(live.flags, key),
       ]),
     );
-    if (flags["ordering.enabled"] !== true) return refuse("Ordering is disabled");
+    if (flags["ordering.enabled"] !== true) return refuse(ORDER_REFUSALS.ordering);
 
     const providers: ProviderRecord[] = content.providers.map((frozen) => {
       const now = live.providers.find((p) => p.providerKey === frozen.providerKey);

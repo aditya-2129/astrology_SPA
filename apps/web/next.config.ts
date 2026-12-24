@@ -6,7 +6,7 @@ loadEnvironment(resolve(__dirname, "../../.env.local"), process.env);
 
 // Next needs inline scripts. `unsafe-eval` is for development only.
 const scripts = `'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`;
-const adminHeaders = [
+const privateHeaders = [
   { key: "Cache-Control", value: "private, no-store" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -29,12 +29,25 @@ const adminHeaders = [
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
-  transpilePackages: ["@arthaveda/admin", "@arthaveda/core", "@arthaveda/database"],
+  transpilePackages: [
+    "@arthaveda/admin",
+    "@arthaveda/checkout",
+    "@arthaveda/core",
+    "@arthaveda/database",
+  ],
   serverExternalPackages: ["node-appwrite"],
   async headers() {
-    return ["/admin", "/admin/:path*", "/api/admin/:path*"].map((source) => ({
+    return [
+      "/admin",
+      "/admin/:path*",
+      "/api/admin/:path*",
+      "/order/:path*",
+      "/my-order/:path*",
+      "/api/checkout/:path*",
+      "/api/orders/:path*",
+    ].map((source) => ({
       source,
-      headers: adminHeaders,
+      headers: privateHeaders,
     }));
   },
 };
