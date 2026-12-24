@@ -7,6 +7,7 @@ const marker = "private-fixture-never-public";
 const serverOnly = [
   "arthaveda-simulated-identity",
   "arthaveda-simulated-checkout",
+  "arthaveda-simulated-accounts",
   "@example.test",
   "node-appwrite",
 ];

@@ -59,3 +59,21 @@ export async function stateOf(
     return error.code === "token_invalid" ? "none" : "closed";
   }
 }
+
+export interface HeldOrder {
+  readonly orderId: string;
+  /** Null once an old record was separated from the person. */
+  readonly customerId: string | null;
+}
+
+/** The order this request can open with its own cookie, or null. Used by customer accounts. */
+export async function heldOrder(
+  runtime: CheckoutRuntime,
+  headers: Headers,
+  ref: string,
+): Promise<HeldOrder | null> {
+  const cookie = readCheckoutCookie(runtime, headers, ref);
+  const state = cookie ? await stateOf(runtime, cookie) : "none";
+  if (typeof state === "string") return null;
+  return { orderId: state.$id, customerId: state.customerId ?? null };
+}

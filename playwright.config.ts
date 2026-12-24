@@ -68,6 +68,7 @@ export default defineConfig({
       ARTHAVEDA_DATA_TARGET: "none",
       ARTHAVEDA_ADMIN_IDENTITY: "simulated",
       ARTHAVEDA_CHECKOUT: "simulated",
+      ARTHAVEDA_ACCOUNTS: "simulated",
       ARTHAVEDA_ADMIN_SIM_SEED: seed,
       ARTHAVEDA_ADMIN_SIM_STATE: stateFile(name),
     },

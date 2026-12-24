@@ -7,7 +7,17 @@ export {
   type CheckoutRuntime,
   type RuntimeInput,
 } from "./runtime.ts";
-export { readCheckoutSettings, resolveCheckoutRuntime } from "./environment.ts";
+export {
+  checkoutRuntimeFrom,
+  readCheckoutSettings,
+  readKey,
+  resolveCheckoutRuntime,
+  type CheckoutEnvironment,
+  type CheckoutSettings,
+} from "./environment.ts";
+export { heldOrder, type HeldOrder } from "./services/access.ts";
+export { stageOf } from "./services/view-order.ts";
+export { productName } from "./services/offer.ts";
 export { CHECKOUT_API_HEADERS, handleCheckout } from "./handler.ts";
 export { CHECKOUT_ROUTES, type CheckoutRouteName } from "./routes.ts";
 export { myOrderPage, orderFormPage, type PageResult } from "./pages.ts";

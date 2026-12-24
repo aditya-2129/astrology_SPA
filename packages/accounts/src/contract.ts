@@ -1,0 +1,113 @@
+/**
+ * Request, response and error types for customer accounts. No runtime import, safe for the browser.
+ * See docs/phase-06/implementation-plan.md section 10 and design.md.
+ */
+import type { Notice, OrderStage } from "@arthaveda/checkout/contract";
+
+export const ACCOUNT_ERROR_STATUS = {
+  invalid_request: 400,
+  phone_invalid: 400,
+  phone_country: 400,
+  agreement_missing: 400,
+  code_wrong: 400,
+  signed_out: 401,
+  bad_origin: 403,
+  recent_needed: 403,
+  /** The same answer for a missing, foreign, ended or used-up sign-in. */
+  signin_ended: 409,
+  notice_changed: 409,
+  /** The same answer whatever the reason. */
+  order_refused: 409,
+  too_many_orders: 409,
+  busy: 429,
+  unavailable: 503,
+  unknown_outcome: 503,
+} as const;
+
+export type AccountErrorCode = keyof typeof ACCOUNT_ERROR_STATUS;
+
+export type AccountResponse<T> =
+  | { readonly ok: true; readonly data: T }
+  | { readonly ok: false; readonly code: AccountErrorCode; readonly requestId: string };
+
+/** Every request other than GET must carry this header with the value `1`. */
+export const ACCOUNT_REQUEST_HEADER = "x-arthaveda-account";
+
+/** Why a sign-in stopped before it was finished. */
+export type SignInStop = "expired" | "other_number" | "forwarded" | "no_number" | "too_many_tries";
+
+export type SignInPurpose = "sign_in" | "change_number";
+
+/** Dark modules as one SVG path. The quiet zone is part of `size`. */
+export interface QrCode {
+  readonly size: number;
+  readonly path: string;
+}
+
+export type SignInView =
+  | { readonly step: "number" }
+  | {
+      readonly step: "send";
+      readonly purpose: SignInPurpose;
+      readonly message: string;
+      /** Opens WhatsApp with the text filled in. Null in the simulator. */
+      readonly link: string | null;
+      readonly businessNumber: string;
+      readonly qr: QrCode;
+      readonly endsAt: string;
+      readonly ending: string;
+    }
+  | {
+      readonly step: "confirm";
+      readonly purpose: SignInPurpose;
+      readonly endsAt: string;
+      readonly ending: string;
+    }
+  | { readonly step: "stopped"; readonly purpose: SignInPurpose; readonly reason: SignInStop };
+
+export type SignInStatus =
+  | { readonly state: "none" | "waiting" | "verified" }
+  | { readonly state: "stopped"; readonly reason: SignInStop };
+
+export type FinishResult =
+  | { readonly next: "account" }
+  /** The same for everyone whose browser is not remembered. */
+  | { readonly next: "choose" }
+  | { readonly next: "recovery_code"; readonly code: string }
+  | { readonly next: "waiting"; readonly opensAt: string };
+
+export type FinishBody =
+  | { readonly choice: "continue" }
+  | { readonly choice: "new"; readonly noticeVersion: string; readonly agree: true };
+
+export interface AccountOrder {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly product: string;
+  readonly placedAt: string;
+  readonly status: OrderStage;
+}
+
+/** No name, full number or birth detail. */
+export interface AccountView {
+  readonly ending: string;
+  readonly orders: readonly AccountOrder[];
+  readonly sessions: readonly {
+    readonly label: string;
+    readonly startedAt: string;
+    readonly current: boolean;
+  }[];
+  readonly remembered: boolean;
+  readonly otherBrowsers: number;
+  readonly hasRecoveryCode: boolean;
+  /** Someone used the recovery code with another number. */
+  readonly numberChangesAt: string | null;
+  /** Signed in within the last 10 minutes. */
+  readonly recent: boolean;
+}
+
+export interface SignInPageData {
+  readonly view: SignInView;
+  readonly notice: Notice;
+  readonly signedIn: boolean;
+}

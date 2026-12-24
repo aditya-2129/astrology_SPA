@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "../..");
 const NODE_BUILTINS = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 
-const CONTRACTS = new Set(["@arthaveda/admin/contract", "@arthaveda/checkout/contract"]);
+const CONTRACTS = new Set([
+  "@arthaveda/admin/contract",
+  "@arthaveda/checkout/contract",
+  "@arthaveda/accounts/contract",
+]);
 
 function listTsFiles(dir: string): string[] {
   let entries;
@@ -100,6 +104,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/database/")) return "database";
         if (p.startsWith("packages/admin/")) return "admin";
         if (p.startsWith("packages/checkout/")) return "checkout";
+        if (p.startsWith("packages/accounts/")) return "accounts";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -174,6 +179,15 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/database/appwrite";
       if (!allowed) errors.push(`${norm}: forbidden import in a server package "${spec}"`);
+    } else if (norm.startsWith("packages/accounts/")) {
+      // Accounts build on checkout, never the other way round, and know nothing about admin.
+      const allowed =
+        isNode ||
+        spec === "@arthaveda/core" ||
+        spec === "@arthaveda/database" ||
+        spec === "@arthaveda/checkout" ||
+        spec === "@arthaveda/checkout/contract";
+      if (!allowed) errors.push(`${norm}: forbidden import in accounts "${spec}"`);
     }
   }
 
@@ -187,6 +201,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/database/src",
       "packages/admin/src",
       "packages/checkout/src",
+      "packages/accounts/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -266,6 +281,10 @@ describe("workspace boundaries (T-A1)", () => {
       ["packages/checkout/src/bad.ts", `import { x } from "@arthaveda/admin";`],
       ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
       ["packages/checkout/src/bad.ts", `import { x } from "node-appwrite";`],
+      ["packages/checkout/src/bad.ts", `import { x } from "@arthaveda/accounts";`],
+      ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/accounts";`],
+      ["packages/accounts/src/bad.ts", `import { x } from "@arthaveda/admin";`],
+      ["packages/accounts/src/bad.ts", `import { x } from "node-appwrite";`],
       [
         "apps/web/src/client.tsx",
         `"use client";\nimport { handleCheckout } from "@arthaveda/checkout";`,
@@ -346,6 +365,7 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/database/src/index.ts",
       "packages/admin/src/index.ts",
       "packages/checkout/src/index.ts",
+      "packages/accounts/src/index.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",
