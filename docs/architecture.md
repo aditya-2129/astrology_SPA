@@ -36,11 +36,11 @@ Stages 02A–02H implemented local contracts under `packages/core`, `packages/da
 
 Allowlisted keys, validators and precedence live in `packages/core/src/config`. `packages/database` holds the draft, review, publish, rollback and retire workflows, a revision-aware reader and pinned synthetic order creation. Migration `0006` adds `feature_flags`, `languages` and `service_providers` and is applied on `arthaveda-dev`. The Phase 04 admin area uses this code. The public page and the Functions do not yet. See [the design](phase-03/design.md).
 
-## Phase 04 admin area (built and tested locally, not deployed)
+## Phase 04 admin area (checked on `arthaveda-dev`, no public site)
 
 - The browser talks only to our Next.js server at `/admin` and `/api/admin/*`. All server logic is in `packages/admin`; web routes and pages are thin.
 - One sealed cookie holds the identity session. It never holds a role. Every page and endpoint asks the identity service again who the person is, whether MFA was passed and what the team membership says. Anything unexpected refuses.
-- The second step accepts only an authenticator set up through this app, proven by its audit record.
-- Configuration changes and their audit row are saved in one transaction. Migration `0007` adds `audit_logs` and has not been applied to any hosted project.
-- The identity service sits behind one interface with two versions: a simulator with made-up accounts for this computer, and an Appwrite adapter tested with a stub only.
+- The second step accepts only an authenticator set up through this app, proven by our own record of that member.
+- Configuration changes and their audit row are saved in one transaction. Migration `0007` adds `audit_logs` and is applied on `arthaveda-dev`.
+- The identity service sits behind one interface with two versions: a simulator with made-up accounts for this computer, and an Appwrite adapter. The adapter's automated tests use a stub. It was also checked on `arthaveda-dev` through the local runner ([results](phase-04/verification.md#hosted-results)).
 - Admin is closed unless its settings are complete. See the [plan](phase-04/implementation-plan.md), [API](phase-04/admin-api.md) and [verification](phase-04/verification.md).

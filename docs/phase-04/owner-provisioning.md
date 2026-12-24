@@ -1,6 +1,6 @@
 # Phase 04 | Owner provisioning and admin members
 
-How an admin account is created, recovered and checked. **Nothing here has been run against a hosted project.** The commands are tested with the mock target and a stub of the Appwrite Teams API. Hosted use needs the owner's separate approval.
+How an admin account is created, recovered and checked. The commands are tested with the mock target and a stub of the Appwrite Teams API. On 24 December 2026 all of them except `replace-owner` were also run on `arthaveda-dev` ([results](verification.md#hosted-results)). **`replace-owner` has never been run on a hosted project.** Hosted use needs the owner's separate approval.
 
 The commands never ask for, accept or print a password, email address or name. They take the user ID shown in the Appwrite Console, and they refuse any other argument without repeating it.
 
