@@ -1,0 +1,94 @@
+/** Fixed facts of Vedic astrology that answers are checked against. */
+
+export const SIGNS = [
+  "Aries",
+  "Taurus",
+  "Gemini",
+  "Cancer",
+  "Leo",
+  "Virgo",
+  "Libra",
+  "Scorpio",
+  "Sagittarius",
+  "Capricorn",
+  "Aquarius",
+  "Pisces",
+] as const;
+export type Sign = (typeof SIGNS)[number];
+
+/** In the order and with the numbers AstrologyAPI uses. */
+export const PLANETS = [
+  "Sun",
+  "Moon",
+  "Mars",
+  "Mercury",
+  "Jupiter",
+  "Venus",
+  "Saturn",
+  "Rahu",
+  "Ketu",
+] as const;
+export type Planet = (typeof PLANETS)[number];
+
+/** The seven planets that have strengths. */
+export const VISIBLE_PLANETS = PLANETS.slice(0, 7) as readonly Planet[];
+
+export const SIGN_LORDS: Readonly<Record<Sign, Planet>> = {
+  Aries: "Mars",
+  Taurus: "Venus",
+  Gemini: "Mercury",
+  Cancer: "Moon",
+  Leo: "Sun",
+  Virgo: "Mercury",
+  Libra: "Venus",
+  Scorpio: "Mars",
+  Sagittarius: "Jupiter",
+  Capricorn: "Saturn",
+  Aquarius: "Saturn",
+  Pisces: "Jupiter",
+};
+
+/** Main periods in their fixed order, with their length in years. Together 120. */
+export const DASHA_YEARS: readonly (readonly [Planet, number])[] = [
+  ["Ketu", 7],
+  ["Venus", 20],
+  ["Sun", 6],
+  ["Moon", 10],
+  ["Mars", 7],
+  ["Rahu", 18],
+  ["Jupiter", 16],
+  ["Saturn", 19],
+  ["Mercury", 17],
+];
+export const DASHA_TOTAL_YEARS = 120;
+export const DASHA_YEAR_DAYS = 365.25;
+
+export const NAKSHATRA_DEGREES = 360 / 27;
+export const PADA_DEGREES = NAKSHATRA_DEGREES / 4;
+
+/** Points of each planet over all twelve signs. Together always 337. */
+export const ASHTAKVARGA_TOTALS = {
+  sun: 48,
+  moon: 49,
+  mars: 39,
+  mercury: 54,
+  jupiter: 56,
+  venus: 52,
+  saturn: 39,
+} as const;
+export const SARVASHTAK_TOTAL = 337;
+
+export const signOf = (degree: number): Sign => SIGNS[Math.floor(degree / 30) % 12]!;
+
+/** The order of the main periods, starting with the given planet. */
+export function dashaOrderFrom(planet: Planet): readonly (readonly [Planet, number])[] {
+  const at = DASHA_YEARS.findIndex(([name]) => name === planet);
+  return [...DASHA_YEARS.slice(at), ...DASHA_YEARS.slice(0, at)];
+}
+
+export const nakshatraLordOf = (degree: number): Planet =>
+  DASHA_YEARS[Math.floor(degree / NAKSHATRA_DEGREES) % 9]![0];
+
+/** The Lahiri value for a year, good to about a hundredth of a degree. */
+export const expectedAyanamsha = (year: number, month: number) =>
+  23.853 + (year + (month - 0.5) / 12 - 2000) * 0.01397;

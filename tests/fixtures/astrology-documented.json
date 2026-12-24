@@ -1,0 +1,987 @@
+{
+  "birth_details": {
+    "year": 1992,
+    "month": 7,
+    "day": 22,
+    "hour": 9,
+    "minute": 21,
+    "latitude": 25.31668,
+    "longitude": 83.01042,
+    "timezone": 5.5,
+    "sunrise": "5:21:28",
+    "sunset": "18:49:35",
+    "ayanamsha": 23.753052294684778
+  },
+  "astro_details": {
+    "ascendant": "Leo",
+    "Varna": "Vaishya",
+    "Vashya": "Maanav",
+    "Yoni": "Gau",
+    "Gan": "Manushya",
+    "Nadi": "Adi",
+    "SignLord": "Mercury",
+    "sign": "Virgo",
+    "Naksahtra": "Uttra Phalguni",
+    "NaksahtraLord": "Sun",
+    "Charan": 3,
+    "Yog": "Vaidhriti",
+    "Karan": "Kaulav",
+    "Tithi": "Krishna Dwadashi",
+    "yunja": "Madhya",
+    "tatva": "Earth",
+    "name_alphabet": "Pa",
+    "paya": "Silver"
+  },
+  "planets": [
+    {
+      "id": 0,
+      "name": "Sun",
+      "fullDegree": 72.18954079246434,
+      "normDegree": 12.189540792464342,
+      "speed": 0.9537797443255392,
+      "isRetro": "false",
+      "sign": "Gemini",
+      "signLord": "Mercury",
+      "nakshatra": "Ardra",
+      "nakshatraLord": "Rahu",
+      "nakshatra_pad": 2,
+      "house": 9,
+      "is_planet_set": false,
+      "planet_awastha": "Yuva"
+    },
+    {
+      "id": 1,
+      "name": "Moon",
+      "fullDegree": 11.72351598586304,
+      "normDegree": 11.72351598586304,
+      "speed": 13.920316198066743,
+      "isRetro": "false",
+      "sign": "Aries",
+      "signLord": "Mars",
+      "nakshatra": "Ashwini",
+      "nakshatraLord": "Ketu",
+      "nakshatra_pad": 4,
+      "house": 7,
+      "is_planet_set": false,
+      "planet_awastha": "Kumara"
+    },
+    {
+      "id": 2,
+      "name": "Mars",
+      "fullDegree": 73.41992352157277,
+      "normDegree": 13.41992352157277,
+      "speed": 0.6649777633290916,
+      "isRetro": "false",
+      "sign": "Gemini",
+      "signLord": "Mercury",
+      "nakshatra": "Ardra",
+      "nakshatraLord": "Rahu",
+      "nakshatra_pad": 3,
+      "house": 9,
+      "is_planet_set": true,
+      "planet_awastha": "Yuva"
+    },
+    {
+      "id": 3,
+      "name": "Mercury",
+      "fullDegree": 85.49171301406825,
+      "normDegree": 25.491713014068253,
+      "speed": -0.29467903633858694,
+      "isRetro": "true",
+      "sign": "Gemini",
+      "signLord": "Mercury",
+      "nakshatra": "Punarvasu",
+      "nakshatraLord": "Jupiter",
+      "nakshatra_pad": 2,
+      "house": 9,
+      "is_planet_set": false,
+      "planet_awastha": "Mrit"
+    },
+    {
+      "id": 4,
+      "name": "Jupiter",
+      "fullDegree": 35.53009646668099,
+      "normDegree": 5.5300964666809875,
+      "speed": 0.2119922731034037,
+      "isRetro": "false",
+      "sign": "Taurus",
+      "signLord": "Venus",
+      "nakshatra": "Krittika",
+      "nakshatraLord": "Sun",
+      "nakshatra_pad": 3,
+      "house": 8,
+      "is_planet_set": false,
+      "planet_awastha": "Mrit"
+    },
+    {
+      "id": 5,
+      "name": "Venus",
+      "fullDegree": 76.57181911264793,
+      "normDegree": 16.57181911264793,
+      "speed": 1.2289765385390012,
+      "isRetro": "false",
+      "sign": "Gemini",
+      "signLord": "Mercury",
+      "nakshatra": "Ardra",
+      "nakshatraLord": "Rahu",
+      "nakshatra_pad": 3,
+      "house": 9,
+      "is_planet_set": true,
+      "planet_awastha": "Yuva"
+    },
+    {
+      "id": 6,
+      "name": "Saturn",
+      "fullDegree": 32.39707346334402,
+      "normDegree": 2.3970734633440216,
+      "speed": 0.10910000257030411,
+      "isRetro": "false",
+      "sign": "Taurus",
+      "signLord": "Venus",
+      "nakshatra": "Krittika",
+      "nakshatraLord": "Sun",
+      "nakshatra_pad": 2,
+      "house": 8,
+      "is_planet_set": false,
+      "planet_awastha": "Mrit"
+    },
+    {
+      "id": 7,
+      "name": "Rahu",
+      "fullDegree": 91.7592615626992,
+      "normDegree": 1.7592615626991943,
+      "speed": -0.05299201968813196,
+      "isRetro": "true",
+      "sign": "Cancer",
+      "signLord": "Moon",
+      "nakshatra": "Punarvasu",
+      "nakshatraLord": "Jupiter",
+      "nakshatra_pad": 4,
+      "house": 10,
+      "is_planet_set": false,
+      "planet_awastha": "Mrit"
+    },
+    {
+      "id": 8,
+      "name": "Ketu",
+      "fullDegree": 271.7592615626992,
+      "normDegree": 1.75926156269918,
+      "speed": -0.05299201968813196,
+      "isRetro": "true",
+      "sign": "Capricorn",
+      "signLord": "Saturn",
+      "nakshatra": "Uttra Shadha",
+      "nakshatraLord": "Sun",
+      "nakshatra_pad": 2,
+      "house": 4,
+      "is_planet_set": false,
+      "planet_awastha": "Mrit"
+    },
+    {
+      "id": 9,
+      "name": "Ascendant",
+      "fullDegree": 207.92868587120444,
+      "normDegree": 27.928685871204436,
+      "speed": 0,
+      "isRetro": false,
+      "sign": "Libra",
+      "signLord": "Venus",
+      "nakshatra": "Vishakha",
+      "nakshatraLord": "Jupiter",
+      "nakshatra_pad": 3,
+      "house": 1,
+      "is_planet_set": false,
+      "planet_awastha": "--"
+    }
+  ],
+  "horo_chart": [
+    {
+      "sign": 7,
+      "sign_name": "Libra",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 8,
+      "sign_name": "Scorpio",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 9,
+      "sign_name": "Sagittarius",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 10,
+      "sign_name": "Capricorn",
+      "planet": ["KETU"],
+      "planet_small": ["Ke "],
+      "planet_degree": []
+    },
+    {
+      "sign": 11,
+      "sign_name": "Aquarius",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 12,
+      "sign_name": "Pisces",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 1,
+      "sign_name": "Aries",
+      "planet": ["MOON"],
+      "planet_small": ["Mo "],
+      "planet_degree": []
+    },
+    {
+      "sign": 2,
+      "sign_name": "Taurus",
+      "planet": ["JUPITER", "SATURN"],
+      "planet_small": ["Ju ", "Sa "],
+      "planet_degree": []
+    },
+    {
+      "sign": 3,
+      "sign_name": "Gemini",
+      "planet": ["SUN", "MARS", "MERCURY", "VENUS"],
+      "planet_small": ["Su ", "Ma ", "Me ", "Ve "],
+      "planet_degree": []
+    },
+    {
+      "sign": 4,
+      "sign_name": "Cancer",
+      "planet": ["RAHU"],
+      "planet_small": ["Ra "],
+      "planet_degree": []
+    },
+    {
+      "sign": 5,
+      "sign_name": "Leo",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    },
+    {
+      "sign": 6,
+      "sign_name": "Virgo",
+      "planet": [],
+      "planet_small": [],
+      "planet_degree": []
+    }
+  ],
+  "shadbala": [
+    {
+      "id": "sun",
+      "is_strong": false,
+      "name": "Sun",
+      "required_minimum_virupa": 390,
+      "strength_percent_of_minimum": 97.714127,
+      "total_shadbala_rupa": 6.351418,
+      "total_shadbala_virupa": 381.085096,
+      "components": {
+        "cheshta_bala": 22.130978,
+        "dig_bala": 42.130978,
+        "drik_bala": -10.668116,
+        "naisargika_bala": 60,
+        "kala_bala": {
+          "abda_masa_vara_hora": 0,
+          "ayana": 8.049923,
+          "natonnata": 56.333333,
+          "paksha": 3.572311,
+          "total": 127.955567,
+          "tribhaga": 60,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 0,
+          "kendradi": 30,
+          "ojayugma": 15,
+          "saptavargaja": 90,
+          "total": 139.535688,
+          "uccha": 4.535688
+        }
+      }
+    },
+    {
+      "id": "moon",
+      "is_strong": true,
+      "name": "Moon",
+      "required_minimum_virupa": 360,
+      "strength_percent_of_minimum": 101.48019,
+      "total_shadbala_rupa": 6.088811,
+      "total_shadbala_virupa": 365.328683,
+      "components": {
+        "cheshta_bala": 3.572311,
+        "dig_bala": 21.441333,
+        "drik_bala": -11.295273,
+        "naisargika_bala": 51.43,
+        "kala_bala": {
+          "abda_masa_vara_hora": 60,
+          "ayana": 60,
+          "natonnata": 3.666667,
+          "paksha": 3.572311,
+          "total": 127.238978,
+          "tribhaga": 0,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 0,
+          "kendradi": 15,
+          "ojayugma": 15,
+          "saptavargaja": 142.5,
+          "total": 172.941333,
+          "uccha": 0.441333
+        }
+      }
+    },
+    {
+      "id": "mars",
+      "is_strong": true,
+      "name": "Mars",
+      "required_minimum_virupa": 300,
+      "strength_percent_of_minimum": 137.922075,
+      "total_shadbala_rupa": 6.896104,
+      "total_shadbala_virupa": 413.766225,
+      "components": {
+        "cheshta_bala": 36.509296,
+        "dig_bala": 49.630989,
+        "drik_bala": 5.243413,
+        "naisargika_bala": 17.14,
+        "kala_bala": {
+          "abda_masa_vara_hora": 45,
+          "ayana": 49.850516,
+          "natonnata": 3.666667,
+          "paksha": 56.427689,
+          "total": 154.944871,
+          "tribhaga": 0,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 0,
+          "kendradi": 30,
+          "ojayugma": 0,
+          "saptavargaja": 120,
+          "total": 150.297656,
+          "uccha": 0.297656
+        }
+      }
+    },
+    {
+      "id": "mercury",
+      "is_strong": false,
+      "name": "Mercury",
+      "required_minimum_virupa": 420,
+      "strength_percent_of_minimum": 98.255026,
+      "total_shadbala_rupa": 6.877852,
+      "total_shadbala_virupa": 412.67111,
+      "components": {
+        "cheshta_bala": 48.572314,
+        "dig_bala": 43.975006,
+        "drik_bala": -12.128372,
+        "naisargika_bala": 25.71,
+        "kala_bala": {
+          "abda_masa_vara_hora": 15,
+          "ayana": 45.694856,
+          "natonnata": 60,
+          "paksha": 3.572311,
+          "total": 124.267167,
+          "tribhaga": 0,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 15,
+          "kendradi": 30,
+          "ojayugma": 15,
+          "saptavargaja": 71.25,
+          "total": 182.274994,
+          "uccha": 51.024994
+        }
+      }
+    },
+    {
+      "id": "jupiter",
+      "is_strong": true,
+      "name": "Jupiter",
+      "required_minimum_virupa": 390,
+      "strength_percent_of_minimum": 135.017326,
+      "total_shadbala_rupa": 8.776126,
+      "total_shadbala_virupa": 526.567573,
+      "components": {
+        "cheshta_bala": 30.638247,
+        "dig_bala": 20.369446,
+        "drik_bala": 4.963154,
+        "naisargika_bala": 34.29,
+        "kala_bala": {
+          "abda_masa_vara_hora": 0,
+          "ayana": 47.60386,
+          "natonnata": 56.333333,
+          "paksha": 3.572311,
+          "total": 167.509505,
+          "tribhaga": 60,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 15,
+          "kendradi": 15,
+          "ojayugma": 30,
+          "saptavargaja": 157.5,
+          "total": 268.79722,
+          "uccha": 51.29722
+        }
+      }
+    },
+    {
+      "id": "venus",
+      "is_strong": true,
+      "name": "Venus",
+      "required_minimum_virupa": 330,
+      "strength_percent_of_minimum": 121.213096,
+      "total_shadbala_rupa": 6.66672,
+      "total_shadbala_virupa": 400.003216,
+      "components": {
+        "cheshta_bala": 52.499868,
+        "dig_bala": 9.639889,
+        "drik_bala": -13.480457,
+        "naisargika_bala": 42.86,
+        "kala_bala": {
+          "abda_masa_vara_hora": 0,
+          "ayana": 15.438384,
+          "natonnata": 56.333333,
+          "paksha": 3.572311,
+          "total": 75.344028,
+          "tribhaga": 0,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 15,
+          "kendradi": 60,
+          "ojayugma": 30,
+          "saptavargaja": 127.5,
+          "total": 233.139889,
+          "uccha": 0.639889
+        }
+      }
+    },
+    {
+      "id": "saturn",
+      "is_strong": true,
+      "name": "Saturn",
+      "required_minimum_virupa": 300,
+      "strength_percent_of_minimum": 109.577304,
+      "total_shadbala_rupa": 5.478865,
+      "total_shadbala_virupa": 328.731913,
+      "components": {
+        "cheshta_bala": 48.115457,
+        "dig_bala": 34.840418,
+        "drik_bala": 12.847973,
+        "naisargika_bala": 8.57,
+        "kala_bala": {
+          "abda_masa_vara_hora": 30,
+          "ayana": 28.687461,
+          "natonnata": 3.666667,
+          "paksha": 56.427689,
+          "total": 118.781816,
+          "tribhaga": 0,
+          "yuddha_correction": 0
+        },
+        "sthana_bala": {
+          "drekkana": 15,
+          "kendradi": 60,
+          "ojayugma": 0,
+          "saptavargaja": 18.75,
+          "total": 105.576248,
+          "uccha": 11.826248
+        }
+      }
+    }
+  ],
+  "bhavabala": {
+    "summary": {
+      "strongest_house_id": 5,
+      "weakest_house_id": 10,
+      "ranked_house_ids_desc": [5, 3, 12, 9, 11, 2, 1, 4, 6, 8, 7, 10]
+    },
+    "houses": [
+      {
+        "bhava_sign": "Sagittarius",
+        "bhavamadhya_longitude": 255,
+        "id": 1,
+        "name": "Lagna",
+        "strength_percent_of_baseline": 49.379332,
+        "total_bhavabala_rupa": 1.975173,
+        "total_bhavabala_virupa": 118.510396,
+        "components": {
+          "bhava_dikbala": 30,
+          "bhava_drigbala": 7.5,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 81.010396
+        }
+      },
+      {
+        "bhava_sign": "Capricorn",
+        "bhavamadhya_longitude": 285,
+        "id": 2,
+        "name": "Dhana",
+        "strength_percent_of_baseline": 51.055224,
+        "total_bhavabala_rupa": 2.042209,
+        "total_bhavabala_virupa": 122.532538,
+        "components": {
+          "bhava_dikbala": 40,
+          "bhava_drigbala": 16.786156,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 65.746383
+        }
+      },
+      {
+        "bhava_sign": "Aquarius",
+        "bhavamadhya_longitude": 315,
+        "id": 3,
+        "name": "Sahaja",
+        "strength_percent_of_baseline": 68.61484,
+        "total_bhavabala_rupa": 2.744594,
+        "total_bhavabala_virupa": 164.675616,
+        "components": {
+          "bhava_dikbala": 40,
+          "bhava_drigbala": 43.929234,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 65.746383
+        }
+      },
+      {
+        "bhava_sign": "Pisces",
+        "bhavamadhya_longitude": 345,
+        "id": 4,
+        "name": "Sukha",
+        "strength_percent_of_baseline": 48.587901,
+        "total_bhavabala_rupa": 1.943516,
+        "total_bhavabala_virupa": 116.610963,
+        "components": {
+          "bhava_dikbala": 60,
+          "bhava_drigbala": 34.643078,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": -59.042511,
+          "bhavanatha_bala": 81.010396
+        }
+      },
+      {
+        "bhava_sign": "Aries",
+        "bhavamadhya_longitude": 15,
+        "id": 5,
+        "name": "Putra",
+        "strength_percent_of_baseline": 87.456801,
+        "total_bhavabala_rupa": 3.498272,
+        "total_bhavabala_virupa": 209.896323,
+        "components": {
+          "bhava_dikbala": 10,
+          "bhava_drigbala": 117.143078,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 82.753245
+        }
+      },
+      {
+        "bhava_sign": "Taurus",
+        "bhavamadhya_longitude": 45,
+        "id": 6,
+        "name": "Ripu",
+        "strength_percent_of_baseline": 21.37507,
+        "total_bhavabala_rupa": 0.855003,
+        "total_bhavabala_virupa": 51.300169,
+        "components": {
+          "bhava_dikbala": 20,
+          "bhava_drigbala": -41.427689,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 72.727857
+        }
+      },
+      {
+        "bhava_sign": "Gemini",
+        "bhavamadhya_longitude": 75,
+        "id": 7,
+        "name": "Yuvati",
+        "strength_percent_of_baseline": 10.055104,
+        "total_bhavabala_rupa": 0.402204,
+        "total_bhavabala_virupa": 24.132249,
+        "components": {
+          "bhava_dikbala": 0,
+          "bhava_drigbala": -49.820766,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": 0,
+          "bhavanatha_bala": 58.953016
+        }
+      },
+      {
+        "bhava_sign": "Cancer",
+        "bhavamadhya_longitude": 105,
+        "id": 8,
+        "name": "Randhra",
+        "strength_percent_of_baseline": 17.900086,
+        "total_bhavabala_rupa": 0.716003,
+        "total_bhavabala_virupa": 42.960206,
+        "components": {
+          "bhava_dikbala": 50,
+          "bhava_drigbala": -35.713844,
+          "bhava_kalabala": 0,
+          "bhava_yuti_bala": -32.214064,
+          "bhavanatha_bala": 60.888114
+        }
+      },
+      {
+        "bhava_sign": "Leo",
+        "bhavamadhya_longitude": 135,
+        "id": 9,
+        "name": "Dharma",
+        "strength_percent_of_baseline": 65.307596,
+        "total_bhavabala_rupa": 2.612304,
+        "total_bhavabala_virupa": 156.738232,
+        "components": {
+          "bhava_dikbala": 50,
+          "bhava_drigbala": 0.893078,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": 32.216677,
+          "bhavanatha_bala": 58.628476
+        }
+      },
+      {
+        "bhava_sign": "Virgo",
+        "bhavamadhya_longitude": 165,
+        "id": 10,
+        "name": "Karma",
+        "strength_percent_of_baseline": 1.788478,
+        "total_bhavabala_rupa": 0.071539,
+        "total_bhavabala_virupa": 4.292348,
+        "components": {
+          "bhava_dikbala": 30,
+          "bhava_drigbala": -67.5,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": -32.160668,
+          "bhavanatha_bala": 58.953016
+        }
+      },
+      {
+        "bhava_sign": "Libra",
+        "bhavamadhya_longitude": 195,
+        "id": 11,
+        "name": "Labha",
+        "strength_percent_of_baseline": 57.830011,
+        "total_bhavabala_rupa": 2.3132,
+        "total_bhavabala_virupa": 138.792025,
+        "components": {
+          "bhava_dikbala": 40,
+          "bhava_drigbala": 0,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": 11.064168,
+          "bhavanatha_bala": 72.727857
+        }
+      },
+      {
+        "bhava_sign": "Scorpio",
+        "bhavamadhya_longitude": 225,
+        "id": 12,
+        "name": "Vyaya",
+        "strength_percent_of_baseline": 67.730954,
+        "total_bhavabala_rupa": 2.709238,
+        "total_bhavabala_virupa": 162.55429,
+        "components": {
+          "bhava_dikbala": 10,
+          "bhava_drigbala": 52.5,
+          "bhava_kalabala": 15,
+          "bhava_yuti_bala": 2.301045,
+          "bhavanatha_bala": 82.753245
+        }
+      }
+    ]
+  },
+  "sarvashtak": {
+    "ashtak_varga": {
+      "type": "Sarvashtak",
+      "sign": 4,
+      "sign_id": "Cancer"
+    },
+    "ashtak_points": {
+      "aries": {
+        "sun": 3,
+        "moon": 3,
+        "mars": 3,
+        "mercury": 7,
+        "jupiter": 4,
+        "venus": 4,
+        "saturn": 1,
+        "ascendant": 0,
+        "total": 25
+      },
+      "taurus": {
+        "sun": 4,
+        "moon": 2,
+        "mars": 3,
+        "mercury": 4,
+        "jupiter": 7,
+        "venus": 4,
+        "saturn": 2,
+        "ascendant": 0,
+        "total": 26
+      },
+      "gemini": {
+        "sun": 5,
+        "moon": 4,
+        "mars": 2,
+        "mercury": 4,
+        "jupiter": 2,
+        "venus": 4,
+        "saturn": 2,
+        "ascendant": 0,
+        "total": 23
+      },
+      "cancer": {
+        "sun": 3,
+        "moon": 6,
+        "mars": 5,
+        "mercury": 5,
+        "jupiter": 6,
+        "venus": 4,
+        "saturn": 3,
+        "ascendant": 0,
+        "total": 32
+      },
+      "leo": {
+        "sun": 3,
+        "moon": 3,
+        "mars": 1,
+        "mercury": 3,
+        "jupiter": 5,
+        "venus": 6,
+        "saturn": 3,
+        "ascendant": 0,
+        "total": 24
+      },
+      "virgo": {
+        "sun": 5,
+        "moon": 3,
+        "mars": 6,
+        "mercury": 4,
+        "jupiter": 2,
+        "venus": 4,
+        "saturn": 5,
+        "ascendant": 0,
+        "total": 29
+      },
+      "libra": {
+        "sun": 4,
+        "moon": 4,
+        "mars": 2,
+        "mercury": 5,
+        "jupiter": 4,
+        "venus": 2,
+        "saturn": 1,
+        "ascendant": 0,
+        "total": 22
+      },
+      "scorpio": {
+        "sun": 3,
+        "moon": 5,
+        "mars": 3,
+        "mercury": 3,
+        "jupiter": 5,
+        "venus": 5,
+        "saturn": 4,
+        "ascendant": 0,
+        "total": 28
+      },
+      "sagittarius": {
+        "sun": 6,
+        "moon": 4,
+        "mars": 2,
+        "mercury": 6,
+        "jupiter": 4,
+        "venus": 7,
+        "saturn": 3,
+        "ascendant": 0,
+        "total": 32
+      },
+      "capricorn": {
+        "sun": 3,
+        "moon": 5,
+        "mars": 2,
+        "mercury": 3,
+        "jupiter": 8,
+        "venus": 4,
+        "saturn": 3,
+        "ascendant": 0,
+        "total": 28
+      },
+      "aquarius": {
+        "sun": 5,
+        "moon": 7,
+        "mars": 6,
+        "mercury": 6,
+        "jupiter": 6,
+        "venus": 5,
+        "saturn": 7,
+        "ascendant": 0,
+        "total": 42
+      },
+      "pisces": {
+        "sun": 4,
+        "moon": 3,
+        "mars": 4,
+        "mercury": 4,
+        "jupiter": 3,
+        "venus": 3,
+        "saturn": 5,
+        "ascendant": 0,
+        "total": 26
+      }
+    }
+  },
+  "major_vdasha": [
+    {
+      "planet": "Ketu",
+      "planet_id": 8,
+      "start": "2-5-1994  14:7",
+      "end": "2-5-2001  8:7"
+    },
+    {
+      "planet": "Venus",
+      "planet_id": 5,
+      "start": "2-5-2001  8:7",
+      "end": "2-5-2021  8:7"
+    },
+    {
+      "planet": "Sun",
+      "planet_id": 0,
+      "start": "2-5-2021  8:7",
+      "end": "2-5-2027  20:7"
+    },
+    {
+      "planet": "Moon",
+      "planet_id": 1,
+      "start": "2-5-2027  20:7",
+      "end": "2-5-2037  8:7"
+    },
+    {
+      "planet": "Mars",
+      "planet_id": 2,
+      "start": "2-5-2037  8:7",
+      "end": "2-5-2044  2:7"
+    },
+    {
+      "planet": "Rahu",
+      "planet_id": 7,
+      "start": "2-5-2044  2:7",
+      "end": "2-5-2062  14:7"
+    },
+    {
+      "planet": "Jupiter",
+      "planet_id": 4,
+      "start": "2-5-2062  14:7",
+      "end": "2-5-2078  14:7"
+    },
+    {
+      "planet": "Saturn",
+      "planet_id": 6,
+      "start": "2-5-2078  14:7",
+      "end": "2-5-2097  8:7"
+    },
+    {
+      "planet": "Mercury",
+      "planet_id": 3,
+      "start": "2-5-2097  8:7",
+      "end": "3-5-2114  14:7"
+    }
+  ],
+  "sub_vdasha": [
+    {
+      "planet": "Sun",
+      "planet_id": 0,
+      "start": "2-5-2021  8:7",
+      "end": "19-8-2021  21:55"
+    },
+    {
+      "planet": "Moon",
+      "planet_id": 1,
+      "start": "19-8-2021  21:55",
+      "end": "18-2-2022  12:55"
+    },
+    {
+      "planet": "Mars",
+      "planet_id": 2,
+      "start": "18-2-2022  12:55",
+      "end": "26-6-2022  9:1"
+    },
+    {
+      "planet": "Rahu",
+      "planet_id": 7,
+      "start": "26-6-2022  9:1",
+      "end": "21-5-2023  2:25"
+    },
+    {
+      "planet": "Jupiter",
+      "planet_id": 4,
+      "start": "21-5-2023  2:25",
+      "end": "8-3-2024  7:13"
+    },
+    {
+      "planet": "Saturn",
+      "planet_id": 6,
+      "start": "8-3-2024  7:13",
+      "end": "18-2-2025  6:55"
+    },
+    {
+      "planet": "Mercury",
+      "planet_id": 3,
+      "start": "18-2-2025  6:55",
+      "end": "25-12-2025  18:1"
+    },
+    {
+      "planet": "Ketu",
+      "planet_id": 8,
+      "start": "25-12-2025  18:1",
+      "end": "2-5-2026  14:7"
+    },
+    {
+      "planet": "Venus",
+      "planet_id": 5,
+      "start": "2-5-2026  14:7",
+      "end": "2-5-2027  20:7"
+    }
+  ],
+  "geo_details": {
+    "geonames": [
+      {
+        "place_name": "Mumbai",
+        "latitude": 19.07283,
+        "longitude": "72.88261",
+        "timezone_id": "Asia/Kolkata",
+        "country_code": "IN"
+      },
+      {
+        "place_name": "Navi Mumbai",
+        "latitude": 19.03681,
+        "longitude": "73.01582",
+        "timezone_id": "Asia/Kolkata",
+        "country_code": "IN"
+      }
+    ]
+  },
+  "timezone_with_dst": {
+    "status": true,
+    "timezone": 5.5,
+    "timezone_in_ms": 19800000,
+    "date": "1992-12-01T00:00:00.000Z"
+  }
+}

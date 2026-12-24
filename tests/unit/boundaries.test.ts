@@ -105,6 +105,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/admin/")) return "admin";
         if (p.startsWith("packages/checkout/")) return "checkout";
         if (p.startsWith("packages/accounts/")) return "accounts";
+        if (p.startsWith("packages/astrology/")) return "astrology";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -145,7 +146,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         isNode ||
         spec === "@arthaveda/core" ||
         spec === "@arthaveda/database" ||
-        spec === "@arthaveda/database/appwrite";
+        spec === "@arthaveda/database/appwrite" ||
+        // The report engine calculates. The entry that can really send is for operators only.
+        (spec === "@arthaveda/astrology" && norm.startsWith("functions/report-engine/"));
       if (!allowed) {
         errors.push(`${norm}: forbidden import in function "${spec}"`);
       }
@@ -155,7 +158,8 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/infrastructure" ||
         spec === "@arthaveda/report-engine" ||
-        spec === "@arthaveda/delivery-engine";
+        spec === "@arthaveda/delivery-engine" ||
+        spec.startsWith("@arthaveda/astrology");
       if (forbidden) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
       }
@@ -179,6 +183,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/database/appwrite";
       if (!allowed) errors.push(`${norm}: forbidden import in a server package "${spec}"`);
+    } else if (norm.startsWith("packages/astrology/")) {
+      const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/database";
+      if (!allowed) errors.push(`${norm}: forbidden import in astrology "${spec}"`);
     } else if (norm.startsWith("packages/accounts/")) {
       // Accounts build on checkout, never the other way round, and know nothing about admin.
       const allowed =
@@ -202,6 +209,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/admin/src",
       "packages/checkout/src",
       "packages/accounts/src",
+      "packages/astrology/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -285,6 +293,17 @@ describe("workspace boundaries (T-A1)", () => {
       ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/accounts";`],
       ["packages/accounts/src/bad.ts", `import { x } from "@arthaveda/admin";`],
       ["packages/accounts/src/bad.ts", `import { x } from "node-appwrite";`],
+      // Nothing that answers a browser can reach the astrology connection.
+      ...["core", "database", "admin", "checkout", "accounts"].map(
+        (name) =>
+          [`packages/${name}/src/bad.ts`, `import { x } from "@arthaveda/astrology";`] as const,
+      ),
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
+      ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
+      ["infrastructure/appwrite/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
       [
         "apps/web/src/client.tsx",
         `"use client";\nimport { handleCheckout } from "@arthaveda/checkout";`,
@@ -366,6 +385,8 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/admin/src/index.ts",
       "packages/checkout/src/index.ts",
       "packages/accounts/src/index.ts",
+      "packages/astrology/src/index.ts",
+      "packages/astrology/src/senders/live.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",
