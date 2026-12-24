@@ -116,7 +116,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // A guest removing access or deleting the details of one order they can open.
   guest_privacy: {
-    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens"],
+    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "calculation_cache"],
     write: [
       "orders",
       "jobs",
@@ -124,11 +124,13 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "birth_profiles",
       "consents",
       "access_tokens",
+      "calculation_cache",
       "audit_logs",
     ],
     createOnly: ["consents"],
+    changeOnly: ["calculation_cache"],
     byIdOnly: ["orders", "jobs", "customers", "birth_profiles"],
-    listBy: { access_tokens: "tokenHash" },
+    listBy: { access_tokens: "tokenHash", calculation_cache: "scopeId" },
   },
   // The clean-up. It finds rows by date and empties them.
   retention: {
@@ -141,6 +143,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "signin_challenges",
       "customer_access",
       "account_orders",
+      "calculation_cache",
       "audit_logs",
     ],
     write: [
@@ -152,8 +155,10 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "signin_challenges",
       "customer_access",
       "account_orders",
+      "calculation_cache",
       "audit_logs",
     ],
+    changeOnly: ["calculation_cache"],
   },
   // Meta's calls. It can only mark a sign-in that already exists.
   whatsapp_webhook: {

@@ -29,6 +29,7 @@ import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
 import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
 import { accountOrderId, removeLinkOps } from "./accounts.ts";
+import { emptyAnswerOps, savedAnswerRows } from "./provider-calls.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const CLOSED: readonly OrderStatus[] = ["completed", "failed", "cancelled"];
@@ -135,6 +136,8 @@ export async function cancelGuestOrder(
     if (order.status === "cancelled" && customer.status === "anonymised") return "cancelled";
     const jobRow = await store.get("jobs", firstJobId(order.$id, "synthetic_report"));
     if (order.status !== "queued" || jobRow?.status !== "queued") return "too_late";
+    // A held calculation that was released waits as "queued" again and can have saved answers.
+    const answers = await savedAnswerRows(store, order.$id);
     const nowIso = clock.nowIso();
     const entry = {
       actorType: "customer",
@@ -149,6 +152,7 @@ export async function cancelGuestOrder(
         unchanged("jobs", jobRow),
         update("jobs", jobRow.$id, { status: "cancelled", finishedAt: nowIso }),
         ...emptyOps(customer, [order.birthProfileId], nowIso),
+        ...emptyAnswerOps(answers),
         revokeOp(input.tokenId, GUEST_CANCELLED, nowIso),
         {
           kind: "create",
@@ -203,6 +207,8 @@ export interface RetentionCounts {
   readonly erased: number;
   /** Old order records separated from their emptied rows. */
   readonly unlinked: number;
+  /** Saved calculation answers emptied. */
+  readonly answers: number;
   /** Due, but left for the next run: work is active or someone changed the row. */
   readonly waiting: number;
 }
@@ -223,7 +229,8 @@ export async function runRetention(
   const audit = createAuditRepository({ store, clock });
   const nowIso = clock.nowIso();
   const limit = options.limit ?? 100;
-  const counts = { closed: 0, erased: 0, unlinked: 0, waiting: 0 };
+  const counts = { closed: 0, erased: 0, unlinked: 0, answers: 0, waiting: 0 };
+  const emptied = new Set<string>();
   const isPast = (iso: string) => Date.parse(iso) <= Date.parse(nowIso);
   const ago = (days: number) => daysAfter(nowIso, -days);
 
@@ -257,6 +264,16 @@ export async function runRetention(
       }
     }
     counts[kind] += 1;
+  }
+
+  /** Always before the customer, so an interrupted run finds what is left by the customer. */
+  async function emptyAnswers(rows: readonly Row[]) {
+    for (let at = 0; at < rows.length; at += 50) {
+      const some = rows.slice(at, at + 50);
+      if (options.apply) await store.commit(emptyAnswerOps(some));
+      for (const row of some) emptied.add(row.$id);
+      counts.answers += some.length;
+    }
   }
 
   const isWorking = (job: JobRecord) => job.status === "leased" && !isPast(job.nextActionAt);
@@ -340,6 +357,7 @@ export async function runRetention(
         due &&= ended ? isPast(personalEndDate(o.closedAt!)) : pastLatest && (await isStuck(o));
       }
       if (!due) continue;
+      for (const o of orders) await emptyAnswers(await savedAnswerRows(store, o.$id));
       const profiles = await profilesOf(customer.$id);
       const tokens = (
         await Promise.all(
@@ -407,8 +425,22 @@ export async function runRetention(
     }
   }
 
+  /** Answers of an order without a customer record, or missed for any other reason. */
+  async function emptyExpiredAnswers() {
+    const rows = await all("calculation_cache", {
+      filters: [
+        { field: "status", op: "in", value: ["fresh", "stale"] },
+        { field: "expiresAt", op: "lte", value: nowIso },
+      ],
+      orderBy: { field: "expiresAt", direction: "asc" },
+    });
+    // A preview empties nothing, so do not count what the customers above already counted.
+    await emptyAnswers(rows.filter((row) => !emptied.has(row.$id)));
+  }
+
   await closeUnfinished();
   await erasePersonal();
+  await emptyExpiredAnswers();
   await unlinkOrders();
   if (options.apply) {
     await audit.append({
