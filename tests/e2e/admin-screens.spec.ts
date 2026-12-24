@@ -65,10 +65,13 @@ function watch(page: Page) {
 /** A code is accepted once, so try the neighbouring time steps the server also accepts. */
 async function enterCode(page: Page, secret: string, label: string | RegExp, button: string) {
   for (const step of [0, 1, -1]) {
-    await page.getByLabel(label).fill(totpCode(secret, Date.now() + step * 30_000));
+    const field = page.getByLabel(label);
+    await field.fill(totpCode(secret, Date.now() + step * 30_000));
     const answered = page.waitForResponse((r) => r.url().includes("/api/admin/"));
     await page.getByRole("button", { name: button, exact: true }).click();
     if ((await answered).ok()) return;
+    // The screen empties the field after a refusal. A code typed before that would be lost.
+    await expect(field).toHaveValue("");
   }
   throw new Error("No code was accepted");
 }

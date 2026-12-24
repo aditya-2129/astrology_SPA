@@ -344,3 +344,5 @@ After the last code change, on Windows with Node 24, as separate commands.
 | `npm.cmd audit`                                            | Not run. It sends the package list to an outside service |
 
 The first try at the build check failed because it was started without npm, which it needs. Some later builds through `npm exec -- node` passed but used another Node version (27 alpha) that npm had fetched. The build was then repeated on Node 24.15.0, and the results above are from that build. No test failed or was skipped.
+
+**GitHub Actions.** On the first commit of the pull request, one of two runs failed in the browser test for first setup. The fault was in the test: it typed the next code before the screen had cleared the refused one, so nothing was sent. Holding back the refusal by half a second gave the same error, and the corrected test passed under the same delay. The application was not changed.
