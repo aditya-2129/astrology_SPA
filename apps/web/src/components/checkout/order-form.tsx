@@ -104,6 +104,8 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  /** The checkout that was sent. It may be saved, so only the server can say that it has ended. */
+  const sent = useRef<string | null>(null);
   /** Set when a refusal, not the person, leads back to the form. */
   const sentBack = useRef(false);
 
@@ -135,6 +137,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
 
   /** The same checkout is used again after a problem, so a repeat never makes a second order. */
   async function begin(): Promise<StartResult | null> {
+    if (checkout?.ref === sent.current && checkout) return checkout;
     if (checkout && Date.parse(checkout.submitBy) - Date.now() > 60_000) return checkout;
     const answer = await orderFetch<StartResult>("checkout/start", { product: offer.slug });
     if (answer.ok) {
@@ -172,6 +175,13 @@ export function OrderForm({ offer }: { offer: Offer }) {
     setBusy(true);
     const started = await begin();
     if (!started) return setBusy(false);
+    if (started.recent && started.recent.ref !== checkout?.recent?.ref) {
+      // An order this page did not know about. Show it before placing another one.
+      setBusy(false);
+      scrollTo(0, 0);
+      return;
+    }
+    sent.current = started.ref;
     const answer = await orderFetch<SubmitResult>(
       "checkout/submit",
       toBody(form, {

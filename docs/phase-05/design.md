@@ -63,7 +63,7 @@ Title: **Your order**. Order number, report, language, date, status. No name, nu
 | `bad_origin`           | Same as `invalid_request`                                                                                                                                              |
 | `order_unavailable`    | **This order can't be opened here.** It opens only in the browser that placed it. It also closes after 30 days, or when access was removed or the order was cancelled. |
 | `product_unavailable`  | **This report is not available.**                                                                                                                                      |
-| `checkout_expired`     | This order form was open too long. Your details are still here. Review them and place the order again.                                                                 |
+| `checkout_expired`     | This order form had to be renewed. Your details are still here. Review them and place the order again.                                                                 |
 | `already_ordered`      | You already placed this order, with other details. The saved order has not changed. (Link to it)                                                                       |
 | `notice_changed`       | The privacy notice was updated. Please reload the page and read it again.                                                                                              |
 | `too_late`             | Work on this order has started, so it can't be cancelled here.                                                                                                         |

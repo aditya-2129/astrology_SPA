@@ -32,6 +32,7 @@ import {
   tokenPepper,
   type CheckoutRuntime,
 } from "../runtime.ts";
+import { stateOf } from "./access.ts";
 import { offersEmail } from "./offer.ts";
 import { stageOf } from "./view-order.ts";
 
@@ -100,6 +101,8 @@ export async function placeOrder(
   });
 
   // A repeat of a saved order comes first: it needs no limit, time or current settings.
+  // Once access has ended, the cookie proves nothing more here than on the order page.
+  if ((await stateOf(runtime, cookie)) === "closed") throw new CheckoutError("order_unavailable");
   const saved = await orders.existing(request);
   if (saved) return answer(saved.order);
 

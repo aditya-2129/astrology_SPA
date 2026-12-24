@@ -7,8 +7,12 @@ import type { CheckoutRuntime } from "../runtime.ts";
 import { stateOf } from "./access.ts";
 import { findProduct, loadOffer } from "./offer.ts";
 
-/** Open forms in other tabs that keep their cookie. Older ones are dropped. */
+/** Open forms in other tabs that keep their cookie. */
 const MAX_WAITING = 3;
+/** A newer one is kept beyond that, because its order may be on its way. */
+const SETTLE_SECONDS = 10 * 60;
+/** Keeps all cookies together well below the size a server accepts. */
+const MAX_WAITING_EVER = 10;
 
 export async function startCheckout(
   runtime: CheckoutRuntime,
@@ -36,7 +40,10 @@ export async function startCheckout(
         state === "none" && cookie && now - cookie.startedAt < CHECKOUT_SECONDS * 1000,
     )
     .sort((a, b) => b.cookie!.startedAt - a.cookie!.startedAt)
-    .slice(0, MAX_WAITING - 1);
+    .slice(0, MAX_WAITING_EVER - 1)
+    .filter(
+      ({ cookie }, i) => i < MAX_WAITING - 1 || now - cookie!.startedAt < SETTLE_SECONDS * 1000,
+    );
   const keep = new Set([...orders, ...waiting].map((s) => s.ref));
   for (const { ref } of states) {
     if (!keep.has(ref)) setCookie(clearCookieHeader(runtime, ref));

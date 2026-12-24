@@ -265,8 +265,18 @@ test("keeps the details and one order when the connection fails (G-02)", async (
   await agreeAndPlace(page);
   await expect(page.getByRole("alert").getByText("We could not confirm this")).toBeVisible();
   await page.unroute("**/api/checkout/submit");
+  // Hours later, or on a phone with a wrong clock, the same press still finds the same order.
+  await page.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 3 * 60 * 60 * 1000;
+  });
+  const starts: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/checkout/start")) starts.push(r.url());
+  });
   await button(page, "Place order").click();
   const number = await orderNumber(page);
+  expect(starts).toEqual([]);
 
   // A new tab with a new form finds that one order, not two.
   const tab = await context.newPage();

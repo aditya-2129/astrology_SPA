@@ -11,7 +11,7 @@ import {
 import { GUEST_ACCESS_SECONDS } from "@arthaveda/core";
 import { authorizePage } from "@arthaveda/admin";
 import { Browser, adminFixture, signedIn } from "./admin-fixture.ts";
-import { PRODUCT, Shopper, checkoutFixture, details } from "./checkout-fixture.ts";
+import { KNOWN_NUMBER, PRODUCT, Shopper, checkoutFixture, details } from "./checkout-fixture.ts";
 
 const API = resolve(import.meta.dirname, "../../apps/web/src/app/api");
 const names = Object.keys(CHECKOUT_ROUTES) as CheckoutRouteName[];
@@ -144,6 +144,11 @@ describe("opening an order (E)", () => {
     expect((await shopper.call("POST orders/[ref]/forget", ref)).data).toEqual({});
     expect(shopper.cookies.size).toBe(0);
     expect((await copy.view(ref)).code).toBe("order_unavailable");
+    // Sending the order again is no way around it, with the same or with changed details.
+    for (const name of ["Madeup Buyer", "Someone Else"]) {
+      const again = await copy.submit(ref, { buyer: { name, phone: KNOWN_NUMBER } });
+      expect(again).toMatchObject({ status: 404, code: "order_unavailable" });
+    }
     expect((await copy.start()).data.recent).toBeNull();
     // The order itself goes on.
     expect(f.rows("orders")[0]!.status).toBe("queued");
@@ -190,7 +195,16 @@ describe("opening an order (E)", () => {
     expect((await shopper.start()).status).toBe(200);
 
     const other = new Shopper(f);
-    for (let i = 0; i < 6; i += 1) await other.start();
+    const forms: string[] = [];
+    for (let i = 0; i < 6; i += 1) forms.push((await other.start()).data.ref);
+    // Several tabs opened together all stay usable.
+    expect(other.cookies.size).toBe(6);
+    expect((await other.submit(forms[0]!)).status).toBe(200);
+    for (let i = 0; i < 12; i += 1) await other.start();
+    expect(other.cookies.size).toBe(11);
+    await other.call("POST orders/[ref]/forget", forms[0]);
+    f.clock.advanceSeconds(10 * 60);
+    await other.start();
     expect(other.cookies.size).toBe(3);
     f.clock.advanceSeconds(2 * 60 * 60);
     await other.start();

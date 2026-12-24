@@ -6,6 +6,8 @@ import {
   AppError,
   RETENTION_DAYS,
   TERMINAL_JOB_STATUSES,
+  canonicalJson,
+  digest,
   canTransitionOrder,
   daysAfter,
   defaultClock,
@@ -74,6 +76,9 @@ function emptyOps(customer: Row, profileIds: readonly string[], nowIso: string):
     }),
     ...profileIds.map((id) =>
       update("birth_profiles", id, {
+        // Required columns, so they get a value that says nothing.
+        relation: "other",
+        timePrecision: "unknown",
         subjectSealed: null,
         placeSealed: null,
         inputHash: null,
@@ -85,6 +90,18 @@ function emptyOps(customer: Row, profileIds: readonly string[], nowIso: string):
       }),
     ),
   ];
+}
+
+/** The order keeps its settings, without the digest of what the guest sent. */
+function withoutRequest(order: OrderRecord) {
+  const snapshot = JSON.parse(order.snapshotJson) as Record<string, unknown>;
+  delete snapshot.request;
+  const snapshotJson = canonicalJson(snapshot);
+  return {
+    snapshotJson,
+    snapshotChecksum: digest(snapshotJson),
+    requestHash: digest(`erased:${order.$id}`),
+  };
 }
 
 const cancelOrderOps = (order: OrderRecord, nowIso: string): RowOperation[] => [
@@ -139,6 +156,7 @@ export async function cancelGuestOrder(
     try {
       await store.commit([
         ...cancelOrderOps(order, nowIso),
+        update("orders", order.$id, withoutRequest(order)),
         unchanged("jobs", jobRow),
         update("jobs", jobRow.$id, { status: "cancelled", finishedAt: nowIso }),
         ...emptyOps(customer, [order.birthProfileId], nowIso),
@@ -271,8 +289,8 @@ export async function runRetention(
       // Work in progress ends by itself, and an operation with an unknown result is settled first.
       const active = jobs.some(
         (job) =>
-          job.status === "leased" &&
-          (job.pendingOperation !== undefined || !isPast(job.nextActionAt)),
+          job.pendingOperation !== undefined ||
+          (job.status === "leased" && !isPast(job.nextActionAt)),
       );
       if (active || !canTransitionOrder(order.status, "cancelled")) {
         counts.waiting += 1;
@@ -343,6 +361,10 @@ export async function runRetention(
           profiles.map((p) => p.$id),
           nowIso,
         ),
+        ...orders.flatMap((o) => [
+          unchanged("orders", o),
+          update("orders", o.$id, withoutRequest(o)),
+        ]),
         ...tokens.map((t) => revokeOp(t.$id, "retention", nowIso)),
         audit.appendOp(
           {

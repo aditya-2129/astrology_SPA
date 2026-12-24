@@ -66,7 +66,7 @@ export function problemText({ code, retryAfter }: OrderProblem): readonly [strin
       return ["This report is not available", ""];
     case "checkout_expired":
       return [
-        "This order form was open too long",
+        "This order form had to be renewed",
         "Your details are still here. Check them and place the order again.",
       ];
     case "already_ordered":

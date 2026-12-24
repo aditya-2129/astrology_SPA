@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createFixedClock } from "@arthaveda/core";
+import { StoreError, createFixedClock, digest } from "@arthaveda/core";
 import {
   MemoryRowStore,
   createJobsRepository,
@@ -51,6 +51,9 @@ function personalValues(f: CheckoutFixture): string[] {
     profile!.subjectSealed,
     profile!.placeSealed,
     profile!.inputHash,
+    JSON.parse(String(f.rows("orders")[0]!.snapshotJson)).request.digest,
+    f.rows("orders")[0]!.requestHash,
+    f.rows("orders")[0]!.snapshotChecksum,
   ].map(String);
 }
 
@@ -59,7 +62,15 @@ function expectNothingLeft(f: CheckoutFixture, values: readonly string[]) {
   expect(values.every((v) => v.length > 20)).toBe(true);
   for (const value of [...values, "Madeup", KNOWN_NUMBER]) expect(text).not.toContain(value);
   expect(f.rows("customers")[0]).toMatchObject({ status: "anonymised" });
-  expect(f.rows("birth_profiles")[0]).toMatchObject({ isActive: false });
+  expect(f.rows("birth_profiles")[0]).toMatchObject({
+    isActive: false,
+    relation: "other",
+    timePrecision: "unknown",
+  });
+  // The settings the order was placed under stay readable, and the checksum still fits.
+  const order = f.rows("orders")[0]!;
+  expect(digest(String(order.snapshotJson))).toBe(order.snapshotChecksum);
+  expect(JSON.parse(String(order.snapshotJson)).configuration).toBeTruthy();
   expect(f.rows("birth_profiles")[0]!.erasedAt).toBeTruthy();
 }
 
@@ -178,6 +189,42 @@ describe("cancel and delete", () => {
     }
   });
 
+  it("lets a worker go on to the next job when a guest cancels under it", async () => {
+    // Path 1: between the worker's two reads of the order. Path 2: Appwrite says `conflict`.
+    for (const path of ["reads", "conflict"] as const) {
+      const f = await checkoutFixture();
+      const shopper = new Shopper(f);
+      const ref = await shopper.order();
+      f.clock.advanceSeconds(1);
+      await new Shopper(f).order();
+      const cancelled = f.rows("orders").find((o) => o.placedAt === NOW)!.$id;
+      let done = false;
+      const cancel = async () => {
+        done = true;
+        expect((await shopper.call(CANCEL, ref, confirm)).status).toBe(200);
+      };
+      const store: RowStore = {
+        get: async (t, id) => {
+          const row = await f.store.get(t, id);
+          if (path === "reads" && !done && id === cancelled) await cancel();
+          return row;
+        },
+        list: (t, q) => f.store.list(t, q),
+        commit: async (ops) => {
+          if (path === "conflict" && !done) {
+            await cancel();
+            throw new StoreError("conflict", "transaction conflict");
+          }
+          return f.store.commit(ops);
+        },
+      };
+      const result = await claim(store, f);
+      expect(done).toBe(true);
+      expect(result!.job.orderId, path).not.toBe(cancelled);
+      expect(f.rows("orders").find((o) => o.$id === cancelled)!.status).toBe("cancelled");
+    }
+  });
+
   it("saves all or nothing at every point of failure", async () => {
     const phases: CommitFault["phase"][] = [
       "before",
@@ -289,6 +336,28 @@ describe("clean-up by date", () => {
     expect(newer.status).toBe("queued");
     const kept = f.rows("customers").find((c) => c.$id === newer.customerId)!;
     expect(before.customers![kept.$id]).toEqual(kept);
+  });
+
+  it("waits for an operation whose result is not settled", async () => {
+    const f = await checkoutFixture();
+    await new Shopper(f).order();
+    const [order, job] = [f.rows("orders")[0]!, f.rows("jobs")[0]!];
+    const set = (pendingOperation: string | null) =>
+      f.store.commit([
+        { kind: "update", table: "orders", rowId: order.$id, data: { status: "review_hold" } },
+        {
+          kind: "update",
+          table: "jobs",
+          rowId: job.$id,
+          data: { status: "review_hold", pendingOperation },
+        },
+      ]);
+    await set("paid.call");
+    f.clock.advanceSeconds(31 * DAY);
+    expect(await run(f)).toEqual({ ...NOTHING, waiting: 1 });
+    expect(f.rows("jobs")[0]!.status).toBe("review_hold");
+    await set(null);
+    expect(await run(f)).toEqual({ ...NOTHING, closed: 1 });
   });
 
   it("can stop half way, repeat, and run twice at once (H-02)", async () => {
