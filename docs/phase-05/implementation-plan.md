@@ -2,9 +2,9 @@
 
 Guest checkout and provisional profiles. Written 24 December 2026.
 
-**Status: approved for local work on 24 December 2026.** The owner accepted every recommendation in [section 15](#15-owner-decisions). Not approved: pushing, hosted changes, deployment, spending or real data. Results are in [verification](verification.md).
+**Status: approved for local work on 24 December 2026.** The owner accepted every recommendation in [section 15](#15-owner-decisions). The owner later approved the merge, migration `0008` and the checks on `arthaveda-dev`. Not approved: deployment, spending or real data. Results are in [verification](verification.md).
 
-**Scope: local work with made-up data only.** No hosted access, deployment, spending, real customers or messages. Hosted checks are listed in [section 13](#13-stages) and need a separate approval. If a decision here changes during the work, update this file in the same step.
+**Scope: local work with made-up data only.** No deployment, spending, real customers or messages. The hosted checks of [section 13](#13-stages) were approved separately and are done. If a decision here changes during the work, update this file in the same step.
 
 ## 0. The design in brief
 

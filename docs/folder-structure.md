@@ -13,7 +13,7 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 | functions/report-engine | Synthetic report-engine Function scaffold, environment validation, and checkpointed handler. |
 | functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
 | content | Non-secret configuration seed (`configuration/seed.json`). |
-| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`). |
+| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the guided Appwrite check of guest orders (`checkout-hosted*.ts`). |
 | tests | Vitest cases, Node network guards, production output checks and Playwright browser tests. |
 | docs | Setup, architecture, developer workflow, Phase 02 to 05 design/evidence and validation guidance. |
 | .github/workflows | Repeatable CI checks with no provider credentials. |

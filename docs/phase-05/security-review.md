@@ -1,6 +1,6 @@
 # Phase 05 | Security review
 
-24 December 2026. Code reading and tests on this computer with made-up data. **Nothing ran against Appwrite.** An independent reviewer, who had not written the code, read the whole change against [the plan](implementation-plan.md) and ran small scripts to confirm suspicions. The writer then fixed the findings. The reviewer then checked the fixes: all six hold, and four smaller problems came up (R7 to R10). Those are fixed and tested, but not reviewed again.
+24 December 2026. Code reading and tests on this computer with made-up data. The review itself did not use Appwrite. The [Appwrite checks](verification.md#appwrite-results) came later. An independent reviewer, who had not written the code, read the whole change against [the plan](implementation-plan.md) and ran small scripts to confirm suspicions. The writer then fixed the findings. The reviewer then checked the fixes: all six hold, and four smaller problems came up (R7 to R10). Those are fixed and tested, but not reviewed again.
 
 **Result: no high finding. Two medium and eight low findings, all fixed.**
 
@@ -34,9 +34,9 @@ R4 changed the shared job code. One existing test of the hosted checker (H-09) u
 
 | ID  | Risk                                                                                                                                                                                          | Before                    |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| O1  | Hosted behaviour is tested with a stub only: real transactions, indexes, cookies and the visitor address header                                                                               | Hosted use                |
+| O1  | Checked on Appwrite: transactions, indexes, races, refusal of strangers ([results](verification.md#appwrite-results)). Not checked: cookies and the visitor address header on a real site     | Public launch             |
 | O2  | The clean-up does not run by itself and empties rows instead of removing them. Choices, tokens, finished jobs and counters are not deleted yet                                                | Real customers            |
-| O3  | Orders are limited, but opening forms and pages is not. Someone could use up the Free plan's reads                                                                                            | Public launch             |
+| O3  | Orders are limited, but opening forms and pages is not. Someone could use up the Free plan's reads. A form visit cost about 270 reads before the fix of 24 December, and costs far fewer now  | Public launch             |
 | O4  | Someone with many addresses can pause ordering for everyone. A human check adds an outside service, so it is an owner decision                                                                | Public launch             |
 | O5  | Notice text, the 3-year period for choices, and whether a proof without a name is enough need a lawyer                                                                                        | Real customers            |
 | O6  | A buyer can lie about age, agreement or the number. No message is sent to a typed number                                                                                                      | Accepted                  |

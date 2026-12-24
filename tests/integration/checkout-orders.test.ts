@@ -62,6 +62,16 @@ describe("ordering without an account (A)", () => {
     expect(f.rows("customers")[0]).not.toHaveProperty("phoneVerifiedAt");
   });
 
+  it("reads the settings once for a form, however many languages are offered", async () => {
+    const f = await checkoutFixture();
+    const { steps, store } = recording(f.store);
+    await new Shopper(f, f.runtimeFor({ store })).start();
+    for (const table of ["feature_flags", "languages", "service_providers"]) {
+      expect(steps.filter((step) => step === `list ${table} `)).toHaveLength(1);
+    }
+    expect(steps.length).toBeLessThan(25);
+  });
+
   it("keeps buyer and family member apart (B-02)", async () => {
     const f = await checkoutFixture();
     await new Shopper(f).order(family);
