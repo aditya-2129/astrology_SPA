@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { FlaskConical } from "lucide-react";
+import type { CheckoutErrorCode } from "@arthaveda/checkout/contract";
+import { problemText } from "@/lib/checkout-text";
+
+export function OrderFrame({
+  simulated,
+  wide,
+  children,
+}: {
+  simulated: boolean;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      {simulated ? (
+        <p className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-sm font-semibold text-info">
+          <FlaskConical size={14} aria-hidden className="shrink-0" />
+          Simulated orders. Made-up details only.
+        </p>
+      ) : null}
+      <header className="border-b border-border py-3">
+        <p className="mx-auto max-w-5xl px-4 text-lg font-semibold text-primary">ArthaVeda</p>
+      </header>
+      <main
+        className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 ${wide ? "max-w-5xl" : "max-w-2xl"}`}
+      >
+        {children}
+      </main>
+    </>
+  );
+}
+
+/** Focus moves here when another step opens, not on the first load. */
+export function StepTitle({ children, focus }: { children: string; focus?: boolean }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus) ref.current?.focus();
+  }, [focus]);
+  useEffect(() => {
+    document.title = `${children} | ArthaVeda`;
+  }, [children]);
+  return (
+    <h1 ref={ref} tabIndex={-1} className="text-2xl font-semibold md:text-[28px]">
+      {children}
+    </h1>
+  );
+}
+
+export function Stopped({ code, simulated }: { code: CheckoutErrorCode; simulated: boolean }) {
+  const [title, body] = problemText({ code });
+  return (
+    <OrderFrame simulated={simulated}>
+      <StepTitle>{title}</StepTitle>
+      {body ? <p>{body.replace("Your details are still here. ", "")}</p> : null}
+    </OrderFrame>
+  );
+}
