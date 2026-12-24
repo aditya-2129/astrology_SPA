@@ -63,7 +63,7 @@ export function prepareCall<K extends OperationKey>(
 ): PreparedCall<K> {
   assertCallable(key, options.liveTest ? "simulated" : options.mode, options.settings);
   const clean = normaliseInput(input, options.nowMs);
-  const call = Object.freeze({
+  const call = frozen({
     key,
     mode: options.mode,
     input: clean,
@@ -71,6 +71,12 @@ export function prepareCall<K extends OperationKey>(
   });
   prepared.add(call);
   return call;
+}
+
+/** What was checked is what is sent: nothing inside can be changed or added afterwards. */
+function frozen<T>(value: T): T {
+  if (value !== null && typeof value === "object") Object.values(value).forEach(frozen);
+  return Object.freeze(value);
 }
 
 export interface CheckedAnswer<K extends OperationKey> {

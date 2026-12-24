@@ -19,19 +19,20 @@ import {
   type IdSource,
 } from "@arthaveda/core";
 import {
+  MAX_QUERY_LIMIT,
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
   scopedStore,
-  spendPeriods,
+  type BudgetFull,
   type JobRecord,
   type Row,
   type RowStore,
 } from "@arthaveda/database";
-import { chartsAgree } from "./answers.ts";
 import { CURRENCY, PROVIDER_KEY, sourceVersion, type AnswerOf } from "./catalogue.ts";
 import { prepareCall, sendCall, type Sender } from "./connection.ts";
 import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.ts";
+import { mustFit } from "./fit.ts";
 import { parseBirthInput, type DashaPeriod, type OperationInput } from "./input.ts";
 import {
   DHAN_YOG_PLAN,
@@ -40,11 +41,14 @@ import {
   type Estimate,
   type PlanSlot,
 } from "./plan.ts";
+import { isSimulatedSender } from "./senders/simulated.ts";
 import {
   DEFAULT_TIMEOUT_MS,
+  HIGHEST_LIMITS,
   assertCallable,
   costOf,
   lowerLimits,
+  planLimitMicros,
   readOperationSetting,
   type OperationSettings,
   type SpendLimits,
@@ -133,7 +137,6 @@ const AFTER_ERROR: Record<
 
 /** The newest published version of each definition. Only unpublished ones count as switched off. */
 function current(rows: readonly Row[]): Map<string, Row> {
-  if (rows.length >= 100) throw new AppError("invalid", "Too many calculation settings");
   const found = new Map<string, Row>();
   for (const row of rows) {
     const key = String(row.defKey);
@@ -147,7 +150,54 @@ function current(rows: readonly Row[]): Map<string, Row> {
   return found;
 }
 
+/** All versions, old ones too. Many price changes must not stop reports. */
+async function allRows(
+  store: RowStore,
+  table: "astrology_endpoints" | "calculation_plans",
+): Promise<readonly Row[]> {
+  const rows: Row[] = [];
+  for (;;) {
+    const last = rows.at(-1);
+    const page = await store.list(table, {
+      limit: MAX_QUERY_LIMIT,
+      ...(last ? { cursorAfter: last.$id } : {}),
+    });
+    rows.push(...page);
+    if (page.length < MAX_QUERY_LIMIT) return rows;
+    if (rows.length >= 2_000) throw new AppError("invalid", "Too many settings", "too_many_rows");
+  }
+}
+
 export async function runCalculation(
+  deps: CalculationDeps,
+  input: CalculationInput,
+): Promise<CalculationOutcome> {
+  let { job } = input;
+  try {
+    return await calculate(deps, {
+      ...input,
+      onJob(next) {
+        job = next;
+        input.onJob?.(next);
+      },
+    });
+  } catch (error) {
+    const isTooMany = isAppError(error) && error.detailCode === "too_many_rows";
+    if (!isTooMany || job.status !== "leased" || job.pendingOperation !== undefined) throw error;
+    // More rows than anything we do could make. A person looks, and the order does not fail.
+    const jobs = createJobsRepository({
+      store: scopedStore(deps.store, "calculation"),
+      clock: deps.clock ?? defaultClock,
+    });
+    const { leaseOwner } = input;
+    const failure = { errorCode: "too_many_rows", failureClass: "validation" as const };
+    job = await jobs.hold({ job, leaseOwner, ...failure });
+    input.onJob?.(job);
+    return { status: "held", job, code: failure.errorCode, stopRun: false };
+  }
+}
+
+async function calculate(
   deps: CalculationDeps,
   input: CalculationInput,
 ): Promise<CalculationOutcome> {
@@ -169,7 +219,8 @@ export async function runCalculation(
   };
 
   // Live use has no product code in this phase, whatever a setting or a catalogue entry says.
-  if (sender.mode !== "simulated") throw new AstrologyError("operation_disabled", "not_checked");
+  if (sender.mode !== "simulated" || !isSimulatedSender(sender))
+    throw new AstrologyError("operation_disabled", "not_checked");
   const mode = sender.mode;
 
   const order = await createOrdersRepository({ store, clock }).getById(job.orderId);
@@ -181,20 +232,15 @@ export async function runCalculation(
 
   // Everything that can be refused without money.
   const settings: { -readonly [K in keyof OperationSettings]: OperationSettings[K] } = {};
-  const list = (table: "astrology_endpoints" | "calculation_plans") =>
-    store.list(table, { limit: 100 });
-  const endpoints = current(await list("astrology_endpoints"));
+  const endpoints = current(await allRows(store, "astrology_endpoints"));
   for (const { operation } of plan.slots) {
     const row = endpoints.get(operation);
     if (row) settings[operation] = readOperationSetting(row);
   }
-  const planRow = current(await list("calculation_plans")).get(plan.key);
+  const planRow = current(await allRows(store, "calculation_plans")).get(plan.key);
   const limits = lowerLimits(deps.limits);
   const reportMicros = planRow
-    ? Math.min(
-        limits.reportMicros,
-        lowerLimits({ reportMicros: planRow.maxCostMicros as number }).reportMicros,
-      )
+    ? Math.min(limits.reportMicros, planLimitMicros(planRow))
     : limits.reportMicros;
   const calls = createProviderCallsRepository({
     store,
@@ -202,6 +248,7 @@ export async function runCalculation(
     ...keys,
     mode,
     limits: { ...limits, reportMicros },
+    highest: HIGHEST_LIMITS,
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
   });
 
@@ -249,7 +296,7 @@ export async function runCalculation(
     }
   } catch (error) {
     if (!isAppError(error) || error.detailCode !== "answer_damaged") throw error;
-    // Never paid again by itself: a wrong key would look the same for every order.
+    // Never paid again by itself: a wrong key looks the same for every order.
     return hold("answer_damaged", "validation");
   }
   const major = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
@@ -260,13 +307,13 @@ export async function runCalculation(
 
   /** Waits for a new day or month. What could never fit goes to a person. */
   const outOfBudget = async (
-    full: "report" | "day" | "month",
+    { full, until }: BudgetFull,
     micros: number,
   ): Promise<CalculationOutcome> => {
     const code = "budget_exhausted";
     const never = full === "report" || micros > Math.min(limits.dayMicros, limits.monthMicros);
-    if (never) return hold(code, "validation");
-    const nextActionAt = spendPeriods(mode, clock.nowMs())[full].end;
+    if (never || until === undefined) return hold(code, "validation");
+    const nextActionAt = until;
     move(
       await jobs.yieldForBudget({
         job,
@@ -304,7 +351,7 @@ export async function runCalculation(
         currency: CURRENCY,
       },
     });
-    if (!reserved.ok) return outOfBudget(reserved.full, costMicros);
+    if (!reserved.ok) return outOfBudget(reserved, costMicros);
     const { reservation } = reserved;
     move(reserved.job);
 
@@ -315,12 +362,11 @@ export async function runCalculation(
     try {
       const answer = await sendCall(call, sender, deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
       value = answer.value;
-      if (slot.slot === "planets") {
-        chartsAgree(
-          answerOf<AnswerOf<"astro_details">>("astro_details"),
-          value as AnswerOf<"planets">,
-        );
-      }
+      mustFit(slot.operation, value, {
+        birth,
+        astro: answerOf<AnswerOf<"astro_details"> | undefined>("astro_details"),
+        planets: answerOf<AnswerOf<"planets"> | undefined>("planets"),
+      });
       report(answer.extraFields ? "ok_extra_fields" : "ok");
     } catch (error) {
       const code = isAstrologyError(error) ? error.code : "result_unknown";

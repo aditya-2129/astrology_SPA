@@ -48,6 +48,10 @@ export interface OperationSetting {
 }
 export type OperationSettings = Partial<Readonly<Record<OperationKey, OperationSetting>>>;
 
+/** The report limit of a plan row. A missing or damaged one means no spending. */
+export const planLimitMicros = (row: Readonly<Record<string, unknown>>): number =>
+  isAmount(row.maxCostMicros) ? Math.min(row.maxCostMicros, HIGHEST_LIMITS.reportMicros) : 0;
+
 /** What the database says about one operation. Unreadable means switched off. */
 export function readOperationSetting(row: Readonly<Record<string, unknown>>): OperationSetting {
   return {

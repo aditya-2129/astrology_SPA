@@ -22,5 +22,8 @@ export const daysAfter = (iso: string, days: number) =>
 export const latestEndDate = (placedAt: string) =>
   daysAfter(placedAt, RETENTION_DAYS.unfinishedOrder + RETENTION_DAYS.personalDetails);
 
-export const personalEndDate = (closedAt: string) =>
-  daysAfter(closedAt, RETENTION_DAYS.personalDetails);
+/** Never after the latest date, also when an order was held for months and ended late. */
+export function personalEndDate(closedAt: string, placedAt: string): string {
+  const ends = [daysAfter(closedAt, RETENTION_DAYS.personalDetails), latestEndDate(placedAt)];
+  return ends.sort((a, b) => Date.parse(a) - Date.parse(b))[0]!;
+}

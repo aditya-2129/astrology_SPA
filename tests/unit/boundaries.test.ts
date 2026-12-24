@@ -38,22 +38,29 @@ function normalizePosix(p: string): string {
   return p.replaceAll("\\", "/");
 }
 
+/** An import whose target is only known when it runs. No rule below could judge it. */
+const UNREADABLE = "(not a fixed text)";
+
 function collectSpecifiers(sourceFile: ts.SourceFile): string[] {
   const specs: string[] = [];
   function visit(node: ts.Node) {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
+      ts.isStringLiteralLike(node.moduleSpecifier)
     ) {
       specs.push(node.moduleSpecifier.text);
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [first] = node.arguments;
+      specs.push(first && ts.isStringLiteralLike(first) ? first.text : UNREADABLE);
+    } else if (ts.isIdentifier(node) && node.text === "createRequire") {
+      specs.push(UNREADABLE);
     } else if (
       ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments[0] &&
-      ts.isStringLiteral(node.arguments[0])
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "require"
     ) {
-      specs.push(node.arguments[0].text);
+      specs.push(UNREADABLE);
     } else if (
       ts.isImportEqualsDeclaration(node) &&
       ts.isExternalModuleReference(node.moduleReference) &&
@@ -94,6 +101,14 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
   }
 
   for (const spec of collectSpecifiers(sf)) {
+    if (spec === UNREADABLE) {
+      // Operators' scripts are started by hand, and are not part of the product.
+      if (!norm.startsWith("scripts/")) errors.push(`${norm}: import of something not fixed`);
+      continue;
+    }
+    if (norm.startsWith("apps/web/") && spec.startsWith("@/") && spec.includes("..")) {
+      errors.push(`${norm}: "${spec}" leaves its folder`);
+    }
     const isRelative = spec.startsWith("./") || spec.startsWith("../");
     const isNode = spec.startsWith("node:") || NODE_BUILTINS.has(spec);
 
@@ -113,6 +128,10 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("scripts/")) return "scripts";
         return "other";
       };
+      // Only its own public entry leads to it, and only operators may use that.
+      if (target.startsWith("packages/astrology/src/senders/live")) {
+        errors.push(`${norm}: forbidden import of the live connection`);
+      }
       if (owner(norm) !== owner(target) && owner(target) !== "other") {
         errors.push(`${norm}: forbidden cross-workspace relative import "${spec}" -> ${target}`);
       }
@@ -304,6 +323,14 @@ describe("workspace boundaries (T-A1)", () => {
       ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
       ["infrastructure/appwrite/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
       ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
+      ["packages/astrology/src/index.ts", `export * from "./senders/live.ts";`],
+      ["packages/astrology/src/senders/simulated.ts", `import { x } from "./live.ts";`],
+      ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/astrology/live`);"],
+      ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/${name}`);"],
+      ["functions/report-engine/src/bad.ts", "const n = '@arthaveda/astrology/live'; import(n);"],
+      ["functions/report-engine/src/bad.ts", `import { createRequire } from "node:module";`],
+      ["apps/web/src/bad.ts", `const x = require("@arthaveda/astrology");`],
+      ["apps/web/src/bad.ts", `import "@/../../../packages/astrology/src/senders/live.ts";`],
       [
         "apps/web/src/client.tsx",
         `"use client";\nimport { handleCheckout } from "@arthaveda/checkout";`,

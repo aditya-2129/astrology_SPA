@@ -66,6 +66,7 @@ export function astrologyFixture(options: { faults?: CommitFault[]; now?: string
         monthMicros: 500 * RUPEE,
         ...limits,
       },
+      highest: { reportMicros: 3 * RUPEE, dayMicros: 50 * RUPEE, monthMicros: 500 * RUPEE },
       sleep: async () => undefined,
     });
   const rows = (table: TableId): Row[] => Object.values(store.snapshot().tables[table] ?? {});

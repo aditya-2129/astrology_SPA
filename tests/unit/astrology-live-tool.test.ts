@@ -1,6 +1,8 @@
 /** The live test tool with a stand-in for the network. It has never been run for real. */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createSimulatedSender, type SimulatedFault } from "@arthaveda/astrology";
 import { createLiveSender, type FetchLike } from "@arthaveda/astrology/live";
@@ -13,7 +15,7 @@ import {
 
 const GOOD = "madeup-good-token";
 const BAD = "madeup-wrong-token";
-const MARK = "dist/astrology-live-started.txt";
+const MARK = join(homedir(), ".arthaveda", "astrology-live-started.txt");
 
 /** Answers like the service, from the simulated one. */
 function network(fault: (no: number) => SimulatedFault | undefined = () => undefined) {

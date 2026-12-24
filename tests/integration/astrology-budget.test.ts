@@ -7,6 +7,7 @@ import {
   scopedStore,
   spendPeriods,
   type CommitFault,
+  type Row,
   type RowStore,
 } from "@arthaveda/database";
 import { CALL, LEASE, NOW, astrologyFixture } from "./astrology-fixture.ts";
@@ -57,8 +58,9 @@ describe("reserving money", () => {
     ] as const) {
       const f = astrologyFixture();
       const c = await f.claimed();
-      expect(await f.calls(limits).blockedBy(c.order.$id, 100_000)).toBe(name);
-      expect(await reserve(f, c, limits)).toEqual({ ok: false, full: name });
+      const full = { full: name };
+      expect(await f.calls(limits).blockedBy(c.order.$id, 100_000)).toMatchObject(full);
+      expect(await reserve(f, c, limits)).toMatchObject({ ok: false, ...full });
       expect(f.rows("provider_usage")).toEqual([]);
       expect([f.counter(DAY), f.counter(MONTH)]).toEqual([0, 0]);
       expect((await f.job(c.job.$id)).pendingOperation).toBeUndefined();
@@ -73,7 +75,63 @@ describe("reserving money", () => {
       const data = { hardLimit: 10 ** 12 };
       await f.store.commit([{ kind: "update", table: "usage_counters", rowId: row.$id, data }]);
     }
-    expect(await reserve(f, c, { dayMicros: 50_000 })).toEqual({ ok: false, full: "day" });
+    expect(await reserve(f, c, { dayMicros: 50_000 })).toMatchObject({ ok: false, full: "day" });
+  });
+
+  it("lets a raised limit work at once, not only in the next month", async () => {
+    const f = astrologyFixture();
+    const c = await f.claimed();
+    expect((await reserve(f, c, { dayMicros: 0, monthMicros: 0 })).ok).toBe(false);
+    expect((await reserve(f, c)).ok).toBe(true);
+    // A stored limit that somebody lowered still counts.
+    const d = await f.claimed();
+    for (const row of f.rows("usage_counters")) {
+      const data = { hardLimit: 100_000 };
+      await f.store.commit([{ kind: "update", table: "usage_counters", rowId: row.$id, data }]);
+    }
+    expect(await reserve(f, d)).toMatchObject({ ok: false, full: "month" });
+  });
+
+  it("treats a missing or damaged number in a counter as no room", async () => {
+    for (const change of [{ hardLimit: undefined }, { hardLimit: null }, { consumed: undefined }]) {
+      const f = astrologyFixture();
+      const c = await f.claimed();
+      await f.calls().blockedBy(c.order.$id, 1);
+      const damaged: RowStore = {
+        list: (table, query) => f.store.list(table, query),
+        commit: (ops) => f.store.commit(ops),
+        async get(table, id) {
+          const row = await f.store.get(table, id);
+          return row && table === "usage_counters" ? ({ ...row, ...change } as Row) : row;
+        },
+      };
+      expect(await f.calls({}, damaged).blockedBy(c.order.$id, 1), JSON.stringify(change)).toEqual(
+        expect.objectContaining({ full: "month" }),
+      );
+      if ("hardLimit" in change) {
+        expect((await reserve(f, c, {}, CALL, damaged)).ok).toBe(false);
+        expect(f.rows("provider_usage")).toEqual([]);
+      }
+    }
+  });
+
+  it("waits for the end of the day that was full, also when midnight passes meanwhile", async () => {
+    // One second before midnight in India.
+    const f = astrologyFixture({ now: "2026-12-24T18:29:59.000Z" });
+    const limits = { dayMicros: 100_000 };
+    expect((await reserve(f, await f.claimed(), limits)).ok).toBe(true);
+    const c = await f.claimed();
+    const slow: RowStore = {
+      get: (table, id) => f.store.get(table, id),
+      list: (table, query) => f.store.list(table, query),
+      commit: (ops) => {
+        if (ops.some((op) => op.table === "provider_usage")) f.clock.advanceSeconds(2);
+        return f.store.commit(ops);
+      },
+    };
+    const until = "2026-12-24T18:30:00.000Z";
+    expect(await reserve(f, c, limits, CALL, slow)).toEqual({ ok: false, full: "day", until });
+    expect((await reserve(f, c, limits)).ok).toBe(true);
   });
 
   it("gives the last ten paise to one of two jobs at the same moment", async () => {
@@ -221,7 +279,7 @@ describe("ending a call", () => {
     const r = await reserved(f, next);
     // A repeat has its own number, so it can never be mixed up with the first call.
     expect(r.reservation.operationKey).toBe(`${c.job.$id}:planets:2`);
-    expect(await calls.blockedBy(c.order.$id, 1)).toBe("report");
+    expect(await calls.blockedBy(c.order.$id, 1)).toEqual({ full: "report" });
   });
 });
 
@@ -299,8 +357,13 @@ describe("the calculation identity", () => {
     }
     // Nobody else can write what was spent.
     for (const [name, rule] of Object.entries(SERVICE_ACCESS_MATRIX)) {
-      if (name.startsWith("calculation")) continue;
+      if (name.startsWith("calculation") || name === "retention") continue;
       expect(rule.write, name).not.toContain("provider_usage");
     }
+    // The clean-up ends a call that nobody settled. It cannot add one, or look for one.
+    const cleaning = scopedStore(f.store, "retention");
+    await expect(cleaning.list("provider_usage", {})).rejects.toMatchObject(refused);
+    const added = { kind: "create", table: "provider_usage", rowId: "pus_x", data: {} } as const;
+    await expect(cleaning.commit([added])).rejects.toMatchObject(refused);
   });
 });

@@ -69,12 +69,15 @@ describe("saved answers", () => {
       expect(text).not.toContain(value);
   });
 
-  it("are not found by another order, another mode or another lookup key", async () => {
+  it("are not found by another order, and never paid again because of a wrong lookup key", async () => {
     const { f, c } = await withAnswer();
     const other = await f.claimed();
     expect((await f.calls().savedAnswers(other.order.$id)).find(MATCH)).toBeNull();
     f.keys.lookupKey.fill(7);
-    expect((await f.calls().savedAnswers(c.order.$id)).find(MATCH)).toBeNull();
+    const saved = await f.calls().savedAnswers(c.order.$id);
+    expect(() => saved.find(MATCH)).toThrow(/damaged/);
+    // A question that was never asked is still only a new question.
+    expect(saved.find(`${MATCH} `)).toBeNull();
   });
 
   it("count as damaged when anything in the row was changed", async () => {
@@ -85,6 +88,7 @@ describe("saved answers", () => {
       { resultChecksum: "0".repeat(64) },
       { mode: "live" },
       { status: "stale" },
+      { cacheHash: "0".repeat(64) },
     ];
     for (const change of changes) {
       const t = await withAnswer();

@@ -123,9 +123,13 @@ export function normaliseInput(input: OperationInput, nowMs: number): OperationI
     case "birth":
       return { kind: "birth", birth: parseBirthInput(input.birth, nowMs) };
     case "period": {
-      const { planet, start, end } = input.period;
-      const moment = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-      if (!PLANETS.includes(planet) || !moment.test(start) || !moment.test(end)) {
+      const { planet, start, end } = input.period ?? {};
+      const isReal = (text: string) =>
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text) &&
+        !Number.isNaN(Date.parse(`${text}:00.000Z`)) &&
+        new Date(`${text}:00.000Z`).toISOString().startsWith(text);
+      // The same format, so the texts are in the order of time.
+      if (!PLANETS.includes(planet) || !isReal(start) || !isReal(end) || start >= end) {
         throw refuse("period");
       }
       return {
@@ -136,7 +140,8 @@ export function normaliseInput(input: OperationInput, nowMs: number): OperationI
     }
     case "place": {
       const place = cleanPlace(input.place);
-      if (place === null) throw refuse("place");
+      // Someone typing a number or an e-mail address into the wrong field must not send it on.
+      if (place === null || /[@<>]|\d[\d -]{3,}\d/.test(place)) throw refuse("place");
       return { kind: "place", place, rows: whole(input.rows, 1, 10, "place") };
     }
     case "offset":

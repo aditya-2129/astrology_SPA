@@ -1,7 +1,7 @@
 /**
  * Made-up answers in the documented form. Every value follows from the request, so the same birth
- * always gets the same chart, and the parts fit together. It is not astronomy: no value is right,
- * and every row made from it is marked as simulated.
+ * always gets the same chart, and the parts fit together. It is not astronomy: only the Sun is
+ * near its real place, and every row made from it is marked as simulated.
  */
 import { canonicalJson, digest } from "@arthaveda/core";
 import type { ProviderRequest } from "../catalogue.ts";
@@ -19,6 +19,7 @@ import {
   expectedAyanamsha,
   nakshatraLordOf,
   signOf,
+  sunDegree,
   type Planet,
 } from "../zodiac.ts";
 
@@ -114,6 +115,18 @@ function chartOf(body: ProviderRequest["body"]) {
     ["Ascendant", ...PLANETS].map((name) => [name, random(name) * 359.999]),
   ) as Record<Planet | "Ascendant", number>;
   degrees.Ketu = (degrees.Rahu + 180) % 360;
+  const at = (key: string) => Number(body[key]);
+  // Place and offset questions have no birth, and no chart either.
+  if (body.year !== undefined) {
+    degrees.Sun = sunDegree({
+      year: at("year"),
+      month: at("month"),
+      day: at("day"),
+      hour: at("hour"),
+      minute: at("min"),
+      timezone: at("tzone"),
+    });
+  }
   return { random, degrees };
 }
 
@@ -386,6 +399,25 @@ function answerFor({ path, body }: ProviderRequest): unknown {
   }
 }
 
+const simulated = new WeakSet<object>();
+/** True only for what this file made. The word `simulated` on any other object proves nothing. */
+export const isSimulatedSender = (sender: Sender) => simulated.has(sender);
+
+/** For tests that do something around a request. It gets the simulated answer and no network. */
+export function aroundSimulated(
+  inner: SimulatedSender,
+  send: (request: ProviderRequest, answer: () => Promise<ProviderReply>) => Promise<ProviderReply>,
+): SimulatedSender {
+  const sender = Object.freeze({
+    mode: "simulated" as const,
+    requests: inner.requests,
+    send: (request: ProviderRequest, signal: AbortSignal) =>
+      send(request, () => inner.send(request, signal)),
+  });
+  simulated.add(sender);
+  return sender;
+}
+
 export function createSimulatedSender(options: SimulatedOptions = {}): SimulatedSender {
   const requests: string[] = [];
 
@@ -429,7 +461,9 @@ export function createSimulatedSender(options: SimulatedOptions = {}): Simulated
         return { status: 200, isJson: true, body: `"${"x".repeat(MAX_ANSWER_BYTES)}"` };
     }
   }
-  return Object.freeze({ mode: "simulated" as const, requests, send });
+  const sender = Object.freeze({ mode: "simulated" as const, requests, send });
+  simulated.add(sender);
+  return sender;
 }
 
 const MAX_WAIT_MS = 60_000;

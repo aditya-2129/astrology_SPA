@@ -89,6 +89,23 @@ export function dashaOrderFrom(planet: Planet): readonly (readonly [Planet, numb
 export const nakshatraLordOf = (degree: number): Planet =>
   DASHA_YEARS[Math.floor(degree / NAKSHATRA_DEGREES) % 9]![0];
 
+/** Where the Sun stands for the Lahiri zodiac, good to a few hundredths of a degree. */
+export function sunDegree(birth: {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly timezone: number;
+}): number {
+  const local = Date.UTC(birth.year, birth.month - 1, birth.day, birth.hour, birth.minute);
+  const days = (local - birth.timezone * 3_600_000 - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+  const mean = 280.46 + 0.9856474 * days;
+  const turn = ((357.528 + 0.9856003 * days) * Math.PI) / 180;
+  const tropical = mean + 1.915 * Math.sin(turn) + 0.02 * Math.sin(2 * turn);
+  return (((tropical - expectedAyanamsha(birth.year, birth.month)) % 360) + 360) % 360;
+}
+
 /** The Lahiri value for a year, good to about a hundredth of a degree. */
 export const expectedAyanamsha = (year: number, month: number) =>
   23.853 + (year + (month - 0.5) / 12 - 2000) * 0.01397;

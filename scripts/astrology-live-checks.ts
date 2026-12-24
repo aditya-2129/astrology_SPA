@@ -5,20 +5,23 @@
 import { canonicalJson } from "@arthaveda/core";
 import {
   OPERATIONS,
-  chartsAgree,
   isAstrologyError,
+  mustFit,
   outlookPeriods,
   prepareCall,
   sendCall,
   type AnswerOf,
+  type AstroFacts,
   type BirthInput,
   type OperationInput,
   type OperationKey,
+  type Positions,
   type ProviderReply,
   type Sender,
 } from "@arthaveda/astrology";
 
 export const MAX_REQUESTS = 19;
+/** Of their list prices, without GST. */
 export const MAX_MICROS = 3_000_000;
 /** Belongs to no customer. A variation of their own public example. */
 export const LIVE_BIRTH: BirthInput = {
@@ -57,6 +60,10 @@ class Stop extends Error {}
 
 export async function runLiveChecks(input: LiveInput) {
   const results: LiveResult[] = [];
+  /** Answers so far. Each new one must fit them. */
+  const known: { birth: BirthInput; astro?: AstroFacts; planets?: Positions } = {
+    birth: LIVE_BIRTH,
+  };
   let requests = 0;
   let micros = 0;
   let stopped: string | null = null;
@@ -97,6 +104,9 @@ export async function runLiveChecks(input: LiveInput) {
       results.push({ no: requests, path, code, ...seen, ...(note ? { note } : {}) });
     try {
       const { value, extraFields } = await sendCall(call, sender, input.timeoutMs ?? 10_000);
+      mustFit(key, value, known);
+      if (key === "astro_details") known.astro = value as AnswerOf<"astro_details">;
+      if (key === "planets") known.planets = value as AnswerOf<"planets">;
       add("ok", [options.look?.(value), extraFields && "extra fields"].filter(Boolean).join(", "));
       return value;
     } catch (error) {
@@ -117,11 +127,7 @@ export async function runLiveChecks(input: LiveInput) {
 
     const astro = await ask("astro_details", birth);
     const planets = await ask("planets", birth, {
-      look: (value) => {
-        if (!astro) return "not compared";
-        chartsAgree(astro, value);
-        return "charts agree";
-      },
+      look: () => (astro ? "charts agree" : "not compared"),
     });
     for (const key of [
       "horo_chart_d2",

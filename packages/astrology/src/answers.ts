@@ -1,6 +1,7 @@
 /**
- * The check of every answer. It returns our own small shape, or throws `answer_invalid`. Sums,
- * repeated input and fixed relations are checked too, so a cut or mixed-up answer cannot pass.
+ * The check of every answer by itself. It returns our own small shape, or throws
+ * `answer_invalid`. Sums and fixed relations are checked too, so a cut answer cannot pass. An
+ * answer about somebody else can: `fit.ts` compares the answers with each other.
  */
 import { dateText, type BirthInput, type DashaPeriod, type OperationInput } from "./input.ts";
 import { AnswerReader, must, mustAgree, refuse } from "./reading.ts";
@@ -549,7 +550,7 @@ export function checkPlaces(
       "place_country",
     );
     return {
-      name: r.text(row.place_name, "place_name"),
+      name: r.placeName(row.place_name, "place_name"),
       latitude: coordinate(row.latitude, 90),
       longitude: coordinate(row.longitude, 180),
       zone: row.timezone_id,

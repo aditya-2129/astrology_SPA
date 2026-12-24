@@ -8,14 +8,18 @@ import {
   isAuditCode,
   isStoreError,
   latestEndDate,
-  rowIdFrom,
   type Clock,
 } from "@arthaveda/core";
 import type { RowOperation, RowStore } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
 import { rowToOrder } from "./orders.ts";
-import { emptyAnswerOps, rowToUsage, savedAnswerRows } from "./provider-calls.ts";
+import {
+  emptyAnswerOps,
+  pendingUsageRow,
+  savedAnswerRows,
+  unknownResultOps,
+} from "./provider-calls.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 export async function releaseHeldCalculation(
@@ -52,21 +56,10 @@ export async function releaseHeldCalculation(
 
   const usageOps: RowOperation[] = [];
   if (job.pendingOperation !== undefined) {
-    const row = await store.get("provider_usage", rowIdFrom("pus_", job.pendingOperation));
-    if (!row || rowToUsage(row).jobId !== job.$id) {
-      throw new AppError("invalid", "The pending operation is not a provider call");
-    }
+    const row = await pendingUsageRow(store, job);
+    if (!row) throw new AppError("invalid", "The pending operation is not a provider call");
     // A worker that stopped during the call could not write this itself.
-    if (row.status === "reserved") {
-      usageOps.push(
-        unchanged("provider_usage", row),
-        update("provider_usage", row.$id, {
-          status: "uncertain",
-          errorCode: "result_unknown",
-          settledAt: nowIso,
-        }),
-      );
-    }
+    usageOps.push(...unknownResultOps(row, nowIso));
   }
   const discarded = input.discardAnswers ? await savedAnswerRows(store, order.$id) : [];
   const audit = createAuditRepository({ store, clock });

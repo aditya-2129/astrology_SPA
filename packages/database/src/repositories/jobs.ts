@@ -16,6 +16,7 @@ import {
 } from "@arthaveda/core";
 import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { rowToOrder } from "./orders.ts";
+import { rowToCounter } from "./usage.ts";
 
 export type JobQueue = "report" | "delivery";
 export type JobKind =
@@ -137,15 +138,31 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
   ): Promise<JobRecord> {
     const maxRetries = options.maxUnknownRetries ?? 3;
     let unknownAttempts = 0;
+    /** Without this, one failed read would make our own saved change look like someone else's. */
+    const read = async () => {
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          return await store.get("jobs", observed.$id);
+        } catch (error) {
+          if (attempt === 3) throw error;
+        }
+      }
+    };
+    /** Saved for certain, and the version number let nobody else through: this is the job now. */
+    const saved = async () => {
+      let fresh: Row | null;
+      try {
+        fresh = await read();
+      } catch {
+        return rowToJob({ ...observed, ...expected, rev: observed.rev + 1 } as unknown as Row);
+      }
+      if (!fresh) throw new AppError("not_found", "Job missing after commit");
+      return rowToJob(fresh);
+    };
 
     for (;;) {
       try {
         await store.commit(ops);
-        const fresh = await store.get("jobs", observed.$id);
-        if (!fresh) {
-          throw new AppError("not_found", "Job missing after commit");
-        }
-        return rowToJob(fresh);
       } catch (error) {
         if (isStoreError(error) && error.code === "limit") {
           if (options.onLimit) {
@@ -162,7 +179,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           throw new AppError("lease_lost", "Lease lost during job commit");
         }
         if (isStoreError(error) && error.code === "unknown_outcome") {
-          const fresh = await store.get("jobs", observed.$id);
+          const fresh = await read();
           if (
             fresh &&
             Number(fresh.rev) === observed.rev + 1 &&
@@ -181,6 +198,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         }
         throw error;
       }
+      return saved();
     }
   }
 
@@ -696,7 +714,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         rowId: counter.counterId,
         column: "consumed",
         by: input.amount,
-        max: Math.min(Number(counterRow.hardLimit), counter.effectiveLimit),
+        max: Math.min(rowToCounter(counterRow).hardLimit, counter.effectiveLimit),
       });
     }
     const data = {

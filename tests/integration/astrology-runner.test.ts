@@ -1,8 +1,9 @@
 /** The whole calculation in the report engine: groups R, E and L. No network. */
 import { describe, expect, it } from "vitest";
-import { ALLOWED_LOG_KEYS, createLogger, createSeededIdSource } from "@arthaveda/core";
+import { ALLOWED_LOG_KEYS, StoreError, createLogger, createSeededIdSource } from "@arthaveda/core";
 import {
   DHAN_YOG_PLAN,
+  aroundSimulated,
   createSimulatedSender,
   runCalculation,
   type SimulatedFault,
@@ -182,14 +183,14 @@ describe("a report with calculations", () => {
     const w = world();
     await w.order();
     let asked = 0;
-    const live = {
-      mode: "live" as const,
-      send: async () => {
-        asked += 1;
-        return { status: 200, isJson: true, body: "{}" };
-      },
+    const send = async () => {
+      asked += 1;
+      return { status: 200, isJson: true, body: "{}" };
     };
-    expect(await w.run(live)).toMatchObject({ succeeded: 0 });
+    expect(await w.run({ mode: "live", send })).toMatchObject({ succeeded: 0 });
+    // The word alone is no proof.
+    w.clock.advanceSeconds(LEASE + 1);
+    expect(await w.run({ mode: "simulated", send })).toMatchObject({ succeeded: 0 });
     expect(asked).toBe(0);
     expect(w.rows("provider_usage")).toEqual([]);
   });
@@ -270,6 +271,136 @@ describe("answers that go wrong", () => {
     expect(sender.requests.filter((p) => p === "shadbala")).toHaveLength(2);
     expect(sender.requests.filter((p) => p === "planets")).toHaveLength(1);
     expectSound(w, sender);
+  });
+});
+
+describe("many settings", () => {
+  const versions = (count: number, columns: RowData): RowData[] =>
+    Array.from({ length: count }, (_, n) => ({
+      defKey: "sarvashtak",
+      version: n + 1,
+      status: n + 1 === count ? "published" : "retired",
+      providerKey: "astrologyapi",
+      pathTemplate: "sarvashtak",
+      verification: "mocked",
+      needsBirthTime: true,
+      timeSensitivity: "static",
+      definitionJson: "{}",
+      checksum: "0".repeat(64),
+      currency: "INR",
+      isEnabled: true,
+      costMicros: 100_000,
+      rev: 0,
+      ...columns,
+    }));
+  const save = async (w: World, rows: RowData[]) => {
+    const ops = rows.map((data, n) => ({
+      kind: "create" as const,
+      table: "astrology_endpoints" as const,
+      rowId: `aep_${String(n).padStart(5, "0")}`,
+      data,
+    }));
+    for (let at = 0; at < ops.length; at += 100) await w.store.commit(ops.slice(at, at + 100));
+  };
+
+  it("old versions of a price never stop a report, and the newest one counts", async () => {
+    const w = world();
+    const { order } = await w.order();
+    const rows = versions(150, {});
+    rows[149] = { ...rows[149]!, costMicros: 200_000 };
+    await save(w, rows);
+    const sender = createSimulatedSender();
+    expect(await w.run(sender)).toMatchObject({ succeeded: 1 });
+    expect(total(w)).toBe((sender.requests.length + 1) * 100_000);
+    expect((await w.orders.getById(order.$id))!.status).toBe("delivery_pending");
+  });
+
+  it("more than anyone could make go to a person, and the order does not fail", async () => {
+    const w = world();
+    const { order, jobId } = await w.order();
+    await save(w, versions(2_000, {}));
+    const sender = createSimulatedSender();
+    expect(await w.run(sender)).toMatchObject({ held: 1 });
+    expect(sender.requests).toEqual([]);
+    expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "too_many_rows" });
+    expect((await w.orders.getById(order.$id))!.status).toBe("review_hold");
+  });
+
+  it("a plan row without a limit means no spending", async () => {
+    const w = world();
+    const { jobId } = await w.order();
+    const store = {
+      get: w.store.get.bind(w.store),
+      commit: w.store.commit.bind(w.store),
+      list: async (...args: Parameters<typeof w.store.list>) =>
+        args[0] === "calculation_plans"
+          ? [{ $id: "cpl_x", defKey: "dhan_yog", version: 1, status: "published" } as never]
+          : w.store.list(...args),
+    };
+    const sender = createSimulatedSender();
+    await w.run(sender, {}, { store });
+    expect(sender.requests).toEqual([]);
+    expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "budget_exhausted" });
+  });
+});
+
+describe("answers that belong to somebody else", () => {
+  /** Good answers about another birth, from one path on. */
+  const swapped = (paths: (path: string) => boolean) => {
+    const other = createSimulatedSender();
+    return aroundSimulated(createSimulatedSender(), async (request, answer) => {
+      const mine = await answer();
+      if (!paths(request.path)) return mine;
+      const body = { ...request.body, day: 24, hour: 5 };
+      return other.send({ ...request, body }, new AbortController().signal);
+    });
+  };
+  it.each([
+    "astro_details",
+    "planets",
+    "horo_chart/D2",
+    "horo_chart/D4",
+    "horo_chart/D9",
+    "horo_chart/D10",
+    "bhavabala",
+    "major_vdasha",
+  ])("%s: is refused, and the report does not finish", async (path) => {
+    const w = world();
+    const { jobId } = await w.order();
+    expect(await w.run(swapped((p) => p === path))).toMatchObject({ held: 1, succeeded: 0 });
+    expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "answer_invalid" });
+  });
+
+  it("is refused when everything after the first answer is another person's", async () => {
+    const w = world();
+    await w.order();
+    const sender = swapped((p) => p !== "birth_details");
+    expect(await w.run(sender)).toMatchObject({ held: 1, succeeded: 0 });
+    // The Sun gives it away, before most of the money is spent.
+    expect(sender.requests).toEqual(["birth_details", "astro_details", "planets"]);
+  });
+});
+
+describe("saved answers that cannot be found or read", () => {
+  it("hold the order after a wrong lookup key and pay for nothing again", async () => {
+    const w = world();
+    const { jobId } = await w.order();
+    const busy = faultOn("sarvashtak", { kind: "status", status: 429 });
+    const sender = createSimulatedSender({ fault: busy });
+    expect(await w.run(sender)).toMatchObject({ retried: 1 });
+    const [asked, paid] = [sender.requests.length, total(w)];
+    w.clock.advanceSeconds(3_000);
+    const lookupKey = Buffer.alloc(32, 7);
+    await w.run(sender, { keys: { ...w.keys, lookupKey } });
+    expect(await w.job(jobId)).toMatchObject({
+      status: "review_hold",
+      lastErrorCode: "answer_damaged",
+    });
+    expect([sender.requests.length, total(w)]).toEqual([asked, paid]);
+    // With the right key again, it goes on where it stopped.
+    await w.release(jobId);
+    expect(await w.run(sender)).toMatchObject({ succeeded: 1 });
+    expect(sender.requests.filter((p) => p === "planets")).toHaveLength(1);
   });
 });
 
@@ -429,13 +560,10 @@ describe("two workers and interrupted runs", () => {
     await w.order();
     const inner = createSimulatedSender();
     // Each answer takes 90 seconds of the run's 15 minutes.
-    const slowly = {
-      mode: "simulated" as const,
-      send: async (...args: Parameters<typeof inner.send>) => {
-        w.clock.advanceSeconds(90);
-        return inner.send(...args);
-      },
-    };
+    const slowly = aroundSimulated(inner, async (_, answer) => {
+      w.clock.advanceSeconds(90);
+      return answer();
+    });
     expect(await w.run(slowly)).toMatchObject({ succeeded: 0 });
     expect(inner.requests.length).toBeLessThan(12);
     w.clock.advanceSeconds(1);
@@ -504,6 +632,44 @@ describe("two workers and interrupted runs", () => {
     expect(finished).toBeGreaterThan(held);
   });
 
+  it("a failed read at any step never causes a second request or a call that was not sent", async () => {
+    const reading = async (failAt: number, times: number) => {
+      const w = world();
+      const { jobId } = await w.order();
+      let reads = 0;
+      const store = {
+        list: w.store.list.bind(w.store),
+        commit: w.store.commit.bind(w.store),
+        get: async (...args: Parameters<typeof w.store.get>) => {
+          reads += 1;
+          if (reads >= failAt && reads < failAt + times)
+            throw new StoreError("unavailable", "madeup");
+          return w.store.get(...args);
+        },
+      };
+      const sender = createSimulatedSender();
+      await w.run(sender, {}, { store }).catch(() => undefined);
+      for (let n = 0; n < 4; n += 1) {
+        w.clock.advanceSeconds(LEASE + 1);
+        await w.run(sender);
+      }
+      return { w, sender, reads, job: await w.job(jobId) };
+    };
+    const { reads } = await reading(1e9, 0);
+    expect(reads).toBeGreaterThan(60);
+    // Three in a row outlast our own repeats of a read.
+    for (const times of [1, 3]) {
+      for (let at = 1; at <= reads; at += 1) {
+        const { w, sender, job } = await reading(at, times);
+        const where = `${times} from read ${at}`;
+        expect(most(sender), where).toBe(1);
+        expect(job.status, where).toBe("succeeded");
+        expect(w.rows("provider_usage"), where).toHaveLength(sender.requests.length);
+        expectSound(w, sender);
+      }
+    }
+  }, 60_000);
+
   it("a worker that disappears at any request leaves the job to a person", async () => {
     for (let number = 1; number <= 12; number += 1) {
       const w = world();
@@ -517,14 +683,11 @@ describe("two workers and interrupted runs", () => {
         commit: (ops: Parameters<typeof w.store.commit>[0]) =>
           gone ? new Promise<never>(() => undefined) : w.store.commit(ops),
       };
-      const sender = {
-        mode: "simulated" as const,
-        send: async (...args: Parameters<typeof inner.send>) => {
-          const reply = await inner.send(...args);
-          if (inner.requests.length === number) gone = true;
-          return reply;
-        },
-      };
+      const sender = aroundSimulated(inner, async (_, answer) => {
+        const reply = await answer();
+        if (inner.requests.length === number) gone = true;
+        return reply;
+      });
       void w.run(sender, {}, { store });
       await new Promise((resolve) => setTimeout(resolve, 60));
       expect(inner.requests).toHaveLength(number);

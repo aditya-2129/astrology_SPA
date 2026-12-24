@@ -4,8 +4,16 @@ import { AstrologyError } from "./errors.ts";
 
 export const refuse = (detail: string) => new AstrologyError("answer_invalid", detail);
 
-/** Letters of any script, digits and a little punctuation. No markup, no addresses. */
-const SAFE_TEXT = /^[\p{L}\p{M}\p{N} .,'’()/-]{1,80}$/u;
+/**
+ * Letters of any script and a little punctuation, starting with a letter. The spellings they use
+ * are not documented, so this is not a fixed list. Whoever writes a report from it must treat it
+ * as a value, never as an instruction.
+ */
+const SAFE_TEXT = /^\p{L}[\p{L}\p{M} .,'’()-]*$/u;
+const SAFE_PLACE = /^\p{L}[\p{L}\p{M}\p{N} .,'’()-]*$/u;
+/** `www.example` or five digits in a row: an address, or a part of a number. */
+const ADDRESS = /[\p{L}\p{N}]\.[\p{L}\p{N}]|\p{N}[\p{N} -]{3,}\p{N}/u;
+const words = (text: string) => text.split(/\s+/).length;
 
 export class AnswerReader {
   /** The answer had fields we do not know. They are dropped, and only this is reported. */
@@ -37,8 +45,21 @@ export class AnswerReader {
   }
 
   text(value: unknown, detail: string): string {
-    if (typeof value !== "string" || !SAFE_TEXT.test(value)) throw refuse(detail);
-    return value.trim();
+    if (typeof value !== "string") throw refuse(detail);
+    const text = value.trim();
+    // What they send for the ascendant, which has no state.
+    if (text === "--") return text;
+    const isSafe = SAFE_TEXT.test(text) && !ADDRESS.test(text);
+    if (!isSafe || text.length > 40 || words(text) > 4) throw refuse(detail);
+    return text;
+  }
+
+  placeName(value: unknown, detail: string): string {
+    if (typeof value !== "string") throw refuse(detail);
+    const text = value.trim();
+    const isSafe = SAFE_PLACE.test(text) && !ADDRESS.test(text);
+    if (!isSafe || text.length > 80 || words(text) > 8) throw refuse(detail);
+    return text;
   }
 
   oneOf<T extends string>(value: unknown, allowed: readonly T[], detail: string): T {

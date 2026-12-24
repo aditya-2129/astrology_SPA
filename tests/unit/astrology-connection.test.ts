@@ -55,6 +55,18 @@ const codeOf = async (run: () => unknown): Promise<string> => {
 };
 
 describe("call plan", () => {
+  it("sends what was checked: nothing can be added afterwards", () => {
+    const birth = { year: 1990, month: 5, day: 10, hour: 19, minute: 55 };
+    const call = prepareCall(
+      "planets",
+      { kind: "birth", birth: { ...birth, latitude: 19.07, longitude: 72.88, timezone: 5.5 } },
+      simulated,
+    );
+    const body = call.request.body as Record<string, unknown>;
+    expect(() => (body.name = "x")).toThrow(TypeError);
+    expect(() => Object.assign(call.input, { kind: "place" })).toThrow(TypeError);
+  });
+
   it("asks for our input back first and for sub-periods last", () => {
     const slots = DHAN_YOG_PLAN.slots.map((s) => s.slot);
     expect(slots[0]).toBe("birth_details");

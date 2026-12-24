@@ -144,6 +144,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "customer_access",
       "account_orders",
       "calculation_cache",
+      "provider_usage",
       "audit_logs",
     ],
     write: [
@@ -156,9 +157,11 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "customer_access",
       "account_orders",
       "calculation_cache",
+      "provider_usage",
       "audit_logs",
     ],
-    changeOnly: ["calculation_cache"],
+    changeOnly: ["calculation_cache", "provider_usage"],
+    byIdOnly: ["provider_usage"],
   },
   // Meta's calls. It can only mark a sign-in that already exists.
   whatsapp_webhook: {

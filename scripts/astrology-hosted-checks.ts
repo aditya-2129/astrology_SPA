@@ -7,7 +7,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { createFieldCipher, createFixedClock, createLogger, latestEndDate } from "@arthaveda/core";
-import { createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
+import { HIGHEST_LIMITS, createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
   buildSyntheticOrderInput,
   createJobsRepository,
@@ -139,6 +139,7 @@ function worldFor(input: CheckInput, tag: string, month: number) {
         ...keys,
         mode: "simulated",
         limits: { reportMicros: 3_000_000, dayMicros, monthMicros: 500_000_000 },
+        highest: HIGHEST_LIMITS,
       }),
     release: (jobId: string) =>
       releaseHeldCalculation(

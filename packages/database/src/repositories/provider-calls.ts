@@ -21,7 +21,7 @@ import {
 } from "@arthaveda/core";
 import { MAX_QUERY_LIMIT, type Row, type RowOperation, type RowStore } from "../store/port.ts";
 import { createJobsRepository, type JobRecord } from "./jobs.ts";
-import { update } from "./row-ops.ts";
+import { unchanged, update } from "./row-ops.ts";
 import { createUsageRepository, type UsageCounterRecord } from "./usage.ts";
 
 export type ProviderMode = "simulated" | "live";
@@ -58,6 +58,12 @@ export interface CallLimits {
 }
 
 export type BudgetScope = "report" | "day" | "month";
+
+/** The first limit without room. `until` is the end of the period that was looked at. */
+export interface BudgetFull {
+  readonly full: BudgetScope;
+  readonly until?: string;
+}
 
 /** One day and one month in Indian time. Simulated and real money have separate counters. */
 export function spendPeriods(mode: ProviderMode, nowMs: number) {
@@ -110,7 +116,13 @@ export interface ProviderCallsDeps {
   readonly cipher: FieldCipher;
   readonly lookupKey: Buffer;
   readonly mode: ProviderMode;
+  /** What applies now. */
   readonly limits: CallLimits;
+  /**
+   * The highest limits there can be. New counters store these, so that raising a limit works at
+   * once and not only in the next day or month.
+   */
+  readonly highest: CallLimits;
   /** Waiting between attempts to save, when another worker was changing the same counter. */
   readonly sleep?: (ms: number) => Promise<unknown>;
 }
@@ -126,7 +138,7 @@ const isBusy = (error: unknown) =>
   (error.code === "conflict" || error.code === "unavailable");
 
 export function createProviderCallsRepository(deps: ProviderCallsDeps) {
-  const { store, cipher, lookupKey, mode, limits } = deps;
+  const { store, cipher, lookupKey, mode, limits, highest } = deps;
   const clock = deps.clock ?? defaultClock;
   const sleep = deps.sleep ?? delay;
   const jobs = createJobsRepository({ store, clock });
@@ -159,8 +171,8 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
         hardLimit,
       });
     return {
-      day: await ensure(periods.day, limits.dayMicros),
-      month: await ensure(periods.month, limits.monthMicros),
+      day: await ensure(periods.day, highest.dayMicros),
+      month: await ensure(periods.month, highest.monthMicros),
     };
   }
   /** The stored limit can be lower than ours, and is never trusted when it is higher. */
@@ -173,19 +185,25 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
       limit: MAX_QUERY_LIMIT,
     });
     // The report limit is reached long before. Counting only a part would hide money.
-    if (rows.length >= MAX_QUERY_LIMIT) throw new AppError("invalid", "Too many usage rows");
+    if (rows.length >= MAX_QUERY_LIMIT) {
+      throw new AppError("invalid", "Too many usage rows", "too_many_rows");
+    }
     return rows.map(rowToUsage).filter((u) => u.mode === mode);
   }
 
   const spent = (rows: readonly UsageRecord[]) =>
     rows.reduce((sum, u) => sum + (u.status === "released" ? 0 : u.estimatedMicros), 0);
 
-  /** The first limit that has no room for the amount, or null. Changes nothing. */
-  async function blockedBy(orderId: string, micros: number): Promise<BudgetScope | null> {
-    if (spent(await usageOf(orderId)) + micros > limits.reportMicros) return "report";
-    const { day, month } = await counters();
-    if (left(month, limits.monthMicros) < micros) return "month";
-    return left(day, limits.dayMicros) < micros ? "day" : null;
+  type Counters = Awaited<ReturnType<typeof counters>>;
+  const fullOf = ({ day, month }: Counters, micros: number): BudgetFull | null => {
+    if (left(month, limits.monthMicros) < micros) return { full: "month", until: month.periodEnd };
+    return left(day, limits.dayMicros) < micros ? { full: "day", until: day.periodEnd } : null;
+  };
+
+  /** The first limit that has no room for the amount, or null. Takes nothing. */
+  async function blockedBy(orderId: string, micros: number): Promise<BudgetFull | null> {
+    if (spent(await usageOf(orderId)) + micros > limits.reportMicros) return { full: "report" };
+    return fullOf(await counters(), micros);
   }
 
   /**
@@ -199,7 +217,7 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
     readonly call: CallToReserve;
   }): Promise<
     | { readonly ok: true; readonly job: JobRecord; readonly reservation: Reservation }
-    | { readonly ok: false; readonly full: BudgetScope }
+    | ({ readonly ok: false } & BudgetFull)
   > {
     const { job, call } = input;
     const earlier = await usageOf(job.orderId);
@@ -257,11 +275,13 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
       };
     } catch (error) {
       if (!isAppError(error) || error.code !== "quota_exhausted") throw error;
-      const now = await counters();
-      return {
-        ok: false,
-        full: left(now.month, limits.monthMicros) < call.costMicros ? "month" : "day",
+      // The same counters again, not those of the clock: a new day may have begun meanwhile.
+      const now = {
+        day: (await usage.getById(both.day.$id)) ?? both.day,
+        month: (await usage.getById(both.month.$id)) ?? both.month,
       };
+      const full = fullOf(now, call.costMicros);
+      return { ok: false, ...(full ?? { full: "day", until: clock.nowIso() }) };
     }
   }
 
@@ -301,7 +321,7 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
     const cacheHash = matchHash(answer.match);
     const resultSealed = cipher.seal(
       { table: "calculation_cache", rowId, column: "resultSealed" },
-      canonicalJson({ cacheHash, value: answer.value }),
+      canonicalJson({ match: answer.match, value: answer.value }),
     );
     return saving(() =>
       jobs.endOperation({
@@ -380,34 +400,69 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
       filters: [{ field: "scopeId", op: "eq", value: orderId }],
       limit: MAX_QUERY_LIMIT,
     });
-    if (rows.length >= MAX_QUERY_LIMIT) throw new AppError("invalid", "Too many saved answers");
-    const byHash = new Map(
-      rows.filter((r) => r.status !== "invalid").map((r) => [String(r.cacheHash), r]),
-    );
+    if (rows.length >= MAX_QUERY_LIMIT) {
+      throw new AppError("invalid", "Too many saved answers", "too_many_rows");
+    }
+    const kept = rows.filter((r) => r.status !== "invalid");
+    const damaged = () => new AppError("invalid", "Saved answer is damaged", "answer_damaged");
+    const cached = new Map<string, { match?: unknown; value?: unknown }>();
+    const open = (row: Row) => {
+      const before = cached.get(row.$id);
+      if (before) return before;
+      const sealed = String(row.resultSealed ?? "");
+      if (digest(sealed) !== row.resultChecksum) throw damaged();
+      const place = { table: "calculation_cache", rowId: row.$id, column: "resultSealed" };
+      try {
+        const opened = JSON.parse(cipher.open(place, sealed)) as { match?: unknown };
+        cached.set(row.$id, opened);
+        return opened;
+      } catch {
+        throw damaged();
+      }
+    };
     return {
       find(match: string): { readonly value: unknown } | null {
         const cacheHash = matchHash(match);
-        const row = byHash.get(cacheHash);
-        if (!row) return null;
-        const damaged = () => new AppError("invalid", "Saved answer is damaged", "answer_damaged");
-        const sealed = String(row.resultSealed ?? "");
-        if (row.mode !== mode || row.status !== "fresh") throw damaged();
-        if (digest(sealed) !== row.resultChecksum) throw damaged();
-        const place = { table: "calculation_cache", rowId: row.$id, column: "resultSealed" };
-        let opened: { cacheHash?: unknown; value?: unknown };
-        try {
-          opened = JSON.parse(cipher.open(place, sealed)) as typeof opened;
-        } catch {
-          throw damaged();
+        const row = kept.find((r) => r.cacheHash === cacheHash);
+        if (!row) {
+          // Paid for already, but under another digest: a wrong lookup key or a changed row.
+          // The same with one that cannot be opened, because nobody knows what it answers.
+          if (kept.some((r) => r.mode === mode && open(r).match === match)) throw damaged();
+          return null;
         }
+        if (row.mode !== mode || row.status !== "fresh") throw damaged();
+        const opened = open(row) as { match?: unknown; value?: unknown };
         // The question is sealed in as well, so two saved answers cannot be exchanged.
-        if (opened.cacheHash !== cacheHash) throw damaged();
+        if (opened.match !== match) throw damaged();
         return { value: opened.value };
       },
     };
   }
 
   return { blockedBy, reserve, saveAnswer, endWithoutAnswer, savedAnswers, usageOf };
+}
+
+/** Nobody learnt how this call ended. Its money stays counted. */
+export function unknownResultOps(usage: Row, nowIso: string): RowOperation[] {
+  if (usage.status !== "reserved") return [];
+  return [
+    unchanged("provider_usage", usage),
+    update("provider_usage", usage.$id, {
+      status: "uncertain",
+      errorCode: "result_unknown",
+      settledAt: nowIso,
+    }),
+  ];
+}
+
+/** The usage row of a job's pending call, or null when the note is not about a provider call. */
+export async function pendingUsageRow(
+  store: RowStore,
+  job: { readonly $id: string; readonly pendingOperation?: string },
+): Promise<Row | null> {
+  if (job.pendingOperation === undefined) return null;
+  const row = await store.get("provider_usage", rowIdFrom("pus_", job.pendingOperation));
+  return row && rowToUsage(row).jobId === job.$id ? row : null;
 }
 
 /** Empties saved answers. The row stays, and nothing in it comes from the birth details. */
