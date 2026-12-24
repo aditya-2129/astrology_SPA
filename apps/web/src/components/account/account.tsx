@@ -210,8 +210,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
   const needsRecent =
     asking !== null &&
     (problem?.code === "recent_needed" ||
-      (!view.recent &&
-        (RECENT.includes(asking) || (asking === "cancel-change" && !view.remembered))));
+      (!view.recent && (RECENT.includes(asking) || asking === "cancel-change")));
   const stopping = needsRecent && asking === "cancel-change";
   const words =
     asking === null || typeof asking === "object" || asking === "change-number"
@@ -364,7 +363,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
               )}
               {stopping ? (
                 <Button busy={busy} busyText="One moment…" onClick={() => void act(true)}>
-                  Stop it without the code
+                  Stop it without signing in
                 </Button>
               ) : null}
               <Button
@@ -384,9 +383,10 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
               {problem?.code !== "recent_needed" ? <Problem ref={alert} problem={problem} /> : null}
               {stopping ? (
                 <p>
-                  Sign in with your number and your recovery code. That stops the change and gives
-                  you a new code. Without the code you can still stop it here, but this account then
-                  closes for good when you are signed out.
+                  Sign in again now. If we ask for your recovery code, using it stops the change and
+                  gives you a new code. If not, stop the change right after. If you can&apos;t sign
+                  in, you can still stop it here. Your recovery code then ends, so you may not be
+                  able to open this account again.
                 </p>
               ) : (
                 <p>

@@ -350,10 +350,10 @@ test("the recovery code opens the account elsewhere and with a delay for a new n
     route.fulfill({ status: 403, json: { code: "recent_needed", requestId: "req_made_up" } }),
   );
   await page.getByRole("dialog").getByRole("button", { name: "Stop this change" }).click();
-  await expect(button(page, "Stop it without the code")).toBeVisible();
+  await expect(button(page, "Stop it without signing in")).toBeVisible();
   await shot(page, "stop-change");
   await page.unroute("**/api/account/cancel-change");
-  await button(page, "Stop it without the code").click();
+  await button(page, "Stop it without signing in").click();
   await expect(page.getByText("You have no recovery code.")).toBeVisible();
   await expect(page.getByText("Someone asked to change your number.")).toHaveCount(0);
 

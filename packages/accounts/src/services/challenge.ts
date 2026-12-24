@@ -1,7 +1,7 @@
 /** Starting a sign-in and looking at this browser's own one. The number is never looked up. */
 import {
   CHALLENGE_SECONDS,
-  CHANGE_LIMITS,
+  LINK_LIMITS,
   OWN_SIGNIN_LIMITS,
   PROTECT_LIMITS,
   RECOVERY_LIMITS,
@@ -48,18 +48,14 @@ const LIMITS = {
   own_start: OWN_SIGNIN_LIMITS,
   recovery: RECOVERY_LIMITS,
   protect: PROTECT_LIMITS,
-  change: CHANGE_LIMITS,
+  link: LINK_LIMITS,
 } as const;
 
-/** Counts one attempt for an account, or for this address when none is given. */
-export async function takeLimits(
-  runtime: AccountRuntime,
-  kind: keyof typeof LIMITS,
-  accountId?: string,
-) {
+/** Counts one attempt for the given row, or for this address when none is given. */
+async function tryLimits(runtime: AccountRuntime, kind: keyof typeof LIMITS, rowId?: string) {
   const subject = limitTag(
     runtime,
-    accountId ? `account:${accountId}` : networkOf(runtime.checkout.clientAddress),
+    rowId ? `row:${rowId}` : networkOf(runtime.checkout.clientAddress),
   );
   const limits: Readonly<Record<string, AttemptLimit>> = LIMITS[kind];
   const counters = Object.entries(limits).map(([name, limit]) =>
@@ -72,7 +68,11 @@ export async function takeLimits(
       nowMs: nowMs(runtime),
     }),
   );
-  const taken = await takeAttempts(signinStore(runtime), counters, () => nowMs(runtime));
+  return takeAttempts(signinStore(runtime), counters, () => nowMs(runtime));
+}
+
+export async function takeLimits(...args: Parameters<typeof tryLimits>): Promise<void> {
+  const taken = await tryLimits(...args);
   if (!taken.ok) throw new AccountError("busy", taken.retryAfter);
 }
 
@@ -129,9 +129,10 @@ export async function startSignin(
 ): Promise<SignInView> {
   const store = signinStore(runtime);
   const own =
-    (await browserOf(runtime, headers, store)) ?? (await sessionOf(runtime, headers, store));
-  if (own) await takeLimits(runtime, "own_start", own.account.$id);
-  else await takeLimits(runtime, "start");
+    (await browserOf(runtime, headers, store))?.access ??
+    (await sessionOf(runtime, headers, store))?.account;
+  const extra = own ? await tryLimits(runtime, "own_start", own.$id) : null;
+  if (!extra?.ok) await takeLimits(runtime, "start");
   const { ids } = runtime.checkout;
   const earlier = await currentSignin(runtime, headers);
   if (earlier) await failSignin(runtime, earlier.row, "replaced");

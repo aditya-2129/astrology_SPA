@@ -178,24 +178,10 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // A signed-in account. It sees an order only by its ID, and never a birth profile.
   account_service: {
-    read: [
-      "customer_access",
-      "customers",
-      "account_orders",
-      "orders",
-      "products",
-      "usage_counters",
-    ],
-    write: [
-      "customer_access",
-      "customers",
-      "account_orders",
-      "consents",
-      "usage_counters",
-      "audit_logs",
-    ],
+    read: ["customer_access", "customers", "account_orders", "orders", "products"],
+    write: ["customer_access", "customers", "account_orders", "consents", "audit_logs"],
     createOnly: ["consents"],
-    byIdOnly: ["customers", "orders", "products", "usage_counters"],
+    byIdOnly: ["customers", "orders", "products"],
     listBy: { customer_access: "accountId", account_orders: "accountId" },
   },
 };

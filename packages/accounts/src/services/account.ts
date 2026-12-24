@@ -122,24 +122,21 @@ async function change(
   options: {
     readonly recent?: boolean;
     readonly action?: AuditAction;
-    /** Signing out, stopping a change and deleting are never counted, so never refused. */
-    readonly counted?: "protect" | "change";
+    /** Only what adds something is counted. The ways out are never refused. */
+    readonly counted?: "protect" | "link";
   },
   build: (current: Current) => Promise<readonly RowOperation[] | null>,
 ): Promise<Current> {
   const { runtime, headers, requestId } = context;
   const store = accountStore(runtime);
   const audit = createAuditRepository({ store, clock: runtime.checkout.clock });
-  if (options.counted) {
-    const { account } = await requireSession(runtime, headers, options);
-    await takeLimits(runtime, options.counted, account.$id);
-  }
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const { access: session, account } = await requireSession(runtime, headers, options);
     const now = nowIso(runtime);
     const current = { session, account, access: await openAccess(store, account.$id), now };
     const operations = await build(current);
     if (!operations) return current;
+    if (options.counted && attempt === 0) await takeLimits(runtime, options.counted, account.$id);
     try {
       await store.commit([
         ...operations,
@@ -224,13 +221,10 @@ export async function forgetBrowser(context: Context, scope: "this" | "others"):
   }
   await change(context, { recent: true, action: "account.browsers_forgotten" }, async (current) => {
     const own = await browserOf(context.runtime, context.headers);
-    return [
-      guard(current),
-      ...ending(
-        current,
-        current.access.filter((row) => row.kind === "browser" && row.$id !== own?.access.$id),
-      ),
-    ];
+    const others = current.access.filter(
+      (row) => row.kind === "browser" && row.$id !== own?.access.$id,
+    );
+    return others.length === 0 ? null : [guard(current), ...ending(current, others)];
   });
   return {};
 }
@@ -298,20 +292,15 @@ export async function newRecoveryCode(context: Context): Promise<{ readonly code
 
 /**
  * Whoever asked for the change knows the recovery code, so that ends as well. A new code needs a
- * recent sign-in. Someone who could not get one any more is told first, and signing in with the
- * code stops the change too. Without the code they can still stop it.
+ * recent sign-in, which may not be possible any more afterwards. So that comes first, and doing it
+ * with the code stops the change too. `withoutCode` stops it for someone who cannot do that.
  */
 export async function stopNumberChange(
   context: Context,
   input: { readonly withoutCode: boolean },
 ): Promise<Done> {
-  const { runtime, headers } = context;
-  const { access: session, account } = await requireSession(runtime, headers);
-  if (!input.withoutCode && !isRecent(runtime, session)) {
-    const browser = await browserOf(runtime, headers);
-    if (browser?.account.$id !== account.$id) throw new AccountError("recent_needed");
-  }
-  await change(context, { action: "account.number_change_stopped" }, async (current) => {
+  const options = { recent: !input.withoutCode, action: "account.number_change_stopped" } as const;
+  await change(context, options, async (current) => {
     const waiting = current.access.filter((row) => row.kind === "pending_change");
     if (waiting.length === 0) return null;
     const codes = current.access.filter((row) => row.kind === "recovery");
@@ -385,7 +374,7 @@ export async function linkOrder(context: Context, ref: string): Promise<Done> {
   const held = await heldOrder(runtime.checkout, headers, ref);
   if (!held?.customerId) throw new AccountError("order_refused");
   const { orderId, customerId } = held;
-  await change(context, { counted: "change", action: "account.order_linked" }, async (current) => {
+  await change(context, { counted: "link", action: "account.order_linked" }, async (current) => {
     const { account, now } = current;
     const [guest, link] = await Promise.all([
       store.get("customers", customerId),
@@ -425,7 +414,7 @@ export async function linkOrder(context: Context, ref: string): Promise<Done> {
 
 export async function unlinkOrder(context: Context, orderId: string): Promise<Done> {
   const store = accountStore(context.runtime);
-  await change(context, { counted: "change", action: "account.order_removed" }, async (current) => {
+  await change(context, { action: "account.order_removed" }, async (current) => {
     const link = await store.get("account_orders", accountOrderId(orderId));
     // The same answer for an order that is not here, removed or somebody else's.
     if (link?.status !== "linked" || link.accountId !== current.account.$id) return null;

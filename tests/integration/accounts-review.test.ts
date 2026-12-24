@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { messageCall } from "@arthaveda/accounts/simulated-whatsapp";
 import type { RowStore } from "@arthaveda/database";
 import {
+  ACCOUNT_COOKIE,
   BROWSER_COOKIE,
   Customer,
   KNOWN_NUMBER,
@@ -165,34 +166,59 @@ describe("limits that cannot be turned against an owner (M2, M3)", () => {
     expect((await from(f, 9).begin()).code).toBe("busy");
     await c.verified();
     expect((await c.finish()).data).toEqual({ next: "account" });
-    // It has a limit of its own. A made-up cookie does not get it.
+    // A made-up cookie does not help.
     const fake = from(f, 9);
     fake.cookies.set(BROWSER_COOKIE, "made-up");
     expect((await fake.begin()).code).toBe("busy");
+    // The extra starts are few, and then the normal limits count again.
     const codes = [];
-    for (let i = 0; i < 12; i += 1) codes.push((await c.begin()).code);
-    expect(codes).toContain("busy");
+    for (let i = 0; i < 5; i += 1) codes.push((await c.begin()).code);
+    expect(codes.at(-1)).toBe("busy");
   });
 
-  it("limits changes in an account, but never what protects it", async () => {
+  it("keeps the starts of a remembered browser apart from those of a stolen session (R2)", async () => {
+    const { f, c } = await seed();
+    await c.remember();
+    const thief = from(f, 9);
+    thief.cookies.set(ACCOUNT_COOKIE, c.cookies.get(ACCOUNT_COOKIE)!);
+    for (let i = 0; i < 25; i += 1) await thief.begin();
+    expect((await thief.begin()).code).toBe("busy");
+    for (let n = 1; n <= 3; n += 1) {
+      for (let i = 0; i < 20; i += 1) await from(f, n).begin("9000000003");
+    }
+    c.cookies.delete(ACCOUNT_COOKIE);
+    await c.verified();
+    expect((await c.finish()).data).toEqual({ next: "account" });
+  });
+
+  it("limits what an account can add, never what removes or protects (M3, R1, R3)", async () => {
     const { f, c } = await seed();
     const ref = await c.order();
-    const codes: (string | undefined)[] = [];
-    for (let i = 0; i < 21; i += 1) {
-      codes.push((await c.on("POST account/orders/[ref]/link", {}, ref)).code);
-      codes.push(
-        (await c.on("POST account/orders/unlink", { order: f.rows("orders")[0]!.$id })).code,
-      );
+    const order = f.rows("orders").at(-1)!.$id;
+    const link = () => c.on("POST account/orders/[ref]/link", {}, ref);
+    const unlink = () => c.on("POST account/orders/unlink", { order });
+    for (let i = 0; i < 40; i += 1) {
+      expect((await link()).status).toBe(200);
+      expect((await unlink()).status).toBe(200);
     }
-    expect(codes.slice(0, 40).every((code) => code === undefined)).toBe(true);
-    expect(codes.slice(40)).toEqual(["busy", "busy"]);
-    const before = f.rows("audit_logs").length;
-    await c.on("POST account/orders/[ref]/link", {}, ref);
-    expect(f.rows("audit_logs")).toHaveLength(before);
-    // A new recovery code has its own limit, and the way out has none.
-    expect((await c.on("POST account/recovery-code")).status).toBe(200);
-    for (let i = 0; i < 20; i += 1) await c.on("POST account/recovery-code");
-    expect((await c.on("POST account/recovery-code")).code).toBe("busy");
+    expect((await link()).code).toBe("busy");
+    // Nothing to do: nothing is saved, counted or refused.
+    const before = f.store.snapshot();
+    for (let i = 0; i < 50; i += 1) {
+      expect((await unlink()).status).toBe(200);
+      const forget = await c.on("POST account/forget-browser", { scope: "others" });
+      expect(forget.status).toBe(200);
+    }
+    expect(f.store.snapshot()).toEqual(before);
+    // Others are not affected.
+    const other = from(f, 5);
+    await other.join(KNOWN_NUMBER);
+    const theirs = await other.order();
+    expect((await other.on("POST account/orders/[ref]/link", {}, theirs)).status).toBe(200);
+    // A new recovery code has a limit of its own, and the way out has none.
+    const codes = [];
+    for (let i = 0; i < 21; i += 1) codes.push((await c.on("POST account/recovery-code")).code);
+    expect(codes.indexOf("busy")).toBe(20);
     expect((await c.on("POST account/cancel-change", { withoutCode: false })).status).toBe(200);
     const out = await c.on("POST account/sign-out", { scope: "everywhere", forget: true });
     expect(out.status).toBe(200);
@@ -216,18 +242,17 @@ describe("stopping a change without losing the account (M4)", () => {
     });
   });
 
-  it("still stops it for someone who has lost the code, or whose browser is remembered", async () => {
-    for (const remembered of [false, true]) {
-      const { f, c, code } = await seed();
-      if (remembered) await c.remember();
-      await (await from(f, 1).verified(OTHER_NUMBER)).recover(code);
-      f.clock.advanceSeconds(HOUR);
-      const answer = await c.on("POST account/cancel-change", { withoutCode: !remembered });
-      expect(answer.status).toBe(200);
-      expect((await c.account()).data.numberChangesAt).toBeNull();
-    }
-    const { c } = await seed();
-    expect((await c.on("POST account/cancel-change", {})).code).toBe("invalid_request");
+  it("still stops it for someone who cannot sign in again", async () => {
+    const { f, c, code } = await seed();
+    await c.remember();
+    await (await from(f, 1).verified(OTHER_NUMBER)).recover(code);
+    f.clock.advanceSeconds(HOUR);
+    const stop = (body: object) => c.on("POST account/cancel-change", body);
+    // Also a remembered browser: WhatsApp may ask it for the code at the next sign-in.
+    expect((await stop({ withoutCode: false })).code).toBe("recent_needed");
+    expect((await stop({})).code).toBe("invalid_request");
+    expect((await stop({ withoutCode: true })).status).toBe(200);
+    expect((await c.account()).data.numberChangesAt).toBeNull();
   });
 });
 
