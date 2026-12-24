@@ -4,7 +4,7 @@
 
 ## Before approval
 
-- Phase 03 code is on the local branch `phase-03-local`. It is not pushed or deployed.
+- Phase 03 code is merged into `main` and pushed. No Function was redeployed for Phase 03.
 - After `0006`, the hosted `seed`, `check` and `enqueue` commands refuse to run until the three new tables exist, because they require a plan with no pending creates.
 - The deployed Functions from Phase 02 do not read configuration and need no redeployment for these steps.
 
@@ -19,7 +19,7 @@ Run `node infrastructure/appwrite/src/cli.ts <command> --target hosted --project
 | `publish-config` | Yes    | `--checksum` and `--expected-activation` from the preview. Publishes only that. Refuses an unfinished seed. |
 | `check-config`   | Yes    | H3-05 to H3-07.                                                                                             |
 | `check`          | Yes    | The Phase 02 checks, now also probing the three new tables (H3-03).                                         |
-| `restore-config` | Yes    | `--to-activation N`. Returns to that release and re-enables ordering.                                       |
+| `restore-config` | Yes    | `--to-activation N`. Returns to that release. Turns ordering on only if the check turned it off.            |
 
 ## Approvals and checks
 
@@ -42,7 +42,7 @@ Record row counts, plan hashes and outcomes in a sanitised evidence file. Confir
 - `check` leaves permanent probe rows that every later release captures: flag `ai.writing` for language `zz`, disabled language `zz`, and disabled provider `synthetic-check`. Treat these keys as reserved.
 - `check` also adds synthetic orders and jobs dated 2099, as in Phase 02.
 - `check-config` appends activations and revisions, so a later `seed-config` reports three settings as `preserved`.
-- If `check-config` reports `restore_failed`, or is interrupted, run `restore-config` with the activation that was active before it (1 after a first publish). Until then ordering may stay disabled or the active release may be a synthetic one.
+- If `check-config` reports `restore_failed`, or is interrupted, run `restore-config` with the activation that was active before it (1 after a first publish). Until then ordering may stay disabled or the active release may be a synthetic one. `restore-config` turns ordering on only if `hosted-check` wrote the flag last. Read `ordering` in its result: if it was left off, or changed during recovery, an administrator decides whether to turn it on. See [verification](verification.md#ordering-recovery-24-december-2026).
 - H3-05 runs one round. A pass does not prove the two publishes collided inside a transaction.
 - H3-06 does not cross the 100-row page boundary used to list controls and products.
 - Unknown until tried: how cleared optional columns are read back, and whether a part of up to 48,000 UTF-8 bytes is accepted.

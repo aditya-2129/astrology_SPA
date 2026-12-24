@@ -164,4 +164,25 @@ Accepted as limits: no retry if the ordering flag changes during restore; a disa
 
 ## Closure status
 
-**Phase 03 closed on 24 December 2026.** All hosted checks H3-01 to H3-07 passed. The limits recorded above and in the [plan](hosted-verification-plan.md) remain. Removing the temporary test user and restoring the project's sign-in setting are the owner's Console tasks and were not verified.
+**Phase 03 closed on 24 December 2026.** All hosted checks H3-01 to H3-07 passed. The limits recorded above and in the [plan](hosted-verification-plan.md) remain. Removing the temporary test user and restoring the project's sign-in setting were the owner's Console tasks. Both are done: a read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
+
+## Ordering recovery, 24 December 2026
+
+Tested locally with made-up data on the in-memory store. **Not run against Appwrite.** This replaces the statement under "Re-review of the recovery fixes" that `restore-config` always re-enables ordering. A separate tester then ran every case below and found no fault in the ordering behaviour. The flag and release cases ran on both targets.
+
+`restore-config`, on both targets, and the H3-07 cleanup turn `ordering.enabled` back on only if the flag is off and `updatedBy` is `hosted-check`. It does this even when the release cannot be restored. The result reports `release` (`rolled_back`, `unchanged` or `failed`, with `releaseError` as a code only) and `ordering`:
+
+| `ordering`                             | Meaning                                                  | `ok`  |
+| -------------------------------------- | -------------------------------------------------------- | ----- |
+| `turned_on`                            | The check had turned it off. It is on again              | true  |
+| `already_on`                           | Nothing written                                          | true  |
+| `left_off_changed_by_other`            | Off, and `updatedBy` is someone else or empty. Kept      | true  |
+| `left_off_no_flag_row`                 | No flag row. Nothing written                             | true  |
+| `not_restored_changed_during_recovery` | The flag changed between read and write. The change kept | false |
+| `not_restored_error`                   | Read or write failed, or its outcome is unknown          | false |
+
+A failed release also makes `ok` false. `ok: false` exits non-zero. H3-07 passes its cleanup only when the check's own restore turned ordering on (or the disable was never confirmed and ordering is on). Tests: `tests/integration/hosted-config.test.ts`. H3-05 also failed at random: 11 digits in a row in its random tag made the notice text look like a phone number. The notice now puts a full stop between the two halves of the tag, and a test runs all three checks with an all-digit tag. `npm.cmd run check` exit 0: 397 tests in 42 files, mock plan, packaging, guarded build and 2 production browser tests.
+
+Limit: the rule trusts `updatedBy`. A person writing the flag under the name `hosted-check` would be treated as the check.
+
+Known problem, cause not found: on the Windows development computer, `npm.cmd run test:e2e` crashed in 2 of 16 runs with exit code `-1073740791` before any browser test reported a result. The site and browser tests import none of the files changed here. A crash can leave `next start` running on port 3187, and later runs then stop with "already used" until that process is stopped.

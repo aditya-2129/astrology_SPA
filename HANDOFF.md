@@ -1,26 +1,26 @@
 # ArthaVeda | Antigravity handoff
 
-**Phase 01 complete locally · Phase 02 verified on `arthaveda-dev` and closed · Phase 03 closed: hosted checks passed, merged into `main` and pushed**
+**Phases 01 to 03 are closed and on `main`. Phase 04 is next and is not approved.**
 
-See [Phase 03 progress](docs/phase-03/progress.md) and [verification](docs/phase-03/verification.md). Final corrections are at `039d9da`. Hosted commands were then added locally, with 378 unit and integration tests passing. Work is in the `.claude/worktrees/phase-03-review` worktree. Hosted gaps and approvals are in the [hosted plan](docs/phase-03/hosted-verification-plan.md). Phase 04 is not approved.
-
-See the [Phase 02 closure record](docs/phase-02/progress.md) for the decision to retain `dev`. Earlier planning instructions in sections 4 onward are historical.
-
-Open the existing Windows folder `C:\Users\aditya\Desktop\Astrology_SPA` in place. Use the local checkout. A fresh clone cannot recover the unpushed work. For Phase 02 review, start at [docs/phase-02/review-handoff.md](docs/phase-02/review-handoff.md). No previous agent or chat is needed.
+Work in the checkout of this repository that you were given. For records, see [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
 ## 1. Read first
 
 1. Read [AGENTS.md](AGENTS.md) for operating rules and [ROADMAP.md](ROADMAP.md) in full for the approved checklists. Follow the user's latest scope, including any subsequent changes.
 2. Read [architecture](docs/architecture.md) and [folder ownership](docs/folder-structure.md). These describe the target system. Verify the live tree before treating anything as implemented.
-3. Inspect status including untracked files, branch, remotes, HEAD, diffs and ignore rules. Check for overlapping work before editing. Never discard existing local work to match the empty remote.
+3. Inspect status including untracked files, branch, remotes, HEAD, diffs and ignore rules. Check for overlapping work before editing. Never discard existing local work.
 4. Read [development](docs/development.md), [environment](docs/environment.md) and [testing](docs/testing.md). When no phase is explicitly approved, restrict work to read-only orientation.
 
-## 2. Verified local baseline
+## 2. Current state
 
-- On 23 December 2026, Phase 01 passed all nine checklist items. Local tag `phase-01-local` points to `6fb6a4e65e59f98b5c139cb1b2baff82e91748ac`. Its parent and the last observed origin/main tracking ref are `db28444c89c57ecc2f7a93700f9737da9e15f537`. No push or deployment occurred. Preserve subsequent local changes, including handoff edits.
-- Node 24.15.0 and npm 11.12.1 on Windows. One root lockfile, strict TypeScript, Next.js App Router under apps/web, local fonts and a minimal synthetic shell. Inspect package.json and apps/web/package.json for pinned dependencies.
-- Prior checks passed on Windows. Clean install, lint, formatting, both TypeScript projects, five unit and three integration cases, production build, two development and two production Chromium smoke cases. The private file comparison and output scans passed. See [evidence and warnings](ROADMAP.md#evidence-log) for ESLint deprecation and Windows optional dependency notes. Hosted CI and live providers remain unverified.
-- Root .env.local is private and ignored. Never include it in model context, terminal output, patches or uploads. Use .env.example for configuration guidance. The server selects only synthetic mode. No provider credentials are needed for tests.
+- Phase 01: the local project foundation. Node 24.15.0 and npm 11.12.1, one root lockfile, strict TypeScript and Next.js App Router under `apps/web` with a minimal synthetic shell.
+- Phase 02: Appwrite infrastructure, verified on `arthaveda-dev` (hosted checks H-01 to H-14). Seven tables, private storage, an admin team and two Functions. The owner chose to retain the existing `dev` key.
+- Phase 03: configuration engine. Migration `0006` added three tables, and hosted checks H3-01 to H3-07 passed. No web route, Function or admin screen uses the engine yet. Limits are listed in [verification](docs/phase-03/verification.md) and the [hosted plan](docs/phase-03/hosted-verification-plan.md).
+- After closure, `restore-config` was changed to turn ordering back on only when the hosted check turned it off. [Tested locally only](docs/phase-03/verification.md#ordering-recovery-24-december-2026), not against Appwrite.
+- A read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
+- Latest full local run, 24 December 2026: `npm.cmd run check` exit 0, 397 tests in 42 files and 2 production browser tests.
+- Live astrology, AI, WhatsApp and email providers are not integrated or verified.
+- Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
 
 ## 3. Primary orchestrator responsibilities
 
@@ -31,11 +31,11 @@ The main chat owns architectural consistency, scope, coordination, final integra
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next gate | Phase 02 remains closed
+## 4. Next gate | Phase 04 is not approved
 
 Until explicitly approved, report the baseline and stop. Do not scaffold again, install packages, run migrations or inspect hosted resources during orientation.
 
-After explicit Phase 02 approval, use the exact [roadmap checklist](ROADMAP.md#phase-02--appwrite-infrastructure). Separate local planning and synthetic checks from hosted actions. Confirm the scope of permission before any live access or cloud change. Never repeat the previous reset. Preserve existing resources and credentials. Record blocked live checks separately. No spending, billing, real recipients, deployment, push or payment development is authorised by this handoff.
+After explicit Phase 04 approval, use the exact [roadmap checklist](ROADMAP.md#phase-04--admin-authentication-and-dashboard-foundation). Separate local work and synthetic checks from hosted actions. Confirm the scope of permission before any live access or cloud change. Never repeat the earlier reset of the hosted project. Preserve existing resources and credentials. Record blocked live checks separately. No spending, billing, real recipients, deployment, push or payment development is authorised by this handoff.
 
 ## 5. Product and commercial decisions
 
@@ -66,7 +66,7 @@ Use generic landing/[slug] routing and a shared report engine. The later configu
 
 ## 7. Data model and ownership
 
-The following is the agreed logical inventory. Exact columns, indexes, expiry policies and migrations belong in Phase 02. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed and 30 tables have not been deployed.
+The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Ten of the 30 tables are deployed on `arthaveda-dev`.
 
 | Group | Tables | Key relationships and controls |
 |---|---|---|
@@ -103,7 +103,7 @@ Normal order flow is submitted → validated → queued → processing → repor
 | Analytics | Appwrite Analytics and Monitors, internal metrics, Google Analytics 4, browser Tag Manager, Meta Pixel and direct Conversions API with deduplication, Google Ads measurement, Search Console and Clarity. Consent first. Exclude personal data, private routes, form values, sensitive interests and download URLs. No session recording of private flows. |
 | Hosting | Appwrite Sites and Domains selected. No domain purchase, advertising, new billing, live recipient contact or public release authorised. Keep mock and live environments separate. |
 
-Earlier environment inventory found names ASTROLOGY_API_KEY, MOCK_ASTRO_API, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, MOCK_AI_REPORT, APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID and APPWRITE_API_KEY. Values are unverified. GROQ_API_KEY was absent. No missing provider credential blocks Phase 01. Keep real keys outside version control and never paste them into chat.
+Earlier environment inventory found names ASTROLOGY_API_KEY, MOCK_ASTRO_API, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, MOCK_AI_REPORT, APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID and APPWRITE_API_KEY. Values are unverified. GROQ_API_KEY was absent. Keep real keys outside version control and never paste them into chat.
 
 Later setup may require a Groq key, Meta business app and eligible phone number, WhatsApp sender and business IDs, signing secret, verify token and access token, Resend sending key, verified domain and DNS, analytics property/container IDs and a server-only CAPI token. Configure only in the relevant phase with authorisation.
 
@@ -127,5 +127,13 @@ At the end of each phase, identify what changed, what was actually exercised, wh
 ## New chat starter
 
 ```text
-Open the existing ArthaVeda workspace in place. Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs, the phase-01-local tag and actual implementation. Keep .env.local out of context. Summarise verified Phase 01 work, current local changes and the Phase 02 approval boundary. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
+Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 03 delivered, current local changes and the Phase 04 approval boundary. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
 ```
+
+## History
+
+Kept for reference. These notes describe earlier points in time, not the current state.
+
+- 23 December 2026: Phase 01 passed all nine checklist items at commit `6fb6a4e65e59f98b5c139cb1b2baff82e91748ac`. Clean install, lint, formatting, both TypeScript projects, unit and integration cases, production build and Chromium smoke cases passed on Windows. See [evidence and warnings](ROADMAP.md#evidence-log).
+- 23 December 2026: Phase 02 was built locally, reviewed ([review handoff](docs/phase-02/review-handoff.md)) and closed after its hosted checks.
+- 23 and 24 December 2026: Phase 03 was built, reviewed, checked on `arthaveda-dev`, merged into `main` and closed. Final review corrections are at `039d9da`.
