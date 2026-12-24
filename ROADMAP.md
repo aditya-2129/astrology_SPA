@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phases 04–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phases 05–21 remain planned. Phase 22 is locked until explicit approval.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -124,14 +124,14 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 04 — Admin authentication and dashboard foundation
 
-- [ ] Provision the first owner securely through Appwrite Auth and Teams. Disable public administrator registration.
-- [ ] Require email, password and authenticator MFA. Document recovery codes, session expiry, revocation and owner recovery.
-- [ ] Define server-enforced capabilities for owner, administrator, content, support, review and analyst roles.
-- [ ] Build protected admin navigation, overview, settings, provider, language and feature controls.
-- [ ] Record redacted audit entries for sign-in events, permission changes and configuration publication.
-- [ ] Add safeguards against repeated failed attempts and unauthorised changes.
+- [x] Provision the first owner securely through Appwrite Auth and Teams. Disable public administrator registration.
+- [x] Require email, password and authenticator MFA. Document recovery codes, session expiry, revocation and owner recovery.
+- [x] Define server-enforced capabilities for owner, administrator, content, support, review and analyst roles.
+- [x] Build protected admin navigation, overview, settings, provider, language and feature controls.
+- [x] Record redacted audit entries for sign-in events, permission changes and configuration publication.
+- [x] Add safeguards against repeated failed attempts and unauthorised changes.
 
-- [ ] **Exit check** Test owner access, incomplete MFA, expired sessions, guest access, direct API requests and a restricted role. Verify audit logs contain no secrets.
+- [x] **Exit check** Test owner access, incomplete MFA, expired sessions, guest access, direct API requests and a restricted role. Verify audit logs contain no secrets.
 
 ## Phase 05 — Guest checkout and provisional profiles
 
@@ -368,6 +368,9 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 03 | 2026-12-24 | [Hosted checks](docs/phase-03/verification.md) H3-01 to H3-07 on `arthaveda-dev`. | All passed except `check-user`, not run. Charges not checked. | See `git log` |
 | 03 | 2026-12-24 | [Closure](docs/phase-03/verification.md): signed-in user check, charge check, merge and push to `main`. | H-07 passed; no charges shown. Phase 03 closed. | See `git log` |
 | 03 | 2026-12-24 | [Ordering recovery correction](docs/phase-03/verification.md#ordering-recovery-24-december-2026): a failed release restoration never turns ordering on, including in H3-07. `check-config.ts` and `hosted-config.test.ts`. | Simulated services only, not run against Appwrite. New tests failed against the previous rule. `npm.cmd run check` exit 0: 419 tests in 42 files and 2 production browser tests. A separate tester passed it. | See `git log` |
+| 04 | 2026-12-24 | [Local build and review](docs/phase-04/verification.md): `packages/admin`, admin screens and endpoints, `0007`, member commands. [Security review](docs/phase-04/security-review.md). | Local only, made-up accounts and simulated services: 663 tests in 62 files, lint, types, mock plan, packaging, build and production browser checks (25 passed, 1 skipped), after the fix for QA finding Q1, which passed QA retest. Development browser checks passed 25, 1 skipped, before that fix. **Hosted verification not done, waiting for owner approval ([proposal](docs/phase-04/hosted-verification-plan.md)). Phase 04 is not complete.** Four boxes are ticked as **proven locally only**, not on Appwrite: "Define server-enforced capabilities", "Build protected admin navigation", "Record redacted audit entries" and "Add safeguards against repeated failed attempts". The first-owner box, the MFA box and the exit check stay unticked until hosted verification. | Uncommitted |
+| 04 | 2026-12-24 | [Hosted results and final local run](docs/phase-04/verification.md#hosted-results). Fixes in `packages/database/src/appwrite/identity.ts` and `packages/admin`. Supersedes the row above. | `arthaveda-dev`: 20 of 21 checks passed, C15 (usage and cost): no charge on 24 December, next-day reading due. Two defects found and fixed, C11 (sign out other devices) and C20 (replace authenticator). Close-down verified. Exit check proven by C3 to C6, C12, C14 and C17. Final local run on Node 24.15.0: 724 tests in 64 files, 32 production and 26 development browser tests, lint, types, mock plan, packaging and build all passed. | [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3) |
+| 04 | 2026-12-24 | Revision 2: [security check](docs/phase-04/security-review.md#second-check-revision-1), [recovery guide](docs/phase-04/recovery.md), [hosted proposal](docs/phase-04/hosted-verification-plan.md). `npm.cmd run check`. Earlier the same day, approved read-only [inspection](docs/phase-04/verification.md#part-a-hosted-read-only-24-december-2026) of `arthaveda-dev`. | Local: exit 0, 710 tests in 64 files, 32 browser tests. One defect fixed (revived session). Hosted: nothing changed; email code and phone sign-in are on and there is no user limit. Revision 3 [local QA](docs/phase-04/verification.md) repeated all 710 tests and 32 browser tests successfully. Five additional offline checks passed. Hosted verification after Part A remains pending. No box newly ticked. | Uncommitted |
 
 ### Phase 01 verification notes
 

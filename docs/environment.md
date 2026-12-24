@@ -2,12 +2,13 @@
 
 The web workspace needs no required application variables in Phase 01. Leave the root .env.local untouched. A new clone works without it. [.env.example](../.env.example) shows the only optional application setting.
 
-| Setting                 | Owner      | Behaviour                                                                 |
-| ----------------------- | ---------- | ------------------------------------------------------------------------- |
-| ARTHAVEDA_MODE          | Server     | Defaults to synthetic. Empty strings and all other modes fail validation. |
-| PORT                    | Next CLI   | Local listening port. Playwright reserves 3187.                           |
-| NEXT_TELEMETRY_DISABLED | Tooling    | Set to 1 for local checks and CI.                                         |
-| E2E_DEV                 | Playwright | Set to 1 for development smoke tests. Leave unset for production.         |
+| Setting                 | Owner      | Behaviour                                                                                     |
+| ----------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| ARTHAVEDA_MODE          | Server     | Defaults to synthetic. Empty strings and all other modes fail validation.                     |
+| PORT                    | Next CLI   | Local listening port. Playwright reserves 3187 and 3188.                                      |
+| NEXT_TELEMETRY_DISABLED | Tooling    | Set to 1 for local checks and CI.                                                             |
+| E2E_DEV                 | Playwright | Set to 1 for development smoke tests (one screen size at a time). Leave unset for production. |
+| E2E_PROJECT             | Playwright | Optional: `mobile`, `desktop` or `hosted-local` runs only that part.                          |
 
 [Next configuration](../apps/web/next.config.ts) resolves the repository file from apps/web. The [loader](../apps/web/environment.ts) parses it in memory with Node, selects only ARTHAVEDA_MODE and gives an explicit process setting precedence. It never copies file values to process.env or Next's client configuration. Unknown keys, provider credentials and legacy mock switches cannot enable integrations. Validation errors omit supplied values.
 
@@ -19,3 +20,19 @@ The root web shell still reads only `ARTHAVEDA_MODE`. The Phase 02 local tooling
 
 - Infrastructure CLI (`infrastructure/appwrite/src/gate.ts`): `ARTHAVEDA_INFRA_ENDPOINT` (HTTPS under `cloud.appwrite.io`), `ARTHAVEDA_INFRA_PROJECT_ID`, `ARTHAVEDA_INFRA_API_KEY`, and `ARTHAVEDA_INFRA_ALLOW` (`read` or `apply`). Legacy `APPWRITE_*` names are ignored. Hosted access is refused when `CI` or `VITEST` is set.
 - Function runtimes (`functions/*/src/environment.ts`): `ARTHAVEDA_MODE` (`synthetic`), `ARTHAVEDA_DATA_TARGET` (`none` by default, or `appwrite`), `APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`, and the per-execution `x-appwrite-key` header. Neither Function reads `.env` files.
+
+## Phase 04 admin variables
+
+Read from the process environment only, never from `.env.local` ([loader](../packages/admin/src/environment.ts)). `ARTHAVEDA_MODE` stays `synthetic`. Admin is closed unless the settings for one identity mode are complete and valid: `/admin` then shows that it is unavailable and every `/api/admin/*` route answers `503 admin_unavailable`. The public page is not affected.
+
+| Setting                      | Used in   | Behaviour                                                                                                   |
+| ---------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `ARTHAVEDA_ADMIN_IDENTITY`   | Both      | `off` (default), `simulated` or `appwrite`. Any other value means off and logs a code.                      |
+| `ARTHAVEDA_ADMIN_SECRET`     | Appwrite  | At least 32 random bytes, base64. The owner creates and enters it. Changing it signs everyone out.          |
+| `ARTHAVEDA_ADMIN_ORIGIN`     | Appwrite  | The exact `https://` origin that may send changes, without a trailing slash.                                |
+| `APPWRITE_SITE_API_ENDPOINT` | Appwrite  | Set by Appwrite Sites. The key is read from the `x-appwrite-key` header on each request.                    |
+| `APPWRITE_SITE_PROJECT_ID`   | Appwrite  | Set by Appwrite Sites.                                                                                      |
+| `ARTHAVEDA_ADMIN_SIM_SEED`   | Simulated | Any made-up text of 16 or more characters. Passwords and authenticator secrets are derived from it.         |
+| `ARTHAVEDA_ADMIN_SIM_STATE`  | Simulated | A made-up state file under `dist/`, built with `node scripts/admin-sim-state.ts dist/admin-sim-state.json`. |
+
+Simulated mode also refuses to start when any `APPWRITE_` or `ARTHAVEDA_INFRA_` variable has a value, when `ARTHAVEDA_DATA_TARGET` is not `none`, or when the request host is not `127.0.0.1` or `localhost`.

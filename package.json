@@ -5,6 +5,7 @@
     "apps/web",
     "packages/core",
     "packages/database",
+    "packages/admin",
     "infrastructure/appwrite",
     "functions/report-engine",
     "functions/delivery-engine"

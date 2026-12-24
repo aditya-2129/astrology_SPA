@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { digest } from "./canonical.ts";
 
-export type RowIdPrefix = "ord_" | "job_" | "ctr_" | "mig_" | "set_" | "rpt_";
+export type RowIdPrefix = "ord_" | "job_" | "ctr_" | "mig_" | "set_" | "rpt_" | "aud_" | "adm_";
 
 const ROW_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 

@@ -4,5 +4,38 @@ import { loadEnvironment } from "./environment";
 
 loadEnvironment(resolve(__dirname, "../../.env.local"), process.env);
 
-const config: NextConfig = { devIndicators: false, poweredByHeader: false };
+// Next needs inline scripts. `unsafe-eval` is for development only.
+const scripts = `'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`;
+const adminHeaders = [
+  { key: "Cache-Control", value: "private, no-store" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex" },
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      `script-src ${scripts}`,
+      "style-src 'self' 'unsafe-inline'",
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "object-src 'none'",
+    ].join("; "),
+  },
+];
+
+const config: NextConfig = {
+  devIndicators: false,
+  poweredByHeader: false,
+  transpilePackages: ["@arthaveda/admin", "@arthaveda/core", "@arthaveda/database"],
+  serverExternalPackages: ["node-appwrite"],
+  async headers() {
+    return ["/admin", "/admin/:path*", "/api/admin/:path*"].map((source) => ({
+      source,
+      headers: adminHeaders,
+    }));
+  },
+};
 export default config;

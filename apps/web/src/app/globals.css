@@ -6,10 +6,85 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
 }
 
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --muted-foreground: oklch(0.43 0 0);
+  --surface: #f6f4f7;
+  --border: #dad5dc;
+  --input: #7a7480;
+  --primary: #5b2a4e;
+  --primary-foreground: #ffffff;
+  --primary-hover: #451e3b;
+  --primary-soft: #f5ecf2;
+  --success: #17603a;
+  --success-soft: #e8f4ec;
+  --warning: #7a4300;
+  --warning-soft: #fff3dc;
+  --danger: #a3191b;
+  --danger-soft: #fdecec;
+  --info: #1f4e79;
+  --info-soft: #e9f1f9;
+  --neutral: #3f3b45;
+  --neutral-soft: #eeecf0;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  /* A title focused by the app is not something the person tabbed to. */
+  h1[tabindex="-1"]:focus,
+  h2[tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+/* A chevron, so anything that opens in place looks like it can be pressed. */
+summary::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.6rem 0 0.15rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: -45deg;
+}
+
+details[open] > summary::before {
+  rotate: 45deg;
+}
+
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

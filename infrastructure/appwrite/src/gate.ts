@@ -14,7 +14,12 @@ export type HostedCommand =
   | "restore-config"
   | "check-user"
   | "enqueue"
-  | "status";
+  | "status"
+  | "provision-owner"
+  | "replace-owner"
+  | "provision-member"
+  | "open-enrolment"
+  | "check-members";
 
 export interface HostedGateInput {
   readonly command: HostedCommand;
@@ -54,7 +59,11 @@ function isWriteCommand(command: HostedCommand): boolean {
     command === "restore-config" ||
     command === "check" ||
     command === "check-user" ||
-    command === "enqueue"
+    command === "enqueue" ||
+    command === "provision-owner" ||
+    command === "replace-owner" ||
+    command === "provision-member" ||
+    command === "open-enrolment"
   );
 }
 

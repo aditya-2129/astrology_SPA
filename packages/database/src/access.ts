@@ -2,7 +2,13 @@ import { AppError } from "@arthaveda/core";
 import type { Row, RowOperation, RowQuery, RowStore, TableId } from "./store/port.ts";
 
 export type ServiceIdentity =
-  "web_server" | "report_engine" | "delivery_engine" | "migration_operator" | "config_admin";
+  | "web_server"
+  | "report_engine"
+  | "delivery_engine"
+  | "migration_operator"
+  | "config_admin"
+  | "admin_security"
+  | "admin_members";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -51,10 +57,24 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "service_providers",
       "products",
       "product_versions",
+      "audit_logs",
     ],
-    write: ["settings", "feature_flags", "languages", "service_providers"],
+    write: ["settings", "feature_flags", "languages", "service_providers", "audit_logs"],
+  },
+  // Admin sign-in, membership and attempt counting.
+  admin_security: {
+    read: ["audit_logs", "usage_counters"],
+    write: ["audit_logs", "usage_counters"],
+  },
+  // The current state of each admin member. In `settings` it may write those rows and no others.
+  admin_members: {
+    read: ["settings", "audit_logs"],
+    write: ["settings", "audit_logs"],
   },
 };
+
+/** Rows in `settings` that say who has admin access. */
+const isMemberStateRow = (rowId: string) => rowId.startsWith("adm_");
 
 const FORBIDDEN_ROLE_PATTERN = /^(any|guests|users|user|team|member|label)(\b|:|\/)/i;
 
@@ -95,6 +115,17 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
     async commit(operations: readonly RowOperation[]): Promise<void> {
       for (const op of operations) {
         assertWrite(op.table);
+        // The audit log is append-only for every identity.
+        if (op.table === "audit_logs" && op.kind !== "create") {
+          throw new AppError("forbidden_table", `Table "audit_logs" only accepts new rows`);
+        }
+        // Configuration code cannot change who has access, and member code cannot change settings.
+        if (
+          op.table === "settings" &&
+          isMemberStateRow(op.rowId) !== (identity === "admin_members")
+        ) {
+          throw new AppError("forbidden_table", `Identity "${identity}" cannot write this row`);
+        }
       }
       return store.commit(operations);
     },

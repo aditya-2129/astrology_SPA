@@ -96,6 +96,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
       const owner = (p: string) => {
         if (p.startsWith("packages/core/")) return "core";
         if (p.startsWith("packages/database/")) return "database";
+        if (p.startsWith("packages/admin/")) return "admin";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -150,6 +151,26 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
       if (forbidden) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
       }
+      if (spec.startsWith("@arthaveda/database/")) {
+        errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
+      }
+      // Browser code may use the types of the admin API, never the server package.
+      const client = sf.statements.some(
+        (s) =>
+          ts.isExpressionStatement(s) &&
+          ts.isStringLiteral(s.expression) &&
+          s.expression.text === "use client",
+      );
+      if (client && spec.startsWith("@arthaveda/") && spec !== "@arthaveda/admin/contract") {
+        errors.push(`${norm}: forbidden import in a client file "${spec}"`);
+      }
+    } else if (norm.startsWith("packages/admin/")) {
+      const allowed =
+        isNode ||
+        spec === "@arthaveda/core" ||
+        spec === "@arthaveda/database" ||
+        spec === "@arthaveda/database/appwrite";
+      if (!allowed) errors.push(`${norm}: forbidden import in admin "${spec}"`);
     }
   }
 
@@ -161,6 +182,7 @@ describe("workspace boundaries (T-A1)", () => {
     const dirs = [
       "packages/core/src",
       "packages/database/src",
+      "packages/admin/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -217,6 +239,24 @@ describe("workspace boundaries (T-A1)", () => {
     ).not.toEqual([]);
     expect(
       checkSourceBoundaries("apps/web/bad.ts", `import { Client } from "node-appwrite";`),
+    ).not.toEqual([]);
+    expect(
+      checkSourceBoundaries(
+        "apps/web/src/client.tsx",
+        `"use client";\nimport { handleAdmin } from "@arthaveda/admin";`,
+      ),
+    ).not.toEqual([]);
+    expect(
+      checkSourceBoundaries(
+        "apps/web/src/client.tsx",
+        `"use client";\nimport type { Me } from "@arthaveda/admin/contract";`,
+      ),
+    ).toEqual([]);
+    expect(
+      checkSourceBoundaries("apps/web/bad.ts", `import { x } from "@arthaveda/database/appwrite";`),
+    ).not.toEqual([]);
+    expect(
+      checkSourceBoundaries("packages/admin/src/bad.ts", `import { x } from "node-appwrite";`),
     ).not.toEqual([]);
     expect(
       checkSourceBoundaries("packages/core/src/e.ts", `export enum Foo { A = 1 }`),
@@ -288,6 +328,7 @@ describe("plain Node 24 loading (T-A3)", () => {
     const entries = [
       "packages/core/src/index.ts",
       "packages/database/src/index.ts",
+      "packages/admin/src/index.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",

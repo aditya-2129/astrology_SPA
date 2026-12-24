@@ -1,0 +1,88 @@
+{
+  "id": "0007-audit",
+  "order": 7,
+  "requires": ["0001-bootstrap"],
+  "tables": [
+    {
+      "id": "audit_logs",
+      "name": "audit_logs",
+      "phase": 4,
+      "group": "measurement",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "actorType",
+          "type": "enum",
+          "elements": ["admin", "service", "customer", "system"],
+          "required": true
+        },
+        {
+          "key": "actorId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "actionCode",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "resourceType",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "resourceId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "outcome",
+          "type": "enum",
+          "elements": ["success", "denied", "failed"],
+          "required": true
+        },
+        {
+          "key": "detailJson",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "requestId",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "occurredAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_resource_time",
+          "type": "key",
+          "columns": ["resourceType", "resourceId", "occurredAt"]
+        },
+        {
+          "key": "ix_actor_time",
+          "type": "key",
+          "columns": ["actorId", "occurredAt"]
+        },
+        {
+          "key": "ix_action_time",
+          "type": "key",
+          "columns": ["actionCode", "occurredAt"]
+        }
+      ],
+      "dependsOn": ["settings"]
+    }
+  ]
+}

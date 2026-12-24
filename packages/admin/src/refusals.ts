@@ -1,0 +1,239 @@
+/**
+ * Audit rows for refused changes. One table says which refusals of which endpoint are recorded;
+ * what it leaves out, and why, is in docs/phase-04/implementation-plan.md section 6.
+ *
+ * Nothing sent in the request reaches a row: a row names only things that already exist.
+ */
+import {
+  canonicalJson,
+  getConfigKey,
+  isPlainObject,
+  rowIdFrom,
+  type AuditAction,
+} from "@arthaveda/core";
+import {
+  flagRowId,
+  languageRowId,
+  listControls,
+  providerRowId,
+  readRevision,
+} from "@arthaveda/database";
+import type { AdminErrorCode } from "./contract.ts";
+import { isAudited, toAdminError } from "./errors.ts";
+import type { AdminRequest } from "./guard.ts";
+import { ROW_ID } from "./input.ts";
+import type { AdminRouteName } from "./routes.ts";
+import { auditOf, configStore, membersOf } from "./runtime.ts";
+
+type Target = "setting" | "release" | "flag" | "language" | "provider" | "member" | "user";
+
+/** The changes that have a `.refused` code. */
+type Attempted = AuditAction extends infer A
+  ? A extends `${infer Base}.refused`
+    ? Base
+    : never
+  : never;
+
+interface Rule {
+  readonly action: Attempted;
+  readonly target: Target;
+  readonly codes: readonly AdminErrorCode[];
+}
+
+/** Rules that stop someone, as opposed to a change that could not be completed. */
+const DENIALS: readonly AdminErrorCode[] = [
+  "forbidden",
+  "fresh_auth_required",
+  "locked_setting",
+  "self_approval",
+  "last_owner",
+  "enrolment_closed",
+];
+
+const DRAFT: readonly AdminErrorCode[] = ["forbidden", "locked_setting"];
+const LIVE: readonly AdminErrorCode[] = [
+  ...DRAFT,
+  "fresh_auth_required",
+  "not_found",
+  "stale",
+  "invalid_transition",
+  "idempotency_mismatch",
+  "config_invalid",
+  "limit",
+];
+const PUBLICATION: readonly AdminErrorCode[] = [...LIVE, "self_approval"];
+const MEMBER: readonly AdminErrorCode[] = [
+  "forbidden",
+  "fresh_auth_required",
+  "last_owner",
+  "not_found",
+  "stale",
+  "idempotency_mismatch",
+  "change_in_progress",
+];
+const SECOND_FACTOR: readonly AdminErrorCode[] = [
+  "fresh_auth_required",
+  "enrolment_closed",
+  "service_refused",
+];
+
+const rule = (action: Attempted, target: Target, codes: readonly AdminErrorCode[]): Rule => ({
+  action,
+  target,
+  codes,
+});
+
+function ruleFor(route: AdminRouteName, body: unknown): Rule | null {
+  switch (route) {
+    case "POST settings/drafts":
+      return rule("config.draft_created", "setting", DRAFT);
+    case "PATCH settings/drafts/[id]":
+      return rule("config.draft_updated", "setting", DRAFT);
+    case "POST settings/drafts/[id]/submit":
+      return rule("config.submitted", "setting", DRAFT);
+    case "POST releases/publish":
+      return rule("config.published", "release", PUBLICATION);
+    case "POST releases/rollback":
+      return rule("config.rolled_back", "release", PUBLICATION);
+    case "POST settings/revisions/[id]/retire":
+      return rule("config.retired", "setting", LIVE);
+    case "PUT flags":
+      return rule("flag.changed", "flag", LIVE);
+    case "PUT languages":
+      return rule("language.changed", "language", LIVE);
+    case "PUT providers":
+      return rule("provider.changed", "provider", LIVE);
+    case "PATCH members/[id]":
+      return rule("member.role_changed", "member", MEMBER);
+    case "DELETE members/[id]":
+      return rule("member.removed", "member", MEMBER);
+    case "POST members/[id]/sign-out":
+      return rule("member.signed_out", "member", MEMBER);
+    case "POST members/[id]/reconcile":
+      return rule("member.reconciled", "member", MEMBER);
+    case "POST recovery-codes":
+      return rule("mfa.recovery_codes_replaced", "user", SECOND_FACTOR);
+    case "POST authenticator/remove":
+      return rule("mfa.authenticator_removed", "user", SECOND_FACTOR);
+    case "POST enrolment/start":
+    case "POST enrolment/confirm":
+      return rule("mfa.enrolled", "user", SECOND_FACTOR);
+    case "POST session/verify": {
+      const recovery = isPlainObject(body) && body.factor === "recovery";
+      return rule(recovery ? "signin.recovery" : "signin.mfa", "user", SECOND_FACTOR);
+    }
+    default:
+      return null;
+  }
+}
+
+interface Named {
+  readonly resourceType: string;
+  readonly resourceId: string;
+  readonly settingKey?: string;
+}
+
+/**
+ * What the refusal was about. Anything that does not exist is named by its kind only, so invented
+ * IDs can neither reach the log nor add rows to it.
+ */
+async function targetOf(
+  request: AdminRequest,
+  target: Target,
+  userId: string,
+  id: string,
+  body: unknown,
+): Promise<Named> {
+  const { runtime } = request;
+  const named = (resourceId: string, settingKey?: string): Named => ({
+    resourceType: target,
+    resourceId,
+    ...(settingKey ? { settingKey } : {}),
+  });
+  const sent = isPlainObject(body) ? body : {};
+  const word = (value: unknown) => (typeof value === "string" ? value : "");
+
+  if (target === "user") return named(userId);
+  if (target === "release") return named("release");
+  if (target === "setting") {
+    if (id) {
+      const revision = ROW_ID.test(id) ? await readRevision(configStore(runtime), id) : null;
+      return revision ? named(revision.id, revision.key) : named(target);
+    }
+    const key = word(sent.key);
+    return getConfigKey(key) ? named(key, key) : named(target);
+  }
+  if (target === "member") {
+    const member = (await runtime.identity.listMemberships()).find((m) => m.id === id);
+    if (member) return named(member.userId);
+    // Someone removed outside this app is named by user ID.
+    const records = await membersOf(runtime).list();
+    return named(records.has(id) ? id : target);
+  }
+  const controls = await listControls(configStore(runtime));
+  const wanted =
+    target === "flag"
+      ? flagRowId({
+          flagKey: word(sent.flagKey),
+          scope: word(sent.scope),
+          scopeId: word(sent.scopeId),
+        })
+      : target === "language"
+        ? languageRowId(word(sent.code))
+        : providerRowId(word(sent.providerKey));
+  const rows = controls[`${target}s`];
+  return named(rows.some((row) => row.id === wanted) ? wanted : target);
+}
+
+/**
+ * Records one refusal, if the table above lists it. It never throws and never changes the
+ * refusal: a row that cannot be saved is logged by code.
+ */
+export async function recordRefusal(input: {
+  readonly route: AdminRouteName;
+  readonly request: AdminRequest;
+  readonly userId: string;
+  readonly id: string;
+  readonly body: unknown;
+  readonly error: unknown;
+}): Promise<void> {
+  const { request, userId, error } = input;
+  const { runtime, requestId } = request;
+  if (isAudited(error)) return;
+  const refusal = toAdminError(error);
+  const found = ruleFor(input.route, input.body);
+  // A reserved row or scope is recorded whatever answer hides it.
+  if (!found || !(refusal.reserved || found.codes.includes(refusal.code))) return;
+  try {
+    const target = await targetOf(request, found.target, userId, input.id, input.body);
+    const reason = refusal.reserved ? "reserved" : (refusal.reason ?? refusal.code);
+    // One row per person, action, reason, thing and hour: repeating must not use up writes.
+    const hour = Math.floor(runtime.clock.nowMs() / 3_600_000);
+    await auditOf(runtime).appendBestEffort(
+      {
+        actorType: "admin",
+        actorId: userId,
+        actionCode: `${found.action}.refused`,
+        resourceType: target.resourceType,
+        resourceId: target.resourceId,
+        outcome: refusal.reserved || DENIALS.includes(refusal.code) ? "denied" : "failed",
+        detail: { reason, ...(target.settingKey ? { settingKey: target.settingKey } : {}) },
+        requestId,
+      },
+      runtime.logger,
+      rowIdFrom(
+        "aud_",
+        canonicalJson(["refused", userId, found.action, reason, target.resourceId, hour]),
+      ),
+    );
+  } catch {
+    // Naming the target failed. The refusal stands.
+    runtime.logger.write({
+      time: runtime.clock.nowIso(),
+      level: "error",
+      event: "audit",
+      code: "audit_write_failed",
+      requestId,
+    });
+  }
+}
