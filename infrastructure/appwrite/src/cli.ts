@@ -433,7 +433,8 @@ export async function runCli(
       }
 
       if (cmd === "restore-config") {
-        return done(true, 0, await restoreConfiguration(rows, restoreTarget(args)));
+        const restored = await restoreConfiguration(rows, restoreTarget(args));
+        return done(restored.ok, restored.ok ? 0 : 1, restored);
       }
 
       if (cmd === "check") {
@@ -644,8 +645,8 @@ export async function runCli(
       const restored = await restoreConfiguration(rows, restoreTarget(args));
       saveMockState(args.stateFile, admin, rows);
       return {
-        exitCode: 0,
-        output: { ok: true, command: "restore-config", target: "mock", ...restored },
+        exitCode: restored.ok ? 0 : 1,
+        output: { command: "restore-config", target: "mock", ...restored },
       };
     }
 

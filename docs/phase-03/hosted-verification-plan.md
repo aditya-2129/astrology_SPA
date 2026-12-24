@@ -4,22 +4,22 @@
 
 ## Before approval
 
-- Phase 03 code is on the local branch `phase-03-local`. It is not pushed or deployed.
+- Phase 03 code is merged into `main` and pushed. No Function was redeployed for Phase 03.
 - After `0006`, the hosted `seed`, `check` and `enqueue` commands refuse to run until the three new tables exist, because they require a plan with no pending creates.
 - The deployed Functions from Phase 02 do not read configuration and need no redeployment for these steps.
 
 ## Commands
 
-Run `node infrastructure/appwrite/src/cli.ts <command> --target hosted --project <id>`. Writes also need `ARTHAVEDA_INFRA_ALLOW=apply` and `--plan-hash` from `plan`. These commands have only run against the in-memory store.
+Run `node infrastructure/appwrite/src/cli.ts <command> --target hosted --project <id>`. Writes also need `ARTHAVEDA_INFRA_ALLOW=apply` and `--plan-hash` from `plan`. The hosted checks H3-01 to H3-07 ran on `arthaveda-dev` ([results](verification.md)). The later ordering recovery correction has only run against simulated services.
 
-| Command          | Writes | Purpose                                                                                                     |
-| ---------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
-| `seed-config`    | Yes    | Seeds languages, flags, providers and settings. Existing rows are kept.                                     |
-| `preview-config` | No     | Lists the seeded revisions awaiting publication, with the checksum and activation to approve.               |
-| `publish-config` | Yes    | `--checksum` and `--expected-activation` from the preview. Publishes only that. Refuses an unfinished seed. |
-| `check-config`   | Yes    | H3-05 to H3-07.                                                                                             |
-| `check`          | Yes    | The Phase 02 checks, now also probing the three new tables (H3-03).                                         |
-| `restore-config` | Yes    | `--to-activation N`. Returns to that release and re-enables ordering.                                       |
+| Command          | Writes | Purpose                                                                                                                       |
+| ---------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `seed-config`    | Yes    | Seeds languages, flags, providers and settings. Existing rows are kept.                                                       |
+| `preview-config` | No     | Lists the seeded revisions awaiting publication, with the checksum and activation to approve.                                 |
+| `publish-config` | Yes    | `--checksum` and `--expected-activation` from the preview. Publishes only that. Refuses an unfinished seed.                   |
+| `check-config`   | Yes    | H3-05 to H3-07.                                                                                                               |
+| `check`          | Yes    | The Phase 02 checks, now also probing the three new tables (H3-03).                                                           |
+| `restore-config` | Yes    | `--to-activation N`. Returns to that release. Turns ordering on only if the release was restored and the check turned it off. |
 
 ## Approvals and checks
 
@@ -42,7 +42,7 @@ Record row counts, plan hashes and outcomes in a sanitised evidence file. Confir
 - `check` leaves permanent probe rows that every later release captures: flag `ai.writing` for language `zz`, disabled language `zz`, and disabled provider `synthetic-check`. Treat these keys as reserved.
 - `check` also adds synthetic orders and jobs dated 2099, as in Phase 02.
 - `check-config` appends activations and revisions, so a later `seed-config` reports three settings as `preserved`.
-- If `check-config` reports `restore_failed`, or is interrupted, run `restore-config` with the activation that was active before it (1 after a first publish). Until then ordering may stay disabled or the active release may be a synthetic one.
+- If `check-config` reports `restore_failed`, or is interrupted, run `restore-config` with the activation that was active before it (1 after a first publish). Until then ordering may stay disabled or the active release may be a synthetic one. `restore-config` turns ordering on only if the release was restored and `hosted-check` wrote the flag last. If the release was not restored it writes nothing to the flag (`left_off_release_not_restored`), and H3-07 is not run (`not_run:release_not_restored`). Read `release` and `ordering` in its result. If the release failed, restore it first and run the command again. If ordering was left off with the release restored, or changed during recovery, an administrator decides whether to turn it on. See [verification](verification.md#ordering-recovery-24-december-2026).
 - H3-05 runs one round. A pass does not prove the two publishes collided inside a transaction.
 - H3-06 does not cross the 100-row page boundary used to list controls and products.
 - Unknown until tried: how cleared optional columns are read back, and whether a part of up to 48,000 UTF-8 bytes is accepted.

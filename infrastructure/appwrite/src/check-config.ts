@@ -1,7 +1,9 @@
 /**
  * Hosted configuration checks H3-05 to H3-07. Writes synthetic rows only and
- * never deletes. Each check puts the active release and the ordering flag back,
- * also when it fails. If that itself fails or the process dies, run
+ * never deletes. Each check puts back the active release and an ordering flag it
+ * turned off, also when it fails. A flag last written by anyone else is left as
+ * it is. After a release could not be put back, nothing turns ordering on, so
+ * H3-07 is not run. If putting back fails or the process dies, run
  * restore-config with the reported baseline activation.
  */
 import { canonicalJson, defaultIdSource, isAppError, type IdSource } from "@arthaveda/core";
@@ -30,7 +32,11 @@ async function restoreRelease(rows: RowStore, toActivation: number, idempotencyK
   const [head] = await repo.history({ limit: 1 });
   const [target] = await repo.history({ before: toActivation + 1, limit: 1 });
   // By release number: a later release with the same content may still be damaged.
-  if (head?.releaseNumber === target?.releaseNumber) return false;
+  if (head?.releaseNumber === target?.releaseNumber) {
+    // The active record must also lead to that release, or nothing can read it.
+    await createConfigurationReader({ store: rows }).current();
+    return false;
+  }
   await repo.rollback({
     toActivation,
     expectedActivation: back.expectedActivation,
@@ -41,29 +47,77 @@ async function restoreRelease(rows: RowStore, toActivation: number, idempotencyK
   return true;
 }
 
-/** Re-enables ordering from whatever revision the flag is at now. */
-async function restoreOrdering(rows: RowStore) {
-  const flag = await rows.get("feature_flags", orderingRowId());
-  if (flag?.isEnabled === true) return false;
-  await createConfigurationRepository({ store: rows }).setFlag(
-    { ...ORDERING, isEnabled: true },
-    { expectedRev: flag ? Number(flag.rev) : null, actorId: ACTOR },
-  );
-  return true;
+type OrderingOutcome =
+  | "turned_on"
+  | "already_on"
+  | "left_off_changed_by_other"
+  | "left_off_no_flag_row"
+  | "left_off_release_not_restored"
+  | "not_restored_changed_during_recovery"
+  | "not_restored_error";
+
+/**
+ * Turns ordering back on only if these checks were the last to write the flag.
+ * A change made after the read wins and is not retried over. Never throws.
+ */
+async function restoreOrdering(rows: RowStore): Promise<OrderingOutcome> {
+  try {
+    const flag = await rows.get("feature_flags", orderingRowId());
+    if (!flag) return "left_off_no_flag_row";
+    if (flag.isEnabled === true) return "already_on";
+    if (flag.updatedBy !== ACTOR) return "left_off_changed_by_other";
+    await createConfigurationRepository({ store: rows }).setFlag(
+      { ...ORDERING, isEnabled: true },
+      { expectedRev: Number(flag.rev), actorId: ACTOR },
+    );
+    return "turned_on";
+  } catch (error) {
+    return isAppError(error) && error.code === "stale"
+      ? "not_restored_changed_during_recovery"
+      : "not_restored_error";
+  }
 }
 
-/** The operator's way back after an interrupted or failed check. */
+/**
+ * For a release that could not be restored: ordering must not be turned on,
+ * whoever turned it off. Reads the flag for the report and never writes it, so
+ * `updatedBy` still allows a later successful recovery to turn it on.
+ */
+async function orderingLeftAsIs(rows: RowStore): Promise<OrderingOutcome> {
+  try {
+    const flag = await rows.get("feature_flags", orderingRowId());
+    if (!flag) return "left_off_no_flag_row";
+    return flag.isEnabled === true ? "already_on" : "left_off_release_not_restored";
+  } catch {
+    return "not_restored_error";
+  }
+}
+
+/**
+ * The operator's way back after an interrupted or failed check. Reports both
+ * halves, because either can fail on its own. Error text is never returned.
+ */
 export async function restoreConfiguration(rows: RowStore, toActivation: number) {
   const tag = defaultIdSource.randomHex(8);
-  let rolledBack = false;
-  let orderingEnabled = false;
+  let release: "rolled_back" | "unchanged" | "failed";
+  let releaseError: string | undefined;
   try {
-    rolledBack = await restoreRelease(rows, toActivation, `restore-config-${tag}`);
-  } finally {
-    // Attempted even when the release cannot be restored.
-    orderingEnabled = await restoreOrdering(rows);
+    const rolledBack = await restoreRelease(rows, toActivation, `restore-config-${tag}`);
+    release = rolledBack ? "rolled_back" : "unchanged";
+  } catch (error) {
+    release = "failed";
+    releaseError = isAppError(error) ? error.code : "unexpected";
   }
-  return { rolledBack, orderingEnabled };
+  const ordering =
+    release === "failed" ? await orderingLeftAsIs(rows) : await restoreOrdering(rows);
+  return {
+    ok: release !== "failed" && !ordering.startsWith("not_restored"),
+    release,
+    ...(releaseError ? { releaseError } : {}),
+    ordering,
+    rolledBack: release === "rolled_back",
+    orderingEnabled: ordering === "turned_on",
+  };
 }
 
 export async function runConfigChecks(input: {
@@ -108,6 +162,9 @@ export async function runConfigChecks(input: {
     };
   }
 
+  // Never cleared: a later check restoring its own baseline does not undo this.
+  let releaseNotRestored = false;
+
   /** Runs with the active release noted, then returns to it whatever happened. */
   async function restoring(action: (baseline: number) => Promise<void>): Promise<void> {
     const before = await reader().current();
@@ -118,6 +175,7 @@ export async function runConfigChecks(input: {
         await restoreRelease(rows, before.activation, key());
         expect((await reader().current()).checksum === before.checksum, "release_not_restored");
       } catch {
+        releaseNotRestored = true;
         throw new CheckFailure(`restore_failed:release:activation_${before.activation}`);
       }
     }
@@ -132,7 +190,9 @@ export async function runConfigChecks(input: {
     await restoring(async (baseline) => {
       const retry = { baseBackoffSeconds: 60, maxBackoffSeconds: 600 };
       const first = await reviewed("retry.jobs", { ...retry, maxAttempts: attempts });
-      const second = await reviewed("site.notice", `Synthetic check ${tag}`);
+      // The full stop stops a run of digits in the tag being read as a phone number.
+      const notice = `Synthetic check ${tag.slice(0, 8)}.${tag.slice(8)}`;
+      const second = await reviewed("site.notice", notice);
       // Both approvals are made against the same activation.
       const competing = [await approval([first.id]), await approval([second.id])];
       const settled = await Promise.allSettled(competing.map((c) => repo.publish(c)));
@@ -179,11 +239,13 @@ export async function runConfigChecks(input: {
     const frozen = await settingsOf(earlier.order.$id);
     const flag = await rows.get("feature_flags", orderingRowId());
     expect(flag?.isEnabled === true, "ordering_not_enabled_at_start");
+    let disabled = false;
     try {
       await repo.setFlag(
         { ...ORDERING, isEnabled: false },
         { expectedRev: Number(flag.rev), actorId: ACTOR },
       );
+      disabled = true;
       let refused = false;
       try {
         await orders().create(order());
@@ -195,11 +257,10 @@ export async function runConfigChecks(input: {
       expect((await settingsOf(earlier.order.$id)) === frozen, "earlier_order_changed");
     } finally {
       // Also after a disable whose outcome was never confirmed.
-      try {
-        await restoreOrdering(rows);
-      } catch {
-        throw new CheckFailure("restore_failed:ordering_flag");
-      }
+      const outcome = await restoreOrdering(rows);
+      // Already on after a confirmed disable means someone else turned it on.
+      const restored = outcome === "turned_on" || (outcome === "already_on" && !disabled);
+      if (!restored) throw new CheckFailure(`restore_failed:ordering_flag:${outcome}`);
     }
     await orders().create(order());
   }
@@ -220,6 +281,10 @@ export async function runConfigChecks(input: {
   return [
     await runCheck("H3-05", changeAndRollBack),
     await runCheck("H3-06", largeRelease),
-    await runCheck("H3-07", disableOrdering),
+    await runCheck("H3-07", async () => {
+      // Its cleanup turns ordering on, so it must not touch the flag at all.
+      expect(!releaseNotRestored, "not_run:release_not_restored");
+      await disableOrdering();
+    }),
   ];
 }
