@@ -56,6 +56,10 @@ export const REMOVABLE: readonly TableId[] = [
   "signin_challenges",
   "customer_access",
   "account_orders",
+  "astrology_endpoints",
+  "calculation_plans",
+  "calculation_cache",
+  "provider_usage",
 ];
 
 export interface MadeRow {

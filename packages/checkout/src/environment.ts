@@ -3,7 +3,7 @@
  * environment only, never a file. See docs/phase-05/implementation-plan.md section 10.
  */
 import { resolve, sep } from "node:path";
-import { createFieldCipher, createLogger, type Logger } from "@arthaveda/core";
+import { createFieldCipher, createLogger, readKey, type Logger } from "@arthaveda/core";
 import { DATABASE_ID } from "@arthaveda/database";
 import { createCheckoutRuntime, type CheckoutRuntime } from "./runtime.ts";
 
@@ -48,13 +48,6 @@ function simulatedSettings(env: CheckoutEnvironment, headers: Headers): Checkout
   const host = headers.get("host") ?? "";
   if (!LOOPBACK_HOST.test(host)) return off("checkout_sim_host");
   return { mode: "simulated", seed, stateFile: resolve(file), origin: `http://${host}` };
-}
-
-/** Exactly 32 bytes in base64. */
-export function readKey(value: string | undefined): Buffer | null {
-  if (!value || !/^[A-Za-z0-9+/_-]{43}=?$/.test(value)) return null;
-  const bytes = Buffer.from(value, "base64");
-  return bytes.length === 32 ? bytes : null;
 }
 
 function appwriteSettings(env: CheckoutEnvironment, headers: Headers): CheckoutSettings {

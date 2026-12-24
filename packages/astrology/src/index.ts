@@ -8,3 +8,4 @@ export * from "./settings.ts";
 export * from "./connection.ts";
 export * from "./plan.ts";
 export * from "./senders/simulated.ts";
+export * from "./runner.ts";

@@ -8,6 +8,11 @@ const serverOnly = [
   "arthaveda-simulated-identity",
   "arthaveda-simulated-checkout",
   "arthaveda-simulated-accounts",
+  "arthaveda-simulated-astrology",
+  "json.astrologyapi.com",
+  "x-astrologyapi-key",
+  "ASTROLOGY_API_KEY",
+  "ARTHAVEDA_ASTROLOGY",
   "@example.test",
   "node-appwrite",
 ];

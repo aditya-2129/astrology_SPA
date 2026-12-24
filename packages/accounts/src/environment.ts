@@ -5,11 +5,10 @@
 import {
   checkoutRuntimeFrom,
   readCheckoutSettings,
-  readKey,
   type CheckoutEnvironment,
   type CheckoutSettings,
 } from "@arthaveda/checkout";
-import { createLogger, type Logger } from "@arthaveda/core";
+import { createLogger, readKey, type Logger } from "@arthaveda/core";
 import type { AccountRuntime, WhatsAppSettings } from "./runtime.ts";
 
 type OpenCheckout = Exclude<CheckoutSettings, { mode: "off" }>;

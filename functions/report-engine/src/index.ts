@@ -1,4 +1,5 @@
-import { createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
+import { createSimulatedSender } from "@arthaveda/astrology";
+import { createFieldCipher, createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
 import { DATABASE_ID } from "@arthaveda/database";
 import {
   createAppwriteExecutionClient,
@@ -6,6 +7,18 @@ import {
 } from "@arthaveda/database/appwrite";
 import { validateReportEnvironment } from "./environment.ts";
 import { handleReportRequest, REPORT_FUNCTION_ID, type FunctionRequest } from "./handler.ts";
+
+/** Belongs to nobody. Reading a customer's birth profile is Phase 08. */
+const MADE_UP_BIRTH = {
+  year: 1990,
+  month: 5,
+  day: 10,
+  hour: 19,
+  minute: 55,
+  latitude: 19.07,
+  longitude: 72.88,
+  timezone: 5.5,
+};
 
 export interface AppwriteFunctionContext {
   readonly req: FunctionRequest;
@@ -61,6 +74,18 @@ export async function runReportEngine(context: AppwriteFunctionContext) {
       clock: defaultClock,
       idSource: defaultIdSource,
       logger,
+      ...(env.calculation
+        ? {
+            calculation: {
+              sender: createSimulatedSender(),
+              keys: {
+                cipher: createFieldCipher(env.calculation.dataKeys),
+                lookupKey: env.calculation.lookupKey,
+              },
+              birthFor: () => MADE_UP_BIRTH,
+            },
+          }
+        : {}),
       wakeDeliveryEngine: () =>
         execClient.wake({ functionId: "delivery-engine", action: "drain", limit: 1 }),
       scheduleRetry: (scheduledAt) =>
@@ -84,5 +109,5 @@ export async function runReportEngine(context: AppwriteFunctionContext) {
 }
 
 export default runReportEngine;
-export { handleReportRequest } from "./handler.ts";
+export { handleReportRequest, type ReportHandlerDeps } from "./handler.ts";
 export { validateReportEnvironment } from "./environment.ts";
