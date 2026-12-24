@@ -1,5 +1,6 @@
-import { parseEmpty, parseStart, parseSubmission } from "./input.ts";
+import { parseConfirm, parseEmpty, parseStart, parseSubmission } from "./input.ts";
 import type { CheckoutRuntime } from "./runtime.ts";
+import { cancelOrder } from "./services/cancel-order.ts";
 import { placeOrder } from "./services/place-order.ts";
 import { startCheckout } from "./services/start-checkout.ts";
 import { forgetOrder, viewOrder } from "./services/view-order.ts";
@@ -24,6 +25,10 @@ export const CHECKOUT_ROUTES = {
   "POST orders/[ref]/forget": (c: RouteContext) => {
     parseEmpty(c.body);
     return forgetOrder(c.runtime, c.headers, c.ref, c.setCookie);
+  },
+  "POST orders/[ref]/cancel": (c: RouteContext) => {
+    parseConfirm(c.body);
+    return cancelOrder(c.runtime, c.headers, c.ref, c.requestId, c.setCookie);
   },
 } satisfies Record<string, (context: RouteContext) => Promise<unknown>>;
 

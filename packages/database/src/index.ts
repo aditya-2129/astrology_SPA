@@ -36,4 +36,5 @@ export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-me
 export * from "./repositories/configuration-admin.ts";
 export * from "./repositories/attempts.ts";
 export * from "./repositories/customers.ts";
+export * from "./repositories/retention.ts";
 export { loadSimulatedState, type SimulatedState } from "./memory/simulated-state.ts";

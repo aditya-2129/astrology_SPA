@@ -16,6 +16,17 @@ const ACTIONS = {
     send: {},
     done: ["Access removed", "This order can't be opened in this browser any more."],
   },
+  cancel: {
+    open: "Cancel and delete my details",
+    title: "Cancel this order and delete your details?",
+    body: "This cancels the order and deletes your name, number and birth details. It cannot be undone.",
+    confirm: "Cancel and delete",
+    send: { confirm: true },
+    done: [
+      "Order cancelled",
+      "Your name, number and birth details were deleted. This order can't be opened any more.",
+    ],
+  },
 } as const;
 type Action = keyof typeof ACTIONS;
 
@@ -39,8 +50,8 @@ export function OrderStatus({
     setProblem(null);
     const answer = await orderFetch(`orders/${orderRef}/${action}`, ACTIONS[action].send);
     setBusy(false);
-    // Already closed is what was asked for, also after a lost answer.
-    if (answer.ok || answer.code === "order_unavailable") {
+    // For removing access, already closed is what was asked for. It does not prove a deletion.
+    if (answer.ok || (action === "forget" && answer.code === "order_unavailable")) {
       setAsking(null);
       setDone(action);
       return;
@@ -61,7 +72,13 @@ export function OrderStatus({
   }
 
   const [stage, about] = STAGES[order.status];
-  const words = problem ? problemText(problem) : null;
+  const words =
+    problem?.code === "unknown_outcome"
+      ? (["We could not confirm this", "Press the button again. Repeating it is safe."] as const)
+      : problem
+        ? problemText(problem)
+        : null;
+  const actions: Action[] = order.canCancel ? ["forget", "cancel"] : ["forget"];
   return (
     <OrderFrame simulated={simulated}>
       <StepTitle>Your order</StepTitle>
@@ -84,7 +101,7 @@ export function OrderStatus({
       <p>This page opens only in this browser, for 30 days. Note your order number.</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button onClick={() => location.reload()}>Check status again</Button>
-        {(Object.keys(ACTIONS) as Action[]).map((action) => (
+        {actions.map((action) => (
           <Button
             key={action}
             onClick={() => {

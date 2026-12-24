@@ -279,6 +279,26 @@ test("keeps the details and one order when the connection fails (G-02)", async (
   await page.reload();
   expect(await orderNumber(page)).toBe(number);
 
+  // Cancelling asks once more, then the order is gone for good.
+  await button(page, "Cancel and delete my details").click();
+  await expect(page.getByRole("dialog").getByText("It cannot be undone.")).toBeVisible();
+  await shot(page, "cancel");
+  // The answer is lost, so the browser never sees that its cookie was cleared. `route.fetch`
+  // would apply that header, so the cookies are put back.
+  const held = await context.cookies();
+  await page.route("**/cancel", async (route) => {
+    await route.fetch();
+    await context.addCookies(held);
+    await route.abort();
+  });
+  await button(page, "Cancel and delete").click();
+  await expect(page.getByRole("alert").getByText("Repeating it is safe.")).toBeVisible();
+  await page.unroute("**/cancel");
+  await button(page, "Cancel and delete").click();
+  await title(page, "Order cancelled");
+  await page.reload();
+  await title(page, "This order can't be opened here");
+
   await tab.close();
   await context.close();
 });

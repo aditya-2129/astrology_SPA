@@ -88,6 +88,10 @@ export function rowToOrder(row: Row): OrderRecord {
   };
 }
 
+/** The first job of an order. Its ID follows from the order, so it can be read without a search. */
+export const firstJobId = (orderId: string, kind: CreateOrderWithJobInput["jobKind"]) =>
+  rowIdFrom("job_", `${orderId}:${kind}:1`);
+
 function makeOrderNumber(idSource: IdSource): string {
   return `AV-S-${idSource.randomHex(6).toUpperCase()}`;
 }
@@ -127,7 +131,7 @@ export function createOrdersRepository(deps: OrdersRepositoryDeps) {
     });
 
     const jobKey = `${orderId}:${input.jobKind}:1`;
-    const jobId = rowIdFrom("job_", jobKey);
+    const jobId = firstJobId(orderId, input.jobKind);
     const queue = input.queue ?? (input.jobKind === "synthetic_delivery" ? "delivery" : "report");
     const placedAt = clock.nowIso();
     const { related } = input;
