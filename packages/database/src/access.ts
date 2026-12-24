@@ -8,11 +8,20 @@ export type ServiceIdentity =
   | "migration_operator"
   | "config_admin"
   | "admin_security"
-  | "admin_members";
+  | "admin_members"
+  | "guest_checkout"
+  | "guest_privacy"
+  | "retention";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
   readonly write: readonly TableId[];
+  /** Tables that accept new rows only. The audit log always does. */
+  readonly createOnly?: readonly TableId[];
+  /** Tables that can be read by row ID only, never listed or searched. */
+  readonly byIdOnly?: readonly TableId[];
+  /** Tables that can be listed only with an exact value for this field. */
+  readonly listBy?: Readonly<Partial<Record<TableId, string>>>;
 }
 
 export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
@@ -71,6 +80,54 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     read: ["settings", "audit_logs"],
     write: ["settings", "audit_logs"],
   },
+  // Placing and viewing a guest order. It can never see a customer, a birth profile or a choice,
+  // and cannot search orders, so it cannot learn whether a number was used before.
+  guest_checkout: {
+    read: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+      "orders",
+      "access_tokens",
+      "usage_counters",
+    ],
+    write: [
+      "customers",
+      "birth_profiles",
+      "consents",
+      "orders",
+      "jobs",
+      "access_tokens",
+      "usage_counters",
+    ],
+    createOnly: ["customers", "birth_profiles", "consents", "orders", "jobs", "access_tokens"],
+    byIdOnly: ["orders"],
+    listBy: { access_tokens: "tokenHash" },
+  },
+  // A guest removing access or deleting the details of one order they can open.
+  guest_privacy: {
+    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens"],
+    write: [
+      "orders",
+      "jobs",
+      "customers",
+      "birth_profiles",
+      "consents",
+      "access_tokens",
+      "audit_logs",
+    ],
+    createOnly: ["consents"],
+    byIdOnly: ["orders", "jobs", "customers", "birth_profiles"],
+    listBy: { access_tokens: "tokenHash" },
+  },
+  // The clean-up. It finds rows by date and empties them.
+  retention: {
+    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "audit_logs"],
+    write: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "audit_logs"],
+  },
 };
 
 /** Rows in `settings` that say who has admin access. */
@@ -103,14 +160,31 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
     }
   };
 
+  const refuse = (what: string): never => {
+    throw new AppError("forbidden_table", `Identity "${identity}" cannot ${what}`);
+  };
+  const seesMembers = identity !== "guest_checkout";
+
   return {
     async get(table: TableId, rowId: string): Promise<Row | null> {
       assertRead(table);
+      if (!seesMembers && table === "settings" && isMemberStateRow(rowId)) {
+        return refuse("read this row");
+      }
       return store.get(table, rowId);
     },
     async list(table: TableId, query: RowQuery): Promise<Row[]> {
       assertRead(table);
-      return store.list(table, query);
+      if (rule.byIdOnly?.includes(table)) return refuse(`list table "${table}"`);
+      const field = rule.listBy?.[table];
+      const exact = query.filters?.some(
+        (f) => f.field === field && f.op === "eq" && typeof f.value === "string" && f.value,
+      );
+      if (field && !exact) return refuse(`list table "${table}" without "${field}"`);
+      const rows = await store.list(table, query);
+      return !seesMembers && table === "settings"
+        ? rows.filter((row) => !isMemberStateRow(row.$id))
+        : rows;
     },
     async commit(operations: readonly RowOperation[]): Promise<void> {
       for (const op of operations) {
@@ -118,6 +192,9 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
         // The audit log is append-only for every identity.
         if (op.table === "audit_logs" && op.kind !== "create") {
           throw new AppError("forbidden_table", `Table "audit_logs" only accepts new rows`);
+        }
+        if (rule.createOnly?.includes(op.table) && op.kind !== "create") {
+          refuse(`change rows in "${op.table}"`);
         }
         // Configuration code cannot change who has access, and member code cannot change settings.
         if (

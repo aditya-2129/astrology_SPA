@@ -35,3 +35,4 @@ export * from "./repositories/admin-members.ts";
 export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-members.ts";
 export * from "./repositories/configuration-admin.ts";
 export * from "./repositories/attempts.ts";
+export * from "./repositories/customers.ts";
