@@ -1,8 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked with made-up data, locally and on `arthaveda-dev` ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5), [Appwrite results](docs/phase-05/verification.md#appwrite-results)). It is not deployed.**
+**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked with made-up data, locally and on `arthaveda-dev` ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5), [Appwrite results](docs/phase-05/verification.md#appwrite-results)). It is not deployed. Phase 06 is built and checked with made-up numbers and simulated WhatsApp messages, locally and on `arthaveda-dev` ([results](docs/phase-06/verification.md)). Real WhatsApp sign-in is open.**
 
-Work in the checkout of this repository that you were given. For records, see [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
+Work in the checkout of this repository that you were given. For records, see [Phase 06 verification](docs/phase-06/verification.md), [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
 ## 1. Read first
 
@@ -20,7 +20,8 @@ Work in the checkout of this repository that you were given. For records, see [P
 - Phase 04: admin sign-in with MFA, roles, audit log and dashboard. Merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3). On `arthaveda-dev`, migration `0007` is applied and one owner exists with an authenticator. 20 of 21 hosted checks passed ([results](docs/phase-04/verification.md#hosted-results)). They found two defects, both fixed: replacing the authenticator, and signing out other devices. The close-down is done: no temporary key or user, every sign-in method off, user limit 1, no public site. Owner steps are in [owner actions](docs/owner-actions.md), open risks in the [security review](docs/phase-04/security-review.md#open). To try it locally: [admin API guide](docs/phase-04/admin-api.md#trying-it-by-hand-simulated-made-up-accounts).
 - Before Phase 04, a read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
 - Phase 05: guest checkout without an account, isolated customer records, an order page for this browser only, cancel and delete, and a clean-up by date that is run by hand. The owner's eight decisions are in [the plan](docs/phase-05/implementation-plan.md#15-owner-decisions), open risks in the [security review](docs/phase-05/security-review.md#open). Migration `0008` is applied on `arthaveda-dev`; its three tables are empty.
-- Latest full local run: [Phase 05 final local run](docs/phase-05/verification.md#final-local-run).
+- Phase 06: optional customer sign-in by sending us a WhatsApp message with a one-time code, our own sessions, recovery code, number change and adding older orders. Off by default. The owner approved the [plan](docs/phase-06/implementation-plan.md) as written. Open risks are in the [security review](docs/phase-06/security-review.md#open). Migration `0009` is applied on `arthaveda-dev`; its three tables are empty.
+- Latest full local run: [Phase 06 final local run](docs/phase-06/verification.md#final-local-run).
 - Live astrology, AI, WhatsApp and email providers are not integrated or verified.
 - Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
 
@@ -33,9 +34,11 @@ The main chat owns architectural consistency, scope, coordination, final integra
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next gate | Phase 06 is not approved
+## 4. Next gate | Phase 07 is not approved
 
-The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge, migration `0008` and the Phase 05 checks on `arthaveda-dev`, and allowed the `dev` key in `.env.local` for approved hosted steps: load it with `node --env-file=.env.local`, and never open the file or show a value. Deployment, creating lasting keys, new kinds of hosted change and Phase 06 each need a new approval.
+The owner approved Phase 06 for local work, Appwrite steps A1 to A6 and a pull request. Those steps are finished, and the approval does not cover running them again. Merging, setting up Meta or WhatsApp, real messages or numbers, lasting keys and Phase 07 each need a new approval.
+
+The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge, migration `0008` and the Phase 05 checks on `arthaveda-dev`, and allowed the `dev` key in `.env.local` for approved hosted steps: load it with `node --env-file=.env.local`, and never open the file or show a value. Deployment, creating lasting keys, and new kinds of hosted change each need a new approval.
 
 The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left there: the next-day reading of C15. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
 
@@ -70,7 +73,7 @@ Use generic landing/[slug] routing and a shared report engine. The later configu
 
 ## 7. Data model and ownership
 
-The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Fourteen of the 30 tables are deployed on `arthaveda-dev`.
+The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Phase 06 added three tables to the customer group: signin_challenges, customer_access and account_orders. Seventeen of the 33 tables are deployed on `arthaveda-dev`.
 
 | Group | Tables | Key relationships and controls |
 |---|---|---|
@@ -88,7 +91,7 @@ Normal order flow is submitted → validated → queued → processing → repor
 ## 8. Customer and administrator journeys
 
 - No mandatory login, verification code, email or password at checkout. Primary contact is WhatsApp. Disclose automatic provisional record creation. A guest gets access to their own current order only. Never expose, merge or overwrite data on the strength of a matching number.
-- Customer registration and returning login use the same mobile-only flow. Google login, customer passwords, forced email and paid SMS OTPs were excluded. Explore a customer-sent WhatsApp verification message with a one-use browser-bound challenge, verified webhook, sender match, informed user confirmation, replay prevention and Appwrite custom session. **This method is unproven.** Validate policy and safety first. If blocked, keep guest checkout working and leave login disabled pending a decision.
+- Customer registration and returning login use the same mobile-only flow. Google login, customer passwords, forced email and paid SMS OTPs were excluded. Explore a customer-sent WhatsApp verification message with a one-use browser-bound challenge, verified webhook, sender match, informed user confirmation, replay prevention and Appwrite custom session. **Built in Phase 06 with our own sessions instead of Appwrite ones, and proven with simulated messages only.** If blocked, keep guest checkout working and leave login disabled pending a decision.
 - Account activation and guest-order claiming are separate. Require adequate evidence of prior ownership, especially with shared or reassigned numbers. Distinguish delivery references from login challenges. Support recovery, logout and changing numbers safely.
 - Customer dashboard includes multiple saved family profiles, optional default profile, order history, downloads during retention, redelivery requests, privacy and deletion controls, help and support. Profile changes create new revisions.
 - Admin owner uses email, password and authenticator MFA with recovery codes. Enforce least privilege server-side. Later roles cover administration, editorial work, support, report review and analytics. Add previews, provider management, job recovery, spending and audit controls.
@@ -131,7 +134,7 @@ At the end of each phase, identify what changed, what was actually exercised, wh
 ## New chat starter
 
 ```text
-Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 05 delivered, current local changes and the open items of Phases 04 and 05. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
+Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 06 delivered, current local changes and the open items of Phases 04 to 06. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
 ```
 
 ## History

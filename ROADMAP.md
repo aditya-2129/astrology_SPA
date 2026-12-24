@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phases 06–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phases 07–21 remain planned. Phase 22 is locked until explicit approval.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -149,16 +149,18 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 06 — Mobile-only customer authentication
 
-- [ ] Verify Meta permits the proposed inbound WhatsApp verification flow and confirm actual costs. Do not assume outbound OTPs are free.
-- [ ] Prototype on test identities using the minimum webhook infrastructure needed here. Reserve real report delivery for Phase 17.
-- [ ] Use one mobile-number entry for login and account activation. Avoid revealing whether the number exists.
-- [ ] Create short-lived, random, single-use challenges bound to the initiating browser, intended number and login purpose.
-- [ ] Verify webhook authenticity, sender and freshness. Require informed confirmation and protect against forwarded or unsolicited challenges.
-- [ ] Create the Appwrite session only after verification. Protect session cookies and support logout, expiry and revocation.
-- [ ] Require separate evidence for historical guest orders where ownership is uncertain. Cover shared numbers, reassignment, recovery and number changes.
-- [ ] If policy, safety or free operation cannot be confirmed, disable customer login and retain guest ordering. Record the unresolved decision.
+**Proven with made-up numbers and simulated WhatsApp messages, locally and on `arthaveda-dev` ([evidence](docs/phase-06/verification.md)). Live sign-off is open:** no real message was ever received and Meta is not set up. Sign-in is off by default.
 
-- [ ] **Exit check** Verify genuine login on mobile and desktop plus wrong-sender, replay, expired challenge, wrong-browser and account-takeover cases. Keep live sign-off open if only mocks pass.
+- [ ] Verify Meta permits the proposed inbound WhatsApp verification flow and confirm actual costs. (Allowed and free by the official pages of December 2026. Not confirmed with a real account.) Do not assume outbound OTPs are free.
+- [x] Prototype on test identities using the minimum webhook infrastructure needed here. Reserve real report delivery for Phase 17.
+- [x] Use one mobile-number entry for login and account activation. Avoid revealing whether the number exists.
+- [x] Create short-lived, random, single-use challenges bound to the initiating browser, intended number and login purpose.
+- [x] Verify webhook authenticity, sender and freshness. Require informed confirmation and protect against forwarded or unsolicited challenges.
+- [x] Create the session only after verification. (Our own session instead of an Appwrite one, approved with [the plan](docs/phase-06/implementation-plan.md).) Protect session cookies and support logout, expiry and revocation.
+- [x] Require separate evidence for historical guest orders where ownership is uncertain. Cover shared numbers, reassignment, recovery and number changes.
+- [x] If policy, safety or free operation cannot be confirmed, disable customer login and retain guest ordering. Record the unresolved decision.
+
+- [ ] **Exit check** Verify genuine login on mobile and desktop plus wrong-sender, replay, expired challenge, wrong-browser and account-takeover cases. Keep live sign-off open if only mocks pass. (All cases pass with simulated messages. Genuine login is open.)
 
 ## Phase 07 — AstrologyAPI catalogue and integration
 
@@ -375,6 +377,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 04 | 2026-12-24 | Revision 2: [security check](docs/phase-04/security-review.md#second-check-revision-1), [recovery guide](docs/phase-04/recovery.md), [hosted proposal](docs/phase-04/hosted-verification-plan.md). `npm.cmd run check`. Earlier the same day, approved read-only [inspection](docs/phase-04/verification.md#part-a-hosted-read-only-24-december-2026) of `arthaveda-dev`. | Local: exit 0, 710 tests in 64 files, 32 browser tests. One defect fixed (revived session). Hosted: nothing changed; email code and phone sign-in are on and there is no user limit. Revision 3 [local QA](docs/phase-04/verification.md) repeated all 710 tests and 32 browser tests successfully. Five additional offline checks passed. Hosted verification after Part A remains pending. No box newly ticked. | Uncommitted |
 | 05 | 2026-12-24 | [Local build](docs/phase-05/verification.md): `packages/checkout`, order screens and endpoints, `0008`, customer rules, retention, `scripts/retention-preview.ts`. [Independent review](docs/phase-05/security-review.md). `npm.cmd run check`. | Local only, made-up data: exit 0, 817 tests in 72 files, 46 production browser tests, lint, types, mock plan, packaging and build. Ten review findings from two rounds fixed. **Open:** hosted checks, legal text, scheduled clean-up. | [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5) |
 | 05 | 2026-12-24 | [Appwrite checks](docs/phase-05/verification.md#appwrite-results) K1 to K10: migration `0008`, `scripts/checkout-hosted.ts`. | Three runs passed 10 of 10 after two faults in the check were corrected. One defect fixed: repeated reads of settings. Test rows removed. Not deployed, no real browser against Appwrite. | See `git log` |
+| 06 | 2026-12-24 | [Final local run and Appwrite checks](docs/phase-06/verification.md): `packages/accounts`, sign-in and account screens, migration `0009`, `scripts/accounts-hosted.ts`. | 914 unit and integration tests, 60 browser tests and 11 of 11 Appwrite checks passed. The first Appwrite run stopped after its checks without printing results; the second counts. Independent review: ten findings, nine fixed, one accepted. Test rows removed. Open: real WhatsApp messages. Not deployed. | See `git log` |
 
 ### Phase 01 verification notes
 

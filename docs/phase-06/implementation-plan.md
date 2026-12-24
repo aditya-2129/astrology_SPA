@@ -338,7 +338,7 @@ All except the webhook need our exact origin and header, as in Phase 05. Pages u
 | Adding orders                                                                | 40 a day for an account, 200 a day for everyone                         |
 | Status questions                                                             | About 70 in 10 minutes from our page. Not enforced: each costs one read |
 
-There is no limit per typed number: it would let a stranger block someone, and we send nothing to that number. A sign-in is estimated at 12 writes. The daily limit therefore allows about 72,000 writes a month, which together with ordering's 135,000 stays under the 250,000 of the Free plan. Changes in accounts and extra starts come on top, so many accounts together could go beyond it ([open risk O4](security-review.md#open)).
+There is no limit per typed number: it would let a stranger block someone, and we send nothing to that number. A new account was measured at 18 writes (the estimate was 12). The daily limit therefore allows about 108,000 writes a month, which together with ordering's 135,000 is just under the 250,000 of the Free plan. Changes in accounts and extra starts come on top, so many accounts together could go beyond it ([open risk O4](security-review.md#open)).
 
 ## 12. Appwrite steps
 

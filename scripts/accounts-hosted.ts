@@ -53,6 +53,25 @@ const notedRows = (): MadeRow[] =>
         .map((line) => JSON.parse(line) as MadeRow)
     : [];
 
+/** Reads only. One lost connection must not cost the results of a whole run. */
+async function patiently<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await new Promise((done) => setTimeout(done, attempt * 1000));
+    }
+  }
+}
+
+/** A name and a number at most: the message or the request could hold the key. */
+function kindOf(error: unknown): string {
+  const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown };
+  const plain = (value: unknown) => /^[A-Za-z0-9_]{1,40}$/.test(String(value));
+  return [name, code].filter((v) => v !== undefined && plain(v)).join(" ") || "unknown";
+}
+
 async function main(): Promise<void> {
   if (process.argv.slice(2).join(" ") !== "--hosted --from-env") {
     throw new Refusal("Use exactly: node scripts/accounts-hosted.ts --hosted --from-env");
@@ -92,15 +111,15 @@ async function main(): Promise<void> {
   const look = async () => {
     const counts = await Promise.all(
       COUNTED.map(async (tableId) => {
-        const { total } = await clients.tablesDb.listRows({
-          databaseId: DATABASE_ID,
-          tableId,
-          total: true,
-        });
+        const { total } = await patiently(() =>
+          clients.tablesDb.listRows({ databaseId: DATABASE_ID, tableId, total: true }),
+        );
         return [tableId, total] as const;
       }),
     );
-    const { memberships } = await clients.teams.listMemberships({ teamId: ADMIN_TEAM_ID });
+    const { memberships } = await patiently(() =>
+      clients.teams.listMemberships({ teamId: ADMIN_TEAM_ID }),
+    );
     const members = memberships.map(
       (m) => `${m.$id}:${m.userId}:${m.roles.join("+")}:${m.confirm}`,
     );
@@ -164,18 +183,20 @@ async function main(): Promise<void> {
     cleaned = await cleanUp();
     console.log(`   Removed ${cleaned.removed}, left ${cleaned.left}.`);
   }
-  const after = await look();
-  const same = JSON.stringify(after) === JSON.stringify(before);
-  const empty = await Promise.all(
-    ACCOUNT_TABLES.map(async (table) => (await rows.list(table, { limit: 1 })).length === 0),
-  );
-  const clean = same && empty.every(Boolean);
   const { results, measured } = report;
   for (const r of results) {
     console.log(
       `   ${r.ok ? "PASS" : "FAIL"} ${r.id} ${r.what}${r.reason ? ` (${r.reason})` : ""}`,
     );
   }
+  const after = await look();
+  const same = JSON.stringify(after) === JSON.stringify(before);
+  const empty = await Promise.all(
+    ACCOUNT_TABLES.map(
+      async (table) => (await patiently(() => rows.list(table, { limit: 1 }))).length === 0,
+    ),
+  );
+  const clean = same && empty.every(Boolean);
   console.log(`   Same as before: ${same}. New tables empty: ${empty.every(Boolean)}.`);
   if (!same) console.log(`   Now: ${JSON.stringify(after)}`);
   console.log(`   Measured: ${JSON.stringify(measured)}`);
@@ -191,7 +212,9 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   // Any other error could carry a request, and so the key.
-  console.error(error instanceof Refusal ? error.message : "It stopped with an unexpected error.");
+  console.error(
+    error instanceof Refusal ? error.message : `It stopped with an error (${kindOf(error)}).`,
+  );
   console.error("It is safe to run again.");
   process.exitCode = 1;
 });
