@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { OrderView } from "@arthaveda/checkout/contract";
+import { AddOrder } from "@/components/account/add-order";
 import { Button, Dialog, Notice } from "@/components/admin/ui";
 import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
 import { STAGES, orderTime, problemText } from "@/lib/checkout-text";
@@ -34,10 +35,12 @@ export function OrderStatus({
   order,
   orderRef,
   simulated,
+  account,
 }: {
   order: OrderView;
   orderRef: string;
   simulated: boolean;
+  account: "none" | "can_add" | "added";
 }) {
   const [asking, setAsking] = useState<Action | null>(null);
   const [done, setDone] = useState<Action | null>(null);
@@ -99,6 +102,7 @@ export function OrderStatus({
         ))}
       </dl>
       <p>This page opens only in this browser, for 30 days. Note your order number.</p>
+      {account === "none" ? null : <AddOrder orderRef={orderRef} added={account === "added"} />}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button onClick={() => location.reload()}>Check status again</Button>
         {actions.map((action) => (

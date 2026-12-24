@@ -7,10 +7,12 @@ import { problemText } from "@/lib/checkout-text";
 
 export function OrderFrame({
   simulated,
+  strip = "Simulated orders. Made-up details only.",
   wide,
   children,
 }: {
   simulated: boolean;
+  strip?: string;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -19,7 +21,7 @@ export function OrderFrame({
       {simulated ? (
         <p className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-sm font-semibold text-info">
           <FlaskConical size={14} aria-hidden className="shrink-0" />
-          Simulated orders. Made-up details only.
+          {strip}
         </p>
       ) : null}
       <header className="border-b border-border py-3">
