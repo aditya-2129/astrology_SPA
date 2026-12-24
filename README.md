@@ -4,20 +4,23 @@
 
 ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
 
-**It is not live.** There is no public site, no ordering and no payment. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, and a secure admin area.
+**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area and a guest order form.
 
 ## Status
 
-| Phase | What it covers                                   | State                                      |
-| ----- | ------------------------------------------------ | ------------------------------------------ |
-| 01    | Project setup                                    | Done                                       |
-| 02    | Appwrite database, storage, team and Functions   | Done, checked on the development project   |
-| 03    | Configuration with review, publish and rollback  | Done, checked on the development project   |
-| 04    | Admin sign-in, roles, audit log and dashboard    | Done, checked on the development project ¹ |
-| 05–21 | Orders, calculations, reports, website, delivery | Not started. Each needs approval           |
-| 22    | Payments                                         | Locked                                     |
+| Phase | What it covers                                             | State                                                        |
+| ----- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| 01    | Project setup                                              | Done                                                         |
+| 02    | Appwrite database, storage, team and Functions             | Done, checked on the development project                     |
+| 03    | Configuration with review, publish and rollback            | Done, checked on the development project                     |
+| 04    | Admin sign-in, roles, audit log and dashboard              | Done, checked on the development project ¹                   |
+| 05    | Guest checkout and private order pages                     | Done with made-up data, checked on the development project ² |
+| 06–21 | Customer sign-in, calculations, reports, website, delivery | Not started. Each needs approval                             |
+| 22    | Payments                                                   | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
+
+² Not ready for real customers. The privacy notice is a draft, no lasting encryption keys exist, and the clean-up of old details does not run by itself. See [what is not done](docs/phase-05/verification.md#not-done).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
@@ -25,11 +28,12 @@ The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidenc
 
 - **Admin area** at `/admin`: overview, settings, releases, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
 - **Sign-in** with email, password and an authenticator app, plus one-use recovery codes. Six roles are enforced on the server.
+- **Guest checkout**: a person orders for themselves or for family without an account, code or required email. A private page shows the order in the same browser, where they can cancel it and delete their details. It is off by default.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
-- **Database definitions** for all 30 planned tables. Migrations `0001` to `0007` create the 11 needed so far.
+- **Database definitions** for all 30 planned tables. Migrations `0001` to `0008` create the 14 needed so far.
 - **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
 
-The public page is a placeholder. No astrology, AI, WhatsApp, email or payment service is connected.
+The home page is a placeholder. Orders are recorded, but no report is made yet. No astrology, AI, WhatsApp, email or payment service is connected.
 
 ## Get started
 
@@ -63,6 +67,10 @@ node scripts/admin-sim-code.ts owner --sign-in
 ```
 
 Then open <http://127.0.0.1:3000/admin>. Run the second command again whenever you need a new code. To see another role, replace `owner` with `administrator`, `content`, `support`, `reviewer` or `analyst`. Changes last until you stop the server.
+
+### Try a guest order
+
+With the same `admin-sim-dev.ts` server running, open <http://127.0.0.1:3000/order/syn-dhan-yog>. Use made-up details only. Orders disappear when you stop the server.
 
 ### Try the configuration engine
 
@@ -99,23 +107,26 @@ GitHub Actions runs the same checks on every push and pull request.
 flowchart LR
   Browser --> Web["apps/web<br/>pages and thin endpoints"]
   Web --> Admin["packages/admin<br/>sign-in, roles, services"]
+  Web --> Checkout["packages/checkout<br/>guest orders, encryption"]
+  Checkout --> DB
   Admin --> DB["packages/database<br/>access rules and storage"]
   Functions["functions/*<br/>report and delivery workers"] --> DB
   Infra["infrastructure/appwrite<br/>migrations and operator commands"] --> DB
   DB --> Store[("In memory, or Appwrite")]
 ```
 
-| Folder                                               | Contents                                                            |
-| ---------------------------------------------------- | ------------------------------------------------------------------- |
-| [`apps/web`](apps/web)                               | Next.js site: placeholder page, admin screens and admin endpoints   |
-| [`packages/core`](packages/core)                     | Shared rules: configuration, roles, audit codes, retries, redaction |
-| [`packages/database`](packages/database)             | Table definitions, access rules, repositories and Appwrite adapters |
-| [`packages/admin`](packages/admin)                   | Admin server logic and the made-up account simulator                |
-| [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                            |
-| [`functions`](functions)                             | Report and delivery Function scaffolds                              |
-| [`content`](content)                                 | Starting configuration, with no secrets                             |
-| [`scripts`](scripts)                                 | Demo, simulator, packaging and local hosted sign-in tools           |
-| [`tests`](tests)                                     | Unit, integration, build and browser tests                          |
+| Folder                                               | Contents                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web)                               | Next.js site: placeholder home page, order form, order page, admin screens and endpoints |
+| [`packages/core`](packages/core)                     | Shared rules: configuration, roles, audit codes, retries, redaction                      |
+| [`packages/database`](packages/database)             | Table definitions, access rules, repositories and Appwrite adapters                      |
+| [`packages/admin`](packages/admin)                   | Admin server logic and the made-up account simulator                                     |
+| [`packages/checkout`](packages/checkout)             | Guest order server logic, encryption and private order access                            |
+| [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                                                 |
+| [`functions`](functions)                             | Report and delivery Function scaffolds                                                   |
+| [`content`](content)                                 | Starting configuration, with no secrets                                                  |
+| [`scripts`](scripts)                                 | Demo, simulator, packaging and hosted check tools                                        |
+| [`tests`](tests)                                     | Unit, integration, build and browser tests                                               |
 
 It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Appwrite, Vitest and Playwright.
 
@@ -125,12 +136,14 @@ It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, Typ
 - Keys stay on the server. The build check fails if it finds a test secret, a made-up account or the Appwrite server SDK in browser files.
 - The audit log accepts only listed codes. It refuses emails, phone numbers and free text.
 - Attempts are limited, and sign-in refuses if the limits cannot be read.
+- Names, contacts and birth details in orders are encrypted before they are saved. Checkout never searches by phone number, so a typed number reveals nothing.
+- An order opens only in the browser that placed it. The secret is never in the web address.
 - Keep `.env.local` private. Git ignores it, and local work does not need it. [`.env.example`](.env.example) lists the setting names.
 - Never commit customer data, birth details, reports or provider answers.
 
 Found a security problem? Do not put the details in a public issue. Contact the repository owner privately.
 
-Known risks are in the [security review](docs/phase-04/security-review.md).
+Known risks are in the security reviews for the [admin area](docs/phase-04/security-review.md) and [guest checkout](docs/phase-05/security-review.md#open).
 
 ## Hosted project
 
@@ -140,17 +153,18 @@ Admin sign-in is switched off there while it is not in use. The [hosted plan](do
 
 ## Documents
 
-| To                                 | Read                                                                                                            |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| See the plan and the evidence      | [Roadmap](ROADMAP.md)                                                                                           |
-| Continue the work in a new session | [Handoff](HANDOFF.md) and [working rules](AGENTS.md)                                                            |
-| See what the owner has to do       | [Owner actions](docs/owner-actions.md)                                                                          |
-| Develop, test and configure        | [Development](docs/development.md), [testing](docs/testing.md), [environment](docs/environment.md)              |
-| Understand the design              | [Architecture](docs/architecture.md), [folders](docs/folder-structure.md)                                       |
-| Work on the database               | [Schema](docs/phase-02/database-schema.md), [permissions](docs/phase-02/permissions.md)                         |
-| Work on configuration              | [Design](docs/phase-03/design.md), [verification](docs/phase-03/verification.md)                                |
-| Work on the admin area             | [API](docs/phase-04/admin-api.md), [screens](docs/phase-04/design.md), [results](docs/phase-04/verification.md) |
-| Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                     |
+| To                                 | Read                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| See the plan and the evidence      | [Roadmap](ROADMAP.md)                                                                                                      |
+| Continue the work in a new session | [Handoff](HANDOFF.md) and [working rules](AGENTS.md)                                                                       |
+| See what the owner has to do       | [Owner actions](docs/owner-actions.md)                                                                                     |
+| Develop, test and configure        | [Development](docs/development.md), [testing](docs/testing.md), [environment](docs/environment.md)                         |
+| Understand the design              | [Architecture](docs/architecture.md), [folders](docs/folder-structure.md)                                                  |
+| Work on the database               | [Schema](docs/phase-02/database-schema.md), [permissions](docs/phase-02/permissions.md)                                    |
+| Work on configuration              | [Design](docs/phase-03/design.md), [verification](docs/phase-03/verification.md)                                           |
+| Work on the admin area             | [API](docs/phase-04/admin-api.md), [screens](docs/phase-04/design.md), [results](docs/phase-04/verification.md)            |
+| Work on guest checkout             | [Plan](docs/phase-05/implementation-plan.md), [wording](docs/phase-05/design.md), [results](docs/phase-05/verification.md) |
+| Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                                |
 
 ## Contributing
 
