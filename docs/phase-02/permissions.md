@@ -21,7 +21,7 @@ Companion to [architecture.md](architecture.md) and [database-schema.md](databas
 | I-06 | A verified customer reaches rows only through their own customer ID, taken from the session and never from the request                              |
 | I-07 | Administrator access needs the exact team, a role with the capability, a confirmed membership and a completed MFA session, checked on every request |
 | I-08 | A denied request and a missing record give the same response to customers and guests                                                                |
-| I-09 | Access tokens are stored as keyed hashes, expire, have a use limit and can be revoked                                                               |
+| I-09 | Access tokens are stored as keyed hashes, expire, have a use limit and can be revoked. Viewing an order checks the token without counting a use     |
 | I-10 | Secrets, tokens, contact data and birth data never appear in logs, errors, metrics, file names or URLs that are logged                              |
 | I-11 | Function execute access is `[]`. Only server code with a scoped key, or the schedule, starts a Function                                             |
 | I-12 | No key or secret is in the repository, a browser bundle, `NEXT_PUBLIC_*` or a database row                                                          |
@@ -63,6 +63,7 @@ Table lists are enforced by the repositories each service receives, and tested.
 - Both engines have the same Appwrite scopes, so a compromised engine could reach every table. Splitting this natively would need separate projects, which the approved architecture does not use. Keep the engines small and unreachable from the public.
 - Deploying Functions needs a different credential and a separate approval.
 - **Added in Phase 04, tested locally only.** For the admin area the web server's Sites key needs `sessions.write`, `teams.read`, `rows.read` and `rows.write`. Inside it, `config_admin` may use the configuration tables and `audit_logs`, `admin_security` may use only `audit_logs` and `usage_counters`, and `admin_members` may use `audit_logs` and only the member records (`adm_` rows) in `settings`, which no other identity can write. For every identity, `audit_logs` accepts new rows only.
+- **Added in Phase 05, local only.** `guest_checkout` may create customer, profile and consent rows and can never read, list or change them. It reads orders by ID only and finds an access token only by its exact digest. `guest_privacy` serves one opened order: removing access, or cancelling and deleting. `retention` empties rows by date. The exact lists are in `packages/database/src/access.ts`. On Appwrite these limits are in our code: the server key itself can reach every table.
 
 ## 5. Administrator team
 

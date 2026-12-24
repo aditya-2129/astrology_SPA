@@ -9,6 +9,10 @@
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
+## Later: Phase 05
+
+Nothing is needed now. Before real customers can order: your legal name, address and support contact for the notice, a lawyer's check of it, and the encryption keys, which only you create and keep in two safe places. Details: [environment](environment.md#phase-05-checkout-variables), [open risks](phase-05/security-review.md#open).
+
 Never send a password, key, code or secret to anyone, including the team.
 
 ## Done

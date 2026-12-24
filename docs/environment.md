@@ -36,3 +36,18 @@ Read from the process environment only, never from `.env.local` ([loader](../pac
 | `ARTHAVEDA_ADMIN_SIM_STATE`  | Simulated | A made-up state file under `dist/`, built with `node scripts/admin-sim-state.ts dist/admin-sim-state.json`. |
 
 Simulated mode also refuses to start when any `APPWRITE_` or `ARTHAVEDA_INFRA_` variable has a value, when `ARTHAVEDA_DATA_TARGET` is not `none`, or when the request host is not `127.0.0.1` or `localhost`.
+
+## Phase 05 checkout variables
+
+Read from the process environment only, never from `.env.local` ([loader](../packages/checkout/src/environment.ts)). Checkout is off unless the settings for one mode are complete and valid: order pages then say that orders are paused and the endpoints answer `503 ordering_paused`. The rest of the site is not affected.
+
+| Setting                                          | Used in   | Behaviour                                                                                                                 |
+| ------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `ARTHAVEDA_CHECKOUT`                             | Both      | `off` (default), `simulated` or `appwrite`. Any other value means off.                                                    |
+| `ARTHAVEDA_DATA_KEY_V1`, `_V2`                   | Appwrite  | Encrypts personal data. 32 random bytes, base64. **If lost, the data can never be read again.** The newest version writes |
+| `ARTHAVEDA_LOOKUP_KEY`                           | Appwrite  | Keyed digests of numbers and birth details. 32 random bytes, base64                                                       |
+| `ARTHAVEDA_GUEST_SECRET`                         | Appwrite  | Cookies, access tokens and limits. 32 random bytes, base64. Changing it closes every guest's order page. Orders stay      |
+| `ARTHAVEDA_CHECKOUT_ORIGIN`                      | Appwrite  | The exact `https://` origin that may send orders, without a trailing slash. Not secret                                    |
+| `ARTHAVEDA_ADMIN_SIM_SEED`, `_STATE` (see above) | Simulated | Shared with the simulated admin area. Made-up keys are derived from the seed, so no real key is needed                    |
+
+No two keys may be the same. `APPWRITE_SITE_API_ENDPOINT`, `APPWRITE_SITE_PROJECT_ID` and the `x-appwrite-key` header are used as in the admin area. Simulated mode has the same refusals. **None of these keys exist yet**: the owner creates them before any hosted use.

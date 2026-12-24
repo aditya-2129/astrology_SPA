@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phases 05–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked locally with made-up data on 24 December 2026; hosted checks are not approved and the phase is open. Phases 06–21 remain planned. Phase 22 is locked until explicit approval.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -135,15 +135,17 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 05 — Guest checkout and provisional profiles
 
-- [ ] Accept orders without login, OTP, password or email. Explain automatic record creation and data use before submission.
-- [ ] Normalise mobile numbers with country codes. Separate the buyer from the birth profile subject.
-- [ ] Create an unverified provisional record and order-specific profile snapshot. Never reveal or overwrite an existing profile based on a typed number.
-- [ ] Record delivery permission, optional email choice, profile-saving choice and applicable notice version separately.
-- [ ] Issue narrow, revocable guest access to the current order. Keep tokens out of logs, analytics and public referrers.
-- [ ] Prevent duplicate submissions on retries or double taps. Keep unverified orders isolated until ownership is established.
-- [ ] Define retention and deletion for incomplete orders, provisional records, reports and cached results.
+**Proven locally only, with made-up data ([evidence](docs/phase-05/verification.md)).** Not checked on Appwrite, not deployed, notice text is a draft. The phase is not closed.
 
-- [ ] **Exit check** Complete guest orders for self and family. Repeat with an existing number and confirm no prior names, profiles or orders appear.
+- [x] Accept orders without login, OTP, password or email. Explain automatic record creation and data use before submission.
+- [x] Normalise mobile numbers with country codes. Separate the buyer from the birth profile subject.
+- [x] Create an unverified provisional record and order-specific profile snapshot. Never reveal or overwrite an existing profile based on a typed number.
+- [x] Record delivery permission, optional email choice, profile-saving choice and applicable notice version separately.
+- [x] Issue narrow, revocable guest access to the current order. Keep tokens out of logs, analytics and public referrers.
+- [x] Prevent duplicate submissions on retries or double taps. Keep unverified orders isolated until ownership is established.
+- [x] Define retention and deletion for incomplete orders, provisional records, reports and cached results.
+
+- [x] **Exit check** Complete guest orders for self and family. Repeat with an existing number and confirm no prior names, profiles or orders appear.
 
 ## Phase 06 — Mobile-only customer authentication
 
@@ -371,6 +373,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 04 | 2026-12-24 | [Local build and review](docs/phase-04/verification.md): `packages/admin`, admin screens and endpoints, `0007`, member commands. [Security review](docs/phase-04/security-review.md). | Local only, made-up accounts and simulated services: 663 tests in 62 files, lint, types, mock plan, packaging, build and production browser checks (25 passed, 1 skipped), after the fix for QA finding Q1, which passed QA retest. Development browser checks passed 25, 1 skipped, before that fix. **Hosted verification not done, waiting for owner approval ([proposal](docs/phase-04/hosted-verification-plan.md)). Phase 04 is not complete.** Four boxes are ticked as **proven locally only**, not on Appwrite: "Define server-enforced capabilities", "Build protected admin navigation", "Record redacted audit entries" and "Add safeguards against repeated failed attempts". The first-owner box, the MFA box and the exit check stay unticked until hosted verification. | Uncommitted |
 | 04 | 2026-12-24 | [Hosted results and final local run](docs/phase-04/verification.md#hosted-results). Fixes in `packages/database/src/appwrite/identity.ts` and `packages/admin`. Supersedes the row above. | `arthaveda-dev`: 20 of 21 checks passed, C15 (usage and cost): no charge on 24 December, next-day reading due. Two defects found and fixed, C11 (sign out other devices) and C20 (replace authenticator). Close-down verified. Exit check proven by C3 to C6, C12, C14 and C17. Final local run on Node 24.15.0: 724 tests in 64 files, 32 production and 26 development browser tests, lint, types, mock plan, packaging and build all passed. | [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3) |
 | 04 | 2026-12-24 | Revision 2: [security check](docs/phase-04/security-review.md#second-check-revision-1), [recovery guide](docs/phase-04/recovery.md), [hosted proposal](docs/phase-04/hosted-verification-plan.md). `npm.cmd run check`. Earlier the same day, approved read-only [inspection](docs/phase-04/verification.md#part-a-hosted-read-only-24-december-2026) of `arthaveda-dev`. | Local: exit 0, 710 tests in 64 files, 32 browser tests. One defect fixed (revived session). Hosted: nothing changed; email code and phone sign-in are on and there is no user limit. Revision 3 [local QA](docs/phase-04/verification.md) repeated all 710 tests and 32 browser tests successfully. Five additional offline checks passed. Hosted verification after Part A remains pending. No box newly ticked. | Uncommitted |
+| 05 | 2026-12-24 | [Local build](docs/phase-05/verification.md): `packages/checkout`, order screens and endpoints, `0008`, customer rules, retention, `scripts/retention-preview.ts`. [Independent review](docs/phase-05/security-review.md). `npm.cmd run check`. | Local only, made-up data: exit 0, 815 tests in 72 files, 46 production browser tests, lint, types, mock plan, packaging and build. Six review findings fixed; the fixes were not reviewed again. **Open:** hosted checks, legal text, scheduled clean-up. | Branch `phase-05/guest-checkout`, not pushed |
 
 ### Phase 01 verification notes
 

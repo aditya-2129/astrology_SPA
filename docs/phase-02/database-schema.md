@@ -66,7 +66,7 @@ Unless a table says otherwise:
 - **Sensitivity:** P1. Scale is P0 public content, P1 internal, P2 personal data, P3 secret-derived or highly sensitive personal data.
 - **Lists:** cursor pagination with an explicit limit of at most 100. Never use offset for queues or growing tables. Every query filters or sorts on an index below.
 
-Retention periods marked _proposed_ are configuration defaults for owner approval in Phase 05. They are not hardcoded and no job applies them in Phase 02.
+The owner decided the periods for guest details on 24 December 2026 ([rules](../phase-05/implementation-plan.md#11-retention-and-deletion)). They are constants in `packages/core/src/customers/retention.ts`. Other periods marked _proposed_ are still open.
 
 ## 3. Provisioning order
 
@@ -313,7 +313,7 @@ index ix_status_retain: status, retainUntil
 - **Validation:** phone is E.164 before sealing. `verified` requires `authUserId` and `phoneVerifiedAt`.
 - **Identity rules:** `phoneLookup` is deliberately **not unique**. It may drive abuse limits and authorised support lookup only. It never merges, claims, reveals or prefills anything. A verified customer's row ID is derived from the Auth user ID, so one login maps to one customer.
 - **Queries:** by ID; by Auth user; retention sweep.
-- **Retention:** provisional record 90 days after its last order closes (_proposed_). Deletion request: anonymise sealed fields and lookup, keep a minimal order record where the law requires it.
+- **Retention:** provisional record emptied 180 days after its order closes (decided). `retainUntil` is the latest possible date, set on creation. Deletion request: anonymise sealed fields and lookup, keep a minimal order record where the law requires it.
 - **Depends on:** languages.
 
 ### 6.2 birth_profiles (Phase 05)
@@ -325,24 +325,25 @@ customerId str(36) !
 profileGroupId str(36) !
 revision int(1..) !
 relation enum(self|spouse|child|parent|sibling|other) !
-subjectSealed text !
+subjectSealed text ?
 placeSealed text ?
 timePrecision enum(exact|approximate|unknown) !
 timezoneId str(64) ?
 utcOffsetMinutes int(-840..840) ?
-inputHash str(64) !
+inputHash str(64) ?
 isSaved bool =false
 isActive bool =true
 retainUntil dt ?
+erasedAt dt ?
 unique uq_group_revision: profileGroupId, revision
 index ix_customer_active: customerId, isActive
 index ix_retain: retainUntil
 ```
 
-- **Validation:** `subjectSealed` holds name, date and time of birth. `unknown` precision must carry no time. Never infer a time or offset.
+- **Validation:** `subjectSealed` holds name, date and time of birth. `unknown` precision must carry no time. Never infer a time or offset. `subjectSealed` and `inputHash` are required on creation and empty only after deletion (`erasedAt`).
 - **Queries:** a customer's active profiles; one revision by ID.
 - **Versioning:** edits create a revision. Orders keep pointing at the revision they used.
-- **Retention:** unsaved profile follows its order; saved profile lives until the customer deletes it (_proposed_).
+- **Retention:** emptied together with a provisional customer. The saved profile of a verified customer lives until they delete it (decided).
 - **Depends on:** customers.
 
 ### 6.3 consents (Phase 05)
@@ -362,9 +363,9 @@ index ix_subject_purpose: subjectType, subjectId, purpose
 index ix_decided: decidedAt
 ```
 
-- **Validation:** `noticeVersion` is a published `page_content` reference. Never update a row. The latest `decidedAt`, then `$sequence`, wins.
+- **Validation:** `noticeVersion` names a notice in `packages/checkout/src/notice.ts` until `page_content` exists. Never update a row. The latest `decidedAt`, then `$sequence`, wins.
 - **Queries:** a subject's decisions for one purpose.
-- **Retention:** as long as the related record plus the legal evidence period (_owner decision_).
+- **Retention:** 3 years after the order closes, a working value until there is legal advice. Nothing deletes these rows yet.
 - **Depends on:** customers, orders.
 
 ## 7. Provider operations
