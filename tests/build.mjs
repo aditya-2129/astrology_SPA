@@ -4,7 +4,12 @@ import { join } from "node:path";
 
 const marker = "private-fixture-never-public";
 // Server code that must never reach the browser.
-const serverOnly = ["arthaveda-simulated-identity", "@example.test", "node-appwrite"];
+const serverOnly = [
+  "arthaveda-simulated-identity",
+  "arthaveda-simulated-checkout",
+  "@example.test",
+  "node-appwrite",
+];
 const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "build"], {
   stdio: "inherit",
   env: {

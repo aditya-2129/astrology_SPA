@@ -2,13 +2,18 @@
  * Sealed cookies. They hold the identity session secret and times, never a role.
  * See docs/phase-04/implementation-plan.md section 2.
  */
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { SESSION_LIMITS } from "@arthaveda/core";
+import {
+  SESSION_LIMITS,
+  cookieHeader,
+  deriveKey as deriveKeyFor,
+  openText,
+  readCookie,
+  sealText,
+} from "@arthaveda/core";
 import type { AdminMode, AdminRuntime } from "./runtime.ts";
 
-export function deriveKey(secret: Buffer, label: string): Buffer {
-  return Buffer.from(hkdfSync("sha256", secret, "arthaveda-admin", label, 32));
-}
+export const deriveKey = (secret: Buffer, label: string) =>
+  deriveKeyFor(secret, "arthaveda-admin", label);
 
 export function cookieNames(mode: AdminMode) {
   return mode === "simulated"
@@ -18,45 +23,24 @@ export function cookieNames(mode: AdminMode) {
 
 /** The cookie name is authenticated too, so one cookie cannot stand in for the other. */
 export function seal(secret: Buffer, name: string, payload: object): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", deriveKey(secret, "cookie"), iv);
-  cipher.setAAD(Buffer.from(name));
-  const body = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
+  return sealText(deriveKey(secret, "cookie"), name, JSON.stringify(payload));
 }
 
 export function open(secret: Buffer, name: string, value: string): Record<string, unknown> | null {
+  const text = openText(deriveKey(secret, "cookie"), name, value);
+  if (text === null) return null;
   try {
-    const bytes = Buffer.from(value, "base64url");
-    // A shortened or re-encoded value is refused before decrypting.
-    if (bytes.length < 29 || bytes.toString("base64url") !== value) return null;
-    const decipher = createDecipheriv(
-      "aes-256-gcm",
-      deriveKey(secret, "cookie"),
-      bytes.subarray(0, 12),
-      { authTagLength: 16 },
-    );
-    decipher.setAAD(Buffer.from(name));
-    decipher.setAuthTag(bytes.subarray(12, 28));
-    const text = Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
-    const payload = JSON.parse(text.toString("utf8")) as Record<string, unknown>;
+    const payload = JSON.parse(text) as Record<string, unknown>;
     return payload && payload.v === 1 ? payload : null;
   } catch {
     return null;
   }
 }
 
-export function readCookie(headers: Headers, name: string): string | null {
-  for (const part of (headers.get("cookie") ?? "").split(";")) {
-    const at = part.indexOf("=");
-    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
-  }
-  return null;
-}
+export { readCookie };
 
-export function serializeCookie(name: string, value: string, maxAgeSeconds: number): string {
-  return `${name}=${value}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=Strict`;
-}
+export const serializeCookie = (name: string, value: string, maxAgeSeconds: number) =>
+  cookieHeader(name, value, maxAgeSeconds, "Strict");
 
 export interface SessionCookie {
   readonly secret: string;

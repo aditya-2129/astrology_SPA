@@ -27,6 +27,7 @@ const GROUPS = [
   ["access", "Access"],
   ["members", "Members"],
   ["configuration", "Settings and controls"],
+  ["orders", "Orders and deletion"],
 ];
 
 export function Activity({ group, actor }: { group: string; actor: string }) {

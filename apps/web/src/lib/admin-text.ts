@@ -412,6 +412,12 @@ export function activityText(record: ActivityRecord): string {
         return changed("Language changed", record.targetName);
       case "provider.changed":
         return changed("Provider changed", record.targetName && providerName(record.targetName));
+      case "order.cancelled_by_guest":
+        return "Order cancelled by the guest";
+      case "customer.erased":
+        return "Contact and birth details deleted";
+      case "retention.run":
+        return `Clean-up: ${plural(Number(d.closed ?? 0), "order")} closed, details of ${plural(Number(d.erased ?? 0), "customer")} deleted`;
       default:
         return "Other activity";
     }
@@ -422,6 +428,7 @@ export function activityText(record: ActivityRecord): string {
 export function activityPerson(record: ActivityRecord): string {
   if (record.actorName) return record.actorName;
   if (record.actorType === "service") return "Technical setup";
+  if (record.actorType === "customer") return "A guest";
   if (record.actorType === "system") return "Not known";
   return "Another member";
 }

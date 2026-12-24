@@ -1,8 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is not approved.**
+**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked locally with made-up data ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5)). It is not checked on Appwrite and not deployed.**
 
-Work in the checkout of this repository that you were given. For records, see [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
+Work in the checkout of this repository that you were given. For records, see [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
 ## 1. Read first
 
@@ -19,7 +19,8 @@ Work in the checkout of this repository that you were given. For records, see [P
 - After closure, `restore-config` was changed to turn ordering back on only when the release is restored and the hosted check turned ordering off. A failed release restoration never turns it on, and H3-07 is then not run. [Tested locally only](docs/phase-03/verification.md#ordering-recovery-24-december-2026) with simulated services only, not against Appwrite.
 - Phase 04: admin sign-in with MFA, roles, audit log and dashboard. Merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3). On `arthaveda-dev`, migration `0007` is applied and one owner exists with an authenticator. 20 of 21 hosted checks passed ([results](docs/phase-04/verification.md#hosted-results)). They found two defects, both fixed: replacing the authenticator, and signing out other devices. The close-down is done: no temporary key or user, every sign-in method off, user limit 1, no public site. Owner steps are in [owner actions](docs/owner-actions.md), open risks in the [security review](docs/phase-04/security-review.md#open). To try it locally: [admin API guide](docs/phase-04/admin-api.md#trying-it-by-hand-simulated-made-up-accounts).
 - Before Phase 04, a read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
-- Latest full local run: [final local run](docs/phase-04/verification.md#final-local-run). There was no separate QA pass after the last two fixes.
+- Phase 05: guest checkout without an account, isolated customer records, an order page for this browser only, cancel and delete, and a clean-up by date that is run by hand. The owner's eight decisions are in [the plan](docs/phase-05/implementation-plan.md#15-owner-decisions), open risks in the [security review](docs/phase-05/security-review.md#open). Migration `0008` exists locally only.
+- Latest full local run: [Phase 05 final local run](docs/phase-05/verification.md#final-local-run).
 - Live astrology, AI, WhatsApp and email providers are not integrated or verified.
 - Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
 
@@ -32,9 +33,11 @@ The main chat owns architectural consistency, scope, coordination, final integra
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next gate | Phase 05 is not approved
+## 4. Next gate | Phase 05 on Appwrite is not approved
 
-The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left: the next-day reading of C15. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
+The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge. Applying `0008`, creating keys, hosted checks and Phase 06 each need a new approval.
+
+The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left there: the next-day reading of C15. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
 
 After explicit approval of a phase, follow its [roadmap checklist](ROADMAP.md). Separate local work and synthetic checks from hosted actions. Confirm the scope of permission before any live access or cloud change. Never repeat the earlier reset of the hosted project. Preserve existing resources and credentials. Record blocked live checks separately. No spending, billing, real recipients, deployment, push or payment development is authorised by this handoff.
 
@@ -128,7 +131,7 @@ At the end of each phase, identify what changed, what was actually exercised, wh
 ## New chat starter
 
 ```text
-Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 04 delivered, current local changes and the open items of Phase 04. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
+Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 05 delivered, current local changes and the open items of Phases 04 and 05. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
 ```
 
 ## History

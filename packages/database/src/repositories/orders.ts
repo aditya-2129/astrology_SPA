@@ -11,7 +11,7 @@ import {
   type IdSource,
   type OrderStatus,
 } from "@arthaveda/core";
-import type { Row, RowStore } from "../store/port.ts";
+import type { Row, RowOperation, RowStore } from "../store/port.ts";
 
 export interface OrderRecord {
   readonly $id: string;
@@ -21,6 +21,8 @@ export interface OrderRecord {
   readonly status: OrderStatus;
   readonly productId: string;
   readonly productVersionId: string;
+  readonly customerId?: string;
+  readonly birthProfileId?: string;
   readonly languageCode: string;
   readonly priceMinor: number;
   readonly currency: string;
@@ -31,6 +33,13 @@ export interface OrderRecord {
   readonly placedAt: string;
   readonly closedAt?: string;
   readonly rev: number;
+}
+
+/** Rows saved together with an order: all of them or none. */
+export interface RelatedRecords {
+  readonly customerId: string;
+  readonly birthProfileId: string;
+  readonly rows: (placedAt: string) => readonly RowOperation[];
 }
 
 export interface CreateOrderWithJobInput {
@@ -46,6 +55,7 @@ export interface CreateOrderWithJobInput {
   readonly initialStage?: string;
   readonly maxAttempts?: number;
   readonly isSynthetic: boolean;
+  readonly related?: RelatedRecords;
 }
 
 export interface CreateOrderWithJobResult {
@@ -63,6 +73,8 @@ export function rowToOrder(row: Row): OrderRecord {
     status: row.status as OrderStatus,
     productId: String(row.productId),
     productVersionId: String(row.productVersionId),
+    ...(typeof row.customerId === "string" ? { customerId: row.customerId } : {}),
+    ...(typeof row.birthProfileId === "string" ? { birthProfileId: row.birthProfileId } : {}),
     languageCode: String(row.languageCode),
     priceMinor: Number(row.priceMinor),
     currency: String(row.currency),
@@ -75,6 +87,10 @@ export function rowToOrder(row: Row): OrderRecord {
     rev: Number(row.rev),
   };
 }
+
+/** The first job of an order. Its ID follows from the order, so it can be read without a search. */
+export const firstJobId = (orderId: string, kind: CreateOrderWithJobInput["jobKind"]) =>
+  rowIdFrom("job_", `${orderId}:${kind}:1`);
 
 function makeOrderNumber(idSource: IdSource): string {
   return `AV-S-${idSource.randomHex(6).toUpperCase()}`;
@@ -115,9 +131,11 @@ export function createOrdersRepository(deps: OrdersRepositoryDeps) {
     });
 
     const jobKey = `${orderId}:${input.jobKind}:1`;
-    const jobId = rowIdFrom("job_", jobKey);
+    const jobId = firstJobId(orderId, input.jobKind);
     const queue = input.queue ?? (input.jobKind === "synthetic_delivery" ? "delivery" : "report");
     const placedAt = clock.nowIso();
+    const { related } = input;
+    const relatedRows = related?.rows(placedAt) ?? [];
 
     let orderNumberRetries = 0;
     let unknownRetries = 0;
@@ -137,6 +155,9 @@ export function createOrdersRepository(deps: OrdersRepositoryDeps) {
               status: "queued",
               productId: input.productId,
               productVersionId: input.productVersionId,
+              ...(related
+                ? { customerId: related.customerId, birthProfileId: related.birthProfileId }
+                : {}),
               languageCode: input.languageCode,
               priceMinor: input.priceMinor,
               currency: input.currency,
@@ -165,6 +186,7 @@ export function createOrdersRepository(deps: OrdersRepositoryDeps) {
               rev: 0,
             },
           },
+          ...relatedRows,
         ]);
 
         const created = await store.get("orders", orderId);

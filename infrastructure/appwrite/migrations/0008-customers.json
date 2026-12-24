@@ -1,0 +1,292 @@
+{
+  "id": "0008-customers",
+  "order": 8,
+  "requires": ["0003-operations", "0006-configuration"],
+  "tables": [
+    {
+      "id": "customers",
+      "name": "customers",
+      "phase": 5,
+      "group": "customers",
+      "sensitivity": "P3",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["provisional", "verified", "deletion_pending", "anonymised"],
+          "required": true
+        },
+        {
+          "key": "authUserId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "displayNameSealed",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "phoneSealed",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "phoneLookup",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "emailSealed",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "phoneVerifiedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "preferredLanguage",
+          "type": "varchar",
+          "size": 12,
+          "required": false
+        },
+        {
+          "key": "defaultProfileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "deletionRequestedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "retainUntil",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_auth_user",
+          "type": "key",
+          "columns": ["authUserId"]
+        },
+        {
+          "key": "ix_phone_lookup",
+          "type": "key",
+          "columns": ["phoneLookup"]
+        },
+        {
+          "key": "ix_status_retain",
+          "type": "key",
+          "columns": ["status", "retainUntil"]
+        }
+      ],
+      "dependsOn": ["languages"]
+    },
+    {
+      "id": "birth_profiles",
+      "name": "birth_profiles",
+      "phase": 5,
+      "group": "customers",
+      "sensitivity": "P3",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "customerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "profileGroupId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "relation",
+          "type": "enum",
+          "elements": ["self", "spouse", "child", "parent", "sibling", "other"],
+          "required": true
+        },
+        {
+          "key": "subjectSealed",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "placeSealed",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "timePrecision",
+          "type": "enum",
+          "elements": ["exact", "approximate", "unknown"],
+          "required": true
+        },
+        {
+          "key": "timezoneId",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "utcOffsetMinutes",
+          "type": "integer",
+          "required": false,
+          "min": -840,
+          "max": 840
+        },
+        {
+          "key": "inputHash",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "isSaved",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "key": "isActive",
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "retainUntil",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "erasedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_group_revision",
+          "type": "unique",
+          "columns": ["profileGroupId", "revision"]
+        },
+        {
+          "key": "ix_customer_active",
+          "type": "key",
+          "columns": ["customerId", "isActive"]
+        },
+        {
+          "key": "ix_retain",
+          "type": "key",
+          "columns": ["retainUntil"]
+        }
+      ],
+      "dependsOn": ["customers"]
+    },
+    {
+      "id": "consents",
+      "name": "consents",
+      "phase": 5,
+      "group": "customers",
+      "sensitivity": "P2",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "subjectType",
+          "type": "enum",
+          "elements": ["order", "customer"],
+          "required": true
+        },
+        {
+          "key": "subjectId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "purpose",
+          "type": "enum",
+          "elements": [
+            "data_processing",
+            "delivery_whatsapp",
+            "delivery_email",
+            "profile_saving",
+            "analytics",
+            "marketing"
+          ],
+          "required": true
+        },
+        {
+          "key": "decision",
+          "type": "enum",
+          "elements": ["granted", "denied", "withdrawn"],
+          "required": true
+        },
+        {
+          "key": "noticeVersion",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "languageCode",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "source",
+          "type": "enum",
+          "elements": ["web", "whatsapp", "admin"],
+          "required": true
+        },
+        {
+          "key": "decidedAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_subject_purpose",
+          "type": "key",
+          "columns": ["subjectType", "subjectId", "purpose"]
+        },
+        {
+          "key": "ix_decided",
+          "type": "key",
+          "columns": ["decidedAt"]
+        }
+      ],
+      "dependsOn": ["customers", "orders"]
+    }
+  ]
+}

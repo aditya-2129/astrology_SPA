@@ -84,6 +84,16 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
       requires: ["0001-bootstrap"],
       tables: [getTableDefinition("audit_logs")],
     },
+    {
+      id: "0008-customers",
+      order: earlier.length + 3,
+      requires: ["0003-operations", "0006-configuration"],
+      tables: [
+        getTableDefinition("customers"),
+        getTableDefinition("birth_profiles"),
+        getTableDefinition("consents"),
+      ],
+    },
   ];
 }
 

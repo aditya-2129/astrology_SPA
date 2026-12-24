@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "../..");
 const NODE_BUILTINS = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 
+const CONTRACTS = new Set(["@arthaveda/admin/contract", "@arthaveda/checkout/contract"]);
+
 function listTsFiles(dir: string): string[] {
   let entries;
   try {
@@ -97,6 +99,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/core/")) return "core";
         if (p.startsWith("packages/database/")) return "database";
         if (p.startsWith("packages/admin/")) return "admin";
+        if (p.startsWith("packages/checkout/")) return "checkout";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -154,23 +157,23 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
       if (spec.startsWith("@arthaveda/database/")) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
       }
-      // Browser code may use the types of the admin API, never the server package.
+      // Browser code may use the types of the two APIs, never a server package.
       const client = sf.statements.some(
         (s) =>
           ts.isExpressionStatement(s) &&
           ts.isStringLiteral(s.expression) &&
           s.expression.text === "use client",
       );
-      if (client && spec.startsWith("@arthaveda/") && spec !== "@arthaveda/admin/contract") {
+      if (client && spec.startsWith("@arthaveda/") && !CONTRACTS.has(spec)) {
         errors.push(`${norm}: forbidden import in a client file "${spec}"`);
       }
-    } else if (norm.startsWith("packages/admin/")) {
+    } else if (norm.startsWith("packages/admin/") || norm.startsWith("packages/checkout/")) {
       const allowed =
         isNode ||
         spec === "@arthaveda/core" ||
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/database/appwrite";
-      if (!allowed) errors.push(`${norm}: forbidden import in admin "${spec}"`);
+      if (!allowed) errors.push(`${norm}: forbidden import in a server package "${spec}"`);
     }
   }
 
@@ -183,6 +186,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/core/src",
       "packages/database/src",
       "packages/admin/src",
+      "packages/checkout/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -258,6 +262,18 @@ describe("workspace boundaries (T-A1)", () => {
     expect(
       checkSourceBoundaries("packages/admin/src/bad.ts", `import { x } from "node-appwrite";`),
     ).not.toEqual([]);
+    const other = [
+      ["packages/checkout/src/bad.ts", `import { x } from "@arthaveda/admin";`],
+      ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
+      ["packages/checkout/src/bad.ts", `import { x } from "node-appwrite";`],
+      [
+        "apps/web/src/client.tsx",
+        `"use client";\nimport { handleCheckout } from "@arthaveda/checkout";`,
+      ],
+    ] as const;
+    for (const [file, text] of other) {
+      expect(checkSourceBoundaries(file, text), text).not.toEqual([]);
+    }
     expect(
       checkSourceBoundaries("packages/core/src/e.ts", `export enum Foo { A = 1 }`),
     ).not.toEqual([]);
@@ -329,6 +345,7 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/core/src/index.ts",
       "packages/database/src/index.ts",
       "packages/admin/src/index.ts",
+      "packages/checkout/src/index.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",

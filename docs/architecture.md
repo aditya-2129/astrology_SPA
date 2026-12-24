@@ -30,7 +30,7 @@ The current web shell validates the synthetic-only mode during Next configuratio
 
 ## Phase 02 local implementation boundary
 
-Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Stage 02I created these resources and deployed both Functions on `arthaveda-dev` for synthetic data only (see [verification record](phase-02/verification.md)). The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code directly. Since Phase 04 it reaches them only through `@arthaveda/admin`.
+Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Stage 02I created these resources and deployed both Functions on `arthaveda-dev` for synthetic data only (see [verification record](phase-02/verification.md)). The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code directly. It reaches them only through `@arthaveda/admin` (Phase 04) and `@arthaveda/checkout` (Phase 05).
 
 ## Phase 03 configuration engine
 
@@ -44,3 +44,13 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - Configuration changes and their audit row are saved in one transaction. Migration `0007` adds `audit_logs` and is applied on `arthaveda-dev`.
 - The identity service sits behind one interface with two versions: a simulator with made-up accounts for this computer, and an Appwrite adapter. The adapter's automated tests use a stub. It was also checked on `arthaveda-dev` through the local runner ([results](phase-04/verification.md#hosted-results)).
 - Admin is closed unless its settings are complete. See the [plan](phase-04/implementation-plan.md), [API](phase-04/admin-api.md) and [verification](phase-04/verification.md).
+
+## Phase 05 guest checkout (local only, made-up data)
+
+- The browser talks only to our Next.js server: `/order/[slug]`, `/my-order/[ref]`, `/api/checkout/*` and `/api/orders/*`. All server logic is in `packages/checkout`. Admin and checkout never import each other.
+- `start` puts a sealed secret in a protected cookie and saves nothing. The order's row IDs are derived from that secret, so a repeated submission finds the same order. Order, job, customer, birth profile, choices and access token are saved in one transaction.
+- Every order gets its own new customer and birth-profile rows. Checkout has no way to search by number and cannot read those tables (`guest_checkout` in the access matrix).
+- Names, contacts and birth details are encrypted per field (AES-256-GCM, bound to table, row and column). Digests are keyed.
+- A guest can cancel and delete while the job is still `queued`. The date-based clean-up empties the same fields. Neither removes whole rows, and nothing runs the clean-up on a schedule yet.
+- Migration `0008` adds `customers`, `birth_profiles` and `consents`. It exists locally and is **not** applied on `arthaveda-dev`. Appwrite mode is tested with a stub only.
+- Checkout is off unless its settings are complete. See the [plan](phase-05/implementation-plan.md), [wording](phase-05/design.md), [verification](phase-05/verification.md) and [security review](phase-05/security-review.md).

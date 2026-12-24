@@ -154,6 +154,13 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           }
           throw new AppError("lease_lost", "Lease lost during job commit");
         }
+        // Appwrite can report a lost race as a conflict. Reading again shows which one it was.
+        if (isStoreError(error) && error.code === "conflict") {
+          const fresh = await store.get("jobs", observed.$id);
+          if (fresh && Number(fresh.rev) === observed.rev) throw error;
+          options.onLimit?.(fresh);
+          throw new AppError("lease_lost", "Lease lost during job commit");
+        }
         if (isStoreError(error) && error.code === "unknown_outcome") {
           const fresh = await store.get("jobs", observed.$id);
           if (
@@ -397,6 +404,10 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         leaseSeconds: input.leaseSeconds,
         ...(input.safeOperations ? { safeOperations: input.safeOperations } : {}),
         moveOrderToProcessing: input.queue === "report",
+      }).catch((error: unknown) => {
+        // The order was closed between two reads, for example by the guest. Try the next job.
+        if (error instanceof AppError && error.code === "invalid_transition") return null;
+        throw error;
       });
       if (result) return result;
     }

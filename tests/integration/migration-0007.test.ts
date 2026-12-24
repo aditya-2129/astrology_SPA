@@ -84,19 +84,16 @@ describe("0007 audit migration", () => {
   it("upgrades a six-migration state once, then writes nothing", async () => {
     const admin = new MemoryAdminStore();
     const rows = new MemoryRowStore({ now: () => NOW });
-    await run(
-      admin,
-      rows,
-      migrations.filter((m) => m.order <= 6),
-    );
-    expect(await run(admin, rows)).toMatchObject({ createdCount: 1, ledgerWrites: 1 });
+    const upTo = (order: number) => migrations.filter((m) => m.order <= order);
+    await run(admin, rows, upTo(6));
+    expect(await run(admin, rows, upTo(7))).toMatchObject({ createdCount: 1, ledgerWrites: 1 });
     const writes = [admin.writeCount, rows.writeCount];
-    expect(await run(admin, rows)).toMatchObject({ createdCount: 0, ledgerWrites: 0 });
+    expect(await run(admin, rows, upTo(7))).toMatchObject({ createdCount: 0, ledgerWrites: 0 });
     expect([admin.writeCount, rows.writeCount]).toEqual(writes);
     expect(
       verifyAgainstPlan({
         target: "mock",
-        migrations,
+        migrations: upTo(7),
         checksums,
         ledgerEntries: await readLedgerEntries(rows),
         inspected: await admin.inspect(),

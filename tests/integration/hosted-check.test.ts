@@ -233,7 +233,8 @@ describe("hosted checks find faults", () => {
           await inner.commit(ops);
         } catch (error) {
           const isJobCas = ops[0]?.kind === "increment" && ops[0].table === "jobs";
-          if (isJobCas) throw new StoreError("conflict", RAW);
+          // A code the claim does not handle. It treats `limit` and `conflict` as a lost race.
+          if (isJobCas) throw new StoreError("unavailable", RAW);
           throw error;
         }
       },
@@ -242,7 +243,7 @@ describe("hosted checks find faults", () => {
       id: "H-09",
       status: "fail",
       reason: "request_failed",
-      errorCode: "conflict",
+      errorCode: "unavailable",
     });
     expect(JSON.stringify(results)).not.toContain(RAW);
   });

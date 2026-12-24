@@ -68,6 +68,7 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "language.changed",
     "provider.changed",
   ],
+  orders: ["order.cancelled_by_guest", "customer.erased", "retention.run"],
 } as const);
 
 export type AuditGroup = keyof typeof AUDIT_ACTION_GROUPS;
@@ -94,6 +95,11 @@ export const AUDIT_DETAIL_KEYS = [
   "selfApproved",
   "via",
   "requestHash",
+  // Counts of a clean-up run.
+  "closed",
+  "erased",
+  "unlinked",
+  "waiting",
 ] as const;
 
 export type AuditDetailKey = (typeof AUDIT_DETAIL_KEYS)[number];

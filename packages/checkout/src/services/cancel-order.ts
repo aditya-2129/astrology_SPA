@@ -1,0 +1,48 @@
+/** The guest cancels an order nobody has started on, and the details are deleted. */
+import { isAppError } from "@arthaveda/core";
+import { cancelGuestOrder, guestRowIds } from "@arthaveda/database";
+import { clearCookieHeader, type CheckoutCookie } from "../cookies.ts";
+import { CheckoutError } from "../errors.ts";
+import { ORDER_NOTICE } from "../notice.ts";
+import { checkoutSecrets, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
+import { requireCookie, tokenUse } from "./access.ts";
+
+/** Access ended because this very order was cancelled: a repeat after a lost answer. */
+async function alreadyDone(runtime: CheckoutRuntime, cookie: CheckoutCookie): Promise<boolean> {
+  const { orderId, customerId } = guestRowIds(checkoutSecrets(cookie.secret).orderKey);
+  const store = privacyStore(runtime);
+  const order = await store.get("orders", orderId);
+  const customer = await store.get("customers", customerId);
+  return order?.status === "cancelled" && customer?.status === "anonymised";
+}
+
+export async function cancelOrder(
+  runtime: CheckoutRuntime,
+  headers: Headers,
+  ref: string,
+  requestId: string,
+  setCookie: (header: string) => void,
+): Promise<Record<string, never>> {
+  const cookie = requireCookie(runtime, headers, ref);
+  const store = privacyStore(runtime);
+  try {
+    const token = await tokensOf(runtime, store).consume(tokenUse(runtime, cookie));
+    if (!token.orderId) throw new CheckoutError("order_unavailable");
+    const result = await cancelGuestOrder(
+      { store, clock: runtime.clock },
+      {
+        orderId: token.orderId,
+        tokenId: token.$id,
+        noticeVersion: ORDER_NOTICE.version,
+        noticeLanguage: ORDER_NOTICE.language,
+        requestId,
+      },
+    );
+    if (result === "too_late") throw new CheckoutError("too_late");
+  } catch (error) {
+    if (!isAppError(error) || error.code !== "token_revoked") throw error;
+    if (!(await alreadyDone(runtime, cookie))) throw error;
+  }
+  setCookie(clearCookieHeader(runtime, ref));
+  return {};
+}

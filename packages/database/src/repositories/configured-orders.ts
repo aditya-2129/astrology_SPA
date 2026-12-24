@@ -18,6 +18,7 @@ import {
   createOrdersRepository,
   type CreateOrderWithJobResult,
   type OrderRecord,
+  type RelatedRecords,
 } from "./orders.ts";
 
 export interface ConfiguredOrderInput {
@@ -25,6 +26,9 @@ export interface ConfiguredOrderInput {
   readonly productId: string;
   readonly productVersionId?: string;
   readonly languageCode: string;
+  /** Replaces the plain digest when the request holds personal details. */
+  readonly requestDigest?: string;
+  readonly related?: RelatedRecords;
 }
 
 export function createConfiguredOrders(deps: {
@@ -56,20 +60,30 @@ export function createConfiguredOrders(deps: {
     return { order, jobId, replayed: true };
   }
 
-  async function create(input: ConfiguredOrderInput): Promise<CreateOrderWithJobResult> {
-    if (!input.idempotencyKey || input.idempotencyKey.length < 16) {
-      throw new AppError("invalid", "idempotencyKey must be at least 16 characters");
-    }
-    const orderId = rowIdFrom("ord_", input.idempotencyKey);
-    const requestDigest = digestCanonical({
+  const digestOf = (input: ConfiguredOrderInput) =>
+    input.requestDigest ??
+    digestCanonical({
       productId: input.productId,
       productVersionId: input.productVersionId ?? null,
       languageCode: input.languageCode,
     });
 
+  /** The saved order for this key, before any current configuration. Null when there is none. */
+  async function existing(input: ConfiguredOrderInput): Promise<CreateOrderWithJobResult | null> {
+    const order = await orders.getById(rowIdFrom("ord_", input.idempotencyKey));
+    return order ? replay(order, digestOf(input)) : null;
+  }
+
+  async function create(input: ConfiguredOrderInput): Promise<CreateOrderWithJobResult> {
+    if (!input.idempotencyKey || input.idempotencyKey.length < 16) {
+      throw new AppError("invalid", "idempotencyKey must be at least 16 characters");
+    }
+    const orderId = rowIdFrom("ord_", input.idempotencyKey);
+    const requestDigest = digestOf(input);
+
     // A retry is answered from the order itself, before any current configuration.
-    const existing = await orders.getById(orderId);
-    if (existing) return replay(existing, requestDigest);
+    const saved = await existing(input);
+    if (saved) return saved;
 
     try {
       const { version, values, pins } = await reader.forNewOrder(input);
@@ -89,6 +103,7 @@ export function createConfiguredOrders(deps: {
         jobKind: "synthetic_report",
         maxAttempts: (values["retry.jobs"] as { maxAttempts: number }).maxAttempts,
         isSynthetic: true,
+        ...(input.related ? { related: input.related } : {}),
       });
     } catch (error) {
       // A concurrent copy of this request may have won under another release.
@@ -112,5 +127,5 @@ export function createConfiguredOrders(deps: {
     return reader.forPins(order.productId, snapshot.configuration);
   }
 
-  return { create, settingsFor };
+  return { create, existing, settingsFor };
 }

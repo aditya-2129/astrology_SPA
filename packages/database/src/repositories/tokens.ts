@@ -8,7 +8,7 @@ import {
   type Clock,
   type IdSource,
 } from "@arthaveda/core";
-import type { Row, RowStore } from "../store/port.ts";
+import type { Row, RowOperation, RowStore } from "../store/port.ts";
 
 export type TokenPurpose =
   "guest_order" | "report_download" | "delivery_request" | "login_challenge";
@@ -51,6 +51,31 @@ export interface TokensRepositoryDeps {
   readonly store: RowStore;
   readonly clock?: Clock;
   readonly idSource?: IdSource;
+}
+
+/** A token row for another transaction, when the caller already holds the secret. */
+export function guestTokenRow(input: {
+  readonly rowId: string;
+  readonly rawToken: string;
+  readonly pepper: string;
+  readonly orderId: string;
+  readonly maxUses: number;
+  readonly expiresAt: string;
+}): RowOperation {
+  return {
+    kind: "create",
+    table: "access_tokens",
+    rowId: input.rowId,
+    data: {
+      tokenHash: hmacDigest(input.pepper, input.rawToken),
+      pepperVersion: 1,
+      purpose: "guest_order",
+      orderId: input.orderId,
+      maxUses: input.maxUses,
+      useCount: 0,
+      expiresAt: input.expiresAt,
+    },
+  };
 }
 
 export function createTokensRepository(deps: TokensRepositoryDeps) {
@@ -100,12 +125,15 @@ export function createTokensRepository(deps: TokensRepositoryDeps) {
     return { rawToken, token: rowToToken(saved) };
   }
 
-  async function consume(input: {
+  interface TokenUse {
     rawToken: string;
     expectedPurpose: TokenPurpose;
     orderId?: string;
     pepper: string;
-  }): Promise<AccessTokenRecord> {
+  }
+
+  /** Whether a token may be used now. It counts nothing, so it suits viewing. */
+  async function check(input: TokenUse): Promise<AccessTokenRecord> {
     const tokenHash = hmacDigest(input.pepper, input.rawToken);
     const rows = await store.list("access_tokens", {
       filters: [{ field: "tokenHash", op: "eq", value: tokenHash }],
@@ -125,13 +153,18 @@ export function createTokensRepository(deps: TokensRepositoryDeps) {
     if (token.revokedAt !== undefined) {
       throw new AppError("token_revoked", "Token has been revoked");
     }
-    const nowIso = clock.nowIso();
-    if (Date.parse(token.expiresAt) <= Date.parse(nowIso)) {
+    if (Date.parse(token.expiresAt) <= clock.nowMs()) {
       throw new AppError("token_expired", "Token has expired");
     }
     if (token.useCount >= token.maxUses) {
       throw new AppError("token_exhausted", "Token use limit reached");
     }
+    return token;
+  }
+
+  async function consume(input: TokenUse): Promise<AccessTokenRecord> {
+    const token = await check(input);
+    const nowIso = clock.nowIso();
 
     try {
       await store.commit([
@@ -184,5 +217,5 @@ export function createTokensRepository(deps: TokensRepositoryDeps) {
     return rowToToken(updated);
   }
 
-  return { issue, consume, revoke };
+  return { issue, check, consume, revoke };
 }

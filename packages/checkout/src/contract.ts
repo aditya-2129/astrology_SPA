@@ -1,0 +1,134 @@
+/**
+ * Request, response and error types for guest orders. No runtime import, safe for the browser.
+ * See docs/phase-05/implementation-plan.md section 12.
+ */
+
+export const CHECKOUT_ERROR_STATUS = {
+  invalid_request: 400,
+  invalid_details: 400,
+  bad_origin: 403,
+  /** The same answer for a missing, expired, revoked or foreign order. */
+  order_unavailable: 404,
+  product_unavailable: 404,
+  checkout_expired: 409,
+  already_ordered: 409,
+  notice_changed: 409,
+  too_late: 409,
+  too_many_orders_here: 409,
+  busy: 429,
+  ordering_paused: 503,
+  unavailable: 503,
+  unknown_outcome: 503,
+} as const;
+
+export type CheckoutErrorCode = keyof typeof CHECKOUT_ERROR_STATUS;
+
+export type DetailField =
+  | "relation"
+  | "buyerName"
+  | "subjectName"
+  | "phone"
+  | "email"
+  | "birthDate"
+  | "timePrecision"
+  | "birthTime"
+  | "place"
+  | "language"
+  | "agreement";
+
+export type DetailProblem =
+  "missing" | "phone_invalid" | "phone_country" | "date_invalid" | "under_age";
+
+/** Field names and codes only, never what was typed. */
+export type DetailProblems = Partial<Record<DetailField, DetailProblem>>;
+
+export type CheckoutResponse<T> =
+  | { readonly ok: true; readonly data: T }
+  | {
+      readonly ok: false;
+      readonly code: CheckoutErrorCode;
+      readonly requestId: string;
+      readonly fields?: DetailProblems;
+    };
+
+/** Every request other than GET must carry this header with the value `1`. */
+export const CHECKOUT_REQUEST_HEADER = "x-arthaveda-order";
+
+/** A field people never see. Anything in it means a simple bot. */
+export const TRAP_FIELD = "website";
+
+export type RelationName = "self" | "spouse" | "child" | "parent" | "sibling" | "other";
+export type TimePrecisionName = "exact" | "approximate" | "unknown";
+
+export interface Notice {
+  readonly version: string;
+  readonly language: string;
+  readonly draft: string;
+  readonly title: string;
+  readonly sections: readonly { readonly heading: string; readonly text: string }[];
+  readonly agreement: string;
+}
+
+/** Everything the order form needs. */
+export interface Offer {
+  readonly slug: string;
+  readonly productName: string;
+  readonly languages: readonly { readonly code: string; readonly name: string }[];
+  readonly emailOffered: boolean;
+  readonly notice: Notice;
+  readonly simulated: boolean;
+}
+
+export interface RecentOrder {
+  readonly ref: string;
+  readonly orderNumber: string;
+}
+
+export interface StartResult {
+  readonly ref: string;
+  readonly submitBy: string;
+  /** An order for the same report from this browser in the last 24 hours. */
+  readonly recent: RecentOrder | null;
+}
+
+export interface SubmitBody {
+  readonly ref: string;
+  readonly language: string;
+  readonly noticeVersion: string;
+  readonly buyer: { readonly name: string; readonly phone: string; readonly email?: string };
+  readonly subject: {
+    readonly relation: RelationName;
+    readonly name?: string;
+    readonly birthDate: string;
+    readonly timePrecision: TimePrecisionName;
+    readonly birthTime?: string;
+    readonly place: string;
+  };
+  readonly choices: {
+    readonly data_processing: boolean;
+    readonly delivery_whatsapp: boolean;
+    /** Left out when email was not offered. */
+    readonly delivery_email?: boolean;
+    readonly profile_saving: boolean;
+  };
+  readonly website?: string;
+}
+
+export type OrderStage =
+  "received" | "preparing" | "almost_done" | "finished" | "problem" | "cancelled";
+
+export interface SubmitResult {
+  readonly ref: string;
+  readonly orderNumber: string;
+  readonly status: OrderStage;
+}
+
+/** No name, number or birth details. */
+export interface OrderView {
+  readonly orderNumber: string;
+  readonly product: string;
+  readonly language: string;
+  readonly placedAt: string;
+  readonly status: OrderStage;
+  readonly canCancel: boolean;
+}

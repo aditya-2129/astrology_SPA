@@ -1,8 +1,7 @@
 /** Loaded only in simulated mode. State comes from a made-up file and is never written back. */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import type { AdminMembership, Logger } from "@arthaveda/core";
-import { MemoryRowStore, type MemoryRowStoreSnapshot } from "@arthaveda/database";
+import { loadSimulatedState, type MemoryRowStore } from "@arthaveda/database";
 import { createRuntime, type AdminRuntime } from "../runtime.ts";
 import { SIMULATED_MARKER, SimulatedIdentity } from "./identity.ts";
 
@@ -19,13 +18,9 @@ function load(seed: string, stateFile: string): Held {
   const holder = globalThis as unknown as Record<symbol, Held | undefined>;
   const held = holder[KEY];
   if (held && held.seed === seed && held.stateFile === stateFile) return held;
-  const state = JSON.parse(readFileSync(stateFile, "utf8")) as {
-    rows: MemoryRowStoreSnapshot;
-    members?: AdminMembership[];
-  };
-  const store = new MemoryRowStore();
-  store.loadSnapshot(state.rows);
-  const identity = new SimulatedIdentity({ seed, members: state.members ?? [] });
+  const { store, extra } = loadSimulatedState(seed, stateFile);
+  const members = (extra.members as AdminMembership[] | undefined) ?? [];
+  const identity = new SimulatedIdentity({ seed, members });
   return (holder[KEY] = { seed, stateFile, identity, store });
 }
 
