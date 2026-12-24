@@ -1,16 +1,161 @@
 # ArthaVeda
 
-Phase 01 established the local Next.js App Router shell. Phase 02 stages 02A–02H add local Appwrite schema definitions, mock migrations, reliability contracts, Function scaffolds and packaging, and a gated adapter awaiting review (Stage 02I remains closed). Phase 03 adds a local [configuration engine](docs/phase-03/design.md); try it with `npm.cmd run config:demo`. No account, live database, service credentials or hosted setup is needed locally.
+[![Local checks](https://github.com/aditya-2129/astrology_SPA/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/aditya-2129/astrology_SPA/actions/workflows/check.yml)
 
-Use Node.js 24.15.0 or newer within 24.x and npm 11.x. From the repository root in PowerShell run
+ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
+
+**It is not live.** There is no public site, no ordering and no payment. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, and a secure admin area.
+
+## Status
+
+| Phase | What it covers                                   | State                                      |
+| ----- | ------------------------------------------------ | ------------------------------------------ |
+| 01    | Project setup                                    | Done                                       |
+| 02    | Appwrite database, storage, team and Functions   | Done, checked on the development project   |
+| 03    | Configuration with review, publish and rollback  | Done, checked on the development project   |
+| 04    | Admin sign-in, roles, audit log and dashboard    | Done, checked on the development project ¹ |
+| 05–21 | Orders, calculations, reports, website, delivery | Not started. Each needs approval           |
+| 22    | Payments                                         | Locked                                     |
+
+¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
+
+The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
+
+### What works today
+
+- **Admin area** at `/admin`: overview, settings, releases, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
+- **Sign-in** with email, password and an authenticator app, plus one-use recovery codes. Six roles are enforced on the server.
+- **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
+- **Database definitions** for all 30 planned tables. Migrations `0001` to `0007` create the 11 needed so far.
+- **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
+
+The public page is a placeholder. No astrology, AI, WhatsApp, email or payment service is connected.
+
+## Get started
+
+You need **Node.js 24.15.0** or newer within 24.x, and **npm 11.x**. You do not need an account, a database or any key.
+
+The commands are for PowerShell on Windows. On macOS or Linux, use `npm` instead of `npm.cmd`, and `export NEXT_TELEMETRY_DISABLED=1` for the setting.
 
 ```powershell
+git clone https://github.com/aditya-2129/astrology_SPA.git
+cd astrology_SPA
 $env:NEXT_TELEMETRY_DISABLED = "1"
 npm.cmd ci --no-audit --no-fund
 npm.cmd exec -- playwright install --only-shell chromium
 npm.cmd run dev
 ```
 
-Open [the local site](http://127.0.0.1:3000). Stop it with Ctrl+C before running `npm.cmd run check`. See [development](docs/development.md), [environment](docs/environment.md), [testing](docs/testing.md), [architecture](docs/architecture.md) and [folder ownership](docs/folder-structure.md).
+Open <http://127.0.0.1:3000>. Press Ctrl+C to stop.
 
-[ROADMAP.md](ROADMAP.md) records verified milestones and approval gates. [HANDOFF.md](HANDOFF.md) preserves the original planning context.
+### Try the admin area
+
+The admin area is closed by default. This opens it with made-up accounts, on your computer only. Stop `npm.cmd run dev` first.
+
+```powershell
+node scripts/admin-sim-dev.ts
+```
+
+In a second window, get a made-up email, password and current code:
+
+```powershell
+node scripts/admin-sim-code.ts owner --sign-in
+```
+
+Then open <http://127.0.0.1:3000/admin>. Run the second command again whenever you need a new code. To see another role, replace `owner` with `administrator`, `content`, `support`, `reviewer` or `analyst`. Changes last until you stop the server.
+
+### Try the configuration engine
+
+```powershell
+npm.cmd run config:demo
+```
+
+It publishes, changes and rolls back a setting in memory.
+
+## Commands
+
+Run them from the repository root.
+
+| Command                           | What it does                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `npm.cmd run dev`                 | Starts the site for development                                              |
+| `npm.cmd run build`, then `start` | Builds the site, then serves that build                                      |
+| `npm.cmd run lint`                | Checks code rules and formatting                                             |
+| `npm.cmd run typecheck`           | Checks types                                                                 |
+| `npm.cmd test`                    | Runs unit and integration tests                                              |
+| `npm.cmd run test:e2e`            | Runs browser tests. Build first                                              |
+| `npm.cmd run check`               | Runs every check: the ones above, the database plan, packaging and the build |
+| `npm.cmd run infra:plan`          | Shows the database plan against a mock                                       |
+| `npm.cmd run infra:apply:mock`    | Applies it to a mock state file under `dist/`                                |
+| `npm.cmd run functions:package`   | Packages the two Functions                                                   |
+
+Stop the development server before you build or run `check`. The tests use no real service and need no key. They use ports 3187 and 3188. [Testing](docs/testing.md) has the details.
+
+GitHub Actions runs the same checks on every push and pull request.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  Browser --> Web["apps/web<br/>pages and thin endpoints"]
+  Web --> Admin["packages/admin<br/>sign-in, roles, services"]
+  Admin --> DB["packages/database<br/>access rules and storage"]
+  Functions["functions/*<br/>report and delivery workers"] --> DB
+  Infra["infrastructure/appwrite<br/>migrations and operator commands"] --> DB
+  DB --> Store[("In memory, or Appwrite")]
+```
+
+| Folder                                               | Contents                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| [`apps/web`](apps/web)                               | Next.js site: placeholder page, admin screens and admin endpoints   |
+| [`packages/core`](packages/core)                     | Shared rules: configuration, roles, audit codes, retries, redaction |
+| [`packages/database`](packages/database)             | Table definitions, access rules, repositories and Appwrite adapters |
+| [`packages/admin`](packages/admin)                   | Admin server logic and the made-up account simulator                |
+| [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                            |
+| [`functions`](functions)                             | Report and delivery Function scaffolds                              |
+| [`content`](content)                                 | Starting configuration, with no secrets                             |
+| [`scripts`](scripts)                                 | Demo, simulator, packaging and local hosted sign-in tools           |
+| [`tests`](tests)                                     | Unit, integration, build and browser tests                          |
+
+It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Appwrite, Vitest and Playwright.
+
+## Security and privacy
+
+- A password alone opens nothing in the admin area. Every page and endpoint checks the session, the second step and the role again.
+- Keys stay on the server. The build check fails if it finds a test secret, a made-up account or the Appwrite server SDK in browser files.
+- The audit log accepts only listed codes. It refuses emails, phone numbers and free text.
+- Attempts are limited, and sign-in refuses if the limits cannot be read.
+- Keep `.env.local` private. Git ignores it, and local work does not need it. [`.env.example`](.env.example) lists the setting names.
+- Never commit customer data, birth details, reports or provider answers.
+
+Found a security problem? Do not put the details in a public issue. Contact the repository owner privately.
+
+Known risks are in the [security review](docs/phase-04/security-review.md).
+
+## Hosted project
+
+There is one Appwrite project, for development only, on the Free plan. Nothing in the setup above touches it. Commands that change it need the owner's approval, a separate key and a confirmed plan, and they refuse to run in tests or CI.
+
+Admin sign-in is switched off there while it is not in use. The [hosted plan](docs/phase-04/hosted-verification-plan.md#part-7--close-down) explains how the owner opens it again.
+
+## Documents
+
+| To                                 | Read                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| See the plan and the evidence      | [Roadmap](ROADMAP.md)                                                                                           |
+| Continue the work in a new session | [Handoff](HANDOFF.md) and [working rules](AGENTS.md)                                                            |
+| See what the owner has to do       | [Owner actions](docs/owner-actions.md)                                                                          |
+| Develop, test and configure        | [Development](docs/development.md), [testing](docs/testing.md), [environment](docs/environment.md)              |
+| Understand the design              | [Architecture](docs/architecture.md), [folders](docs/folder-structure.md)                                       |
+| Work on the database               | [Schema](docs/phase-02/database-schema.md), [permissions](docs/phase-02/permissions.md)                         |
+| Work on configuration              | [Design](docs/phase-03/design.md), [verification](docs/phase-03/verification.md)                                |
+| Work on the admin area             | [API](docs/phase-04/admin-api.md), [screens](docs/phase-04/design.md), [results](docs/phase-04/verification.md) |
+| Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                     |
+
+## Contributing
+
+Work follows the roadmap one phase at a time, and each phase needs the owner's approval before it starts. Read the [working rules](AGENTS.md) first, use a branch and a pull request, and run `npm.cmd run check` before you ask for a review.
+
+## Licence
+
+No licence has been chosen, so no permission to reuse this code is given. The bundled Noto Sans font has [its own licence](apps/web/public/licenses/noto-sans.txt).
