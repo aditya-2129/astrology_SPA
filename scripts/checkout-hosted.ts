@@ -5,6 +5,8 @@
  * node scripts/checkout-hosted.ts --hosted
  *
  * It asks for the project ID and a short-lived key. The key is never shown, saved or logged.
+ * With --from-env as well, it takes both from APPWRITE_PROJECT_ID and APPWRITE_API_KEY and asks
+ * nothing. Only for runs the owner has approved.
  */
 import {
   appendFileSync,
@@ -52,18 +54,25 @@ const notedRows = (): MadeRow[] =>
     : [];
 
 async function main(): Promise<void> {
-  if (process.argv.length !== 3 || process.argv[2] !== "--hosted") {
-    throw new Refusal("Use exactly: node scripts/checkout-hosted.ts --hosted");
+  const [first, second, ...rest] = process.argv.slice(2);
+  const fromEnv = second === "--from-env";
+  if (first !== "--hosted" || (second && !fromEnv) || rest.length > 0) {
+    throw new Refusal("Use exactly: node scripts/checkout-hosted.ts --hosted [--from-env]");
   }
-  if (!process.stdin.isTTY) throw new Refusal("Run this in a terminal window.");
+  if (!fromEnv && !process.stdin.isTTY) throw new Refusal("Run this in a terminal window.");
   mkdirSync(DIST, { recursive: true });
 
-  const projectId = await ask("Project ID (Appwrite Console, Overview): ");
+  const projectId = fromEnv
+    ? (process.env.APPWRITE_PROJECT_ID ?? "")
+    : await ask("Project ID (Appwrite Console, Overview): ");
   const target = readTarget(["--hosted", "--project", projectId], {
     ARTHAVEDA_INFRA_ENDPOINT: ENDPOINT,
     ARTHAVEDA_INFRA_PROJECT_ID: projectId,
   });
-  const key = checkTypedKey(await askForKey(), undefined);
+  const key = checkTypedKey(
+    fromEnv ? (process.env.APPWRITE_API_KEY ?? "") : await askForKey(),
+    undefined,
+  );
   const env = (allow: "read" | "apply") => ({
     ARTHAVEDA_INFRA_ENDPOINT: target.endpoint,
     ARTHAVEDA_INFRA_PROJECT_ID: target.projectId,
@@ -112,10 +121,12 @@ async function main(): Promise<void> {
   const problem = await orderingProblem(rows);
   if (problem) throw new Refusal(`Stopped: the test report cannot be ordered there (${problem}).`);
   console.log(creates.length ? `   To add: ${creates.join(", ")}` : "   The tables are there.");
-  const yes = await ask(
-    "   Add what is missing, test with made-up orders, remove them? Type yes: ",
-  );
-  if (yes.toLowerCase() !== "yes") throw new Refusal("Stopped. Nothing was changed.");
+  if (!fromEnv) {
+    const yes = await ask(
+      "   Add what is missing, test with made-up orders, remove them? Type yes: ",
+    );
+    if (yes.toLowerCase() !== "yes") throw new Refusal("Stopped. Nothing was changed.");
+  }
 
   if (creates.length > 0) {
     console.log("2. Adding the tables ...");
@@ -158,7 +169,7 @@ async function main(): Promise<void> {
   console.log(
     `\n${passed} of ${results.length} passed. Saved in dist/checkout-hosted-results.json.`,
   );
-  console.log("Now delete the short-lived key in the Appwrite Console.");
+  if (!fromEnv) console.log("Now delete the short-lived key in the Appwrite Console.");
   if (passed !== results.length || cleaned.left > 0) process.exitCode = 1;
 }
 

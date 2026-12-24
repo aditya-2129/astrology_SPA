@@ -24,7 +24,12 @@ async function setup(wrap: (store: MemoryRowStore) => RowStore = (store) => stor
   const before = f.store.snapshot().tables;
   const made: MadeRow[] = [];
   const run = (outsider = closed) =>
-    runCheckoutChecks({ rows: wrap(f.store), outsider, onRow: (row) => void made.push(row) });
+    runCheckoutChecks({
+      rows: wrap(f.store),
+      outsider,
+      headStartMs: 0,
+      onRow: (row) => void made.push(row),
+    });
   return { f, before, made, run };
 }
 
@@ -50,6 +55,8 @@ describe("hosted checkout checks", () => {
     const state = f.store.snapshot();
     const tables = structuredClone(state.tables) as Record<string, Record<string, unknown>>;
     const { removed, left } = await removeRows(made, async ({ table, rowId }) => {
+      // The rows strangers tried to add were noted, but never saved.
+      if (rowId.startsWith("chk_")) throw { code: 404 };
       expect(tables[table]).toHaveProperty(rowId);
       delete tables[table]![rowId];
     });

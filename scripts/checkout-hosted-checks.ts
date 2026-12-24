@@ -6,6 +6,7 @@
  * removed at the end. Results hold codes and counts only, never a value or a provider's message.
  */
 import { randomBytes } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   createFieldCipher,
   createFixedClock,
@@ -27,6 +28,7 @@ import {
   runRetention,
   scopedStore,
   type Row,
+  type RowData,
   type RowFilter,
   type RowStore,
   type TableId,
@@ -36,6 +38,8 @@ export const PRODUCT = "syn-dhan-yog";
 export const PERSONAL_TABLES = ["customers", "birth_profiles", "consents"] as const;
 const ORIGIN = "https://checkout.arthaveda.invalid";
 const DAY = 86_400;
+const RACES = 5;
+const HEAD_START_MS = 1_000;
 
 /** Far from real work and from the dates other hosted checks use. */
 export const CHECK_NOW = "2090-06-01T00:00:00.000Z";
@@ -60,7 +64,7 @@ export interface MadeRow {
 export interface OutsiderProbe {
   getRow(table: string, rowId: string): Promise<unknown>;
   listRows(table: string): Promise<unknown>;
-  createRow(table: string, rowId: string, data: Record<string, never>): Promise<unknown>;
+  createRow(table: string, rowId: string, data: RowData): Promise<unknown>;
 }
 
 export interface CheckResult {
@@ -75,6 +79,7 @@ export interface CheckInput {
   readonly outsider: OutsiderProbe;
   /** Told of every new row before it is saved, so an interrupted run can still be cleaned up. */
   readonly onRow: (row: MadeRow) => void;
+  readonly headStartMs?: number;
   /** Set for a hosted run: also builds the store the way the website does. */
   readonly site?: { readonly endpoint: string; readonly projectId: string; readonly key: string };
 }
@@ -292,10 +297,26 @@ export async function runCheckoutChecks(input: CheckInput) {
     return new Browser(runtimeOn(store, clock, keys, `203.0.113.${browsers}`));
   };
   const person = () => madeUpPerson(`${tag}-${browsers}`);
-  const rowsOf = async (table: TableId) =>
-    (await Promise.all(idsOf(table).map((id) => input.rows.get(table, id)))).filter(
-      (row): row is Row => row !== null,
-    );
+  /** A read made only to look at the result. A dropped connection says nothing about it. */
+  const look = async (table: TableId, id: string): Promise<Row | null> => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await input.rows.get(table, id);
+      } catch (error) {
+        if (attempt === 4) throw error;
+        await sleep(attempt * 500);
+      }
+    }
+  };
+  const rowsOf = async (table: TableId) => {
+    const found: Row[] = [];
+    const ids = idsOf(table);
+    for (let at = 0; at < ids.length; at += 5) {
+      const some = await Promise.all(ids.slice(at, at + 5).map((id) => look(table, id)));
+      found.push(...some.filter((row): row is Row => row !== null));
+    }
+    return found;
+  };
 
   async function check(id: string, what: string, run: () => Promise<void>) {
     seen.errors.length = 0;
@@ -352,14 +373,20 @@ export async function runCheckoutChecks(input: CheckInput) {
   await check("K4", "Strangers without a key are refused on the new tables", async () => {
     for (const table of PERSONAL_TABLES) {
       const rowId = idsOf(table)[0];
-      expect(rowId && (await input.rows.get(table, rowId)), `fixture_missing:${table}`);
+      const row = rowId ? await look(table, rowId) : null;
+      expect(rowId && row, `fixture_missing:${table}`);
       const read = await outcomeOf(() => input.outsider.getRow(table, rowId));
       expect(read === "refused" || read === "hidden", `read:${table}:${read}`);
       const list = await outcomeOf(() => input.outsider.listRows(table));
       expect(list === "refused", `list:${table}:${list}`);
-      // Empty, so it could not be stored even if it were allowed.
+      // Complete, because Appwrite looks at the contents before it looks at the permission. If it
+      // were ever accepted, the row is noted and removed like the others.
       const id = `chk_${randomBytes(12).toString("hex")}`;
-      const create = await outcomeOf(() => input.outsider.createRow(table, id, {}));
+      const data = Object.fromEntries(
+        Object.entries(row).filter(([name]) => !name.startsWith("$")),
+      );
+      input.onRow({ table, rowId: id });
+      const create = await outcomeOf(() => input.outsider.createRow(table, id, data));
       expect(create === "refused", `create:${table}:${create}`);
     }
   });
@@ -414,15 +441,15 @@ export async function runCheckoutChecks(input: CheckInput) {
     expect(cancelled.status === 200, `cancel_refused:${cancelled.code}`);
     const customerId = idsOf("customers").find((id) => !known.has(id))!;
     const profileId = idsOf("birth_profiles").find((id) => !profiles.has(id))!;
-    expectEmpty(await input.rows.get("customers", customerId));
-    expectEmpty(await input.rows.get("birth_profiles", profileId));
+    expectEmpty(await look("customers", customerId));
+    expectEmpty(await look("birth_profiles", profileId));
   });
 
   await check(
     "K8",
     "Cancelling and starting work at the same moment: exactly one wins",
     async () => {
-      for (let round = 1; round <= 3; round += 1) {
+      for (let round = 1; round <= RACES; round += 1) {
         const b = browser();
         const ref = await b.start();
         const known = new Set(idsOf("jobs"));
@@ -431,12 +458,15 @@ export async function runCheckoutChecks(input: CheckInput) {
         const oneJob = onlyMine(store, (table, id) => (table === "jobs" ? id === jobId : true));
         const worker = createJobsRepository({ store: oneJob, clock });
         const [claimed, cancelled] = await Promise.all([
-          worker.claimNext({
-            queue: "report",
-            allowedKinds: ["synthetic_report"],
-            leaseOwner: "hosted-check",
-            leaseSeconds: 60,
-          }),
+          // Later each time, so that over the rounds each side gets to win.
+          sleep((round - 1) * (input.headStartMs ?? HEAD_START_MS)).then(() =>
+            worker.claimNext({
+              queue: "report",
+              allowedKinds: ["synthetic_report"],
+              leaseOwner: "hosted-check",
+              leaseSeconds: 60,
+            }),
+          ),
           b.call("POST orders/[ref]/cancel", ref, { confirm: true }),
         ]);
         const winners = Number(claimed !== null) + Number(cancelled.status === 200);
@@ -444,7 +474,7 @@ export async function runCheckoutChecks(input: CheckInput) {
         measured.cancelWins = (measured.cancelWins ?? 0) + Number(cancelled.status === 200);
         const honest = cancelled.status === 200 || cancelled.code === "too_late";
         expect(honest, `cancel:${cancelled.code}:round_${round}`);
-        const job = await input.rows.get("jobs", jobId);
+        const job = await look("jobs", jobId);
         expect(job?.status === (claimed ? "leased" : "cancelled"), `job:round_${round}`);
       }
     },
@@ -523,18 +553,18 @@ export async function removeRows(
 ): Promise<{ removed: number; left: MadeRow[] }> {
   const left: MadeRow[] = [];
   let removed = 0;
-  for (const row of made) {
-    if (!REMOVABLE.includes(row.table)) {
-      left.push(row);
-      continue;
-    }
+  const removeOne = async (row: MadeRow) => {
     try {
+      if (!REMOVABLE.includes(row.table)) throw new Failed("not_removable");
       await remove(row);
       removed += 1;
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code === 404) removed += 1;
       else left.push(row);
     }
+  };
+  for (let at = 0; at < made.length; at += 5) {
+    await Promise.all(made.slice(at, at + 5).map(removeOne));
   }
   return { removed, left };
 }

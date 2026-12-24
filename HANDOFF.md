@@ -1,6 +1,6 @@
 # ArthaVeda | Antigravity handoff
 
-**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked locally with made-up data ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5)). It is not checked on Appwrite and not deployed.**
+**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked with made-up data, locally and on `arthaveda-dev` ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5), [Appwrite results](docs/phase-05/verification.md#appwrite-results)). It is not deployed.**
 
 Work in the checkout of this repository that you were given. For records, see [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
@@ -19,7 +19,7 @@ Work in the checkout of this repository that you were given. For records, see [P
 - After closure, `restore-config` was changed to turn ordering back on only when the release is restored and the hosted check turned ordering off. A failed release restoration never turns it on, and H3-07 is then not run. [Tested locally only](docs/phase-03/verification.md#ordering-recovery-24-december-2026) with simulated services only, not against Appwrite.
 - Phase 04: admin sign-in with MFA, roles, audit log and dashboard. Merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3). On `arthaveda-dev`, migration `0007` is applied and one owner exists with an authenticator. 20 of 21 hosted checks passed ([results](docs/phase-04/verification.md#hosted-results)). They found two defects, both fixed: replacing the authenticator, and signing out other devices. The close-down is done: no temporary key or user, every sign-in method off, user limit 1, no public site. Owner steps are in [owner actions](docs/owner-actions.md), open risks in the [security review](docs/phase-04/security-review.md#open). To try it locally: [admin API guide](docs/phase-04/admin-api.md#trying-it-by-hand-simulated-made-up-accounts).
 - Before Phase 04, a read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
-- Phase 05: guest checkout without an account, isolated customer records, an order page for this browser only, cancel and delete, and a clean-up by date that is run by hand. The owner's eight decisions are in [the plan](docs/phase-05/implementation-plan.md#15-owner-decisions), open risks in the [security review](docs/phase-05/security-review.md#open). Migration `0008` exists locally only.
+- Phase 05: guest checkout without an account, isolated customer records, an order page for this browser only, cancel and delete, and a clean-up by date that is run by hand. The owner's eight decisions are in [the plan](docs/phase-05/implementation-plan.md#15-owner-decisions), open risks in the [security review](docs/phase-05/security-review.md#open). Migration `0008` is applied on `arthaveda-dev`; its three tables are empty.
 - Latest full local run: [Phase 05 final local run](docs/phase-05/verification.md#final-local-run).
 - Live astrology, AI, WhatsApp and email providers are not integrated or verified.
 - Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
@@ -33,9 +33,9 @@ The main chat owns architectural consistency, scope, coordination, final integra
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next gate | Phase 05 on Appwrite is not approved
+## 4. Next gate | Phase 06 is not approved
 
-The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge. Applying `0008`, creating keys, hosted checks and Phase 06 each need a new approval.
+The owner approved Phase 05 for local work with made-up data and local commits. The owner also approved pull request 5 and its merge, migration `0008` and the Phase 05 checks on `arthaveda-dev`, and allowed the `dev` key in `.env.local` for approved hosted steps: load it with `node --env-file=.env.local`, and never open the file or show a value. Deployment, creating lasting keys, new kinds of hosted change and Phase 06 each need a new approval.
 
 The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left there: the next-day reading of C15. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
 
@@ -70,7 +70,7 @@ Use generic landing/[slug] routing and a shared report engine. The later configu
 
 ## 7. Data model and ownership
 
-The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Ten of the 30 tables are deployed on `arthaveda-dev`.
+The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Fourteen of the 30 tables are deployed on `arthaveda-dev`.
 
 | Group | Tables | Key relationships and controls |
 |---|---|---|

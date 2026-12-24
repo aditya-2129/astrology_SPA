@@ -1,6 +1,11 @@
 /** What can be ordered now. Every page and every order asks again. */
 import { AppError } from "@arthaveda/core";
-import { ORDER_REFUSALS, createConfigurationReader, type Row } from "@arthaveda/database";
+import {
+  ORDER_REFUSALS,
+  createConfigurationReader,
+  type Row,
+  type RowStore,
+} from "@arthaveda/database";
 import type { Offer } from "../contract.ts";
 import { CheckoutError } from "../errors.ts";
 import { ORDER_NOTICE } from "../notice.ts";
@@ -33,8 +38,29 @@ export const languageRow = async (runtime: CheckoutRuntime, code: string) =>
     })
   )[0] ?? null;
 
+/**
+ * Each row is read once for one answer. Every language is checked against the same settings, and
+ * reading them again for each would multiply the use of the database.
+ */
+function readOncePerAnswer(store: RowStore): RowStore {
+  const answers = new Map<string, Promise<unknown>>();
+  const once = <T>(key: string, read: () => Promise<T>): Promise<T> => {
+    const known = answers.get(key) as Promise<T> | undefined;
+    if (known) return known;
+    const answer = read();
+    answers.set(key, answer);
+    return answer;
+  };
+  return {
+    ...store,
+    get: (table, rowId) => once(`${table}/${rowId}`, () => store.get(table, rowId)),
+    list: (table, query) =>
+      once(`${table}?${JSON.stringify(query)}`, () => store.list(table, query)),
+  };
+}
+
 export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise<Offer> {
-  const store = checkoutStore(runtime);
+  const store = readOncePerAnswer(checkoutStore(runtime));
   const product = await findProduct(runtime, slug);
   const reader = createConfigurationReader({ store });
   const { content } = await reader.current();
