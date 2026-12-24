@@ -54,3 +54,14 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - A guest can cancel and delete while the job is still `queued`. The date-based clean-up empties the same fields. Neither removes whole rows, and nothing runs the clean-up on a schedule yet.
 - Migration `0008` adds `customers`, `birth_profiles` and `consents`. It is applied on `arthaveda-dev`. Automated tests use a stub for Appwrite mode. The endpoints' code was also checked there by a script, not through the built website ([results](phase-05/verification.md#appwrite-results)).
 - Checkout is off unless its settings are complete. See the [plan](phase-05/implementation-plan.md), [wording](phase-05/design.md), [verification](phase-05/verification.md) and [security review](phase-05/security-review.md).
+
+## Phase 06 customer accounts (checked with made-up data, not deployed)
+
+- A customer signs in by sending us a WhatsApp message with a one-time code. We send nothing. All server logic is in `packages/accounts`, which uses `packages/checkout`. Neither admin nor accounts imports the other.
+- Meta's call to `/api/webhooks/whatsapp` is accepted only with a correct signature over the raw body and for our own number. It can mark one waiting sign-in as verified and nothing else. It never signs anyone in.
+- The browser that started then finishes. The session, the account change and the used code are saved in one transaction, guarded by the account's `rev`.
+- **A number alone opens a new, empty account only.** An existing one also needs a remembered browser or the recovery code. Accounts are never searched by number.
+- Sessions are our own rows, not Appwrite users. So public sign-up stays closed, the user limit stays 1, and the public website needs no key that could reach the owner account. This replaces the earlier plan of Appwrite sessions for customers.
+- An older guest order is added one at a time, and only from a browser that can still open it. It keeps its own customer record and deletion date.
+- Migration `0009` adds `signin_challenges`, `customer_access` and `account_orders`. The clean-up by date covers them too. Nothing runs it on a schedule yet.
+- Sign-in is off unless its settings are complete. See the [plan](phase-06/implementation-plan.md), [screens and words](phase-06/design.md), [verification](phase-06/verification.md) and [security review](phase-06/security-review.md).

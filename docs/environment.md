@@ -51,3 +51,19 @@ Read from the process environment only, never from `.env.local` ([loader](../pac
 | `ARTHAVEDA_ADMIN_SIM_SEED`, `_STATE` (see above) | Simulated | Shared with the simulated admin area. Made-up keys are derived from the seed, so no real key is needed                    |
 
 No two keys may be the same. `APPWRITE_SITE_API_ENDPOINT`, `APPWRITE_SITE_PROJECT_ID` and the `x-appwrite-key` header are used as in the admin area. Simulated mode has the same refusals. **None of these keys exist yet**: the owner creates them before any hosted use.
+
+## Phase 06 account variables
+
+Read from the process environment only, never from `.env.local` ([loader](../packages/accounts/src/environment.ts)). Customer sign-in is off unless every setting for one mode is complete and valid: `/sign-in` and `/account` then say that sign-in is not available, the endpoints answer `503 unavailable`, and the address for WhatsApp answers 404. Guest orders are not affected.
+
+| Setting                                                        | Used in   | Behaviour                                                                                                              |
+| -------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `ARTHAVEDA_ACCOUNTS`                                           | Both      | `off` (default), `simulated` or `appwrite`. Any other value means off                                                  |
+| The five checkout keys and the origin (see above)              | Appwrite  | Needed too, also while ordering is off                                                                                 |
+| `ARTHAVEDA_ACCOUNT_SECRET`                                     | Appwrite  | 32 random bytes, base64. Changing it signs every customer out and ends remembered browsers and **every recovery code** |
+| `ARTHAVEDA_WHATSAPP_APP_SECRET`                                | Appwrite  | From Meta. Proves that a message call is genuine                                                                       |
+| `ARTHAVEDA_WHATSAPP_VERIFY_TOKEN`                              | Appwrite  | Made up by the owner, 32 or more letters and digits. Used once when Meta sets up the address                           |
+| `ARTHAVEDA_WHATSAPP_PHONE_NUMBER_ID`, `_ACCOUNT_ID`, `_NUMBER` | Appwrite  | From Meta. Not secret. Calls for any other number are dropped                                                          |
+| `ARTHAVEDA_ADMIN_SIM_SEED`, `_STATE` (see above)               | Simulated | Made-up keys and WhatsApp settings are derived from the seed                                                           |
+
+No WhatsApp access token is needed, because nothing is sent. **None of these settings exist yet.**

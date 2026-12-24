@@ -13,6 +13,10 @@
 
 Nothing is needed now. Before real customers can order: your legal name, address and support contact for the notice, a lawyer's check of it, and the encryption keys, which only you create and keep in two safe places. Details: [environment](environment.md#phase-05-checkout-variables), [open risks](phase-05/security-review.md#open).
 
+## Later: Phase 06
+
+Nothing is needed now. Before customers can sign in: a Meta business account and app, a phone number only for this, its settings and one more key on the server, a test with real phones, and a lawyer's check of the account notice. What to set up: [plan](phase-06/implementation-plan.md). Open risks: [security review](phase-06/security-review.md#open).
+
 Never send a password, key, code or secret to anyone, including the team.
 
 ## Done

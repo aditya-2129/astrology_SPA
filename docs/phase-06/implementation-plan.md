@@ -423,11 +423,13 @@ One after another. Each ends with its tests, `npm.cmd run check` and a local com
 
 ## 16. Changes while building
 
-| Planned                                       | Built                                                                                                        | Why                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| Purpose `recover`                             | Left out. The recovery code is asked after the message, inside `sign_in`                                     | One path for everyone reveals less and needs less code     |
-| Signing out everywhere needs a recent sign-in | It works at any time. It ends sessions only. Forgetting **other** remembered browsers needs a recent sign-in | A customer who lost the phone can still end other sessions |
-| `/api/account/orders/[id]/unlink`             | `/api/account/orders/unlink`, order in the body                                                              | Next.js refuses two names for one place in an address      |
-| No path for "Remember this browser?"          | `/api/account/remember-browser`, within 10 minutes of signing in                                             | It was missing                                             |
-| Old rows removed by the clean-up              | They are emptied. The database rules of this project have no delete                                          | Same as Phase 05                                           |
-| Cancelling a waiting number change            | It also ends the recovery code                                                                               | Whoever asked for the change knows that code               |
+| Planned                                         | Built                                                                                                          | Why                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Purpose `recover`                               | Left out. The recovery code is asked after the message, inside `sign_in`                                       | One path for everyone reveals less and needs less code     |
+| Signing out everywhere needs a recent sign-in   | It works at any time. It ends sessions only. Forgetting **other** remembered browsers needs a recent sign-in   | A customer who lost the phone can still end other sessions |
+| `/api/account/orders/[id]/unlink`               | `/api/account/orders/unlink`, order in the body                                                                | Next.js refuses two names for one place in an address      |
+| No path for "Remember this browser?"            | `/api/account/remember-browser`, within 10 minutes of signing in                                               | It was missing                                             |
+| Old rows removed by the clean-up                | They are emptied. The database rules of this project have no delete                                            | Same as Phase 05                                           |
+| Cancelling a waiting number change              | It also ends the recovery code                                                                                 | Whoever asked for the change knows that code               |
+| `newPhoneSealed` and `rev` in `customer_access` | Left out. The new number comes from the browser that proves it again. `rev` of the account guards every change | Less personal data, one guard instead of two               |
+| Time left on the "Send" screen                  | The time until which the code works                                                                            | A phone with a wrong clock would show a wrong countdown    |
