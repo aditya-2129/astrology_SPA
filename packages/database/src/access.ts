@@ -11,13 +11,18 @@ export type ServiceIdentity =
   | "admin_members"
   | "guest_checkout"
   | "guest_privacy"
-  | "retention";
+  | "retention"
+  | "whatsapp_webhook"
+  | "account_signin"
+  | "account_service";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
   readonly write: readonly TableId[];
   /** Tables that accept new rows only. The audit log always does. */
   readonly createOnly?: readonly TableId[];
+  /** Tables whose rows can be changed but never added. */
+  readonly changeOnly?: readonly TableId[];
   /** Tables that can be read by row ID only, never listed or searched. */
   readonly byIdOnly?: readonly TableId[];
   /** Tables that can be listed only with an exact value for this field. */
@@ -125,8 +130,59 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // The clean-up. It finds rows by date and empties them.
   retention: {
-    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "audit_logs"],
-    write: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "audit_logs"],
+    read: [
+      "orders",
+      "jobs",
+      "customers",
+      "birth_profiles",
+      "access_tokens",
+      "signin_challenges",
+      "customer_access",
+      "account_orders",
+      "audit_logs",
+    ],
+    write: [
+      "orders",
+      "jobs",
+      "customers",
+      "birth_profiles",
+      "access_tokens",
+      "signin_challenges",
+      "customer_access",
+      "account_orders",
+      "audit_logs",
+    ],
+  },
+  // Meta's calls. It can only mark a sign-in that already exists.
+  whatsapp_webhook: {
+    read: ["signin_challenges"],
+    write: ["signin_challenges"],
+    changeOnly: ["signin_challenges"],
+    byIdOnly: ["signin_challenges"],
+  },
+  // Signing in. No identity of customer accounts can list or search customers, so none can find
+  // out whether a number is known.
+  account_signin: {
+    read: ["signin_challenges", "customer_access", "customers", "usage_counters"],
+    write: [
+      "signin_challenges",
+      "customer_access",
+      "customers",
+      "consents",
+      "usage_counters",
+      "audit_logs",
+    ],
+    createOnly: ["consents"],
+    byIdOnly: ["signin_challenges", "customers", "usage_counters"],
+    listBy: { customer_access: "accountId" },
+  },
+  // A signed-in account. It sees an order only by its ID, and never a birth profile.
+  account_service: {
+    read: ["customer_access", "customers", "account_orders", "orders", "products"],
+    write: ["customer_access", "customers", "account_orders", "consents", "audit_logs"],
+    createOnly: ["consents"],
+    byIdOnly: ["customers", "orders", "products"],
+    listBy: { customer_access: "accountId", account_orders: "accountId" },
   },
 };
 
@@ -195,6 +251,9 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
         }
         if (rule.createOnly?.includes(op.table) && op.kind !== "create") {
           refuse(`change rows in "${op.table}"`);
+        }
+        if (rule.changeOnly?.includes(op.table) && op.kind === "create") {
+          refuse(`add rows to "${op.table}"`);
         }
         // Configuration code cannot change who has access, and member code cannot change settings.
         if (

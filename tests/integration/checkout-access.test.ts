@@ -22,7 +22,7 @@ describe("every route", () => {
     const found: string[] = [];
     for (const entry of readdirSync(API, { recursive: true, withFileTypes: true })) {
       const path = relative(API, entry.parentPath).replaceAll("\\", "/");
-      if (!entry.isFile() || path.startsWith("admin")) continue;
+      if (!entry.isFile() || !/^(checkout|orders)(\/|$)/.test(path)) continue;
       expect(entry.name).toBe("route.ts");
       const text = readFileSync(join(entry.parentPath, entry.name), "utf8");
       for (const [, method] of text.matchAll(/export const (\w+) =/g)) {

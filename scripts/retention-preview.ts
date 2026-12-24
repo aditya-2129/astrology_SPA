@@ -1,5 +1,5 @@
 /**
- * Shows what the clean-up of guest details would do to a made-up local state file. It changes the
+ * Shows what the clean-up of guest details and accounts would do to a made-up local state file. It changes the
  * file only with --apply. There is deliberately no way to point it at Appwrite.
  *
  * node scripts/retention-preview.ts [--state dist/file.json] [--at 2027-06-30T00:00:00Z] [--apply]
@@ -9,7 +9,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { createFixedClock } from "@arthaveda/core";
-import { MemoryRowStore, runRetention, scopedStore } from "@arthaveda/database";
+import {
+  MemoryRowStore,
+  runAccountRetention,
+  runRetention,
+  scopedStore,
+} from "@arthaveda/database";
 
 const { values } = parseArgs({
   options: {
@@ -27,12 +32,12 @@ if (Number.isNaN(Date.parse(values.at))) throw new Error("--at must be a date an
 const state = JSON.parse(readFileSync(file, "utf8"));
 const rows = new MemoryRowStore();
 rows.loadSnapshot(state.rows);
-const counts = await runRetention(
-  {
-    store: scopedStore(rows, "retention"),
-    clock: createFixedClock(new Date(values.at).toISOString()),
-  },
-  { apply: values.apply, requestId: `cli_${randomBytes(8).toString("hex")}` },
-);
+const deps = {
+  store: scopedStore(rows, "retention"),
+  clock: createFixedClock(new Date(values.at).toISOString()),
+};
+const options = { apply: values.apply, requestId: `cli_${randomBytes(8).toString("hex")}` };
+const counts = await runRetention(deps, options);
+const accounts = await runAccountRetention(deps, options);
 if (values.apply) writeFileSync(file, `${JSON.stringify({ ...state, rows: rows.snapshot() })}\n`);
-console.log(JSON.stringify({ mode: values.apply ? "applied" : "preview", ...counts }));
+console.log(JSON.stringify({ mode: values.apply ? "applied" : "preview", ...counts, accounts }));

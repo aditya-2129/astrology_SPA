@@ -51,7 +51,7 @@ function simulatedSettings(env: CheckoutEnvironment, headers: Headers): Checkout
 }
 
 /** Exactly 32 bytes in base64. */
-function key(value: string | undefined): Buffer | null {
+export function readKey(value: string | undefined): Buffer | null {
   if (!value || !/^[A-Za-z0-9+/_-]{43}=?$/.test(value)) return null;
   const bytes = Buffer.from(value, "base64");
   return bytes.length === 32 ? bytes : null;
@@ -62,14 +62,14 @@ function appwriteSettings(env: CheckoutEnvironment, headers: Headers): CheckoutS
   for (const version of [1, 2]) {
     const text = env[`ARTHAVEDA_DATA_KEY_V${version}`];
     if (!text) continue;
-    const bytes = key(text);
+    const bytes = readKey(text);
     if (!bytes) return off("checkout_data_key");
     dataKeys.set(version, bytes);
   }
   if (!dataKeys.has(1)) return off("checkout_data_key");
-  const lookupKey = key(env.ARTHAVEDA_LOOKUP_KEY);
+  const lookupKey = readKey(env.ARTHAVEDA_LOOKUP_KEY);
   if (!lookupKey) return off("checkout_lookup_key");
-  const guestSecret = key(env.ARTHAVEDA_GUEST_SECRET);
+  const guestSecret = readKey(env.ARTHAVEDA_GUEST_SECRET);
   if (!guestSecret) return off("checkout_guest_secret");
   // One leaked value must not open everything.
   const all = [...dataKeys.values(), lookupKey, guestSecret].map((k) => k.toString("hex"));
@@ -107,6 +107,34 @@ export function readCheckoutSettings(env: CheckoutEnvironment, headers: Headers)
   return off("checkout_mode_unknown");
 }
 
+/** Customer accounts use the same store and keys, so they build it here too. */
+export async function checkoutRuntimeFrom(
+  settings: Exclude<CheckoutSettings, { mode: "off" }>,
+  logger: Logger,
+): Promise<CheckoutRuntime> {
+  if (settings.mode === "simulated") {
+    // Loaded in this branch only.
+    const { createSimulatedCheckout } = await import("./simulated/runtime.ts");
+    return createSimulatedCheckout(settings, logger);
+  }
+  const { createAppwriteRowStoreFromConfig } = await import("@arthaveda/database/appwrite");
+  const { endpoint, projectId, apiKey } = settings;
+  return createCheckoutRuntime({
+    mode: "appwrite",
+    store: createAppwriteRowStoreFromConfig({
+      endpoint,
+      projectId,
+      apiKey,
+      databaseId: DATABASE_ID,
+    }),
+    keys: { cipher: createFieldCipher(settings.dataKeys), lookupKey: settings.lookupKey },
+    guestSecret: settings.guestSecret,
+    origin: settings.origin,
+    clientAddress: settings.clientAddress,
+    logger,
+  });
+}
+
 /** Null means orders are paused. The rest of the website keeps working. */
 export async function resolveCheckoutRuntime(
   env: CheckoutEnvironment,
@@ -121,27 +149,7 @@ export async function resolveCheckoutRuntime(
       if (settings.code) report(settings.code);
       return null;
     }
-    if (settings.mode === "simulated") {
-      // Loaded in this branch only.
-      const { createSimulatedCheckout } = await import("./simulated/runtime.ts");
-      return createSimulatedCheckout(settings, logger);
-    }
-    const { createAppwriteRowStoreFromConfig } = await import("@arthaveda/database/appwrite");
-    const { endpoint, projectId, apiKey } = settings;
-    return createCheckoutRuntime({
-      mode: "appwrite",
-      store: createAppwriteRowStoreFromConfig({
-        endpoint,
-        projectId,
-        apiKey,
-        databaseId: DATABASE_ID,
-      }),
-      keys: { cipher: createFieldCipher(settings.dataKeys), lookupKey: settings.lookupKey },
-      guestSecret: settings.guestSecret,
-      origin: settings.origin,
-      clientAddress: settings.clientAddress,
-      logger,
-    });
+    return await checkoutRuntimeFrom(settings, logger);
   } catch {
     report("checkout_setup_failed");
     return null;

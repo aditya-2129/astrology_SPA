@@ -1,8 +1,8 @@
 # Phase 02 | Logical database schema
 
-Design for the 30 approved tables. Database ID `arthaveda`. This file owns columns, indexes, ownership, retention and provisioning order. [permissions.md](permissions.md) owns access. [architecture.md](architecture.md) owns platform limits and decisions (D-numbers).
+Design for the 30 approved tables and the three that Phase 06 added. Database ID `arthaveda`. This file owns columns, indexes, ownership, retention and provisioning order. [permissions.md](permissions.md) owns access. [architecture.md](architecture.md) owns platform limits and decisions (D-numbers).
 
-Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, and Phase 05 added `customers`, `birth_profiles` and `consents`. The other 16 are designs that their own phase may refine before first creation.
+Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, Phase 05 added `customers`, `birth_profiles` and `consents`, and Phase 06 added `signin_challenges`, `customer_access` and `account_orders`. The other 16 are designs that their own phase may refine before first creation.
 
 ## 1. Notation
 
@@ -76,14 +76,15 @@ The owner decided the periods for guest details on 24 December 2026 ([rules](../
 | 03    | feature_flags, languages, service_providers                                       | 10            |
 | 04    | audit_logs                                                                        | 11            |
 | 05    | customers, birth_profiles, consents                                               | 14            |
-| 07    | astrology_endpoints, calculation_plans, calculation_cache, provider_usage         | 18            |
-| 09    | interpretation_rules, knowledge_library                                           | 20            |
-| 10    | prompt_templates                                                                  | 21            |
-| 11    | form_definitions, report_definitions, reports, report_reviews                     | 25            |
-| 12    | pdf_templates                                                                     | 26            |
-| 14    | product_categories, page_content                                                  | 28            |
-| 17    | deliveries                                                                        | 29            |
-| 19    | attributions                                                                      | 30            |
+| 06    | signin_challenges, customer_access, account_orders                                | 17            |
+| 07    | astrology_endpoints, calculation_plans, calculation_cache, provider_usage         | 21            |
+| 09    | interpretation_rules, knowledge_library                                           | 23            |
+| 10    | prompt_templates                                                                  | 24            |
+| 11    | form_definitions, report_definitions, reports, report_reviews                     | 28            |
+| 12    | pdf_templates                                                                     | 29            |
+| 14    | product_categories, page_content                                                  | 31            |
+| 17    | deliveries                                                                        | 32            |
+| 19    | attributions                                                                      | 33            |
 
 Why seven in Phase 02: `settings` carries the migration ledger, `orders`, `jobs` and `usage_counters` are needed for synthetic jobs and reservations, and `products`, `product_versions` and `access_tokens` are needed to prove the unique constraints named in the roadmap checklist. References to tables from later phases stay optional or unset until that phase.
 
@@ -366,6 +367,70 @@ index ix_decided: decidedAt
 - **Validation:** `noticeVersion` names a notice in `packages/checkout/src/notice.ts` until `page_content` exists. Never update a row. The latest `decidedAt`, then `$sequence`, wins.
 - **Queries:** a subject's decisions for one purpose.
 - **Retention:** 3 years after the order closes, a working value until there is legal advice. Nothing deletes these rows yet.
+- **Depends on:** customers, orders.
+
+### 6.4 signin_challenges (Phase 06)
+
+One waiting sign-in. The row ID comes from a keyed digest of the code. Owner: customer accounts. P2.
+
+```text
+purpose enum(sign_in|change_number) !
+status enum(waiting|verified|used|failed) !
+browserHash str(64)
+phoneLookup str(64)
+senderLookup str(64)
+accountId str(36)
+failureCode str(32)
+tries int(min 0) !
+startedAt dt !
+expiresAt dt !
+rev int(min 0) !
+index ix_expires: expiresAt
+```
+
+- **Validation:** `browserHash` and `phoneLookup` are always set on creation. The code, the number and the message text are never saved.
+- **Queries:** by ID only.
+- **Retention:** the digests are emptied when it fails, and at the latest one day after its end.
+- **Depends on:** customers.
+
+### 6.5 customer_access (Phase 06)
+
+What opens an account: sessions, remembered browsers, recovery codes and waiting number changes. Owner: customer accounts. P2.
+
+```text
+accountId str(36)
+kind enum(session|browser|recovery|pending_change) !
+secretHash str(64)
+senderLookup str(64)
+newPhoneLookup str(64)
+label str(64)
+startedAt dt !
+expiresAt dt
+revokedAt dt
+index ix_account_kind: accountId, kind
+index ix_expires: expiresAt
+index ix_revoked: revokedAt
+```
+
+- **Validation:** every change also raises `rev` of the account in `customers`, so two changes at the same moment cannot both win. `label` is a fixed text such as "Chrome on Android".
+- **Queries:** by ID, or the open rows of one account. Never by number.
+- **Retention:** digests are emptied when it ends, the account ID 30 days later.
+- **Depends on:** customers.
+
+### 6.6 account_orders (Phase 06)
+
+A guest order that a customer added. The row ID comes from the order, so an order is in one account at most. Owner: customer accounts. P1.
+
+```text
+orderId str(36) !
+accountId str(36)
+status enum(linked|removed) !
+linkedAt dt !
+rev int(min 0) !
+index ix_account_status: accountId, status
+```
+
+- **Retention:** the account ID is emptied when the order is removed from the account, the account is deleted, or the old order is separated from its guest record.
 - **Depends on:** customers, orders.
 
 ## 7. Provider operations

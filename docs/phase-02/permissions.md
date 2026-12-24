@@ -64,6 +64,7 @@ Table lists are enforced by the repositories each service receives, and tested.
 - Deploying Functions needs a different credential and a separate approval.
 - **Added in Phase 04, tested locally only.** For the admin area the web server's Sites key needs `sessions.write`, `teams.read`, `rows.read` and `rows.write`. Inside it, `config_admin` may use the configuration tables and `audit_logs`, `admin_security` may use only `audit_logs` and `usage_counters`, and `admin_members` may use `audit_logs` and only the member records (`adm_` rows) in `settings`, which no other identity can write. For every identity, `audit_logs` accepts new rows only.
 - **Added in Phase 05.** `guest_checkout` may create customer, profile and consent rows and can never read, list or change them. It reads orders by ID only and finds an access token only by its exact digest. `guest_privacy` serves one opened order: removing access, or cancelling and deleting. `retention` empties rows by date. The exact lists are in `packages/database/src/access.ts`. On Appwrite these limits are in our code: the server key itself can reach every table.
+- **Added in Phase 06.** `whatsapp_webhook` may change a sign-in it finds by ID, and nothing else. `account_signin` signs customers in. `account_service` serves a signed-in account and sees an order by its ID only. None of the three can list or search customers, read a birth profile or reach admin data. No scope beyond `rows.read` and `rows.write` is needed.
 
 ## 5. Administrator team
 

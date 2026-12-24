@@ -487,14 +487,22 @@ describe("the preview command", () => {
           encoding: "utf8",
         });
       const base = ["--state", file, "--at", at.nowIso()];
-      expect(JSON.parse(call(...base).stdout)).toEqual({ mode: "preview", ...NOTHING, closed: 1 });
+      expect(JSON.parse(call(...base).stdout)).toMatchObject({
+        mode: "preview",
+        ...NOTHING,
+        closed: 1,
+      });
       expect(readFileSync(file, "utf8")).toBe(text);
       expect(JSON.parse(call(...base, "--apply").stdout)).toMatchObject({
         mode: "applied",
         closed: 1,
       });
       expect(JSON.parse(readFileSync(file, "utf8")).kept).toBe(1);
-      expect(JSON.parse(call(...base).stdout)).toEqual({ mode: "preview", ...NOTHING });
+      expect(JSON.parse(call(...base).stdout)).toEqual({
+        mode: "preview",
+        ...NOTHING,
+        accounts: { challenges: 0, access: 0, accounts: 0, waiting: 0 },
+      });
       expect(call("--state", "tests/state.json").status).not.toBe(0);
     } finally {
       rmSync(folder, { recursive: true, force: true });

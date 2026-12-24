@@ -30,6 +30,7 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   transpilePackages: [
+    "@arthaveda/accounts",
     "@arthaveda/admin",
     "@arthaveda/checkout",
     "@arthaveda/core",
@@ -45,6 +46,10 @@ const config: NextConfig = {
       "/my-order/:path*",
       "/api/checkout/:path*",
       "/api/orders/:path*",
+      "/sign-in",
+      "/account",
+      "/api/signin/:path*",
+      "/api/account/:path*",
     ].map((source) => ({
       source,
       headers: privateHeaders,

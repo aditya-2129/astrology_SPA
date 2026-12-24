@@ -4,18 +4,19 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 
 | Location | Owner and purpose |
 |---|---|
-| apps/web | Next.js routes, UI, local fonts and web runtime configuration: the public development shell, the admin screens (`/admin`) the order screens (`/order`, `/my-order`) and thin endpoints (`/api/admin`, `/api/checkout`, `/api/orders`). Client files may import only `@arthaveda/admin/contract` and `@arthaveda/checkout/contract`. |
+| apps/web | Next.js routes, UI, local fonts and web runtime configuration: the public development shell, the admin screens (`/admin`) the order screens (`/order`, `/my-order`), customer sign-in and account (`/sign-in`, `/account`) and thin endpoints (`/api/admin`, `/api/checkout`, `/api/orders`, `/api/signin`, `/api/account`, `/api/webhooks/whatsapp`). Client files may import only `@arthaveda/admin/contract`, `@arthaveda/checkout/contract` and `@arthaveda/accounts/contract`. |
 | packages/core | Shared error types, canonical JSON, digests, deterministic row IDs, state transitions, retry policy, clock, redaction, allowlisted logging, the configuration registry and resolution rules (`src/config`), admin roles, limits, audit codes and identity contracts (`src/admin`), field encryption, request checks, and customer rules for numbers, birth details, limits and retention (`src/customers`). |
 | packages/database | Typed schema definitions for all 30 tables, validator, RowStore/AdminPort interfaces, memory stores, access matrix, repositories including the audit log, guest rows, attempt counters and retention, synthetic fixtures, and `./appwrite` SDK adapter subpath (rows and identity). |
 | packages/admin | Admin server logic: guard, sessions, attempt limits, audited changes, endpoint table and the local identity simulator. |
 | packages/checkout | Guest order server logic: settings, input rules, cookies, notice text, placing, viewing, cancelling and the endpoint table. Never imports `packages/admin`. |
-| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0008`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
+| packages/accounts | Customer sign-in server logic: settings, WhatsApp message check, one-time codes, sessions, recovery, number change, adding older orders, notice text, QR code and the made-up WhatsApp simulator. Uses `packages/checkout`. Never imports `packages/admin`. |
+| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0009`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
 | functions/report-engine | Synthetic report-engine Function scaffold, environment validation, and checkpointed handler. |
 | functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
 | content | Non-secret configuration seed (`configuration/seed.json`). |
-| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the guided Appwrite check of guest orders (`checkout-hosted*.ts`). |
+| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the Appwrite checks of guest orders and customer accounts (`checkout-hosted*.ts`, `accounts-hosted*.ts`) and the made-up WhatsApp sender (`whatsapp-sim.ts`). |
 | tests | Vitest cases, Node network guards, production output checks and Playwright browser tests. |
-| docs | Setup, architecture, developer workflow, Phase 02 to 05 design/evidence and validation guidance. |
+| docs | Setup, architecture, developer workflow, Phase 02 to 06 design/evidence and validation guidance. |
 | .github/workflows | Repeatable CI checks with no provider credentials. |
 | ROADMAP.md | Authorised scope, milestones, logical database design and evidence. |
 | AGENTS.md | Standing instructions for future coding sessions. |

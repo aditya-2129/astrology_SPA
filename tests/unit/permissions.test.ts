@@ -136,6 +136,7 @@ describe("permissions, storage, team, and function settings (T-D1 to T-D6)", () 
       "report_engine",
       "delivery_engine",
       "migration_operator",
+      "whatsapp_webhook",
     ];
     for (const id of identities) {
       const store = scopedStore(raw, id);

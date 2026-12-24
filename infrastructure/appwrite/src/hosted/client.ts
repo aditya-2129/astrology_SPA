@@ -58,6 +58,8 @@ export async function createGatedHostedClients(input: HostedGateInput) {
     tablesDb: new sdk.TablesDB(client),
     storage: new sdk.Storage(client),
     teams: new sdk.Teams(client),
+    /** The number only. Nothing about a user leaves this function. */
+    countUsers: async () => (await new sdk.Users(client).list({ total: true })).total,
   };
 }
 

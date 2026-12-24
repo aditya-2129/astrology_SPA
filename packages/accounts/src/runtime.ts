@@ -1,0 +1,89 @@
+/**
+ * Accounts use the store, data keys, origin, address and clock of checkout, and add their own
+ * secret. Checkout knows nothing about accounts.
+ */
+import type { CheckoutRuntime } from "@arthaveda/checkout";
+import { codeFrom, RECOVERY_CODE_CHARS, deriveKey, keyedDigest } from "@arthaveda/core";
+import { accessRowId, phoneLookup, scopedStore, type AccessKind } from "@arthaveda/database";
+
+/** From Meta. There is deliberately no sending token: we never send a message. */
+export interface WhatsAppSettings {
+  readonly appSecret: string;
+  readonly verifyToken: string;
+  readonly phoneNumberId: string;
+  readonly accountId: string;
+  /** The business number, digits only. */
+  readonly number: string;
+}
+
+export interface AccountRuntime {
+  readonly checkout: CheckoutRuntime;
+  /** Keys for cookies, codes, access and limits are derived from this, each with its own label. */
+  readonly secret: Buffer;
+  readonly whatsapp: WhatsAppSettings;
+}
+
+const SALT = "arthaveda-accounts";
+export const accountKey = (runtime: AccountRuntime, label: string) =>
+  deriveKey(runtime.secret, SALT, label);
+
+const digest = (runtime: AccountRuntime, label: string, value: string) =>
+  keyedDigest(accountKey(runtime, label), label, value);
+
+export const codeDigest = (runtime: AccountRuntime, code: string) =>
+  digest(runtime, "signin-code", code);
+export const browserDigest = (runtime: AccountRuntime, secret: string) =>
+  digest(runtime, "signin-browser", secret);
+/** WhatsApp's own ID for a person. Kept only to notice that it changed. */
+export const senderDigest = (runtime: AccountRuntime, userId: string) =>
+  digest(runtime, "whatsapp-user", userId);
+/** Addresses are stored only like this. */
+export const limitTag = (runtime: AccountRuntime, address: string) =>
+  digest(runtime, "limits", address).slice(0, 32);
+export const phoneDigest = (runtime: AccountRuntime, phone: string) =>
+  phoneLookup(runtime.checkout.keys, phone);
+
+/** Where a session, browser or recovery code is stored, and the digest that must match there. */
+export function accessPlace(runtime: AccountRuntime, kind: AccessKind, secret: string) {
+  return {
+    rowId: accessRowId(kind, digest(runtime, `${kind}-id`, secret)),
+    secretHash: digest(runtime, `${kind}-secret`, secret),
+  };
+}
+
+export const recoveryCodeFrom = (hex: string) =>
+  codeFrom(Buffer.from(hex, "hex").subarray(0, RECOVERY_CODE_CHARS));
+
+/**
+ * What one sign-in creates follows from its browser secret. If the answer is lost, the same
+ * browser gets the same session and recovery code again, instead of a second account.
+ */
+export function signinSecrets(secret: string) {
+  const from = (label: string) =>
+    deriveKey(Buffer.from(secret, "hex"), SALT, label).toString("hex");
+  return {
+    accountSeed: from("account"),
+    session: from("session"),
+    recoveryCode: recoveryCodeFrom(from("recovery")),
+  };
+}
+
+export const signinStore = (runtime: AccountRuntime) =>
+  scopedStore(runtime.checkout.store, "account_signin");
+export const accountStore = (runtime: AccountRuntime) =>
+  scopedStore(runtime.checkout.store, "account_service");
+export const webhookStore = (runtime: AccountRuntime) =>
+  scopedStore(runtime.checkout.store, "whatsapp_webhook");
+
+export const nowMs = (runtime: AccountRuntime) => runtime.checkout.clock.nowMs();
+export const nowIso = (runtime: AccountRuntime) => runtime.checkout.clock.nowIso();
+
+export function logCode(runtime: AccountRuntime, code: string, requestId: string): void {
+  runtime.checkout.logger.write({
+    time: nowIso(runtime),
+    level: "error",
+    event: "accounts",
+    code,
+    requestId,
+  });
+}

@@ -53,6 +53,9 @@ export const REMOVABLE: readonly TableId[] = [
   "jobs",
   "orders",
   "usage_counters",
+  "signin_challenges",
+  "customer_access",
+  "account_orders",
 ];
 
 export interface MadeRow {
@@ -84,13 +87,13 @@ export interface CheckInput {
   readonly site?: { readonly endpoint: string; readonly projectId: string; readonly key: string };
 }
 
-class Failed extends Error {}
-function expect(condition: unknown, reason: string): asserts condition {
+export class Failed extends Error {}
+export function expect(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Failed(reason);
 }
 
 /** Notes new rows, counts use, and keeps codes of errors that product code turns into answers. */
-function observed(rows: RowStore, onRow: CheckInput["onRow"]) {
+export function observed(rows: RowStore, onRow: CheckInput["onRow"]) {
   const made = new Map<string, MadeRow>();
   const use = { reads: 0, writes: 0 };
   const errors: string[] = [];
@@ -131,7 +134,10 @@ function observed(rows: RowStore, onRow: CheckInput["onRow"]) {
  * The clean-up and the worker look through whole tables. Here they may see only this run's rows,
  * so nothing that was in the project before can be changed.
  */
-function onlyMine(store: RowStore, isMine: (table: TableId, rowId: string) => boolean): RowStore {
+export function onlyMine(
+  store: RowStore,
+  isMine: (table: TableId, rowId: string) => boolean,
+): RowStore {
   const dateOf: Partial<Record<TableId, string>> = {
     orders: "placedAt",
     jobs: "nextActionAt",
@@ -151,14 +157,14 @@ function onlyMine(store: RowStore, isMine: (table: TableId, rowId: string) => bo
   };
 }
 
-interface Answer {
+export interface Answer {
   readonly status: number;
   readonly code?: string;
   readonly data?: Record<string, unknown>;
 }
 
 /** One browser with its own cookies. */
-class Browser {
+export class Browser {
   readonly cookies = new Map<string, string>();
   readonly runtime: CheckoutRuntime;
   constructor(runtime: CheckoutRuntime) {
@@ -208,7 +214,7 @@ interface Person {
   readonly body: Record<string, unknown>;
 }
 
-function madeUpPerson(tag: string): Person {
+export function madeUpPerson(tag: string): Person {
   const name = `Madeup Buyer ${tag}`;
   const place = `Madeup Town ${tag}`;
   const phone = "9000000001";
@@ -231,7 +237,7 @@ function madeUpPerson(tag: string): Person {
 }
 
 type Outcome = "allowed" | "refused" | "hidden" | "other";
-async function outcomeOf(action: () => Promise<unknown>): Promise<Outcome> {
+export async function outcomeOf(action: () => Promise<unknown>): Promise<Outcome> {
   try {
     await action();
     return "allowed";
@@ -242,7 +248,7 @@ async function outcomeOf(action: () => Promise<unknown>): Promise<Outcome> {
   }
 }
 
-const reasonOf = (error: unknown): string => {
+export const reasonOf = (error: unknown): string => {
   if (error instanceof Failed) return error.message;
   if (isStoreError(error) || isAppError(error)) return `error:${error.code}`;
   return "unexpected_error";
@@ -258,13 +264,13 @@ export async function orderingProblem(rows: RowStore): Promise<string | null> {
   return page.ok ? null : page.code;
 }
 
-const newKeys = () => ({
+export const newKeys = () => ({
   data: randomBytes(32),
   lookup: randomBytes(32),
   guest: randomBytes(32),
 });
 
-function runtimeOn(
+export function runtimeOn(
   store: RowStore,
   clock: Clock,
   keys = newKeys(),

@@ -1,0 +1,16 @@
+{
+  "name": "@arthaveda/accounts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./simulated-whatsapp": "./src/simulated/whatsapp.ts"
+  },
+  "dependencies": {
+    "@arthaveda/checkout": "0.0.0",
+    "@arthaveda/core": "0.0.0",
+    "@arthaveda/database": "0.0.0"
+  }
+}

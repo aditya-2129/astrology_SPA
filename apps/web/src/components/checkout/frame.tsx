@@ -1,25 +1,31 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FlaskConical } from "lucide-react";
 import type { CheckoutErrorCode } from "@arthaveda/checkout/contract";
 import { problemText } from "@/lib/checkout-text";
 
 export function OrderFrame({
   simulated,
+  strip = "Simulated orders. Made-up details only.",
   wide,
   children,
 }: {
   simulated: boolean;
+  strip?: string;
   wide?: boolean;
   children: ReactNode;
 }) {
+  // The page can be seen before its code has loaded. A press would be lost until then.
+  const [ready, setReady] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setReady(true), []);
   return (
     <>
       {simulated ? (
         <p className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-sm font-semibold text-info">
           <FlaskConical size={14} aria-hidden className="shrink-0" />
-          Simulated orders. Made-up details only.
+          {strip}
         </p>
       ) : null}
       <header className="border-b border-border py-3">
@@ -28,7 +34,9 @@ export function OrderFrame({
       <main
         className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 ${wide ? "max-w-5xl" : "max-w-2xl"}`}
       >
-        {children}
+        <fieldset role="presentation" disabled={!ready} className="contents">
+          {children}
+        </fieldset>
       </main>
     </>
   );

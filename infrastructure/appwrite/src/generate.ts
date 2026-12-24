@@ -94,6 +94,16 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
         getTableDefinition("consents"),
       ],
     },
+    {
+      id: "0009-customer-accounts",
+      order: earlier.length + 4,
+      requires: ["0008-customers"],
+      tables: [
+        getTableDefinition("signin_challenges"),
+        getTableDefinition("customer_access"),
+        getTableDefinition("account_orders"),
+      ],
+    },
   ];
 }
 
