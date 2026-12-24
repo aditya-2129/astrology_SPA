@@ -347,6 +347,7 @@ describe("words in an answer", () => {
       "Coeur d'Alene",
       "K.R.Puram",
       "T.Narasipur",
+      "Mt.Abu",
       "24 Parganas",
       "'s-Hertogenbosch",
     ]) {
@@ -356,6 +357,9 @@ describe("words in an answer", () => {
     for (const name of [
       "evil.example",
       "evil .com",
+      "t.me",
+      "x.com",
+      "WWW.EVIL.COM",
       "Town 98765 43210",
       "  ",
       "Town/x",
@@ -464,6 +468,9 @@ describe("input", () => {
         "a@b.example",
         "<b>Pune</b>",
         "411001",
+        "Madeup 9876 543210",
+        "Madeup 987654 3210",
+        `a${" ".repeat(200_000)}b`,
       ].map((place) => ({ kind: "place", place, rows: 1 }) as const),
       ...[
         ["2026-99-99T99:99", "2027-01-01T00:00"],
@@ -482,11 +489,15 @@ describe("input", () => {
       expect(refusal(() => normaliseInput(input, NOW_MS))).toMatch(/^input_invalid:/);
     }
     // A PIN code is not needed, so it is not sent.
-    expect(normaliseInput({ kind: "place", place: "Pune, 411001", rows: 1 }, NOW_MS)).toEqual({
-      kind: "place",
-      place: "Pune",
-      rows: 1,
-    });
+    for (const [typed, sent] of [
+      ["Pune, 411001", "Pune"],
+      ["Pune 411 001", "Pune"],
+      ["Pune 411001, India", "Pune, India"],
+      ["Sector 17, Chandigarh", "Sector 17, Chandigarh"],
+    ]) {
+      const input = { kind: "place", place: typed!, rows: 1 } as const;
+      expect(normaliseInput(input, NOW_MS)).toEqual({ ...input, place: sent });
+    }
     expect(refusal(() => buildRequest("planets", inputOf("geo_details")))).toBe(
       "input_invalid:kind",
     );

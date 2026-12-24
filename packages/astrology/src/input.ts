@@ -117,6 +117,20 @@ export const birthBody = (birth: BirthInput) => ({
   tzone: birth.timezone,
 });
 
+/** A PIN code with no other number beside it, so that no part of a phone number looks like one. */
+const PIN_CODE = /(?<!\d[\s,-]{0,3})\b\d{3} ?\d{3}\b(?![\s,-]{0,3}\d)/g;
+/** The length is checked first. A PIN code is common after a town, and the search needs none. */
+function searchablePlace(input: unknown): string | null {
+  const place = cleanPlace(input);
+  if (place === null || place.search(PIN_CODE) < 0) return place;
+  return cleanPlace(
+    place
+      .replace(PIN_CODE, "")
+      .replace(/ +(?=[ ,])/g, "")
+      .replace(/,(?=,)|[ ,-]+$/g, ""),
+  );
+}
+
 /** Checked again right before a request is built, whoever made the input. */
 export function normaliseInput(input: OperationInput, nowMs: number): OperationInput {
   switch (input.kind) {
@@ -139,11 +153,7 @@ export function normaliseInput(input: OperationInput, nowMs: number): OperationI
       };
     }
     case "place": {
-      // A PIN code is common after a town, and the search does not need it.
-      const typed: unknown = input.place;
-      const place = cleanPlace(
-        typeof typed === "string" ? typed.replace(/[\s,-]+\d{6}\s*$/, "") : typed,
-      );
+      const place = searchablePlace(input.place);
       // Someone typing a number or an e-mail address into the wrong field must not send it on.
       if (place === null || /[@<>]|\p{N}[\p{N} -]{3,}\p{N}/u.test(place)) throw refuse("place");
       return { kind: "place", place, rows: whole(input.rows, 1, 10, "place") };

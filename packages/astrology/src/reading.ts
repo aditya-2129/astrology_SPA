@@ -13,8 +13,9 @@ const SAFE_TEXT = /^\p{L}[\p{L}\p{M} .,'’()-]*$/u;
 const SAFE_PLACE = /^[\p{L}\p{N}'’][\p{L}\p{M}\p{N} .,'’()-]*$/u;
 /** `www.example` or five digits in a row: an address, or a part of a number. */
 const ADDRESS = /[\p{L}\p{N}]\.[\p{L}\p{N}]|\p{N}[\p{N} -]{3,}\p{N}/u;
-/** As above, but `K.R.Puram` is a town. */
-const PLACE_ADDRESS = /[\p{L}\p{N}]{2}\.[\p{L}\p{N}]|\s\.\p{L}|\p{N}[\p{N} -]{3,}\p{N}/u;
+/** As above, but `K.R.Puram` and `Mt.Abu` are places: a name goes on with a capital letter. */
+const PLACE_ADDRESS =
+  /[\p{L}\p{N}]\.(?!\p{Lu}[\p{Ll}.])[\p{L}\p{N}]|\s\.\p{L}|\p{N}[\p{N} -]{3,}\p{N}/u;
 const words = (text: string) => text.split(/\s+/).length;
 
 export class AnswerReader {

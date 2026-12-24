@@ -4,6 +4,7 @@ import { builtinModules } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import * as astrology from "@arthaveda/astrology";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -26,7 +27,7 @@ function listTsFiles(dir: string): string[] {
     .filter(
       (e) =>
         e.isFile() &&
-        /\.(ts|tsx|mts|mjs)$/.test(e.name) &&
+        /\.[cm]?[jt]sx?$/.test(e.name) &&
         !e.parentPath.includes("node_modules") &&
         !e.parentPath.includes(".next") &&
         !e.parentPath.includes(`${join("dist")}`),
@@ -226,6 +227,12 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
 }
 
 describe("workspace boundaries (T-A1)", () => {
+  it("the calculation package gives out nothing that sends, or that passes as simulated", () => {
+    for (const name of ["createLiveSender", "aroundSimulated", "asSimulated"]) {
+      expect(Object.keys(astrology), name).not.toContain(name);
+    }
+  });
+
   it("enforces import boundaries and erasable syntax across all workspace files", () => {
     const dirs = [
       "packages/core/src",

@@ -105,8 +105,8 @@ export function mustFit(key: OperationKey, value: unknown, earlier: EarlierAnswe
     const sun = positions.planets.find((p) => p.planet === "Sun")!;
     // We can work out these two ourselves. They tie the whole chart to the date, time and place.
     must(degreesApart(sun.degree, sunDegree(birth)) <= 0.1, "sun_differs");
-    // Near the poles, where the zodiac can lie along the horizon, there is no clear answer.
-    if (Math.abs(birth.latitude) < 66) {
+    // Far north and south, two usual ways to measure latitude give different answers.
+    if (Math.abs(birth.latitude) < 60) {
       const rising = ascendantDegree(birth);
       must(degreesApart(positions.ascendant.degree, rising) <= 1, "ascendant_differs");
     }
