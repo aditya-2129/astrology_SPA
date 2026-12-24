@@ -273,7 +273,7 @@ A person can release a held job through a tested function that needs a reason. T
 - **Reuse inside one order only:** retries, a corrected layout or a new report version. Another order, even with the same birth details, calculates again. That costs ₹1.46 and never links two customers.
 - The match covers the order, birth profile version, operation, our check version, normalised input, language and simulated or live. A corrected birth detail therefore never finds the old answer.
 - Answers are encrypted with the customer data key. The digest for matching needs a key too, because birth dates are easy to guess.
-- An altered or unreadable answer counts as damaged. The job goes to review and does not pay again by itself.
+- An altered or unreadable answer counts as damaged, and so does a paid answer that a wrong key cannot match. The job goes to review and does not pay again by itself.
 - **Deleted with the customer's birth details**, at the latest on the same date. The clean-up by date and the customer's own deletion are extended. Rows are emptied, as everywhere else. If AstrologyAPI sets a shorter time, it wins.
 
 ## 9. Tables and settings

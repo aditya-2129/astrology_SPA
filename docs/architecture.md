@@ -65,3 +65,13 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - An older guest order is added one at a time, and only from a browser that can still open it. It keeps its own customer record and deletion date.
 - Migration `0009` adds `signin_challenges`, `customer_access` and `account_orders`. The clean-up by date covers them too. Nothing runs it on a schedule yet.
 - Sign-in is off unless its settings are complete. See the [plan](phase-06/implementation-plan.md), [screens and words](phase-06/design.md), [verification](phase-06/verification.md) and [security review](phase-06/security-review.md).
+
+## Phase 07 astrology calculations (simulated answers only, not deployed)
+
+- `packages/astrology` holds the only operations that exist for us, the checks of every answer, the call plan of a Dhan Yog report and the runner. Only the report engine and operator scripts may import it. A test and the build check keep it out of the website.
+- A `calculate` stage runs in the report engine when a calculation is supplied. Without one, jobs run as before. The deployed Functions do not have it yet.
+- Money is reserved before each request, in one transaction with a usage row and a note on the job. If the result of a request is unknown, the job waits for a person. It is never sent again by itself.
+- Limits are ₹3 for a report, ₹50 for a day and ₹500 for a month. Settings can lower them or switch an operation off, never the other way round.
+- Answers are encrypted, used again only inside the same order, and emptied together with the birth details.
+- The connection that can really send is a separate entry, `@arthaveda/astrology/live`. Only the operator's live test uses it, and that test has not been run. The product has no setting for live use.
+- It calculates with a made-up birth. Reading a customer's birth profile and finding the right town are Phase 08. See the [plan](phase-07/implementation-plan.md), [coverage](phase-07/coverage.md), [verification](phase-07/verification.md) and [security review](phase-07/security-review.md).

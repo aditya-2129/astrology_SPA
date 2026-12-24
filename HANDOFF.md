@@ -1,8 +1,8 @@
 # ArthaVeda | Antigravity handoff
 
-**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked with made-up data, locally and on `arthaveda-dev` ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5), [Appwrite results](docs/phase-05/verification.md#appwrite-results)). It is not deployed. Phase 06 is built and checked with made-up numbers and simulated WhatsApp messages, locally and on `arthaveda-dev` ([results](docs/phase-06/verification.md)). Real WhatsApp sign-in is open.**
+**Phases 01 to 03 are closed. Phase 04 is built and checked, locally and on `arthaveda-dev`. All of it is on `main`. One hosted check is open: the next-day reading of C15, usage and cost, on or after 25 December 2026. Phase 05 is built and checked with made-up data, locally and on `arthaveda-dev` ([pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5), [Appwrite results](docs/phase-05/verification.md#appwrite-results)). It is not deployed. Phase 06 is built and checked with made-up numbers and simulated WhatsApp messages, locally and on `arthaveda-dev` ([results](docs/phase-06/verification.md)). Real WhatsApp sign-in is open. Phase 07 is built and checked with simulated answers, locally and on `arthaveda-dev` ([results](docs/phase-07/verification.md)). AstrologyAPI was never called, so its live sign-off is open.**
 
-Work in the checkout of this repository that you were given. For records, see [Phase 06 verification](docs/phase-06/verification.md), [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
+Work in the checkout of this repository that you were given. For records, see [Phase 07 verification](docs/phase-07/verification.md), [Phase 06 verification](docs/phase-06/verification.md), [Phase 05 verification](docs/phase-05/verification.md), [Phase 04 verification](docs/phase-04/verification.md), [Phase 03 verification](docs/phase-03/verification.md), the [Phase 02 progress record](docs/phase-02/progress.md) and the [roadmap evidence log](ROADMAP.md#evidence-log). No previous agent or chat is needed.
 
 ## 1. Read first
 
@@ -21,8 +21,9 @@ Work in the checkout of this repository that you were given. For records, see [P
 - Before Phase 04, a read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
 - Phase 05: guest checkout without an account, isolated customer records, an order page for this browser only, cancel and delete, and a clean-up by date that is run by hand. The owner's eight decisions are in [the plan](docs/phase-05/implementation-plan.md#15-owner-decisions), open risks in the [security review](docs/phase-05/security-review.md#open). Migration `0008` is applied on `arthaveda-dev`; its three tables are empty.
 - Phase 06: optional customer sign-in by sending us a WhatsApp message with a one-time code, our own sessions, recovery code, number change and adding older orders. Off by default. The owner approved the [plan](docs/phase-06/implementation-plan.md) as written. Open risks are in the [security review](docs/phase-06/security-review.md#open). Migration `0009` is applied on `arthaveda-dev`; its three tables are empty.
-- Latest full local run: [Phase 06 final local run](docs/phase-06/verification.md#final-local-run).
-- Live astrology, AI, WhatsApp and email providers are not integrated or verified.
+- Phase 07: 14 AstrologyAPI operations with strict answer checks, the call plan of a Dhan Yog report, spending limits, saved answers, and a calculation stage in the report engine. Off by default, simulated answers and a made-up birth only. The owner approved the [plan](docs/phase-07/implementation-plan.md) as written, without paid calls. Which operations exist and their status: [coverage](docs/phase-07/coverage.md). Open risks are in the [security review](docs/phase-07/security-review.md#open). Migration `0010` is applied on `arthaveda-dev`; its four tables are empty.
+- Latest full local run: [Phase 07 final local run](docs/phase-07/verification.md#final-local-run).
+- No live astrology, AI, WhatsApp or email provider has been used or verified.
 - Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
 
 ## 3. Primary orchestrator responsibilities
@@ -34,7 +35,9 @@ The main chat owns architectural consistency, scope, coordination, final integra
 - Avoid overlapping edits, recursive delegation and competing Next.js processes. Reuse verified results. Inspect actual diffs, negative cases and evidence before accepting a worker's completion claim.
 - Do not assume the original chat is available. Keep durable decisions, verification lessons, blockers and next actions in the repository. Never include secret values or private birth records in agent prompts, logs or documentation.
 
-## 4. Next gate | Phase 07 is not approved
+## 4. Next gate | Phase 08 is not approved
+
+The owner approved Phase 07 for local work, Appwrite steps A1 to A6 and a pull request, without paid calls. Those steps are finished, and the approval does not cover running them again. Merging, any call to AstrologyAPI, a wallet top-up, contacting AstrologyAPI, deployment, lasting keys and Phase 08 each need a new approval. Never run `scripts/astrology-live-check.ts` without the owner's yes to its exact amount.
 
 The owner approved Phase 06 for local work, Appwrite steps A1 to A6 and a pull request. Those steps are finished, and the approval does not cover running them again. Merging, setting up Meta or WhatsApp, real messages or numbers, lasting keys and Phase 07 each need a new approval.
 
@@ -73,7 +76,7 @@ Use generic landing/[slug] routing and a shared report engine. The later configu
 
 ## 7. Data model and ownership
 
-The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Phase 06 added three tables to the customer group: signin_challenges, customer_access and account_orders. Seventeen of the 33 tables are deployed on `arthaveda-dev`.
+The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Phase 06 added three tables to the customer group: signin_challenges, customer_access and account_orders. Phase 07 added the provider group. Twenty-one of the 33 tables are deployed on `arthaveda-dev`.
 
 | Group | Tables | Key relationships and controls |
 |---|---|---|
@@ -134,7 +137,7 @@ At the end of each phase, identify what changed, what was actually exercised, wh
 ## New chat starter
 
 ```text
-Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 06 delivered, current local changes and the open items of Phases 04 to 06. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
+Read HANDOFF.md, AGENTS.md, ROADMAP.md, docs/architecture.md and docs/folder-structure.md completely, then read the development, environment and testing guides. Inspect local Git status including untracked files, diffs and actual implementation. Keep .env.local out of context. Summarise what Phases 01 to 07 delivered, current local changes and the open items of Phases 04 to 07. Read-only orientation only. No edits, installs, network calls, cloud changes, commits or push. Stop and wait for my explicit approval.
 ```
 
 ## History
