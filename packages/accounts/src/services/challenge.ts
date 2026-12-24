@@ -1,6 +1,9 @@
 /** Starting a sign-in and looking at this browser's own one. The number is never looked up. */
 import {
   CHALLENGE_SECONDS,
+  CHANGE_LIMITS,
+  OWN_SIGNIN_LIMITS,
+  PROTECT_LIMITS,
   RECOVERY_LIMITS,
   SIGNIN_CODE_CHARS,
   SIGNIN_LIMITS,
@@ -8,6 +11,7 @@ import {
   codeFrom,
   networkOf,
   numberEnding,
+  type AttemptLimit,
 } from "@arthaveda/core";
 import {
   attemptCounter,
@@ -31,6 +35,7 @@ import {
   signinStore,
   type AccountRuntime,
 } from "../runtime.ts";
+import { browserOf, sessionOf } from "./access.ts";
 
 export type SetCookie = (header: string) => void;
 export interface OpenSignin {
@@ -38,15 +43,31 @@ export interface OpenSignin {
   readonly row: Row;
 }
 
-export async function takeLimits(runtime: AccountRuntime, kind: "start" | "recovery") {
-  const address = limitTag(runtime, networkOf(runtime.checkout.clientAddress));
-  const limits = kind === "start" ? SIGNIN_LIMITS : RECOVERY_LIMITS;
+const LIMITS = {
+  start: SIGNIN_LIMITS,
+  own_start: OWN_SIGNIN_LIMITS,
+  recovery: RECOVERY_LIMITS,
+  protect: PROTECT_LIMITS,
+  change: CHANGE_LIMITS,
+} as const;
+
+/** Counts one attempt for an account, or for this address when none is given. */
+export async function takeLimits(
+  runtime: AccountRuntime,
+  kind: keyof typeof LIMITS,
+  accountId?: string,
+) {
+  const subject = limitTag(
+    runtime,
+    accountId ? `account:${accountId}` : networkOf(runtime.checkout.clientAddress),
+  );
+  const limits: Readonly<Record<string, AttemptLimit>> = LIMITS[kind];
   const counters = Object.entries(limits).map(([name, limit]) =>
     attemptCounter({
       prefix: "sgn",
       metric: "customer_signins",
       name,
-      subject: name.startsWith("everyone") ? "all" : address,
+      subject: name.startsWith("everyone") ? "all" : subject,
       limit,
       nowMs: nowMs(runtime),
     }),
@@ -106,7 +127,11 @@ export async function startSignin(
   },
   setCookie: SetCookie,
 ): Promise<SignInView> {
-  await takeLimits(runtime, "start");
+  const store = signinStore(runtime);
+  const own =
+    (await browserOf(runtime, headers, store)) ?? (await sessionOf(runtime, headers, store));
+  if (own) await takeLimits(runtime, "own_start", own.account.$id);
+  else await takeLimits(runtime, "start");
   const { ids } = runtime.checkout;
   const earlier = await currentSignin(runtime, headers);
   if (earlier) await failSignin(runtime, earlier.row, "replaced");

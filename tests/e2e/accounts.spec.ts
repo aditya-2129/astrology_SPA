@@ -345,7 +345,15 @@ test("the recovery code opens the account elsewhere and with a delay for a new n
   await expect(page.getByText("Someone asked to change your number.")).toBeVisible();
   await shot(page, "change-warning");
   await button(page, "Stop this change").click();
+  // As if the sign-in was a while ago: the page explains first, because the code ends too.
+  await page.route("**/api/account/cancel-change", (route) =>
+    route.fulfill({ status: 403, json: { code: "recent_needed", requestId: "req_made_up" } }),
+  );
   await page.getByRole("dialog").getByRole("button", { name: "Stop this change" }).click();
+  await expect(button(page, "Stop it without the code")).toBeVisible();
+  await shot(page, "stop-change");
+  await page.unroute("**/api/account/cancel-change");
+  await button(page, "Stop it without the code").click();
   await expect(page.getByText("You have no recovery code.")).toBeVisible();
   await expect(page.getByText("Someone asked to change your number.")).toHaveCount(0);
 

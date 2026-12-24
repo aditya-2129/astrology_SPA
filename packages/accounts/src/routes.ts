@@ -8,6 +8,7 @@ import {
   parseRecovery,
   parseSignOut,
   parseStart,
+  parseStop,
 } from "./input.ts";
 import {
   deleteAccount,
@@ -49,7 +50,7 @@ export const ACCOUNT_ROUTES = {
   "POST account/forget-browser": (c) => forgetBrowser(c, parseForget(c.body)),
   "POST account/recovery-code": empty(newRecoveryCode),
   "POST account/change-number": (c) => startNumberChange(c, parseChange(c.body)),
-  "POST account/cancel-change": empty(stopNumberChange),
+  "POST account/cancel-change": (c) => stopNumberChange(c, parseStop(c.body)),
   "POST account/delete": (c) => {
     parseConfirm(c.body);
     return deleteAccount(c);

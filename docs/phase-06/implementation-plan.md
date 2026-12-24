@@ -312,28 +312,31 @@ All except the webhook need our exact origin and header, as in Phase 05. Pages u
 
 ## 11. Threats and limits
 
-| Threat                                            | Handling                                                                          | Left over                                                                                  |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Customer tricked into sending the attacker's code | Warning in the message, forwarded mark, **number alone opens only a new account** | An empty account verified with the victim's number. Phase 17 must not trust it for sending |
-| Customer tricked out of the recovery code as well | Clear text, works once, audit entry                                               | Possible, as with any code                                                                 |
-| Forged webhook                                    | Signature before parsing, our IDs only                                            | If the app secret leaks, messages can be forged. They still open only new accounts         |
-| Replay or late repeat                             | Single use, time window                                                           | None known                                                                                 |
-| Stolen or guessed code                            | 60 bits, right sender and right browser needed                                    | None known                                                                                 |
-| Finding out whether a number is known             | No lookup, same answers and same database steps                                   | None known                                                                                 |
-| Stolen session cookie                             | Sealed, `HttpOnly`, 30 days, sign out everywhere, recent sign-in for changes      | Works until ended                                                                          |
-| Someone uses the customer's unlocked phone        | Nothing                                                                           | Accepted. They have browser, number and WhatsApp                                           |
-| SIM swap or reassigned number                     | Section 6                                                                         | None for old data                                                                          |
-| Session planted in another person's browser       | Finishing needs our origin and that browser's own cookie                          | None known                                                                                 |
-| Admin access through a customer account           | No shared user, cookie, key or code                                               | The server key reaches all tables, as before (O7)                                          |
-| Flooding                                          | Limits below                                                                      | An attacker with many addresses can pause sign-in. Ordering goes on                        |
-| Project paused after a quiet week                 | None in code                                                                      | Site and webhook stop. Must be solved before launch                                        |
+| Threat                                            | Handling                                                                          | Left over                                                                                                                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer tricked into sending the attacker's code | Warning in the message, forwarded mark, **number alone opens only a new account** | An empty account verified with the victim's number. Phase 17 must not trust it for sending                                                                      |
+| Customer tricked out of the recovery code as well | Clear text, works once, audit entry                                               | Possible, as with any code                                                                                                                                      |
+| Forged webhook                                    | Signature before parsing, our IDs only                                            | If the app secret leaks, messages can be forged. They still open only new accounts                                                                              |
+| Replay or late repeat                             | Single use, time window                                                           | None known                                                                                                                                                      |
+| Stolen or guessed code                            | 60 bits, right sender and right browser needed                                    | None known                                                                                                                                                      |
+| Finding out whether a number is known             | No lookup, same answers and same database steps                                   | None known                                                                                                                                                      |
+| Stolen session cookie                             | Sealed, `HttpOnly`, 30 days, sign out everywhere, recent sign-in for changes      | Works until ended                                                                                                                                               |
+| Someone uses the customer's unlocked phone        | Nothing                                                                           | Accepted. They have browser, number and WhatsApp                                                                                                                |
+| SIM swap or reassigned number                     | Section 6                                                                         | None for old data                                                                                                                                               |
+| Session planted in another person's browser       | Finishing needs our origin and that browser's own cookie                          | None known                                                                                                                                                      |
+| Admin access through a customer account           | No shared user, cookie, key or code                                               | The server key reaches all tables, as before (O7)                                                                                                               |
+| Flooding                                          | Limits below                                                                      | A few addresses are enough to pause sign-in for new browsers. A browser that is remembered or signed in has its own limit and is not affected. Ordering goes on |
+| Project paused after a quiet week                 | None in code                                                                      | Site and webhook stop. Must be solved before launch                                                                                                             |
 
-| Limit                   | Value                                      |
-| ----------------------- | ------------------------------------------ |
-| Starts from one address | 20 an hour, 60 a day                       |
-| Starts by everyone      | 40 an hour, 200 a day                      |
-| Recovery code tries     | 5 for a challenge, 20 a day for an address |
-| Status questions        | About 70 in 10 minutes for one sign-in     |
+| Limit                                                               | Value                                                                   |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Starts from one address                                             | 20 an hour, 60 a day                                                    |
+| Starts by everyone                                                  | 40 an hour, 200 a day                                                   |
+| Recovery code tries                                                 | 5 for a challenge, 20 a day for an address                              |
+| Starts by an account this browser is signed in to or remembered for | 10 an hour, 30 a day. Not counted for everyone                          |
+| New recovery codes and remembered browsers                          | 20 a day for an account                                                 |
+| Adding and removing orders                                          | 40 a day for an account, 200 a day for everyone                         |
+| Status questions                                                    | About 70 in 10 minutes from our page. Not enforced: each costs one read |
 
 There is no limit per typed number: it would let a stranger block someone, and we send nothing to that number. A sign-in is estimated at 12 writes. The daily limit therefore allows about 72,000 writes a month, which together with ordering's 135,000 stays under the 250,000 of the Free plan. Stage 7 measures the real figures.
 
@@ -423,13 +426,15 @@ One after another. Each ends with its tests, `npm.cmd run check` and a local com
 
 ## 16. Changes while building
 
-| Planned                                         | Built                                                                                                          | Why                                                        |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Purpose `recover`                               | Left out. The recovery code is asked after the message, inside `sign_in`                                       | One path for everyone reveals less and needs less code     |
-| Signing out everywhere needs a recent sign-in   | It works at any time. It ends sessions only. Forgetting **other** remembered browsers needs a recent sign-in   | A customer who lost the phone can still end other sessions |
-| `/api/account/orders/[id]/unlink`               | `/api/account/orders/unlink`, order in the body                                                                | Next.js refuses two names for one place in an address      |
-| No path for "Remember this browser?"            | `/api/account/remember-browser`, within 10 minutes of signing in                                               | It was missing                                             |
-| Old rows removed by the clean-up                | They are emptied. The database rules of this project have no delete                                            | Same as Phase 05                                           |
-| Cancelling a waiting number change              | It also ends the recovery code                                                                                 | Whoever asked for the change knows that code               |
-| `newPhoneSealed` and `rev` in `customer_access` | Left out. The new number comes from the browser that proves it again. `rev` of the account guards every change | Less personal data, one guard instead of two               |
-| Time left on the "Send" screen                  | The time until which the code works                                                                            | A phone with a wrong clock would show a wrong countdown    |
+| Planned                                                                 | Built                                                                                                          | Why                                                        |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Purpose `recover`                                                       | Left out. The recovery code is asked after the message, inside `sign_in`                                       | One path for everyone reveals less and needs less code     |
+| Signing out everywhere needs a recent sign-in                           | It works at any time. It ends sessions only. Forgetting **other** remembered browsers needs a recent sign-in   | A customer who lost the phone can still end other sessions |
+| `/api/account/orders/[id]/unlink`                                       | `/api/account/orders/unlink`, order in the body                                                                | Next.js refuses two names for one place in an address      |
+| No path for "Remember this browser?"                                    | `/api/account/remember-browser`, within 10 minutes of signing in                                               | It was missing                                             |
+| Old rows removed by the clean-up                                        | They are emptied. The database rules of this project have no delete                                            | Same as Phase 05                                           |
+| Cancelling a waiting number change                                      | It also ends the recovery code                                                                                 | Whoever asked for the change knows that code               |
+| `newPhoneSealed` and `rev` in `customer_access`                         | Left out. The new number comes from the browser that proves it again. `rev` of the account guards every change | Less personal data, one guard instead of two               |
+| Time left on the "Send" screen                                          | The time until which the code works                                                                            | A phone with a wrong clock would show a wrong countdown    |
+| Limits for changes in an account, and a separate one for known browsers | Added after the [security review](security-review.md)                                                          | Nobody can use up the database quota or block an owner     |
+| "Stop this change"                                                      | Asks for a fresh sign-in first when the owner could not get a new recovery code otherwise                      | Stopping could cost the owner the account                  |

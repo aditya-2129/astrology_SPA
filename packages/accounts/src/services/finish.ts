@@ -362,6 +362,9 @@ async function takeTry(context: FinishContext, signin: OpenSignin): Promise<void
   }
 }
 
+const changeOpensAt = (row: Row) =>
+  addSecondsIso(new Date(String(row.startedAt)).toISOString(), NUMBER_CHANGE_WAIT_SECONDS);
+
 /**
  * The code was used with a number the account does not have. The change waits, so that the owner
  * can stop it from a signed-in browser.
@@ -369,22 +372,21 @@ async function takeTry(context: FinishContext, signin: OpenSignin): Promise<void
 async function askForChange(
   context: FinishContext,
   signin: OpenSignin,
-  accountId: string,
+  stillValid: () => Promise<Row | null>,
 ): Promise<FinishResult | "ready"> {
   const { runtime, requestId } = context;
   const store = signinStore(runtime);
   const audit = createAuditRepository({ store, clock: runtime.checkout.clock });
   const wanted = signin.row.phoneLookup;
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const account = await store.get("customers", accountId);
-    if (account?.status !== "verified") throw new AccountError("code_wrong");
+    const account = await stillValid();
+    if (!account) throw new AccountError("code_wrong");
+    const accountId = account.$id;
     const { live, past } = split(runtime, await openAccess(store, accountId));
     const waiting = live.filter((row) => row.kind === "pending_change");
     const same = waiting.find((row) => row.newPhoneLookup === wanted);
-    const opensAt = (row: Row) =>
-      addSecondsIso(new Date(String(row.startedAt)).toISOString(), NUMBER_CHANGE_WAIT_SECONDS);
     if (same) {
-      const at = opensAt(same);
+      const at = changeOpensAt(same);
       return Date.parse(at) <= nowMs(runtime) ? "ready" : { next: "waiting", opensAt: at };
     }
     const now = nowIso(runtime);
@@ -453,8 +455,22 @@ export async function recoverAccount(context: FinishContext, typed: string): Pro
   }
   const browser = await browserOf(runtime, headers, store);
   if (browser?.account.$id !== account.$id) {
-    const answer = await askForChange(context, signin, account.$id);
+    const answer = await askForChange(context, signin, stillValid);
     if (answer !== "ready") return answer;
   }
-  return changeNumber(context, signin, stillValid);
+  return changeNumber(context, signin, async (row) => {
+    const current = await stillValid();
+    // Checked again at the moment of saving: the browser may be forgotten, or the change stopped.
+    if (!current) return null;
+    const known = await browserOf(runtime, headers, store);
+    if (known?.account.$id === current.$id) return current;
+    const waited = (await openAccess(store, current.$id)).some(
+      (access) =>
+        access.kind === "pending_change" &&
+        access.newPhoneLookup === row.phoneLookup &&
+        isLive(access, nowMs(runtime)) &&
+        Date.parse(changeOpensAt(access)) <= nowMs(runtime),
+    );
+    return waited ? current : null;
+  });
 }

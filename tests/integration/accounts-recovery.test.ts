@@ -153,7 +153,7 @@ describe("recovery code (C-03, C-04)", () => {
     const again = await from(f, 2).verified(OTHER_NUMBER);
     expect((await again.recover(code)).data).toEqual(asked.data);
     expect((await c.account()).data.numberChangesAt).toBe("2026-12-25T12:00:00.000Z");
-    expect((await c.on("POST account/cancel-change")).status).toBe(200);
+    expect((await c.on("POST account/cancel-change", { withoutCode: false })).status).toBe(200);
     expect((await c.account()).data).toMatchObject({
       numberChangesAt: null,
       hasRecoveryCode: false,

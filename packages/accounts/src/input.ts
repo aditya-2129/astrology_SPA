@@ -56,6 +56,12 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
   return value as T;
 }
 
+export function parseStop(body: unknown) {
+  const { withoutCode } = fields(body, ["withoutCode"]);
+  if (typeof withoutCode !== "boolean") throw refuse();
+  return { withoutCode };
+}
+
 export function parseSignOut(body: unknown) {
   const top = fields(body, ["scope", "forget"]);
   if (typeof top.forget !== "boolean") throw refuse();

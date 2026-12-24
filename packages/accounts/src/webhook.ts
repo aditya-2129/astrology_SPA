@@ -73,10 +73,11 @@ function codeMessages(runtime: AccountRuntime, payload: unknown): CodeMessage[] 
       const body = message.type === "text" ? part(message.text).body : null;
       // The longest text WhatsApp allows is 4096 characters.
       const code = typeof body === "string" && body.length <= 4096 ? findSigninCode(body) : null;
-      const seconds = /^\d{1,12}$/.test(String(message.timestamp))
-        ? Number(message.timestamp)
-        : NaN;
-      if (!code || Number.isNaN(seconds)) return [];
+      // Meta sends text. Anything but text or a number is not looked at.
+      const { timestamp } = message;
+      const plain = typeof timestamp === "string" || typeof timestamp === "number";
+      if (!code || !plain || !/^\d{1,12}$/.test(String(timestamp))) return [];
+      const seconds = Number(timestamp);
       const context = part(message.context);
       return [
         {

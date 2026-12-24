@@ -34,7 +34,7 @@ const DIALOGS = {
     body: "Your number stays as it is. This also ends your recovery code. Make a new one afterwards.",
     confirm: "Stop this change",
     path: "account/cancel-change",
-    send: {},
+    send: { withoutCode: false },
     said: "The change was stopped. Make a new recovery code now.",
   },
   "sign-out-everywhere": {
@@ -134,7 +134,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
     setSaid(text);
   }
 
-  async function act() {
+  async function act(withoutCode = false) {
     if (!asking) return;
     if (typeof asking === "object") {
       const done = await run("account/orders/unlink", { order: asking.remove });
@@ -147,7 +147,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
       return;
     }
     const { path, send, said: text } = DIALOGS[asking];
-    const done = await run<{ code?: string }>(path, send);
+    const done = await run<{ code?: string }>(path, withoutCode ? { withoutCode } : send);
     if (!done) return;
     if (asking === "sign-out-everywhere") return setGone("out");
     if (asking === "delete") return setGone("deleted");
@@ -209,7 +209,10 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
 
   const needsRecent =
     asking !== null &&
-    (problem?.code === "recent_needed" || (!view.recent && RECENT.includes(asking)));
+    (problem?.code === "recent_needed" ||
+      (!view.recent &&
+        (RECENT.includes(asking) || (asking === "cancel-change" && !view.remembered))));
+  const stopping = needsRecent && asking === "cancel-change";
   const words =
     asking === null || typeof asking === "object" || asking === "change-number"
       ? null
@@ -359,6 +362,11 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
                   {confirm}
                 </Button>
               )}
+              {stopping ? (
+                <Button busy={busy} busyText="One moment…" onClick={() => void act(true)}>
+                  Stop it without the code
+                </Button>
+              ) : null}
               <Button
                 onClick={() => {
                   if (busy) return;
@@ -372,10 +380,21 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
           }
         >
           {needsRecent ? (
-            <p>
-              {accountProblem({ code: "recent_needed" })[1]}{" "}
-              {view.remembered ? "" : "Keep your recovery code ready."}
-            </p>
+            <>
+              {problem?.code !== "recent_needed" ? <Problem ref={alert} problem={problem} /> : null}
+              {stopping ? (
+                <p>
+                  Sign in with your number and your recovery code. That stops the change and gives
+                  you a new code. Without the code you can still stop it here, but this account then
+                  closes for good when you are signed out.
+                </p>
+              ) : (
+                <p>
+                  {accountProblem({ code: "recent_needed" })[1]}{" "}
+                  {view.remembered ? "" : "Keep your recovery code ready."}
+                </p>
+              )}
+            </>
           ) : (
             <>
               <Problem ref={alert} problem={problem} />

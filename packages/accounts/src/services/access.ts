@@ -30,7 +30,12 @@ export async function openWith(
     return null;
   }
   const account = await store.get("customers", access.accountId);
-  return account?.status === "verified" ? { access, account } : null;
+  if (account?.status !== "verified") return null;
+  // Read again after the account. Everything that ends an access also raises the account's `rev`,
+  // so an end before this read is seen here, and a later one makes the guarded save fail.
+  const still = await store.get("customer_access", rowId);
+  const open = still?.accountId === account.$id && isLive(still, nowMs(runtime));
+  return open ? { access: still, account } : null;
 }
 
 export const sessionOf = (

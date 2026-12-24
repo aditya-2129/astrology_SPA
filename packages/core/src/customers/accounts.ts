@@ -17,6 +17,21 @@ export const SIGNIN_LIMITS = Object.freeze({
   everyoneHour: limit(40, HOUR),
   everyoneDay: limit(200, DAY),
 });
+/**
+ * Starts by an account this browser is signed in to or remembered for. They do not count towards
+ * the limit for everyone, so nobody can flood sign-in to keep an owner from stopping a change.
+ */
+export const OWN_SIGNIN_LIMITS = Object.freeze({
+  accountHour: limit(10, HOUR),
+  accountDay: limit(30, DAY),
+});
+/** New recovery codes and remembered browsers. No limit for everyone: it could be used up. */
+export const PROTECT_LIMITS = Object.freeze({ protectDay: limit(20, DAY) });
+/** Adding and removing orders. All accounts share the database's quota. */
+export const CHANGE_LIMITS = Object.freeze({
+  changesDay: limit(40, DAY),
+  everyoneChangesDay: limit(200, DAY),
+});
 export const RECOVERY_LIMITS = Object.freeze({ recoveryDay: limit(20, DAY) });
 /** Wrong or right, for one sign-in. */
 export const MAX_RECOVERY_TRIES = 5;

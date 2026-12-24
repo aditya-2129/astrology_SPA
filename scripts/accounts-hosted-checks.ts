@@ -282,7 +282,10 @@ export async function runAccountChecks(input: CheckInput) {
     const asked = await (await verified(OTHER)).recover(code);
     expect(asked.data?.next === "waiting", `asked:${asked.code}`);
     expect((await c.on("GET account")).data?.numberChangesAt, "not_told");
-    expect((await c.on("POST account/cancel-change")).status === 200, "stop_refused");
+    expect(
+      (await c.on("POST account/cancel-change", { withoutCode: false })).status === 200,
+      "stop_refused",
+    );
     clock.advanceSeconds(49 * HOUR);
     expect((await (await verified(OTHER)).recover(code)).code === "code_wrong", "still_works");
 
