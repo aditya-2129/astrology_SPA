@@ -63,3 +63,7 @@ export {
 export * from "./config/registry.ts";
 export * from "./config/release.ts";
 export { isPlainObject } from "./config/validate.ts";
+export * from "./admin/capabilities.ts";
+export * from "./admin/identity.ts";
+export * from "./admin/limits.ts";
+export * from "./admin/audit.ts";

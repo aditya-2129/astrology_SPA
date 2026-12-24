@@ -1,0 +1,59 @@
+/**
+ * Builds the made-up state file the simulated admin reads: the mock schema, synthetic data, a
+ * published seed release and the made-up team with its audit rows. It holds no credentials.
+ *
+ * node scripts/admin-sim-state.ts dist/admin-sim-state.json
+ */
+import { spawnSync } from "node:child_process";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { ADMIN_TEAM_ID, type AdminMembership } from "@arthaveda/core";
+import { MemoryRowStore } from "@arthaveda/database";
+import { SIMULATED_ACCOUNTS } from "@arthaveda/admin/simulated-accounts";
+import { recordSimulatedMember } from "./admin-sim-members.ts";
+
+const file = resolve(process.argv[2] ?? "dist/admin-sim-state.json");
+if (!file.split(sep).includes("dist")) throw new Error("The state file must be under dist/");
+rmSync(file, { force: true });
+
+const cli = resolve(import.meta.dirname, "../infrastructure/appwrite/src/cli.ts");
+function mock(command: string, extra: string[] = []) {
+  const run = spawnSync(
+    process.execPath,
+    [cli, command, "--target", "mock", "--state", file, "--json", ...extra],
+    { encoding: "utf8" },
+  );
+  if (run.status !== 0) throw new Error(`Mock ${command} failed: ${run.stdout}`);
+  return JSON.parse(run.stdout);
+}
+for (const command of ["apply", "seed", "seed-config"]) mock(command);
+const preview = mock("preview-config");
+mock("publish-config", [
+  "--checksum",
+  preview.checksum,
+  "--expected-activation",
+  String(preview.expectedActivation),
+]);
+
+const state = JSON.parse(readFileSync(file, "utf8"));
+const rows = new MemoryRowStore();
+rows.loadSnapshot(state.rows);
+const members: AdminMembership[] = [];
+const now = new Date().toISOString();
+
+for (const account of SIMULATED_ACCOUNTS) {
+  if (account.role === null) continue;
+  members.push({
+    id: `mem-${account.name}`,
+    userId: account.userId,
+    teamId: ADMIN_TEAM_ID,
+    confirmed: account.confirmed,
+    mfa: account.enrolled,
+    roles: [account.role],
+    displayName: `Made-up ${account.name}`,
+  });
+  await recordSimulatedMember(rows, account, now);
+}
+
+writeFileSync(file, `${JSON.stringify({ ...state, rows: rows.snapshot(), members }, null, 2)}\n`);
+console.log(JSON.stringify({ ok: true, members: members.length }));

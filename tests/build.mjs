@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const marker = "private-fixture-never-public";
+// Server code that must never reach the browser.
+const serverOnly = ["arthaveda-simulated-identity", "@example.test", "node-appwrite"];
 const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "build"], {
   stdio: "inherit",
   env: {
@@ -22,6 +24,10 @@ for (const folder of ["static", "server/app"]) {
   for (const asset of assets) {
     if (readFileSync(join(asset.parentPath, asset.name)).includes(marker))
       throw new Error("Private build marker found in client output");
+    for (const text of serverOnly) {
+      if (readFileSync(join(asset.parentPath, asset.name)).includes(text))
+        throw new Error(`Server-only text "${text}" found in client output: ${asset.name}`);
+    }
   }
   console.log("Checked", assets.length, "files in", folder);
 }

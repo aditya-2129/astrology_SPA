@@ -782,4 +782,4 @@ index ix_action_time: actionCode, occurredAt
 
 - **Validation:** `detailJson` lists changed field names and safe codes, never before and after values of P2 or P3 fields. No repository method updates or deletes a row.
 - **Limit:** append-only is an application rule. A key with `rows.write` could still alter rows.
-- **Queries:** by resource, actor or action over time. **Retention:** 24 months (_proposed_). **Depends on:** settings.
+- **Queries:** by resource, actor or action over time. **Retention:** 24 months (decided): delete every older row ([details](../phase-04/recovery.md#activity-log-retention)). **Depends on:** settings.

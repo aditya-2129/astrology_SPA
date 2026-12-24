@@ -1,8 +1,20 @@
 # Owner actions
 
-**No owner action is outstanding.**
+## Outstanding: Phase 04
+
+| #   | What                                                                                                                                                     | Why                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | On or after 25 December 2026, open the Appwrite Console usage page of `arthaveda-dev`. Expect no charge and a small share of the Free limits (check C15) | The last open hosted check                                       |
+| 2   | Turn on MFA on your **Appwrite Console** account if it is not on, and save its recovery codes apart from the admin codes                                 | It is the only way back after a total lockout. Not checked by us |
+| 3   | Optional: limit or replace the `dev` key ([your choice](phase-04/hosted-verification-plan.md#the-dev-key-your-choice))                                   | It can do almost anything and never expires                      |
+
+**The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
+
+Never send a password, key, code or secret to anyone, including the team.
 
 ## Done
+
+Phase 04, 24 December 2026: approved Parts 1 to 7, created your owner account and set up its authenticator, did the hosted checks and the close-down. Evidence: [hosted results](phase-04/verification.md#hosted-results).
 
 Evidence: [Phase 03 verification, closure status](phase-03/verification.md#closure-status). Both were the owner's Console tasks, confirmed by a read-only check of `arthaveda-dev` on 24 December 2026.
 

@@ -1,8 +1,10 @@
+import type { MemberAdminPort } from "@arthaveda/core";
 import { DATABASE_ID, type AdminPort, type RowStore } from "@arthaveda/database";
 import { createAppwriteRowStore } from "@arthaveda/database/appwrite";
 import type { AnonymousProbe, UserProbe } from "../check.ts";
 import { evaluateHostedGate, type HostedGateConfig, type HostedGateInput } from "../gate.ts";
 import { createHostedAdminStore } from "./admin.ts";
+import { createHostedMemberPort } from "./members.ts";
 import { PRIVATE_FILES_BUCKET } from "../resources/bucket.ts";
 
 /**
@@ -64,6 +66,7 @@ export async function createHostedBundleFromConfig(config: HostedGateConfig): Pr
   rows: RowStore;
   anonymous: AnonymousProbe;
   signedIn: (session: string) => UserProbe;
+  members: MemberAdminPort;
 }> {
   const clients = await createGatedHostedClients({
     command: "plan",
@@ -85,5 +88,6 @@ export async function createHostedBundleFromConfig(config: HostedGateConfig): Pr
     rows: createAppwriteRowStore(clients.tablesDb, DATABASE_ID),
     anonymous: clients.anonymous,
     signedIn: clients.signedIn,
+    members: createHostedMemberPort(clients.teams),
   };
 }

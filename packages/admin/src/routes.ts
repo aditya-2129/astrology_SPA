@@ -1,0 +1,153 @@
+/**
+ * Every admin endpoint and what it needs. The handler applies the guard from this table, so a
+ * route cannot forget it. `public` routes are the two that start and end a session.
+ */
+import type { Capability } from "@arthaveda/core";
+import type { AdminActor, AdminRequest, FreshOptions } from "./guard.ts";
+import type { SessionCookie } from "./cookies.ts";
+import { listActivity } from "./services/activity.ts";
+import * as config from "./services/configuration.ts";
+import * as members from "./services/members.ts";
+import { overview } from "./services/overview.ts";
+import * as sessions from "./services/sessions.ts";
+
+export interface RouteContext {
+  readonly request: AdminRequest;
+  readonly body: unknown;
+  readonly query: URLSearchParams;
+  /** The `[id]` part of the path, or an empty string. */
+  readonly id: string;
+  readonly setCookie: sessions.SetCookie;
+}
+
+export type AdminRoute =
+  | { readonly access: "public"; readonly run: (context: RouteContext) => Promise<unknown> }
+  | {
+      /** Signed in with a password, second step not yet passed. */
+      readonly access: "pre_mfa";
+      readonly run: (context: RouteContext, cookie: SessionCookie) => Promise<unknown>;
+    }
+  | {
+      readonly access: "admin";
+      readonly capability: Capability;
+      readonly fresh?: FreshOptions["fresh"];
+      readonly run: (context: RouteContext, actor: AdminActor) => unknown;
+    };
+
+type Run = (context: RouteContext, actor: AdminActor) => unknown;
+
+const admin = (
+  capability: Capability,
+  run: Run,
+  fresh: FreshOptions["fresh"] = false,
+): AdminRoute => ({ access: "admin", capability, fresh, run });
+
+export const ADMIN_ROUTES = {
+  "POST session": {
+    access: "public",
+    run: (c) => sessions.signIn(c.request, c.body, c.setCookie),
+  },
+  "DELETE session": {
+    access: "public",
+    run: (c) => sessions.signOut(c.request, c.setCookie),
+  },
+  "POST session/verify": {
+    access: "pre_mfa",
+    run: (c, cookie) => sessions.verify(c.request, c.body, cookie, c.setCookie),
+  },
+  "POST enrolment/start": {
+    access: "pre_mfa",
+    run: (c, cookie) => sessions.startEnrolment(c.request, c.body, cookie),
+  },
+  "POST enrolment/confirm": {
+    access: "pre_mfa",
+    run: (c, cookie) => sessions.confirmEnrolment(c.request, c.body, cookie, c.setCookie),
+  },
+  "POST recovery-codes": admin(
+    "account.self",
+    (c, actor) => sessions.recoveryCodes(c.request, c.body, actor),
+    "recovery_allowed",
+  ),
+  "POST authenticator/remove": admin(
+    "account.self",
+    (c, actor) => sessions.removeAuthenticator(c.request, c.body, actor, c.setCookie),
+    "recovery_allowed",
+  ),
+  "POST session/confirm": admin("account.self", (c, actor) =>
+    sessions.confirmSession(c.request, c.body, actor, c.setCookie),
+  ),
+  "POST session/touch": admin("account.self", (c, actor) =>
+    sessions.touch(c.request, c.body, actor, c.setCookie),
+  ),
+  "POST session/others/sign-out": admin("account.self", (c, actor) =>
+    sessions.signOutOthers(c.request, c.body, actor, c.setCookie),
+  ),
+  "GET me": admin("account.self", (c, actor) => sessions.me(c.request, actor)),
+  "GET overview": admin("overview.read", (c, actor) => overview(c.request, actor)),
+
+  "GET settings": admin("config.read", (c, actor) => config.listSettings(c.request, actor)),
+  // The capability for the key itself is checked once the key is known.
+  "POST settings/drafts": admin("content.draft", (c, actor) =>
+    config.createDraft(c.request, c.body, actor),
+  ),
+  "PATCH settings/drafts/[id]": admin("content.draft", (c, actor) =>
+    config.updateDraft(c.request, c.body, actor, c.id),
+  ),
+  "POST settings/drafts/[id]/submit": admin("content.draft", (c, actor) =>
+    config.submitDraft(c.request, c.body, actor, c.id),
+  ),
+  "POST releases/preview": admin("config.publish", (c, actor) =>
+    config.previewRelease(c.request, c.body, actor),
+  ),
+  "POST releases/publish": admin(
+    "config.publish",
+    (c, actor) => config.publishRelease(c.request, c.body, actor),
+    true,
+  ),
+  "POST releases/rollback": admin(
+    "config.publish",
+    (c, actor) => config.rollbackRelease(c.request, c.body, actor),
+    true,
+  ),
+  "POST settings/revisions/[id]/retire": admin(
+    "config.publish",
+    (c, actor) => config.retireRevision(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "GET releases": admin("config.read", (c) => config.releaseHistory(c.request, c.query)),
+  "GET flags": admin("config.read", (c) => config.listFlags(c.request)),
+  "PUT flags": admin("controls.write", (c, actor) => config.saveFlag(c.request, c.body, actor)),
+  "GET languages": admin("config.read", (c) => config.listLanguages(c.request)),
+  "PUT languages": admin("controls.write", (c, actor) =>
+    config.saveLanguage(c.request, c.body, actor),
+  ),
+  "GET providers": admin("config.read", (c) => config.listProviders(c.request)),
+  "PUT providers": admin("controls.write", (c, actor) =>
+    config.saveProvider(c.request, c.body, actor),
+  ),
+
+  "GET members": admin("members.read", (c, actor) => members.listMembers(c.request, actor)),
+  "PATCH members/[id]": admin(
+    "members.manage",
+    (c, actor) => members.changeRole(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "DELETE members/[id]": admin(
+    "members.manage",
+    (c, actor) => members.removeMember(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "POST members/[id]/sign-out": admin(
+    "members.manage",
+    (c, actor) => members.signOutMember(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "POST members/[id]/reconcile": admin(
+    "members.manage",
+    (c, actor) => members.reconcileMember(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "GET audit": admin("audit.read", (c) => listActivity(c.request, c.query)),
+} as const satisfies Record<string, AdminRoute>;
+
+export type AdminRouteName = keyof typeof ADMIN_ROUTES;

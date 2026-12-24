@@ -9,7 +9,7 @@ test("renders the offline shell with local assets", async ({ page, context, base
     blocked++;
     return route.abort();
   });
-  await context.routeWebSocket(/^(?!ws:\/\/127\.0\.0\.1:3187\/)/, (socket) => {
+  await context.routeWebSocket(/^(?!ws:\/\/127\.0\.0\.1:318[78]\/)/, (socket) => {
     blocked++;
     return socket.close();
   });

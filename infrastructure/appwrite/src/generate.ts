@@ -78,6 +78,12 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
         getTableDefinition("service_providers"),
       ],
     },
+    {
+      id: "0007-audit",
+      order: earlier.length + 2,
+      requires: ["0001-bootstrap"],
+      tables: [getTableDefinition("audit_logs")],
+    },
   ];
 }
 

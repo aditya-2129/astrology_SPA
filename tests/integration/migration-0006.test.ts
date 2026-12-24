@@ -51,10 +51,21 @@ describe("0006 configuration migration", () => {
     const admin = new MemoryAdminStore();
     const rows = new MemoryRowStore({ now: () => NOW });
     await run(admin, rows, before);
-    const upgrade = await run(admin, rows);
+    // Up to 0006 only; migration-0007.test.ts covers the next upgrade.
+    const upgrade = await run(
+      admin,
+      rows,
+      migrations.filter((m) => m.order <= 6),
+    );
     expect(upgrade).toMatchObject({ createdCount: 3, ledgerWrites: 1 });
     const writes = [admin.writeCount, rows.writeCount];
-    expect(await run(admin, rows)).toMatchObject({ createdCount: 0, ledgerWrites: 0 });
+    expect(
+      await run(
+        admin,
+        rows,
+        migrations.filter((m) => m.order <= 6),
+      ),
+    ).toMatchObject({ createdCount: 0, ledgerWrites: 0 });
     expect([admin.writeCount, rows.writeCount]).toEqual(writes);
   });
 

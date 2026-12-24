@@ -30,8 +30,17 @@ The current web shell validates the synthetic-only mode during Next configuratio
 
 ## Phase 02 local implementation boundary
 
-Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Stage 02I created these resources and deployed both Functions on `arthaveda-dev` for synthetic data only (see [verification record](phase-02/verification.md)). The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code.
+Stages 02A–02H implemented local contracts under `packages/core`, `packages/database`, `infrastructure/appwrite`, `functions/report-engine`, and `functions/delivery-engine` (see [docs/phase-02/architecture.md](phase-02/architecture.md)). Schema definitions cover all 30 approved tables; immutable snapshots `0001`–`0005` cover the 7 Phase 02 tables, the `private-files` bucket, and the empty `arthaveda-admins` team. Stage 02I created these resources and deployed both Functions on `arthaveda-dev` for synthetic data only (see [verification record](phase-02/verification.md)). The web app (`apps/web`) does not import any database, infrastructure, or Appwrite SDK code directly. Since Phase 04 it reaches them only through `@arthaveda/admin`.
 
-## Phase 03 configuration engine (local only)
+## Phase 03 configuration engine
 
-Allowlisted keys, validators and precedence live in `packages/core/src/config`. `packages/database` holds the draft, review, publish, rollback and retire workflows, a revision-aware reader and pinned synthetic order creation. Migration `0006` adds `feature_flags`, `languages` and `service_providers` and has not been applied to any hosted project. No web route or Function calls this code yet. See [the design](phase-03/design.md).
+Allowlisted keys, validators and precedence live in `packages/core/src/config`. `packages/database` holds the draft, review, publish, rollback and retire workflows, a revision-aware reader and pinned synthetic order creation. Migration `0006` adds `feature_flags`, `languages` and `service_providers` and is applied on `arthaveda-dev`. The Phase 04 admin area uses this code. The public page and the Functions do not yet. See [the design](phase-03/design.md).
+
+## Phase 04 admin area (built and tested locally, not deployed)
+
+- The browser talks only to our Next.js server at `/admin` and `/api/admin/*`. All server logic is in `packages/admin`; web routes and pages are thin.
+- One sealed cookie holds the identity session. It never holds a role. Every page and endpoint asks the identity service again who the person is, whether MFA was passed and what the team membership says. Anything unexpected refuses.
+- The second step accepts only an authenticator set up through this app, proven by its audit record.
+- Configuration changes and their audit row are saved in one transaction. Migration `0007` adds `audit_logs` and has not been applied to any hosted project.
+- The identity service sits behind one interface with two versions: a simulator with made-up accounts for this computer, and an Appwrite adapter tested with a stub only.
+- Admin is closed unless its settings are complete. See the [plan](phase-04/implementation-plan.md), [API](phase-04/admin-api.md) and [verification](phase-04/verification.md).

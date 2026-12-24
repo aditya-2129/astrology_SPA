@@ -1,16 +1,11 @@
+import { ADMIN_ROLES, ADMIN_TEAM_ID } from "@arthaveda/core";
 import type { TeamDefinition } from "@arthaveda/database";
 
-export const ADMIN_TEAM_ROLES = [
-  "owner",
-  "administrator",
-  "content",
-  "support",
-  "reviewer",
-  "analyst",
-] as const;
+/** The list lives in core with the capability map, so there is only one. */
+export const ADMIN_TEAM_ROLES = ADMIN_ROLES;
 
 export const ADMIN_TEAM: TeamDefinition & { readonly members: readonly string[] } = {
-  id: "arthaveda-admins",
+  id: ADMIN_TEAM_ID,
   name: "ArthaVeda administrators",
   roles: [...ADMIN_TEAM_ROLES],
   members: [],
@@ -30,11 +25,11 @@ export function validateTeamDefinition(
   team: TeamDefinition & { readonly members?: readonly string[] },
 ): string[] {
   const issues: string[] = [];
-  if (team.id !== "arthaveda-admins") {
+  if (team.id !== ADMIN_TEAM_ID) {
     issues.push(`Unexpected admin team ID "${team.id}"`);
   }
   if (team.members && team.members.length > 0) {
-    issues.push(`Admin team "${team.id}" must have no members in Phase 02`);
+    issues.push(`Admin team "${team.id}" must name no members in the repository`);
   }
   const expected = [...ADMIN_TEAM_ROLES].sort().join(",");
   const actual = [...team.roles].sort().join(",");

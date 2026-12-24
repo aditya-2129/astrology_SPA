@@ -46,7 +46,7 @@ Direct Appwrite access is **none** for every person in every row. "Via server" i
 | `reviewer`                 | Read assigned reports, record decisions. No contact data                         | Team, role, MFA, audit entry           | 18       |
 | `analyst`                  | Aggregated figures only                                                          | Team, role, MFA                        | 19       |
 
-The `owner` role in Appwrite can add and remove team members through the client API, outside our audit trail. Keep it to the business owner and a recovery identity. Never give it to an administrator.
+The `owner` role in Appwrite can add and remove team members through the client API, outside our audit trail. Keep it to the business owner, the only owner. Never give it to an administrator.
 
 ## 4. Service identities
 
@@ -62,6 +62,7 @@ Table lists are enforced by the repositories each service receives, and tested.
 - `x.*` means the read and write scope of that service. The migration key has no `users`, `files`, `functions`, `sites`, `keys` or `project` scope.
 - Both engines have the same Appwrite scopes, so a compromised engine could reach every table. Splitting this natively would need separate projects, which the approved architecture does not use. Keep the engines small and unreachable from the public.
 - Deploying Functions needs a different credential and a separate approval.
+- **Added in Phase 04, tested locally only.** For the admin area the web server's Sites key needs `sessions.write`, `teams.read`, `rows.read` and `rows.write`. Inside it, `config_admin` may use the configuration tables and `audit_logs`, `admin_security` may use only `audit_logs` and `usage_counters`, and `admin_members` may use `audit_logs` and only the member records (`adm_` rows) in `settings`, which no other identity can write. For every identity, `audit_logs` accepts new rows only.
 
 ## 5. Administrator team
 
@@ -72,8 +73,8 @@ roles       owner, administrator, content, support, reviewer, analyst
 members     none in Phase 02
 ```
 
-- The migrator creates the team with an API key. Phase 04 adds the first owner and enforces MFA.
-- Capabilities are a code-owned map from role to capability, added in Phase 04. Editing a database row can never create a capability.
+- The migrator creates the team with an API key. The repository names no members. The first owner is added with [`provision-owner`](../phase-04/owner-provisioning.md), and the web server enforces MFA. Neither has been used on a hosted project yet.
+- Capabilities are a code-owned map from role to capability (`packages/core/src/admin/capabilities.ts`). Editing a database row can never create a capability.
 - Before any public release, Phase 04 and Phase 06 must review the project's enabled Auth methods and user limit. An open sign-up endpoint must never lead to administrator access.
 
 ## 6. Private bucket

@@ -23,4 +23,8 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_DEV: "1"
+      - run: npm run test:e2e
+        env:
+          E2E_DEV: "1"
+          E2E_PROJECT: desktop
       - run: npm run check

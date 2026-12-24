@@ -11,3 +11,10 @@ export {
   roundUpToNextMinuteIso,
   type ExecutionClient,
 } from "./executions.ts";
+export {
+  createAppwriteIdentity,
+  createAppwriteIdentityFromConfig,
+  type AppwriteIdentitySdk,
+  type AppwriteServerSdk,
+  type AppwriteSessionSdk,
+} from "./identity.ts";

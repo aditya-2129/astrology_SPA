@@ -23,7 +23,27 @@ export type AppErrorCode =
   | "seed_conflict"
   | "resource_failed"
   | "resource_stuck"
-  | "resource_timeout";
+  | "resource_timeout"
+  // Admin area (Phase 04)
+  | "signin_failed"
+  | "code_invalid"
+  | "session_required"
+  | "mfa_required"
+  | "enrolment_closed"
+  | "forbidden"
+  | "fresh_auth_required"
+  | "bad_origin"
+  | "locked_setting"
+  | "self_approval"
+  | "last_owner"
+  | "change_in_progress"
+  | "duplicate_code"
+  | "throttled"
+  | "admin_unavailable"
+  | "owner_exists"
+  | "member_exists"
+  | "unexpected_member"
+  | "already_enrolled";
 
 export class AppError extends Error {
   readonly code: AppErrorCode;
@@ -46,6 +66,11 @@ export class StoreError extends Error {
     this.name = "StoreError";
     this.code = code;
     this.providerType = providerType;
+  }
+
+  /** By name too: Next bundles pages and routes separately, and they share the simulated store. */
+  static override [Symbol.hasInstance](value: unknown): boolean {
+    return value instanceof Error && value.name === "StoreError";
   }
 }
 
