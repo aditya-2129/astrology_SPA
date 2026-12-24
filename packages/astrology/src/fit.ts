@@ -2,7 +2,8 @@
  * Do the answers belong together? Each one is checked alone in `answers.ts`, and a perfect answer
  * about somebody else passes there. Here it is compared with the birth and the earlier answers.
  *
- * `shadbala` and `sarvashtak` repeat nothing that could be compared, so nothing ties them.
+ * What stays possible: `shadbala` and `sarvashtak` repeat nothing that could be compared, and
+ * somebody born at almost the same moment, where the same sign was rising, has the same chart.
  */
 import {
   chartsAgree,
@@ -21,6 +22,9 @@ import {
   DASHA_YEAR_DAYS,
   NAKSHATRA_DEGREES,
   SIGNS,
+  ascendantDegree,
+  degreesApart,
+  nakshatraLordOf,
   sunDegree,
   type Sign,
 } from "./zodiac.ts";
@@ -80,7 +84,12 @@ function periodsFit(periods: readonly DashaPeriod[], moon: PlanetPosition, birth
   const first = periods[0]!;
   must(first.planet === moon.nakshatraLord, "period_moon");
   const years = DASHA_YEARS.find(([planet]) => planet === first.planet)![1];
-  const passed = (moon.degree % NAKSHATRA_DEGREES) / NAKSHATRA_DEGREES;
+  // On a border, rounding may have put the Moon on the other side. `answers.ts` allows the same.
+  const degree =
+    [moon.degree, moon.degree + 1e-6, moon.degree - 1e-6]
+      .map((near) => (near + 360) % 360)
+      .find((near) => nakshatraLordOf(near) === first.planet) ?? moon.degree;
+  const passed = (degree % NAKSHATRA_DEGREES) / NAKSHATRA_DEGREES;
   const born =
     Date.parse(`${dateText(birth.year, birth.month, birth.day)}T00:00:00.000Z`) +
     (birth.hour * 60 + birth.minute) * 60_000;
@@ -94,9 +103,13 @@ export function mustFit(key: OperationKey, value: unknown, earlier: EarlierAnswe
   if (key === "planets") {
     const positions = value as Positions;
     const sun = positions.planets.find((p) => p.planet === "Sun")!;
-    // The only value we can work out ourselves, so it ties the whole chart to the birth date.
-    const apart = Math.abs(sun.degree - sunDegree(birth));
-    must(Math.min(apart, 360 - apart) <= 0.5, "sun_differs");
+    // We can work out these two ourselves. They tie the whole chart to the date, time and place.
+    must(degreesApart(sun.degree, sunDegree(birth)) <= 0.1, "sun_differs");
+    // Near the poles, where the zodiac can lie along the horizon, there is no clear answer.
+    if (Math.abs(birth.latitude) < 66) {
+      const rising = ascendantDegree(birth);
+      must(degreesApart(positions.ascendant.degree, rising) <= 1, "ascendant_differs");
+    }
     if (astro) chartsAgree(astro, positions);
     return;
   }

@@ -8,5 +8,12 @@ export * from "./catalogue.ts";
 export * from "./settings.ts";
 export * from "./connection.ts";
 export * from "./plan.ts";
-export * from "./senders/simulated.ts";
+export {
+  SIMULATED_ASTROLOGY_MARKER,
+  createSimulatedSender,
+  isSimulatedSender,
+  type SimulatedFault,
+  type SimulatedOptions,
+  type SimulatedSender,
+} from "./senders/simulated.ts";
 export * from "./runner.ts";

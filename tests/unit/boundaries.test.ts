@@ -106,6 +106,10 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
       if (!norm.startsWith("scripts/")) errors.push(`${norm}: import of something not fixed`);
       continue;
     }
+    // A full address could name any file and pass every rule below.
+    if (/^(?!node:)[a-z][a-z0-9+.-]*:|^[\\/]/i.test(spec)) {
+      errors.push(`${norm}: import by full address "${spec}"`);
+    }
     if (norm.startsWith("apps/web/") && spec.startsWith("@/") && spec.includes("..")) {
       errors.push(`${norm}: "${spec}" leaves its folder`);
     }
@@ -129,8 +133,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         return "other";
       };
       // Only its own public entry leads to it, and only operators may use that.
-      if (target.startsWith("packages/astrology/src/senders/live")) {
-        errors.push(`${norm}: forbidden import of the live connection`);
+      const own = target.replace("packages/astrology/src/", "");
+      if (target !== own && /^(senders\/live|testing)\b/.test(own)) {
+        errors.push(`${norm}: forbidden import of "${own}" by the product`);
       }
       if (owner(norm) !== owner(target) && owner(target) !== "other") {
         errors.push(`${norm}: forbidden cross-workspace relative import "${spec}" -> ${target}`);
@@ -325,6 +330,10 @@ describe("workspace boundaries (T-A1)", () => {
       ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
       ["packages/astrology/src/index.ts", `export * from "./senders/live.ts";`],
       ["packages/astrology/src/senders/simulated.ts", `import { x } from "./live.ts";`],
+      ["packages/astrology/src/runner.ts", `import { x } from "./testing.ts";`],
+      ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/testing";`],
+      ["apps/web/src/bad.ts", `import "file:///C:/x/packages/astrology/src/senders/live.ts";`],
+      ["apps/web/src/bad.ts", `import "/packages/astrology/src/senders/live.ts";`],
       ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/astrology/live`);"],
       ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/${name}`);"],
       ["functions/report-engine/src/bad.ts", "const n = '@arthaveda/astrology/live'; import(n);"],

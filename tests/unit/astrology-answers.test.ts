@@ -11,6 +11,8 @@ import {
   normaliseInput,
   parseBirthInput,
   sunDegree,
+  ascendantDegree,
+  degreesApart,
   type BirthInput,
   type OperationInput,
   type OperationKey,
@@ -248,7 +250,7 @@ describe("damaged answers are refused", () => {
       [
         "place_name",
         "geo_details",
-        changed("geo_details", (g) => (g.geonames[0]!.place_name = "<b>x</b>")),
+        changed("geo_details", (g) => (g.geonames[0]!.place_name = 7 as never)),
       ],
     ];
     for (const [detail, key, raw] of wrong) {
@@ -331,19 +333,35 @@ describe("words in an answer", () => {
   });
 
   it("in a place name may hold a short number only", () => {
-    const place = (name: string) =>
-      refusal(() =>
-        check(
-          "geo_details",
-          changed("geo_details", (a) => void (a.geonames[0]!.place_name = name)),
-          { kind: "place", place: "Mumbai", rows: 2 },
-        ),
+    const place = (name: string) => {
+      const { value } = check(
+        "geo_details",
+        changed("geo_details", (a) => void (a.geonames[0]!.place_name = name)),
+        { kind: "place", place: "Mumbai", rows: 2 },
       );
-    for (const name of ["St. Thomas Mount", "Sector 17", "Coeur d'Alene"]) {
-      expect(place(name), name).toBe("accepted");
+      return (value as unknown[]).length;
+    };
+    for (const name of [
+      "St. Thomas Mount",
+      "Sector 17",
+      "Coeur d'Alene",
+      "K.R.Puram",
+      "T.Narasipur",
+      "24 Parganas",
+      "'s-Hertogenbosch",
+    ]) {
+      expect(place(name), name).toBe(2);
     }
-    for (const name of ["evil.example", "Town 98765 43210", "  ", "Town/x"]) {
-      expect(place(name), name).toBe("answer_invalid:place_name");
+    // The other match stays: it was paid for, and there is nothing wrong with it.
+    for (const name of [
+      "evil.example",
+      "evil .com",
+      "Town 98765 43210",
+      "  ",
+      "Town/x",
+      "<b>x</b>",
+    ]) {
+      expect(place(name), name).toBe(1);
     }
   });
 });
@@ -359,6 +377,24 @@ describe("where the Sun is", () => {
       const sun = sunDegree({ year, month, day, hour, minute: 0, timezone: 5.5 });
       const apart = Math.abs(sun - degree);
       expect(Math.min(apart, 360 - apart), `${year}-${month}`).toBeLessThan(0.1);
+    }
+  });
+});
+
+describe("what rises in the east", () => {
+  it("is the Sun at sunrise and the point across from it at sunset", () => {
+    // Printed times for Delhi and Chennai. The Sun's edge and the air's bending move it a little.
+    for (const [latitude, longitude, month, day, up, down] of [
+      [28.61, 77.21, 3, 20, [6, 25], [18, 32]],
+      [28.61, 77.21, 12, 22, [7, 10], [17, 29]],
+      [13.08, 80.27, 6, 21, [5, 43], [18, 37]],
+    ] as const) {
+      const at = ([hour, minute]: readonly [number, number]) => {
+        const birth = { year: 2024, month, day, hour, minute, timezone: 5.5, latitude, longitude };
+        return degreesApart(ascendantDegree(birth), sunDegree(birth));
+      };
+      expect(at(up), `${latitude} ${month} up`).toBeLessThan(2.5);
+      expect(at(down), `${latitude} ${month} down`).toBeGreaterThan(177.5);
     }
   });
 });
@@ -422,9 +458,13 @@ describe("input", () => {
       { kind: "offset", latitude: 100, longitude: 1, date: "1990-02-03" },
       { kind: "period", birth: BIRTH, period: { planet: "../x" as never, start: "", end: "" } },
       { kind: "period", birth: BIRTH } as never,
-      ...["Ravi Madeup 90000 00001, Pune", "a@b.example", "<b>Pune</b>"].map(
-        (place) => ({ kind: "place", place, rows: 1 }) as const,
-      ),
+      ...[
+        "Madeup 90000 00001, Pune",
+        "Madeup ९०००००००१, पुणे",
+        "a@b.example",
+        "<b>Pune</b>",
+        "411001",
+      ].map((place) => ({ kind: "place", place, rows: 1 }) as const),
       ...[
         ["2026-99-99T99:99", "2027-01-01T00:00"],
         ["2026-02-30T00:00", "2027-01-01T00:00"],
@@ -441,6 +481,12 @@ describe("input", () => {
     for (const input of wrong) {
       expect(refusal(() => normaliseInput(input, NOW_MS))).toMatch(/^input_invalid:/);
     }
+    // A PIN code is not needed, so it is not sent.
+    expect(normaliseInput({ kind: "place", place: "Pune, 411001", rows: 1 }, NOW_MS)).toEqual({
+      kind: "place",
+      place: "Pune",
+      rows: 1,
+    });
     expect(refusal(() => buildRequest("planets", inputOf("geo_details")))).toBe(
       "input_invalid:kind",
     );

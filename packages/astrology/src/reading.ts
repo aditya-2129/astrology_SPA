@@ -10,9 +10,11 @@ export const refuse = (detail: string) => new AstrologyError("answer_invalid", d
  * as a value, never as an instruction.
  */
 const SAFE_TEXT = /^\p{L}[\p{L}\p{M} .,'’()-]*$/u;
-const SAFE_PLACE = /^\p{L}[\p{L}\p{M}\p{N} .,'’()-]*$/u;
+const SAFE_PLACE = /^[\p{L}\p{N}'’][\p{L}\p{M}\p{N} .,'’()-]*$/u;
 /** `www.example` or five digits in a row: an address, or a part of a number. */
 const ADDRESS = /[\p{L}\p{N}]\.[\p{L}\p{N}]|\p{N}[\p{N} -]{3,}\p{N}/u;
+/** As above, but `K.R.Puram` is a town. */
+const PLACE_ADDRESS = /[\p{L}\p{N}]{2}\.[\p{L}\p{N}]|\s\.\p{L}|\p{N}[\p{N} -]{3,}\p{N}/u;
 const words = (text: string) => text.split(/\s+/).length;
 
 export class AnswerReader {
@@ -54,12 +56,12 @@ export class AnswerReader {
     return text;
   }
 
-  placeName(value: unknown, detail: string): string {
+  /** Null for a name we would not show. The other matches of a search are still good. */
+  placeName(value: unknown, detail: string): string | null {
     if (typeof value !== "string") throw refuse(detail);
     const text = value.trim();
-    const isSafe = SAFE_PLACE.test(text) && !ADDRESS.test(text);
-    if (!isSafe || text.length > 80 || words(text) > 8) throw refuse(detail);
-    return text;
+    const isSafe = SAFE_PLACE.test(text) && !PLACE_ADDRESS.test(text);
+    return isSafe && text.length <= 80 && words(text) <= 8 ? text : null;
   }
 
   oneOf<T extends string>(value: unknown, allowed: readonly T[], detail: string): T {

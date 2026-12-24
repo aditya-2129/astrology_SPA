@@ -534,7 +534,7 @@ export function checkPlaces(
     const text = typeof value === "string" && /^-?\d{1,3}(\.\d{1,12})?$/.test(value);
     return r.number(text ? Number(value) : value, -limit, limit, "place_coordinate");
   };
-  return top.geonames.map((entry: unknown) => {
+  return top.geonames.flatMap((entry: unknown): PlaceMatch[] => {
     const row = r.record(
       entry,
       ["place_name", "latitude", "longitude", "timezone_id", "country_code"],
@@ -549,13 +549,14 @@ export function checkPlaces(
       typeof row.country_code === "string" && /^[A-Z]{2}$/.test(row.country_code),
       "place_country",
     );
-    return {
-      name: r.placeName(row.place_name, "place_name"),
+    const name = r.placeName(row.place_name, "place_name");
+    const place = {
       latitude: coordinate(row.latitude, 90),
       longitude: coordinate(row.longitude, 180),
       zone: row.timezone_id,
       country: row.country_code,
     };
+    return name === null ? [] : [{ name, ...place }];
   });
 }
 

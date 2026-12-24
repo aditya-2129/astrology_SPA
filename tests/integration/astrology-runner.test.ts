@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { ALLOWED_LOG_KEYS, StoreError, createLogger, createSeededIdSource } from "@arthaveda/core";
 import {
   DHAN_YOG_PLAN,
-  aroundSimulated,
   createSimulatedSender,
   runCalculation,
   type SimulatedFault,
   type SimulatedSender,
 } from "@arthaveda/astrology";
+import { aroundSimulated } from "@arthaveda/astrology/testing";
 import {
   buildSyntheticOrderInput,
   releaseHeldCalculation,
@@ -346,12 +346,15 @@ describe("many settings", () => {
 
 describe("answers that belong to somebody else", () => {
   /** Good answers about another birth, from one path on. */
-  const swapped = (paths: (path: string) => boolean) => {
+  const swapped = (
+    paths: (path: string) => boolean,
+    birth: Record<string, number> = { day: 24, hour: 14 },
+  ) => {
     const other = createSimulatedSender();
     return aroundSimulated(createSimulatedSender(), async (request, answer) => {
       const mine = await answer();
       if (!paths(request.path)) return mine;
-      const body = { ...request.body, day: 24, hour: 5 };
+      const body = { ...request.body, ...birth };
       return other.send({ ...request, body }, new AbortController().signal);
     });
   };
@@ -371,12 +374,19 @@ describe("answers that belong to somebody else", () => {
     expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "answer_invalid" });
   });
 
-  it("is refused when everything after the first answer is another person's", async () => {
+  it.each([
+    ["the next day", { day: 24, hour: 5 }],
+    ["the same day, hours later", { hour: 14 }],
+    ["a few hours before", { day: 22, hour: 21 }],
+    ["ten minutes later", { min: 57 }],
+    ["the same moment, far to the east", { lat: 13.08, lon: 80.27 }],
+    ["the same day in another year", { year: 1970 }],
+  ])("is refused when everything else is another person's: %s", async (_, birth) => {
     const w = world();
     await w.order();
-    const sender = swapped((p) => p !== "birth_details");
+    const sender = swapped((p) => p !== "birth_details", birth);
     expect(await w.run(sender)).toMatchObject({ held: 1, succeeded: 0 });
-    // The Sun gives it away, before most of the money is spent.
+    // The Sun or the ascendant gives it away, before most of the money is spent.
     expect(sender.requests).toEqual(["birth_details", "astro_details", "planets"]);
   });
 });

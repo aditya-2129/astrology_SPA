@@ -139,9 +139,13 @@ export function normaliseInput(input: OperationInput, nowMs: number): OperationI
       };
     }
     case "place": {
-      const place = cleanPlace(input.place);
+      // A PIN code is common after a town, and the search does not need it.
+      const typed: unknown = input.place;
+      const place = cleanPlace(
+        typeof typed === "string" ? typed.replace(/[\s,-]+\d{6}\s*$/, "") : typed,
+      );
       // Someone typing a number or an e-mail address into the wrong field must not send it on.
-      if (place === null || /[@<>]|\d[\d -]{3,}\d/.test(place)) throw refuse("place");
+      if (place === null || /[@<>]|\p{N}[\p{N} -]{3,}\p{N}/u.test(place)) throw refuse("place");
       return { kind: "place", place, rows: whole(input.rows, 1, 10, "place") };
     }
     case "offset":

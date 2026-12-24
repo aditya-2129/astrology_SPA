@@ -1,7 +1,7 @@
 /**
  * Made-up answers in the documented form. Every value follows from the request, so the same birth
- * always gets the same chart, and the parts fit together. It is not astronomy: only the Sun is
- * near its real place, and every row made from it is marked as simulated.
+ * always gets the same chart, and the parts fit together. It is not astronomy: only the Sun
+ * and the ascendant are near their real places, and every row made from it is marked as simulated.
  */
 import { canonicalJson, digest } from "@arthaveda/core";
 import type { ProviderRequest } from "../catalogue.ts";
@@ -15,6 +15,7 @@ import {
   SIGNS,
   SIGN_LORDS,
   VISIBLE_PLANETS,
+  ascendantDegree,
   dashaOrderFrom,
   expectedAyanamsha,
   nakshatraLordOf,
@@ -118,14 +119,18 @@ function chartOf(body: ProviderRequest["body"]) {
   const at = (key: string) => Number(body[key]);
   // Place and offset questions have no birth, and no chart either.
   if (body.year !== undefined) {
-    degrees.Sun = sunDegree({
+    const birth = {
       year: at("year"),
       month: at("month"),
       day: at("day"),
       hour: at("hour"),
       minute: at("min"),
       timezone: at("tzone"),
-    });
+      latitude: at("lat"),
+      longitude: at("lon"),
+    };
+    degrees.Sun = sunDegree(birth);
+    degrees.Ascendant = ascendantDegree(birth);
   }
   return { random, degrees };
 }
@@ -403,17 +408,8 @@ const simulated = new WeakSet<object>();
 /** True only for what this file made. The word `simulated` on any other object proves nothing. */
 export const isSimulatedSender = (sender: Sender) => simulated.has(sender);
 
-/** For tests that do something around a request. It gets the simulated answer and no network. */
-export function aroundSimulated(
-  inner: SimulatedSender,
-  send: (request: ProviderRequest, answer: () => Promise<ProviderReply>) => Promise<ProviderReply>,
-): SimulatedSender {
-  const sender = Object.freeze({
-    mode: "simulated" as const,
-    requests: inner.requests,
-    send: (request: ProviderRequest, signal: AbortSignal) =>
-      send(request, () => inner.send(request, signal)),
-  });
+/** For this file and `testing.ts` only. The package does not export it. */
+export function asSimulated<T extends Sender>(sender: T): T {
   simulated.add(sender);
   return sender;
 }
@@ -461,9 +457,7 @@ export function createSimulatedSender(options: SimulatedOptions = {}): Simulated
         return { status: 200, isJson: true, body: `"${"x".repeat(MAX_ANSWER_BYTES)}"` };
     }
   }
-  const sender = Object.freeze({ mode: "simulated" as const, requests, send });
-  simulated.add(sender);
-  return sender;
+  return asSimulated(Object.freeze({ mode: "simulated" as const, requests, send }));
 }
 
 const MAX_WAIT_MS = 60_000;

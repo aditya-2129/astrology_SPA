@@ -384,7 +384,7 @@ export async function runRetention(
         const ended = o.closedAt !== undefined && CLOSED.includes(o.status);
         due &&= ended
           ? isPast(personalEndDate(o.closedAt!, o.placedAt))
-          : pastLatest && (await isStuck(o));
+          : isPast(latestEndDate(o.placedAt)) && (await isStuck(o));
       }
       if (!due) continue;
       let isEmpty = true;
