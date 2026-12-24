@@ -4,3 +4,7 @@ export * from "./input.ts";
 export * from "./answers.ts";
 export { AnswerReader } from "./reading.ts";
 export * from "./catalogue.ts";
+export * from "./settings.ts";
+export * from "./connection.ts";
+export * from "./plan.ts";
+export * from "./senders/simulated.ts";

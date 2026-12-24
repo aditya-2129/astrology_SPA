@@ -1,0 +1,77 @@
+/**
+ * Which calls one report needs, in order, and the most they can cost. A position in the plan is
+ * called a slot. Its name says nothing about the person, so it may appear in usage rows and logs.
+ */
+import type { DashaPeriod } from "./input.ts";
+import { momentMs } from "./answers.ts";
+import type { OperationKey } from "./catalogue.ts";
+import { costOf, type OperationSettings } from "./settings.ts";
+
+export interface PlanSlot {
+  readonly slot: string;
+  readonly operation: OperationKey;
+  /** For sub-periods: the first or second main period in the coming years. */
+  readonly periodIndex?: number;
+}
+
+const one = (operation: OperationKey): PlanSlot => ({ slot: operation, operation });
+
+export const OUTLOOK_YEARS = 5;
+
+export const DHAN_YOG_PLAN = Object.freeze({
+  key: "dhan_yog",
+  version: 1,
+  slots: Object.freeze([
+    // First, because it shows for one call whether our input and the Ayanamsha are understood.
+    one("birth_details"),
+    one("astro_details"),
+    one("planets"),
+    one("horo_chart_d2"),
+    one("horo_chart_d4"),
+    one("horo_chart_d9"),
+    one("horo_chart_d10"),
+    one("shadbala"),
+    one("bhavabala"),
+    one("sarvashtak"),
+    one("major_vdasha"),
+    { slot: "sub_vdasha.1", operation: "sub_vdasha", periodIndex: 0 },
+    { slot: "sub_vdasha.2", operation: "sub_vdasha", periodIndex: 1 },
+  ] satisfies PlanSlot[]) as readonly PlanSlot[],
+});
+export type CallPlan = typeof DHAN_YOG_PLAN;
+
+/**
+ * The main periods that the years after `from` touch. The shortest main period is six years, so
+ * five years never touch more than two. `from` is the order date, so a later retry asks the same.
+ */
+export function outlookPeriods(
+  periods: readonly DashaPeriod[],
+  fromIso: string,
+): readonly DashaPeriod[] {
+  const from = Date.parse(fromIso);
+  const until = new Date(from);
+  until.setUTCFullYear(until.getUTCFullYear() + OUTLOOK_YEARS);
+  return periods
+    .filter((p) => momentMs(p.end) > from && momentMs(p.start) < until.getTime())
+    .slice(0, 2);
+}
+
+export interface Estimate {
+  readonly calls: number;
+  readonly micros: number;
+}
+
+/** The most that is still to be paid. Unknown sub-periods count as two. */
+export function estimatePlan(
+  plan: CallPlan,
+  saved: ReadonlySet<string>,
+  options: { readonly settings?: OperationSettings; readonly subPeriods?: number } = {},
+): Estimate {
+  const open = plan.slots.filter(
+    (s) => !saved.has(s.slot) && (s.periodIndex ?? 0) < (options.subPeriods ?? 2),
+  );
+  return {
+    calls: open.length,
+    micros: open.reduce((all, s) => all + costOf(s.operation, options.settings), 0),
+  };
+}
