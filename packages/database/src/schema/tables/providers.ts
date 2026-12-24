@@ -63,8 +63,10 @@ export const providerTables: readonly TableDefinition[] = [
     rowSecurity: false,
     columns: [
       str("cacheHash", 64),
+      enumCol("mode", ["simulated", "live"]),
       enumCol("scopeType", ["order", "customer", "public"]),
       str("scopeId", 36),
+      str("birthProfileId", 36, { required: false }),
       str("endpointId", 36),
       enumCol("status", ["fresh", "stale", "invalid"]),
       mtext("resultSealed", { required: false }),
@@ -91,6 +93,7 @@ export const providerTables: readonly TableDefinition[] = [
     rowSecurity: false,
     columns: [
       str("operationKey", 128),
+      enumCol("mode", ["simulated", "live"]),
       str("providerKey", 64),
       str("endpointId", 36, { required: false }),
       str("orderId", 36, { required: false }),

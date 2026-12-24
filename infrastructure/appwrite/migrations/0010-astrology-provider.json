@@ -1,0 +1,454 @@
+{
+  "id": "0010-astrology-provider",
+  "order": 10,
+  "requires": ["0003-operations", "0004-access-usage", "0006-configuration"],
+  "tables": [
+    {
+      "id": "astrology_endpoints",
+      "name": "astrology_endpoints",
+      "phase": 7,
+      "group": "providers",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "providerKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "pathTemplate",
+          "type": "varchar",
+          "size": 255,
+          "required": true
+        },
+        {
+          "key": "verification",
+          "type": "enum",
+          "elements": ["documented", "mocked", "live_verified"],
+          "required": true
+        },
+        {
+          "key": "isEnabled",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "key": "costMicros",
+          "type": "bigint",
+          "required": true,
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        },
+        {
+          "key": "needsBirthTime",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "key": "timeSensitivity",
+          "type": "enum",
+          "elements": ["static", "daily", "monthly", "yearly"],
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_version",
+          "type": "unique",
+          "columns": ["defKey", "version"]
+        },
+        {
+          "key": "ix_provider_enabled",
+          "type": "key",
+          "columns": ["providerKey", "isEnabled"]
+        }
+      ],
+      "dependsOn": ["service_providers"]
+    },
+    {
+      "id": "calculation_plans",
+      "name": "calculation_plans",
+      "phase": 7,
+      "group": "providers",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "maxCostMicros",
+          "type": "bigint",
+          "required": true,
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_version",
+          "type": "unique",
+          "columns": ["defKey", "version"]
+        },
+        {
+          "key": "ix_status_key",
+          "type": "key",
+          "columns": ["status", "defKey"]
+        }
+      ],
+      "dependsOn": ["astrology_endpoints"]
+    },
+    {
+      "id": "calculation_cache",
+      "name": "calculation_cache",
+      "phase": 7,
+      "group": "providers",
+      "sensitivity": "P3",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "cacheHash",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "mode",
+          "type": "enum",
+          "elements": ["simulated", "live"],
+          "required": true
+        },
+        {
+          "key": "scopeType",
+          "type": "enum",
+          "elements": ["order", "customer", "public"],
+          "required": true
+        },
+        {
+          "key": "scopeId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "birthProfileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "endpointId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["fresh", "stale", "invalid"],
+          "required": true
+        },
+        {
+          "key": "resultSealed",
+          "type": "mediumtext",
+          "required": false
+        },
+        {
+          "key": "resultFileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "resultChecksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "sourceVersion",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "calculatedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_cache_hash",
+          "type": "unique",
+          "columns": ["cacheHash"]
+        },
+        {
+          "key": "ix_scope",
+          "type": "key",
+          "columns": ["scopeType", "scopeId"]
+        },
+        {
+          "key": "ix_expires",
+          "type": "key",
+          "columns": ["expiresAt"]
+        }
+      ],
+      "dependsOn": ["astrology_endpoints"]
+    },
+    {
+      "id": "provider_usage",
+      "name": "provider_usage",
+      "phase": 7,
+      "group": "providers",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "operationKey",
+          "type": "varchar",
+          "size": 128,
+          "required": true
+        },
+        {
+          "key": "mode",
+          "type": "enum",
+          "elements": ["simulated", "live"],
+          "required": true
+        },
+        {
+          "key": "providerKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "endpointId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "orderId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "jobId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["reserved", "confirmed", "released", "uncertain"],
+          "required": true
+        },
+        {
+          "key": "units",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "estimatedMicros",
+          "type": "bigint",
+          "required": true,
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "key": "actualMicros",
+          "type": "bigint",
+          "required": false,
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "key": "currency",
+          "type": "varchar",
+          "size": 3,
+          "required": true
+        },
+        {
+          "key": "errorCode",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "reservedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "settledAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_operation",
+          "type": "unique",
+          "columns": ["operationKey"]
+        },
+        {
+          "key": "ix_provider_time",
+          "type": "key",
+          "columns": ["providerKey", "reservedAt"]
+        },
+        {
+          "key": "ix_status_time",
+          "type": "key",
+          "columns": ["status", "reservedAt"]
+        },
+        {
+          "key": "ix_order",
+          "type": "key",
+          "columns": ["orderId"]
+        }
+      ],
+      "dependsOn": ["jobs", "usage_counters", "service_providers"]
+    }
+  ]
+}

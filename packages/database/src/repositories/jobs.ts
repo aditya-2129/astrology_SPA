@@ -14,7 +14,7 @@ import {
   type JobStatus,
   type OrderStatus,
 } from "@arthaveda/core";
-import type { Row, RowOperation, RowStore } from "../store/port.ts";
+import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { rowToOrder } from "./orders.ts";
 
 export type JobQueue = "report" | "delivery";
@@ -443,6 +443,8 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     stage: string;
     checkpointJson: string;
     nextActionAt: string;
+    /** Why the job waits, when it is more than a full run. */
+    errorCode?: string;
   }): Promise<JobRecord> {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for budget yield");
@@ -455,6 +457,9 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       stage: input.stage,
       checkpointJson: input.checkpointJson,
       nextActionAt: input.nextActionAt,
+      ...(input.errorCode !== undefined
+        ? { lastErrorCode: input.errorCode, lastErrorClass: "transient" as const }
+        : {}),
     };
     return commitJobCas(
       input.job,
@@ -663,6 +668,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     counterId: string;
     amount: number;
     effectiveLimit: number;
+    /** Counters that must have room for the same amount. */
+    moreCounters?: readonly { readonly counterId: string; readonly effectiveLimit: number }[];
+    /** Rows saved only if the reservation is. */
+    records?: readonly RowOperation[];
+    /** Renews the lease, so it cannot run out during the call. */
+    leaseSeconds?: number;
   }): Promise<JobRecord> {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for beginOperation");
@@ -673,24 +684,33 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     if (!Number.isInteger(input.amount) || input.amount < 1) {
       throw new AppError("invalid", "Reservation amount must be a positive integer");
     }
-    const counterRow = await store.get("usage_counters", input.counterId);
-    if (!counterRow) {
-      throw new AppError("not_found", "Usage counter not found");
+    const reserveOps: RowOperation[] = [];
+    for (const counter of [input, ...(input.moreCounters ?? [])]) {
+      const counterRow = await store.get("usage_counters", counter.counterId);
+      if (!counterRow) {
+        throw new AppError("not_found", "Usage counter not found");
+      }
+      reserveOps.push({
+        kind: "increment",
+        table: "usage_counters",
+        rowId: counter.counterId,
+        column: "consumed",
+        by: input.amount,
+        max: Math.min(Number(counterRow.hardLimit), counter.effectiveLimit),
+      });
     }
-    const cap = Math.min(Number(counterRow.hardLimit), input.effectiveLimit);
-    const data = { pendingOperation: input.operationKey };
+    const data = {
+      pendingOperation: input.operationKey,
+      ...(input.leaseSeconds !== undefined
+        ? { nextActionAt: addSecondsIso(clock.nowIso(), input.leaseSeconds) }
+        : {}),
+    };
     return commitJobCas(
       input.job,
       [
         revCas(input.job),
-        {
-          kind: "increment",
-          table: "usage_counters",
-          rowId: input.counterId,
-          column: "consumed",
-          by: input.amount,
-          max: cap,
-        },
+        ...reserveOps,
+        ...(input.records ?? []),
         { kind: "update", table: "jobs", rowId: input.job.$id, data },
       ],
       { ...data, leaseOwner: input.leaseOwner, status: "leased" },
@@ -756,6 +776,78 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     });
   }
 
+  /**
+   * Ends a pending operation together with its records and what happens to the job next, in one
+   * transaction. A worker that stops can therefore never leave a paid call that looks undone.
+   */
+  async function endOperation(input: {
+    job: JobRecord;
+    leaseOwner: string;
+    records: readonly RowOperation[];
+    next:
+      | { readonly kind: "continue"; readonly leaseSeconds: number }
+      | { readonly kind: "retry"; readonly errorCode: string; readonly nextActionAt: string }
+      | {
+          readonly kind: "hold";
+          readonly errorCode: string;
+          readonly failureClass: FailureClass;
+          /** The result is unknown: the note stays until a person decides. */
+          readonly keepPending?: boolean;
+        };
+  }): Promise<JobRecord> {
+    const { job, next } = input;
+    if (job.status !== "leased" || job.leaseOwner !== input.leaseOwner) {
+      throw new AppError("lease_lost", "Caller does not hold lease for endOperation");
+    }
+    if (!job.pendingOperation) throw new AppError("invalid", "No pendingOperation to end");
+    let orderOps: RowOperation[] = [];
+    let data: RowData;
+    if (next.kind === "continue") {
+      data = {
+        status: "leased",
+        leaseOwner: input.leaseOwner,
+        pendingOperation: null,
+        nextActionAt: addSecondsIso(clock.nowIso(), next.leaseSeconds),
+      };
+    } else if (next.kind === "retry") {
+      assertJobTransition(job.status, "retry_wait");
+      data = {
+        status: "retry_wait",
+        leaseOwner: null,
+        pendingOperation: null,
+        // Repeats of a call have their own limit, so they do not use up the job's attempts.
+        attempt: Math.max(0, job.attempt - 1),
+        lastErrorCode: next.errorCode,
+        lastErrorClass: "transient",
+        nextActionAt: next.nextActionAt,
+      };
+    } else {
+      assertJobTransition(job.status, "review_hold");
+      const orderRow = await store.get("orders", job.orderId);
+      const order = orderRow ? rowToOrder(orderRow) : null;
+      if (order && !CLOSED_ORDER_STATUSES.has(order.status)) {
+        orderOps = await tryOrderOps(job.orderId, "review_hold", { failureCode: next.errorCode });
+      }
+      data = {
+        status: "review_hold",
+        leaseOwner: null,
+        pendingOperation: next.keepPending ? job.pendingOperation : null,
+        lastErrorCode: next.errorCode,
+        lastErrorClass: next.failureClass,
+      };
+    }
+    return commitJobCas(
+      job,
+      [
+        revCas(job),
+        ...orderOps,
+        ...input.records,
+        { kind: "update", table: "jobs", rowId: job.$id, data },
+      ],
+      data,
+    );
+  }
+
   async function getById(jobId: string): Promise<JobRecord | null> {
     const row = await store.get("jobs", jobId);
     return row ? rowToJob(row) : null;
@@ -771,6 +863,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     hold,
     beginOperation,
     settleOperation,
+    endOperation,
     getById,
   };
 }

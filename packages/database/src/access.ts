@@ -14,7 +14,9 @@ export type ServiceIdentity =
   | "retention"
   | "whatsapp_webhook"
   | "account_signin"
-  | "account_service";
+  | "account_service"
+  | "calculation"
+  | "calculation_review";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -183,6 +185,32 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     createOnly: ["consents"],
     byIdOnly: ["customers", "orders", "products"],
     listBy: { customer_access: "accountId", account_orders: "accountId" },
+  },
+  // Calls to AstrologyAPI: the budget, the usage rows and the saved answers of one order. It can
+  // never see a customer or a birth profile, and cannot search orders or jobs.
+  calculation: {
+    read: [
+      "astrology_endpoints",
+      "calculation_plans",
+      "calculation_cache",
+      "provider_usage",
+      "usage_counters",
+      "orders",
+      "jobs",
+    ],
+    write: ["calculation_cache", "provider_usage", "usage_counters", "orders", "jobs"],
+    createOnly: ["calculation_cache"],
+    changeOnly: ["orders", "jobs"],
+    byIdOnly: ["orders", "jobs", "usage_counters"],
+    listBy: { calculation_cache: "scopeId", provider_usage: "orderId" },
+  },
+  // A person letting one held calculation continue. It starts no call and gives no money back.
+  calculation_review: {
+    read: ["orders", "jobs", "provider_usage", "calculation_cache"],
+    write: ["orders", "jobs", "provider_usage", "calculation_cache", "audit_logs"],
+    changeOnly: ["orders", "jobs", "provider_usage", "calculation_cache"],
+    byIdOnly: ["orders", "jobs", "provider_usage"],
+    listBy: { calculation_cache: "scopeId" },
   },
 };
 

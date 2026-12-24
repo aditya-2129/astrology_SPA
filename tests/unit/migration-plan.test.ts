@@ -224,10 +224,10 @@ describe("migration plan validation and drift (T-C3, T-C4, T-C9 to T-C11, T-C13,
     const tempDir = mkdtempSync(join(tmpdir(), "av-mig-gen-"));
     try {
       const first = generateMigrationSnapshots(tempDir);
-      expect(first.written.length).toBe(9);
+      expect(first.written.length).toBe(10);
       const second = generateMigrationSnapshots(tempDir);
       expect(second.written).toEqual([]);
-      expect(second.unchanged.length).toBe(9);
+      expect(second.unchanged.length).toBe(10);
 
       const filePath = join(tempDir, "0001-bootstrap.json");
       const content = JSON.parse(readFileSync(filePath, "utf8")) as { requires: string[] };
