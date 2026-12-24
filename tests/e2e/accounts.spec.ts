@@ -226,6 +226,10 @@ test("adds a guest order placed in this browser, and remembers the browser (X-02
   await title(page, "Your account");
   await expect(page.getByText(orderNumber, { exact: true })).toBeVisible();
   expect(await page.content()).not.toMatch(/Madeup|90000|1970/);
+  // Until the page's code has loaded, its buttons are locked instead of ignoring a press.
+  for (const path of ["/account", "/sign-in", orderUrl]) {
+    expect(await (await page.request.get(path)).text(), path).toMatch(/<fieldset[^>]* disabled/);
+  }
 
   await button(page, "Remember this browser").click();
   await shot(page, "remember");

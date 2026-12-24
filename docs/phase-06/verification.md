@@ -13,6 +13,8 @@
 | ESLint, Prettier, route types, both TypeScript projects                | Passed                                                                      |
 | Mock infrastructure plan, Function packaging, guarded production build | Passed                                                                      |
 
+**Found by GitHub's checks afterwards:** a button pressed before the page's code had loaded did nothing. It showed in development mode, which the local command does not run. The buttons on the account, sign-in and order pages are now locked until the page is ready. Types, lint, all 914 tests and the 54 phone and desktop browser tests passed again, and the account and order tests also in development mode.
+
 The lockfile gained only the new workspace, no outside package. No clean install was done.
 
 ## Checklist

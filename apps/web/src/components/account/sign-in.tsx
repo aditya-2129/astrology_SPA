@@ -43,7 +43,6 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
   const [step, setStep] = useState<Step>(data.view);
   const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
   const [problem, setProblem] = useState<AccountProblem | null>(null);
   const [phone, setPhone] = useState("");
   const [recovery, setRecovery] = useState("");
@@ -54,9 +53,6 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
   const field = useRef<HTMLInputElement>(null);
   const agree = useRef<HTMLInputElement>(null);
 
-  // Before this, nothing may be typed: the page would lose it when it takes over.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setReady(true), []);
   useEffect(() => {
     if (!problem) return;
     if (problem.code === "phone_invalid" || problem.code === "phone_country")
@@ -186,7 +182,6 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
             className="self-start"
             busy={busy}
             busyText="One moment…"
-            disabled={!ready}
           >
             Continue
           </Button>
@@ -278,14 +273,11 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
               kind="main"
               busy={busy}
               busyText="One moment…"
-              disabled={!ready}
               onClick={() => void send("signin/finish", { choice: "continue" }, finished)}
             >
               Continue
             </Button>
-            <Button onClick={() => void restart()} disabled={!ready}>
-              This wasn&apos;t me
-            </Button>
+            <Button onClick={() => void restart()}>This wasn&apos;t me</Button>
           </div>
         </>
       ) : null}
