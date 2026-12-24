@@ -28,15 +28,15 @@ function codes(issues: readonly { code: string }[]): string[] {
 }
 
 describe("schema inventory and validation (T-B1 to T-B8)", () => {
-  it("contains exactly the 30 approved tables and 7 Phase 02 tables (T-B1)", () => {
-    expect(ALL_TABLES).toHaveLength(30);
+  it("contains exactly the 33 approved tables and 7 Phase 02 tables (T-B1)", () => {
+    expect(ALL_TABLES).toHaveLength(33);
     expect(new Set(ALL_TABLES.map((t) => t.id))).toEqual(new Set(APPROVED_TABLE_IDS));
     expect(PHASE_02_TABLES.map((t) => t.id).sort()).toEqual(
       [...APPROVED_PHASE_02_TABLE_IDS].sort(),
     );
   });
 
-  it("validates all 30 table definitions with zero issues (T-B2)", () => {
+  it("validates all 33 table definitions with zero issues (T-B2)", () => {
     expect(validateSchema(ALL_TABLES)).toEqual([]);
     const metrics = ALL_TABLES.map((t) => computeTableMetrics(t));
     for (const m of metrics) {

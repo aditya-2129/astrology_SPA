@@ -28,6 +28,8 @@ import {
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
 import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
+import { accountOrderId, removeLinkOps } from "./accounts.ts";
+import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const CLOSED: readonly OrderStatus[] = ["completed", "failed", "cancelled"];
 const OPEN: readonly OrderStatus[] = [
@@ -44,22 +46,6 @@ export interface RetentionDeps {
   readonly store: RowStore;
   readonly clock?: Clock;
 }
-
-/** Fails the whole transaction if someone else changed the row since it was read. */
-const unchanged = (table: TableId, row: { $id: string; rev?: unknown }): RowOperation => ({
-  kind: "increment",
-  table,
-  rowId: row.$id,
-  column: "rev",
-  by: 1,
-  max: Number(row.rev) + 1,
-});
-
-const update = (
-  table: TableId,
-  rowId: string,
-  data: Extract<RowOperation, { kind: "update" }>["data"],
-): RowOperation => ({ kind: "update", table, rowId, data });
 
 /** Every value that is about a person, and every digest made from one. */
 function emptyOps(customer: Row, profileIds: readonly string[], nowIso: string): RowOperation[] {
@@ -118,10 +104,6 @@ const cancelOrderOps = (order: OrderRecord, nowIso: string): RowOperation[] => [
 
 const revokeOp = (tokenId: string, revokedCode: string, nowIso: string) =>
   update("access_tokens", tokenId, { revokedAt: nowIso, revokedCode });
-
-/** Someone else changed a row first, so nothing of this transaction was saved. */
-const lostRace = (error: unknown) =>
-  isStoreError(error) && (error.code === "limit" || error.code === "conflict");
 
 export const GUEST_CANCELLED = "guest_cancelled";
 
@@ -415,9 +397,12 @@ export async function runRetention(
       // Never cut the link to details that still exist: nobody would find them again.
       const customer = await store.get("customers", order.customerId!);
       if (customer && customer.status !== "anonymised") continue;
+      // Otherwise the record would still lead to a person, through their account.
+      const link = await store.get("account_orders", accountOrderId(order.$id));
       await save("unlinked", [
         unchanged("orders", order),
         update("orders", order.$id, { customerId: null, birthProfileId: null }),
+        ...(link?.status === "linked" ? removeLinkOps(link) : []),
       ]);
     }
   }

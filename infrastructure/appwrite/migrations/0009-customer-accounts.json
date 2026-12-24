@@ -1,0 +1,221 @@
+{
+  "id": "0009-customer-accounts",
+  "order": 9,
+  "requires": ["0008-customers"],
+  "tables": [
+    {
+      "id": "signin_challenges",
+      "name": "signin_challenges",
+      "phase": 6,
+      "group": "customers",
+      "sensitivity": "P2",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "purpose",
+          "type": "enum",
+          "elements": ["sign_in", "change_number"],
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["waiting", "verified", "used", "failed"],
+          "required": true
+        },
+        {
+          "key": "browserHash",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "phoneLookup",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "senderLookup",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "accountId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "failureCode",
+          "type": "varchar",
+          "size": 32,
+          "required": false
+        },
+        {
+          "key": "tries",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "startedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_expires",
+          "type": "key",
+          "columns": ["expiresAt"]
+        }
+      ],
+      "dependsOn": ["customers"]
+    },
+    {
+      "id": "customer_access",
+      "name": "customer_access",
+      "phase": 6,
+      "group": "customers",
+      "sensitivity": "P2",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "accountId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "kind",
+          "type": "enum",
+          "elements": ["session", "browser", "recovery", "pending_change"],
+          "required": true
+        },
+        {
+          "key": "secretHash",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "senderLookup",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "newPhoneLookup",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "label",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "startedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "revokedAt",
+          "type": "datetime",
+          "required": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_account_kind",
+          "type": "key",
+          "columns": ["accountId", "kind"]
+        },
+        {
+          "key": "ix_expires",
+          "type": "key",
+          "columns": ["expiresAt"]
+        },
+        {
+          "key": "ix_revoked",
+          "type": "key",
+          "columns": ["revokedAt"]
+        }
+      ],
+      "dependsOn": ["customers"]
+    },
+    {
+      "id": "account_orders",
+      "name": "account_orders",
+      "phase": 6,
+      "group": "customers",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "orderId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "accountId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["linked", "removed"],
+          "required": true
+        },
+        {
+          "key": "linkedAt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "ix_account_status",
+          "type": "key",
+          "columns": ["accountId", "status"]
+        }
+      ],
+      "dependsOn": ["customers", "orders"]
+    }
+  ]
+}

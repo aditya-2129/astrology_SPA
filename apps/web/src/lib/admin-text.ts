@@ -419,16 +419,36 @@ export function activityText(record: ActivityRecord): string {
       case "retention.run":
         return `Clean-up: ${plural(Number(d.closed ?? 0), "order")} closed, details of ${plural(Number(d.erased ?? 0), "customer")} deleted`;
       default:
+        if (action in ACCOUNT_ACTIVITY) return ACCOUNT_ACTIVITY[action]!;
         return "Other activity";
     }
   };
   return started + say();
 }
 
+const ACCOUNT_ACTIVITY: Record<string, string> = {
+  "account.created": "Customer account created",
+  "account.signed_in": "Customer signed in",
+  "account.signed_out_everywhere": "Customer signed out everywhere",
+  "account.recovered": "Customer account opened with its recovery code",
+  "account.recovery_code_replaced": "Customer made a new recovery code",
+  "account.number_change_requested": "Number change asked for, waiting 48 hours",
+  "account.number_change_stopped": "Waiting number change stopped",
+  "account.number_changed": "Customer changed the mobile number",
+  "account.browser_remembered": "Customer browser remembered",
+  "account.browsers_forgotten": "Customer browsers forgotten",
+  "account.order_linked": "Guest order added to a customer account",
+  "account.order_removed": "Order removed from a customer account",
+  "account.deleted": "Customer account deleted",
+  "account.retention_run": "Clean-up of customer accounts",
+};
+
 export function activityPerson(record: ActivityRecord): string {
   if (record.actorName) return record.actorName;
   if (record.actorType === "service") return "Technical setup";
-  if (record.actorType === "customer") return "A guest";
+  if (record.actorType === "customer") {
+    return record.action.startsWith("account.") ? "A customer" : "A guest";
+  }
   if (record.actorType === "system") return "Not known";
   return "Another member";
 }

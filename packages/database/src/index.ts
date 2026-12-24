@@ -37,4 +37,6 @@ export * from "./repositories/configuration-admin.ts";
 export * from "./repositories/attempts.ts";
 export * from "./repositories/customers.ts";
 export * from "./repositories/retention.ts";
+export * from "./repositories/row-ops.ts";
+export * from "./repositories/accounts.ts";
 export { loadSimulatedState, type SimulatedState } from "./memory/simulated-state.ts";

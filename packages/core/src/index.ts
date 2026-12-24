@@ -73,3 +73,4 @@ export * from "./customers/phone.ts";
 export * from "./customers/birth.ts";
 export * from "./customers/retention.ts";
 export * from "./customers/limits.ts";
+export * from "./customers/accounts.ts";

@@ -30,9 +30,10 @@ export function isOwnJsonRequest(headers: Headers, origin: string, ownHeader: st
   );
 }
 
-/** An empty body counts as `{}`. Reading stops as soon as the limit is passed. */
-export async function readLimitedJson(request: Request, maxBytes: number): Promise<unknown> {
-  const refused = () => new AppError("invalid_request", "The request body was refused");
+const refused = () => new AppError("invalid_request", "The request body was refused");
+
+/** The body exactly as sent. Reading stops as soon as the limit is passed. */
+export async function readLimitedBody(request: Request, maxBytes: number): Promise<Buffer> {
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes) throw refused();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -43,9 +44,15 @@ export async function readLimitedJson(request: Request, maxBytes: number): Promi
       chunks.push(chunk);
     }
   }
-  if (size === 0) return {};
+  return Buffer.concat(chunks);
+}
+
+/** An empty body counts as `{}`. */
+export async function readLimitedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const body = await readLimitedBody(request, maxBytes);
+  if (body.length === 0) return {};
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+    return JSON.parse(body.toString("utf8")) as unknown;
   } catch {
     throw refused();
   }
