@@ -1,6 +1,6 @@
 # Phase 04 | Hosted verification proposal (revision 2)
 
-**Finished on 24 December 2026, except C15** (usage page, on or after 25 December). Parts 1 to 7 were approved and run, including the temporary account. Part S was not run. Results: [verification](verification.md#hosted-results). The text below is the plan as approved, so it speaks of these steps as still to come. Running any of it again needs new approval. Project: `arthaveda-dev`. Made-up data only, apart from your own owner email. Written 24 December 2026.
+**Finished on 24 December 2026, except the next-day reading of C15** (usage page, on or after 25 December; no charge on 24 December). Parts 1 to 7 were approved and run, including the temporary account. Part S was not run. Results: [verification](verification.md#hosted-results). The text below is the plan as approved, so it speaks of these steps as still to come. Running any of it again needs new approval. Project: `arthaveda-dev`. Made-up data only, apart from your own owner email. Written 24 December 2026.
 
 ## What Part A found
 
