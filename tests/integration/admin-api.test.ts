@@ -462,6 +462,8 @@ describe("overview and activity", () => {
   it("pages and filters the audit log without request hashes", async () => {
     const f = await adminFixture();
     const owner = await signedIn(f, "owner");
+    // The clock stands still, and entries with the same time are ordered by a random ID.
+    f.clock.advanceSeconds(1);
     await draft(owner);
     const all = (await owner.call("GET audit")).data;
     expect(all.records[0]).toMatchObject({ action: "config.draft_created" });
