@@ -10,10 +10,16 @@ import {
   SESSION_LIMITS,
   addSecondsIso,
   isStoreError,
+  networkOf,
   rowIdFrom,
   type AttemptLimit,
 } from "@arthaveda/core";
-import type { RowOperation } from "@arthaveda/database";
+import {
+  attemptCounter,
+  attemptCounterRow,
+  takeAttempts,
+  type AttemptCounter,
+} from "@arthaveda/database";
 import { deriveKey } from "./cookies.ts";
 import { AdminError } from "./errors.ts";
 import { auditOf, logCode, securityStore, type AdminRuntime } from "./runtime.ts";
@@ -28,80 +34,27 @@ export function keyedTag(runtime: AdminRuntime, label: string, value: string): s
 export const accountTag = (runtime: AdminRuntime, email: string) =>
   keyedTag(runtime, "account", email.trim().toLowerCase());
 
-/** An IPv6 address counts by its /64 network. */
-export function networkOf(address: string): string {
-  const value = address.trim().toLowerCase().split("%")[0]!;
-  if (!value.includes(":")) return value;
-  // An IPv4 address written as IPv6 counts as itself.
-  const mapped = /(\d{1,3}(\.\d{1,3}){3})$/.exec(value);
-  if (mapped) return mapped[1]!;
-  const [head, tail] = value.split("::");
-  const left = head ? head.split(":") : [];
-  const right = tail ? tail.split(":") : [];
-  const gap = tail === undefined ? 0 : Math.max(8 - left.length - right.length, 0);
-  return [...left, ...Array<string>(gap).fill("0"), ...right]
-    .slice(0, 4)
-    .map((group) => group.replace(/^0+(?=.)/, ""))
-    .join(":");
-}
+export { networkOf };
 
-interface Counter {
-  readonly name: string;
-  readonly max: number;
-  readonly rowId: string;
-  readonly key: string;
-  readonly start: string;
-  readonly end: string;
-}
-
-function counter(
+const counter = (
   runtime: AdminRuntime,
   name: string,
   subject: string,
   limit: AttemptLimit,
-): Counter {
-  const windowMs = limit.windowSeconds * 1000;
-  const start = Math.floor(runtime.clock.nowMs() / windowMs) * windowMs;
-  const key = `adm:${name}:${subject}:${start}`;
-  return {
+): AttemptCounter =>
+  attemptCounter({
+    prefix: "adm",
+    metric: "admin_attempts",
     name,
-    max: limit.max,
-    key,
-    rowId: rowIdFrom("ctr_", key),
-    start: new Date(start).toISOString(),
-    end: new Date(start + windowMs).toISOString(),
-  };
-}
-
-function counterRow(input: {
-  rowId: string;
-  key: string;
-  metric: string;
-  start: string;
-  end: string;
-  max: number;
-  consumed: number;
-}): RowOperation {
-  return {
-    kind: "create",
-    table: "usage_counters",
-    rowId: input.rowId,
-    data: {
-      counterKey: input.key,
-      metric: input.metric,
-      unit: "count",
-      periodStart: input.start,
-      periodEnd: input.end,
-      hardLimit: input.max,
-      consumed: input.consumed,
-    },
-  };
-}
+    subject,
+    limit,
+    nowMs: runtime.clock.nowMs(),
+  });
 
 /** One row per lockout and window, however many requests are refused. */
 async function recordLockout(
   runtime: AdminRuntime,
-  full: Counter,
+  full: AttemptCounter,
   account: string,
   requestId: string,
 ) {
@@ -133,56 +86,22 @@ async function recordLockout(
  */
 async function reserve(
   runtime: AdminRuntime,
-  counters: readonly Counter[],
+  counters: readonly AttemptCounter[],
   account: string,
   requestId: string,
 ): Promise<void> {
-  const store = securityStore(runtime);
-  const retryAfter = (c: Counter) =>
-    Math.max(1, Math.ceil((Date.parse(c.end) - runtime.clock.nowMs()) / 1000));
   try {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const rows = await Promise.all(counters.map((c) => store.get("usage_counters", c.rowId)));
-      // Checked before creating anything, so a locked-out caller cannot add rows.
-      const full = counters.find((c, i) => Number(rows[i]?.consumed ?? 0) >= c.max);
-      if (full) {
-        await recordLockout(runtime, full, account, requestId);
-        throw new AdminError("throttled", { retryAfter: retryAfter(full) });
-      }
-      for (const [i, c] of counters.entries()) {
-        if (rows[i]) continue;
-        try {
-          await store.commit([
-            counterRow({ ...c, metric: "admin_attempts", max: c.max, consumed: 0 }),
-          ]);
-        } catch (error) {
-          if (!isStoreError(error) || error.code !== "conflict") throw error;
-        }
-      }
-      try {
-        await store.commit(
-          counters.map((c) => ({
-            kind: "increment" as const,
-            table: "usage_counters" as const,
-            rowId: c.rowId,
-            column: "consumed",
-            by: 1,
-            max: c.max,
-          })),
-        );
-        return;
-      } catch (error) {
-        if (!isStoreError(error) || (error.code !== "conflict" && error.code !== "limit")) {
-          throw error;
-        }
-      }
-    }
+    const result = await takeAttempts(securityStore(runtime), counters, () =>
+      runtime.clock.nowMs(),
+    );
+    if (result.ok) return;
+    if (result.full) await recordLockout(runtime, result.full, account, requestId);
+    throw new AdminError("throttled", { retryAfter: result.retryAfter });
   } catch (error) {
     if (error instanceof AdminError) throw error;
     logCode(runtime, "attempt_counter_unavailable", requestId);
     throw new AdminError("unavailable");
   }
-  throw new AdminError("throttled", { retryAfter: 1 });
 }
 
 export async function reservePasswordAttempt(
@@ -214,11 +133,12 @@ export async function reservePasswordAttempt(
   await reserve(runtime, counters, account, input.requestId);
 }
 
-function sessionCounter(runtime: AdminRuntime, sessionId: string): Counter {
+function sessionCounter(runtime: AdminRuntime, sessionId: string): AttemptCounter {
   const key = `adm:mfaSession:${keyedTag(runtime, "session", sessionId)}`;
   const start = runtime.clock.nowIso();
   return {
     name: "mfaSession",
+    metric: "admin_attempts",
     max: MFA_CODES_PER_SESSION,
     key,
     rowId: rowIdFrom("ctr_", key),
@@ -300,7 +220,7 @@ export async function claimCode(
   const buckets = input.kind === "totp" ? [bucket, bucket + 1] : [0];
   const rows = buckets.map((b) => {
     const key = `adm:used:${tag}:${b}`;
-    return counterRow({
+    return attemptCounterRow({
       rowId: rowIdFrom("ctr_", key),
       key,
       metric: "admin_used_code",
