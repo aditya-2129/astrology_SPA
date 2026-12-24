@@ -367,6 +367,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 03 | 2026-12-23 | [Hosted tooling](docs/phase-03/verification.md): configuration seed, publish, check and restore commands, and access probes for the new tables. | Local only: 378 tests, aggregate and browser checks passed. One Antigravity review; its fixes not re-reviewed. No hosted command run. | See `git log` |
 | 03 | 2026-12-24 | [Hosted checks](docs/phase-03/verification.md) H3-01 to H3-07 on `arthaveda-dev`. | All passed except `check-user`, not run. Charges not checked. | See `git log` |
 | 03 | 2026-12-24 | [Closure](docs/phase-03/verification.md): signed-in user check, charge check, merge and push to `main`. | H-07 passed; no charges shown. Phase 03 closed. | See `git log` |
+| 03 | 2026-12-24 | [Ordering recovery correction](docs/phase-03/verification.md#ordering-recovery-24-december-2026): a failed release restoration never turns ordering on, including in H3-07. `check-config.ts` and `hosted-config.test.ts`. | Simulated services only, not run against Appwrite. New tests failed against the previous rule. `npm.cmd run check` exit 0: 419 tests in 42 files and 2 production browser tests. A separate tester passed it. | See `git log` |
 
 ### Phase 01 verification notes
 

@@ -154,7 +154,7 @@ Afterwards `restore-config --to-activation 1` reported nothing to roll back or r
 
 24 December 2026, Antigravity (`gemini-helium-high`, plan mode, sanitised input). Raw errors, unfinished seed, damaged-release rollback and publish after probing: pass. Ordering restore and the recovery command: partial.
 
-Fixed afterwards: `restore-config` now re-enables ordering even if the release cannot be restored, and decides rollback by release number rather than checksum. `npm.cmd run check` passed with 379 tests. Run locally only, and not re-reviewed.
+Fixed afterwards (the first part was later reversed, see [Ordering recovery](#ordering-recovery-24-december-2026)): `restore-config` re-enabled ordering even if the release could not be restored, and decides rollback by release number rather than checksum. `npm.cmd run check` passed with 379 tests. Run locally only, and not re-reviewed.
 
 Accepted as limits: no retry if the ordering flag changes during restore; a disable still in flight after a timeout can land later, so run `restore-config` again; if `check-config` is killed, read the baseline activation from history.
 
@@ -168,21 +168,38 @@ Accepted as limits: no retry if the ordering flag changes during restore; a disa
 
 ## Ordering recovery, 24 December 2026
 
-Tested locally with made-up data on the in-memory store. **Not run against Appwrite.** This replaces the statement under "Re-review of the recovery fixes" that `restore-config` always re-enables ordering. A separate tester then ran every case below and found no fault in the ordering behaviour. The flag and release cases ran on both targets.
+Tested with made-up data and simulated services only (the in-memory store, the stubbed hosted client and the mock target). **Not run against Appwrite.** This replaces the statement under "Re-review of the recovery fixes" that `restore-config` re-enables ordering even if the release cannot be restored.
 
-`restore-config`, on both targets, and the H3-07 cleanup turn `ordering.enabled` back on only if the flag is off and `updatedBy` is `hosted-check`. It does this even when the release cannot be restored. The result reports `release` (`rolled_back`, `unchanged` or `failed`, with `releaseError` as a code only) and `ordering`:
+**Rule: an unsuccessful release restoration never turns ordering on, whoever turned it off.**
 
-| `ordering`                             | Meaning                                                  | `ok`  |
-| -------------------------------------- | -------------------------------------------------------- | ----- |
-| `turned_on`                            | The check had turned it off. It is on again              | true  |
-| `already_on`                           | Nothing written                                          | true  |
-| `left_off_changed_by_other`            | Off, and `updatedBy` is someone else or empty. Kept      | true  |
-| `left_off_no_flag_row`                 | No flag row. Nothing written                             | true  |
-| `not_restored_changed_during_recovery` | The flag changed between read and write. The change kept | false |
-| `not_restored_error`                   | Read or write failed, or its outcome is unknown          | false |
+- Release restored (`rolled_back` or `unchanged`): `restore-config` turns `ordering.enabled` on only if the flag is off and `updatedBy` is `hosted-check`.
+- Release `failed`: the flag is read for the report and never written. `updatedBy` is kept, so a later successful recovery can still turn ordering on.
+- `check-config`: if H3-05 or H3-06 cannot restore its release, H3-07 is not run and does not touch the flag. It is reported as failed with `not_run:release_not_restored`. An H3-05 or H3-06 failure after which the release was restored does not stop H3-07.
+- `unchanged` is reported only when the active release can be read. A damaged release already failed, because the rollback preview loads and validates it first. One gap was found and closed: an active activation record naming the right release with the wrong release checksum was reported as `unchanged`, although the configuration reader refuses it. It is now `failed`.
 
-A failed release also makes `ok` false. `ok: false` exits non-zero. H3-07 passes its cleanup only when the check's own restore turned ordering on (or the disable was never confirmed and ordering is on). Tests: `tests/integration/hosted-config.test.ts`. H3-05 also failed at random: 11 digits in a row in its random tag made the notice text look like a phone number. The notice now puts a full stop between the two halves of the tag, and a test runs all three checks with an all-digit tag. `npm.cmd run check` exit 0: 397 tests in 42 files, mock plan, packaging, guarded build and 2 production browser tests.
+The result reports `release` (`rolled_back`, `unchanged` or `failed`, with `releaseError` as a code only) and `ordering`:
+
+| `ordering`                             | Meaning                                                                  | `ok`                       |
+| -------------------------------------- | ------------------------------------------------------------------------ | -------------------------- |
+| `turned_on`                            | Release restored. The check had turned ordering off. It is on again      | true                       |
+| `already_on`                           | On. Nothing written                                                      | true unless release failed |
+| `left_off_changed_by_other`            | Release restored. Off, and `updatedBy` is someone else or empty. Kept    | true                       |
+| `left_off_release_not_restored`        | Release failed. Off, whoever wrote it last. Deliberately left off        | false                      |
+| `left_off_no_flag_row`                 | No flag row. None created                                                | true unless release failed |
+| `not_restored_changed_during_recovery` | The flag changed between read and write. The change kept                 | false                      |
+| `not_restored_error`                   | Read or write failed, or its outcome is unknown. No claim about the flag | false                      |
+
+A failed release always makes `ok` false, and `ok: false` exits non-zero. H3-07 passes its cleanup only when the check's own restore turned ordering on (or the disable was never confirmed and ordering is on).
+
+H3-05 had also failed at random: 11 digits in a row in its random tag made the notice text look like a phone number. The notice now puts a full stop between the two halves of the tag, and a test runs all three checks with an all-digit tag.
+
+Evidence, `tests/integration/hosted-config.test.ts` (53 tests):
+
+- Run against the previous rule before the fix: 20 tests failed and 33 passed.
+- The activation record case was then made stricter (its row checksum kept consistent) and failed on both targets before the `unchanged` correction.
+- `npm.cmd run check` exit 0 on the first run: 419 tests in 42 files, mock plan, packaging, guarded build and 2 production browser tests.
+- A separate tester then checked this correction on both simulated targets and passed it: `npm.cmd run check` exit 0 with the same counts, and 223 checks in their own script. They did not repeat the run against the previous rule. Failures inside `check-config` were simulated on the stubbed hosted client only, because the mock target cannot inject them.
 
 Limit: the rule trusts `updatedBy`. A person writing the flag under the name `hosted-check` would be treated as the check.
 
-Known problem, cause not found: on the Windows development computer, `npm.cmd run test:e2e` crashed in 2 of 16 runs with exit code `-1073740791` before any browser test reported a result. The site and browser tests import none of the files changed here. A crash can leave `next start` running on port 3187, and later runs then stop with "already used" until that process is stopped.
+Known problem, separate from this correction, cause not found: on the Windows development computer, `npm.cmd run test:e2e` crashed in 2 of 16 earlier runs with exit code `-1073740791` before any browser test reported a result. It did not occur in the run above. The site and browser tests import none of the files changed here. A crash can leave `next start` running on port 3187, and later runs then stop with "already used" until that process is stopped.

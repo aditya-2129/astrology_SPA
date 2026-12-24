@@ -2,8 +2,9 @@
  * Hosted configuration checks H3-05 to H3-07. Writes synthetic rows only and
  * never deletes. Each check puts back the active release and an ordering flag it
  * turned off, also when it fails. A flag last written by anyone else is left as
- * it is. If putting back fails or the process dies, run restore-config with the
- * reported baseline activation.
+ * it is. After a release could not be put back, nothing turns ordering on, so
+ * H3-07 is not run. If putting back fails or the process dies, run
+ * restore-config with the reported baseline activation.
  */
 import { canonicalJson, defaultIdSource, isAppError, type IdSource } from "@arthaveda/core";
 import {
@@ -31,7 +32,11 @@ async function restoreRelease(rows: RowStore, toActivation: number, idempotencyK
   const [head] = await repo.history({ limit: 1 });
   const [target] = await repo.history({ before: toActivation + 1, limit: 1 });
   // By release number: a later release with the same content may still be damaged.
-  if (head?.releaseNumber === target?.releaseNumber) return false;
+  if (head?.releaseNumber === target?.releaseNumber) {
+    // The active record must also lead to that release, or nothing can read it.
+    await createConfigurationReader({ store: rows }).current();
+    return false;
+  }
   await repo.rollback({
     toActivation,
     expectedActivation: back.expectedActivation,
@@ -47,6 +52,7 @@ type OrderingOutcome =
   | "already_on"
   | "left_off_changed_by_other"
   | "left_off_no_flag_row"
+  | "left_off_release_not_restored"
   | "not_restored_changed_during_recovery"
   | "not_restored_error";
 
@@ -73,6 +79,21 @@ async function restoreOrdering(rows: RowStore): Promise<OrderingOutcome> {
 }
 
 /**
+ * For a release that could not be restored: ordering must not be turned on,
+ * whoever turned it off. Reads the flag for the report and never writes it, so
+ * `updatedBy` still allows a later successful recovery to turn it on.
+ */
+async function orderingLeftAsIs(rows: RowStore): Promise<OrderingOutcome> {
+  try {
+    const flag = await rows.get("feature_flags", orderingRowId());
+    if (!flag) return "left_off_no_flag_row";
+    return flag.isEnabled === true ? "already_on" : "left_off_release_not_restored";
+  } catch {
+    return "not_restored_error";
+  }
+}
+
+/**
  * The operator's way back after an interrupted or failed check. Reports both
  * halves, because either can fail on its own. Error text is never returned.
  */
@@ -87,8 +108,8 @@ export async function restoreConfiguration(rows: RowStore, toActivation: number)
     release = "failed";
     releaseError = isAppError(error) ? error.code : "unexpected";
   }
-  // Attempted even when the release cannot be restored.
-  const ordering = await restoreOrdering(rows);
+  const ordering =
+    release === "failed" ? await orderingLeftAsIs(rows) : await restoreOrdering(rows);
   return {
     ok: release !== "failed" && !ordering.startsWith("not_restored"),
     release,
@@ -141,6 +162,9 @@ export async function runConfigChecks(input: {
     };
   }
 
+  // Never cleared: a later check restoring its own baseline does not undo this.
+  let releaseNotRestored = false;
+
   /** Runs with the active release noted, then returns to it whatever happened. */
   async function restoring(action: (baseline: number) => Promise<void>): Promise<void> {
     const before = await reader().current();
@@ -151,6 +175,7 @@ export async function runConfigChecks(input: {
         await restoreRelease(rows, before.activation, key());
         expect((await reader().current()).checksum === before.checksum, "release_not_restored");
       } catch {
+        releaseNotRestored = true;
         throw new CheckFailure(`restore_failed:release:activation_${before.activation}`);
       }
     }
@@ -256,6 +281,10 @@ export async function runConfigChecks(input: {
   return [
     await runCheck("H3-05", changeAndRollBack),
     await runCheck("H3-06", largeRelease),
-    await runCheck("H3-07", disableOrdering),
+    await runCheck("H3-07", async () => {
+      // Its cleanup turns ordering on, so it must not touch the flag at all.
+      expect(!releaseNotRestored, "not_run:release_not_restored");
+      await disableOrdering();
+    }),
   ];
 }

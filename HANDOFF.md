@@ -16,9 +16,9 @@ Work in the checkout of this repository that you were given. For records, see [P
 - Phase 01: the local project foundation. Node 24.15.0 and npm 11.12.1, one root lockfile, strict TypeScript and Next.js App Router under `apps/web` with a minimal synthetic shell.
 - Phase 02: Appwrite infrastructure, verified on `arthaveda-dev` (hosted checks H-01 to H-14). Seven tables, private storage, an admin team and two Functions. The owner chose to retain the existing `dev` key.
 - Phase 03: configuration engine. Migration `0006` added three tables, and hosted checks H3-01 to H3-07 passed. No web route, Function or admin screen uses the engine yet. Limits are listed in [verification](docs/phase-03/verification.md) and the [hosted plan](docs/phase-03/hosted-verification-plan.md).
-- After closure, `restore-config` was changed to turn ordering back on only when the hosted check turned it off. [Tested locally only](docs/phase-03/verification.md#ordering-recovery-24-december-2026), not against Appwrite.
+- After closure, `restore-config` was changed to turn ordering back on only when the release is restored and the hosted check turned ordering off. A failed release restoration never turns it on, and H3-07 is then not run. [Tested locally only](docs/phase-03/verification.md#ordering-recovery-24-december-2026) with simulated services only, not against Appwrite. No owner action is outstanding ([owner actions](docs/owner-actions.md)).
 - A read-only check of `arthaveda-dev` on 24 December 2026 found no users and email/password sign-in off.
-- Latest full local run, 24 December 2026: `npm.cmd run check` exit 0, 397 tests in 42 files and 2 production browser tests.
+- Latest full local run, 24 December 2026: `npm.cmd run check` exit 0, 419 tests in 42 files and 2 production browser tests.
 - Live astrology, AI, WhatsApp and email providers are not integrated or verified.
 - Root `.env.local` is private and ignored. Never include it in model context, terminal output, patches or uploads. Use `.env.example` for configuration guidance. Tests need no provider credentials.
 
