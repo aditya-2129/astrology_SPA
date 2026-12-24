@@ -326,8 +326,6 @@ Before the pull request, the sign-in, guard, member, attempt-limit, cookie and a
 
 **Hosted state, read again:** one user, one owner membership, zero sessions, user limit 1, every sign-in method off, authenticator the only second factor, only the `dev` key (132 permissions, no expiry, unchanged), no sites, no webhooks, no messaging providers, two Functions, 122 audit rows, 172 infrastructure matches with no drift.
 
-**Appwrite Console account:** its own MFA was checked. The result was given to the owner directly and is not published, because this repository is public. It is separate from the owner's admin account, where MFA is on. See [owner actions](../owner-actions.md).
-
 ## Final local run
 
 After the last code change, on Windows with Node 24, as separate commands.

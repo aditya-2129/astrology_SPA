@@ -34,7 +34,7 @@ The main chat owns architectural consistency, scope, coordination, final integra
 
 ## 4. Next gate | Phase 05 is not approved
 
-The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left: the next-day reading of C15, the owner's check of MFA on their Appwrite Console account, and the owner's decision to merge. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
+The hosted approval for Phase 04 was for Parts 1 to 7 of the [hosted plan](docs/phase-04/hosted-verification-plan.md), and those are finished. It does not cover running them again. What is left: the next-day reading of C15 and the owner's decision to merge. Until the owner approves more, report the baseline and stop. Do not scaffold again, install packages, run migrations or change hosted resources during orientation.
 
 After explicit approval of a phase, follow its [roadmap checklist](ROADMAP.md). Separate local work and synthetic checks from hosted actions. Confirm the scope of permission before any live access or cloud change. Never repeat the earlier reset of the hosted project. Preserve existing resources and credentials. Record blocked live checks separately. No spending, billing, real recipients, deployment, push or payment development is authorised by this handoff.
 
