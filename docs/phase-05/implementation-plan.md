@@ -2,7 +2,7 @@
 
 Guest checkout and provisional profiles. Written 24 December 2026.
 
-**Status: proposal. Nothing here is approved or built.** The owner decides the points in [section 15](#15-owner-decisions) first.
+**Status: approved for local work on 24 December 2026.** The owner accepted every recommendation in [section 15](#15-owner-decisions). Not approved: pushing, hosted changes, deployment, spending or real data. Results are in [verification](verification.md).
 
 **Scope: local work with made-up data only.** No hosted access, deployment, spending, real customers or messages. Hosted checks are listed in [section 13](#13-stages) and need a separate approval. If a decision here changes during the work, update this file in the same step.
 
@@ -141,7 +141,7 @@ The comparison of "same details" uses a **keyed** digest. A plain SHA-256 of a p
 - **Saving a profile has no effect until ownership is verified** (Phase 06). `isSaved` stays false and the profile is deleted on the normal date. Otherwise birth details of an unverified number would be kept for ever with nobody able to delete them.
 - A later change adds a row. Nothing is updated.
 
-**Notice version.** The schema says it refers to `page_content`, which arrives in Phase 14. Until then the text is a versioned file, `content/notices/order-notice.v1.en.json`, listed in code with its checksum. A test fails if a released version changes. The browser returns the version it showed; an old one gets `409 notice_changed` and the new text is shown. Phase 14 moves the text without renaming versions.
+**Notice version.** The schema says it refers to `page_content`, which arrives in Phase 14. Until then the text is a versioned file, `packages/checkout/src/notice.ts`, with its checksum fixed by a test. A test fails if a released version changes. The browser returns the version it showed; an old one gets `409 notice_changed` and the new text is shown. Phase 14 moves the text without renaming versions.
 
 ### Draft notice
 
@@ -303,13 +303,13 @@ Adds the three tables. `0001` to `0007` stay unchanged, and the local total beco
 
 Same answer format as admin: `{ ok: true, data }` or `{ ok: false, code, requestId, fields? }`. `fields` holds field names and codes, never the typed value.
 
-| Method and path                 | Body → data                                                                                                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST `/api/checkout/start`      | `{product}` → `{ref, submitBy, recent}`. `recent` is an order of this browser from the last 24 hours, or null                                                                            |
-| POST `/api/checkout/submit`     | `{ref, product, language, noticeVersion, buyer: {name, phone, email?}, subject: {relation, name?, birthDate, timePrecision, birthTime?, place}, choices}` → `{ref, orderNumber, status}` |
-| GET `/api/orders/[ref]`         | → `{orderNumber, product, language, placedAt, status, canCancel}`                                                                                                                        |
-| POST `/api/orders/[ref]/forget` | `{}` → `{}`. Revokes access and clears the cookie                                                                                                                                        |
-| POST `/api/orders/[ref]/cancel` | `{confirm: true}` → `{}`                                                                                                                                                                 |
+| Method and path                 | Body → data                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST `/api/checkout/start`      | `{product}` → `{ref, submitBy, recent}`. `recent` is an order of this browser from the last 24 hours, or null                                                                   |
+| POST `/api/checkout/submit`     | `{ref, language, noticeVersion, buyer: {name, phone, email?}, subject: {relation, name?, birthDate, timePrecision, birthTime?, place}, choices}` → `{ref, orderNumber, status}` |
+| GET `/api/orders/[ref]`         | → `{orderNumber, product, language, placedAt, status, canCancel}`                                                                                                               |
+| POST `/api/orders/[ref]/forget` | `{}` → `{}`. Revokes access and clears the cookie                                                                                                                               |
+| POST `/api/orders/[ref]/cancel` | `{confirm: true}` → `{}`                                                                                                                                                        |
 
 | Status | Codes                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------- |
@@ -338,7 +338,7 @@ Same answer format as admin: `{ ok: true, data }` or `{ ok: false, code, request
 - `packages/database/src/repositories/`: `customers.ts`, `attempts.ts`, `retention.ts`.
 - `packages/checkout/`: `contract.ts` (types only, the single file browser code may import), `environment.ts`, `input.ts`, `cookies.ts`, `handler.ts`, `services/place-order.ts`, `services/view-order.ts`, `services/cancel-order.ts`, `simulated/runtime.ts`.
 - `apps/web/src/app/order/[slug]/page.tsx`, `apps/web/src/app/my-order/[ref]/page.tsx`, the five routes and `apps/web/src/components/checkout/*`.
-- `infrastructure/appwrite/migrations/0008-customers.json`, `scripts/retention-preview.ts`, `content/notices/order-notice.v1.en.json`.
+- `infrastructure/appwrite/migrations/0008-customers.json`, `scripts/retention-preview.ts`.
 
 `tests/unit/boundaries.test.ts` gains rules for `packages/checkout`: web may import it, client files only its contract, and admin and checkout never import each other.
 
@@ -427,6 +427,8 @@ All data is made up. Numbers in fixtures must be marked as fixtures and never co
 | Losing the data key                                     | Versioned keys and two copies kept by the owner          | No recovery without it                                                             |
 
 ## 15. Owner decisions
+
+**All eight accepted as recommended, 24 December 2026.** Points 3 and 4 still need legal review before real customers.
 
 | #   | Decision                                              | Recommendation                                                                                                                                                                                         | Needed                       |
 | --- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
