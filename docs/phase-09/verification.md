@@ -1,6 +1,6 @@
 # Phase 09 | Verification
 
-**Status, 25 December 2026: built and checked with made-up births, simulated answers and test content, on this computer and on `arthaveda-dev`. The content was written and checked by AI only. No human expert has read it, nothing is approved or published, and a report for real customers is not possible yet. No paid call was made.**
+**Status, 25 December 2026: built and checked with made-up births, simulated answers and test content, on this computer and on `arthaveda-dev`. The content was written and checked by AI only. No human expert has read it. All 55 texts are approved on the word of AI, nothing is published, and a report for real customers is not possible yet. No paid call was made.**
 
 ## Final local run
 
@@ -26,11 +26,19 @@
 | Missing and conflicting    | Missing or uncertain means "unknown", never "no". Orders wait for a person when a text is missing, withdrawn or refused, when statements conflict, or when nothing can be said                                                                                                                      |
 | **Exit check**             | Sample statements traced back [below](#traced-statements). Contradictions, unpublished content, missing data and blocked recommendations are [tested](#cases-tested)                                                                                                                                |
 
+After the three corrections of the second check, the full check ran again on the same day: 1,468 unit and integration tests and 64 production browser tests passed.
+
 ## Who checked the content
 
 **Only AI. No astrologer, translator or lawyer has read the rules, the texts or the Hindi.** The rules and texts were written by AI, checked against the Sanskrit by other AI agents, corrected, and checked again. All 141 rules and texts passed in the end. The record of each check is in `content/dhan-yog/checks.json`, bound to the exact words. [What was found](first-content.md#10-what-the-separate-check-found).
 
-**Nothing of it is approved or published.** That is the owner's own step, on the page `/admin/content`. Even then a release is marked `test`, and real customers cannot get it.
+**A second check by five more AI agents** on 25 December 2026 passed 52 of 55 texts. Three were corrected ([what was found](first-content.md#10-what-the-separate-check-found)).
+
+**How the approval was made.** The owner does not know astrology and handed the decision to AI. All 55 were then approved on `/admin/content` through the owner's account: the owner signed in, typed the authenticator code and approved the first 13, and the assistant clicked the others, the three corrected ones last. The page says "You confirm that you have read them in both languages". The owner had **not** read them and agreed to the click knowing that. So "approved" here means "passed two AI checks", not "read by a person".
+
+The corrections were added to `arthaveda-dev` as 8 new versions (2 rules, 3 English and 3 Hindi texts). No older row changed. Afterwards the newest version of all 141 rules and texts was approved and equal to the files in `content/dhan-yog`. The 8 replaced versions stay as history.
+
+**Nothing is published.** Even a published release is marked `test`, and real customers cannot get it.
 
 ## How much a report says
 
@@ -123,7 +131,7 @@ The last run used about 3,000 reads and 1,500 writes, without A8 and the clean-u
 
 ## Not done
 
-- Nothing is approved, published or deployed.
+- Nothing is published or deployed.
 - No person has read the content. A person the owner trusts should read the Hindi before real customers do.
 - The report itself, as a page or a PDF, does not exist yet. This phase ends with checked statements.
 - AstrologyAPI's written answer about selling reports is still missing. Real calls stay locked.

@@ -75,7 +75,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. More than half of all charts have this, so it is a helpful sign, not a rare one."
+    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. About half of all charts have this, so it is a helpful sign, not a rare one."
   },
   "dhan.second_lord_placed": {
     "schema": 1,
@@ -171,7 +171,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting dear ones and relatives. Another verse of the same text sees the periods of this house's lord as unfavourable, so read this with some caution."
   },
   "period.second": {
     "schema": 1,
@@ -183,7 +183,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that the lord of this house supports wealth in its own period. This shows a theme, not an event."
   },
   "frame.about": {
     "schema": 1,

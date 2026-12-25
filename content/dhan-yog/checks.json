@@ -132,14 +132,14 @@
     }
   },
   "dhan.eleventh_lord_placed": {
-    "words": "e557b396c054f81ec73c43717fa99cbb2e6867ef3e13537a36609132e6fca7c6",
+    "words": "b2e70decccd6bfe0711e0f6dad2c6e0d4038877315aeb11974929ec27fe53929",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed. One word of the verse has more than one reading. The rule does not use it.",
-      "share": 58
+      "note": "Second check: the verse on weak lords also names combustion. It now holds this statement back. Checked again and passed.",
+      "share": 50
     }
   },
   "dhan.second_lord_placed": {
@@ -308,13 +308,13 @@
     }
   },
   "period.eleventh": {
-    "words": "2b2af96dd7df02966b3315ef80b405599f2912f62814847666b56ff9deede83f",
+    "words": "fe770ea4c9f1ae64186a40182ddd7d466ecc707ed549f77d89e795047e94164f",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check: main periods only, and the source for enemy signs was added. The rule does not measure the strength of the planet.",
+      "note": "Second check: another verse of the same text calls this period unfavourable. The text now says so. Checked again and passed.",
       "share": null
     }
   },
@@ -473,13 +473,13 @@
     }
   },
   "dhan.eleventh_lord_placed/en": {
-    "words": "7bbc56fbc1546fbdc018ddc73f185f1674bc7525a97f8d6242848641618a05a1",
+    "words": "7450d0fa69b18581879da38a5cea9dd11b8c2133d0a83c29ec4446256a6d49d3",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Second check: the verse on weak lords also names combustion. It now holds this statement back. Checked again and passed.",
       "share": null
     }
   },
@@ -649,13 +649,13 @@
     }
   },
   "period.eleventh/en": {
-    "words": "6b56813ba970696d93717649c22d8315aac037c9bd3d85961aa8850cc5df996d",
+    "words": "2a7e1ea7dc90e91bcb8886b506307f97cae08310c2dde9b357b31cb397db7f8c",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Second check: another verse of the same text calls this period unfavourable. The text now says so. Checked again and passed.",
       "share": null
     }
   },
@@ -671,13 +671,13 @@
     }
   },
   "period.fortune/en": {
-    "words": "754e490b58671439025d5ff428a6bc637f3eff8703459c1e20d3643ae74b55c9",
+    "words": "07d0892989e3af9a04692b255272372920f06889a37360042e6d0b0ba9de64c9",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Second check: the text covered more planets than the verse. It now names one. Checked again and passed.",
       "share": null
     }
   },
@@ -1078,13 +1078,13 @@
     }
   },
   "dhan.eleventh_lord_placed/hi": {
-    "words": "e122b6ba7498ba7ea3b03b23809790fbc69c652372851df4e1f22812ba9ed663",
+    "words": "d60ac4d506a76a17dee771bad45e4b16ff29c70a500a7df4f75064815d9fb4aa",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Second check: the verse on weak lords also names combustion. It now holds this statement back. Checked again and passed.",
       "share": null
     }
   },
@@ -1254,13 +1254,13 @@
     }
   },
   "period.eleventh/hi": {
-    "words": "ee1a79814327fea73834c11085d69adc16b0dad5ec0392ab50b52e1aaf3f663e",
+    "words": "1ce183ca90ecb8c4313fbdfeee00b6f8908d585b87316d6075838b86a9caca50",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Second check: another verse of the same text calls this period unfavourable. The text now says so. Checked again and passed.",
       "share": null
     }
   },
@@ -1276,13 +1276,13 @@
     }
   },
   "period.fortune/hi": {
-    "words": "268470ea8bbd04fa6c262d9a61cb95190a29ff595da0987a1b5a5a40d01a4ca8",
+    "words": "bf2882313b497726f4904dd4507056b6caae4a5c7cffb8d6ce175e35005e12ef",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Second check: the text covered more planets than the verse. It now names one. Checked again and passed.",
       "share": null
     }
   },

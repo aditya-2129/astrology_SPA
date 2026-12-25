@@ -32,7 +32,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁵ Seven made-up births were compared with real answers in two small paid tests, and all fit. Real calls stay locked in the product. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
 
-⁶ The rules and texts come from classical Sanskrit verses. AI wrote them and other AI agents checked them. **No astrologer or translator has read them**, and nothing is approved or published. The first set is too small for a paid report. See [what is not done](docs/phase-09/verification.md#not-done).
+⁶ The rules and texts come from classical Sanskrit verses. AI wrote them and other AI agents checked them. **No astrologer or translator has read them**, and nothing is published. The owner approved them on the word of AI, without reading them. The first set is too small for a paid report. See [what is not done](docs/phase-09/verification.md#not-done).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 

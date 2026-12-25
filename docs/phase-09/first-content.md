@@ -33,7 +33,7 @@ Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
 | W5 `second_in_eleventh`   | The 2nd lord is in the 11th                                                                                                                                                                                                                            | BPHS 24.23, 13.4 ¹               | 8%         |
 | W6 `eleventh_in_second`   | The 11th lord is in the 2nd                                                                                                                                                                                                                            | BPHS 24.122, 13.4 ¹              | 9%         |
 | W7 `second_eleventh_swap` | Both W5 and W6. Replaces them                                                                                                                                                                                                                          | BPHS 22.9 ²                      | 0.6%       |
-| W8 `eleventh_lord_placed` | The 11th lord is in house 1, 4, 5, 7, 9, 10 or 11, or exalted. Not shown when L1 applies, which is our own choice                                                                                                                                      | BPHS 22.2                        | 62%        |
+| W8 `eleventh_lord_placed` | The 11th lord is in house 1, 4, 5, 7, 9, 10 or 11, or exalted. Not shown when the planet is combust ⁴ or L1 applies                                                                                                                                    | BPHS 22.2, 22.11                 | 50%        |
 | W9 `khadga`               | The 2nd lord is in the 9th, the 9th lord in the 2nd, and the ascendant lord in 1, 4, 5, 7, 9 or 10. Replaces W3                                                                                                                                        | BPHS 36.25-26                    | 0.3%       |
 | W10 `lakshmi`             | The 9th lord is in 1, 4, 7 or 10 in its own or exaltation sign, and the ascendant lord is strong                                                                                                                                                       | BPHS 36.27-28 ³                  | Under 4.9% |
 | W11 `vasumat`             | Mercury, Jupiter and Venus are all in houses 3, 6, 10 or 11, counted from the ascendant or all from the Moon, and no malefic is with Mercury                                                                                                           | BJ 13.9, PD 6.19-20              | 2.8%       |
@@ -64,8 +64,8 @@ Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
 **W7** · The lords of your second and eleventh houses have changed places, so savings and gains are linked in both directions. A classical text connects this exchange with good fortune. The verse also names a time, which we leave out. Few charts have it.
 आपके दूसरे और ग्यारहवें भाव के स्वामी एक-दूसरे के भाव में हैं, इसलिए संचित धन और लाभ दोनों ओर से जुड़े हैं। एक शास्त्रीय ग्रंथ भावों के स्वामियों की इस अदला-बदली को सौभाग्य से जोड़ता है। श्लोक एक समय भी बताता है, जिसे हम छोड़ देते हैं। यह कम कुंडलियों में मिलता है।
 
-**W8** · The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. More than half of all charts have this, so it is a helpful sign, not a rare one.
-आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।
+**W8** · The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. About half of all charts have this, so it is a helpful sign, not a rare one.
+आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह लगभग आधी कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।
 
 **W9** · The lords of your second and ninth houses have changed places, and the lord of your ascendant is well placed. A classical text calls this the Khadga combination and links it with wealth, good fortune and skill.
 आपके दूसरे और नौवें भाव के स्वामी एक-दूसरे के भाव में हैं, और लग्न का स्वामी अच्छी स्थिति में है। एक शास्त्रीय ग्रंथ इसे खड्ग योग कहता है और धन, सौभाग्य तथा कुशलता से जोड़ता है।
@@ -165,12 +165,12 @@ For a **main** period that touches the five years after the order. The verses sp
 | D1 `period_fortune`  | The 5th lord                | BPHS 41.16           |
 | D2 `period_second`   | The 2nd lord                | PD 20.3              |
 | D3 `period_ninth`    | The 9th lord                | PD 20.10, BPHS 41.16 |
-| D4 `period_eleventh` | The 11th lord               | PD 20.12             |
+| D4 `period_eleventh` | The 11th lord               | PD 20.12, 20.41      |
 
 `{planet}`, `{period}` (always the main period here), `{from}` and `{to}` are filled from the glossary and from the dates, always as months.
 
-**D1** · From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event.
-लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके पाँचवें भाव का स्वामी है, जो शुभ भावों में से एक है। एक शास्त्रीय ग्रंथ के अनुसार ऐसे ग्रह अपनी दशा में धन को सहारा देते हैं। यह केवल एक विषय की ओर संकेत है, किसी घटना की ओर नहीं।
+**D1** · From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that the lord of this house supports wealth in its own period. This shows a theme, not an event.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके पाँचवें भाव का स्वामी है, जो शुभ भावों में से एक है। एक शास्त्रीय ग्रंथ के अनुसार इस भाव का स्वामी अपनी दशा में धन के लिए सहायक होता है। यह केवल एक विषय की ओर संकेत है, किसी घटना की ओर नहीं।
 
 **D2** · From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words.
 लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके संचित धन के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को परिवार, अच्छी वाणी और वाणी से होने वाली कमाई से जोड़ता है।
@@ -178,8 +178,8 @@ For a **main** period that touches the five years after the order. The verses sp
 **D3** · From about {from} to {to} runs the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period.
 लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके भाग्य के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को सौभाग्य और अच्छे कामों से जोड़ता है। दूसरे ग्रंथ के अनुसार यह ग्रह अपनी दशा में धन को सहारा देता है।
 
-**D4** · From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones.
-लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके लाभ के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को समृद्धि से और मित्रों तथा प्रियजनों से मिलने-जुलने से जोड़ता है।
+**D4** · From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting dear ones and relatives. Another verse of the same text sees the periods of this house's lord as unfavourable, so read this with some caution.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके लाभ के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को समृद्धि से और प्रियजनों तथा संबंधियों से मिलने-जुलने से जोड़ता है। इसी ग्रंथ का एक दूसरा श्लोक इस भाव के स्वामी की दशा को प्रतिकूल मानता है, इसलिए इसे कुछ सावधानी से पढ़ें।
 
 ## 6. Texts around the statements
 
@@ -289,6 +289,16 @@ Spelling follows the official [Hindi standard of 2024](https://chd.education.gov
 | "Your periods" is an everyday word for something else                                                                                                           | "Your planetary periods"                                                                                                               |
 | Hindi: a comma between a noun and its case ending in 14 texts, one grammar mistake, mixed spelling with and without a dot, a word that means a planet's transit | Corrected. The program now refuses the dot in क, ख, ग, ज and फ                                                                         |
 | House, lord and ascendant were explained nowhere                                                                                                                | Three short sentences at the start of the report                                                                                       |
+
+**A second check, 25 December 2026.** Five other AI agents read every rule and text again without knowing the first results. 52 of 55 passed. Three were corrected, and the corrections were checked again:
+
+| Text                      | Found                                                                                                    | Correction                                                                                          |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| W8 `eleventh_lord_placed` | BPHS 22.11 also calls a combust lord weak, but the text could call it "well placed"                      | Combustion holds the statement back. Measured again: 50% instead of 58%, so "about half"            |
+| D1 `period_fortune`       | "Such planets" was wider than BPHS 41.16                                                                 | Only the lord of this house is named                                                                |
+| D4 `period_eleventh`      | PD 20.41 counts the lords of houses 3, 6 and 11 as harmful in their periods, and the text did not say so | The text names the other verse as unfavourable and advises caution. Sources are marked as differing |
+
+L1 still leaves combustion out, because it may hold a statement back but never cause one. The second place for BPHS on the web has the same typing errors as the first, so it is probably the same copy and no independent proof.
 
 **Still weak, and known:**
 

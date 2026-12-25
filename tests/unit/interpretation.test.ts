@@ -178,7 +178,10 @@ function second(chart: MadeUpChart): Record<string, boolean> {
     "dhan.ninth_in_eleventh": H(L9) === 11,
     "dhan.durudhura": after && before,
     "dhan.sunapha": after && !before,
-    "dhan.eleventh_lord_placed": ([...base, 11].includes(H(L11)) || top(L11)) && !weak,
+    "dhan.eleventh_lord_placed":
+      ([...base, 11].includes(H(L11)) || top(L11)) &&
+      !weak &&
+      !(chart.combust as string[]).includes(L11),
     "dhan.second_lord_placed": [2, ...base].includes(H(L2)),
     "care.eleventh_lord_weak": weak,
     "care.second_lord_away": H(L2) === 12 || (H(L2) === 6 && !good.some((x) => near(x, L2))),
@@ -362,6 +365,18 @@ describe("rules that disagree", () => {
     expect(one.chapters.flatMap((c) => c.notes.map((n) => n.key))).not.toContain(
       "frame.both_signs",
     );
+  });
+
+  it("does not call the lord of gains well placed when the Sun is too near", () => {
+    // Saturn rules the 11th for Aries, and stands there.
+    const placed = aries({ saturn: 11 });
+    expect(keysOf(read(placed))).toContain("dhan.eleventh_lord_placed");
+    const near = read({ ...placed, combust: ["saturn"] });
+    expect(reasonOf(near, "dhan.eleventh_lord_placed")).toBe("no");
+    // The provider's word alone holds a statement back. It never causes one.
+    expect(keysOf(near)).not.toContain("care.eleventh_lord_weak");
+    const unknown = read({ ...placed, missing: ["d1.combust.saturn"] });
+    expect(reasonOf(unknown, "dhan.eleventh_lord_placed")).toBe("unknown");
   });
 
   it("replaces a general rule only when the special one is certain", () => {

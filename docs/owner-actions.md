@@ -33,7 +33,7 @@ Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/v
 
 ## Later: Phase 09
 
-1. Read the 141 rules and texts and approve them, or send them back with a note. Ask the assistant to start the local admin page, then open Content. AI wrote and checked them, nobody else has.
+1. Nothing to approve now. All 55 texts are approved, on the word of AI and without a person reading them. You can withdraw any of them on the local admin page, under Content.
 2. Before real customers: have a person you trust read the Hindi.
 
 Nothing happens to customers when you approve or publish: every release is a test. Open risks: [security review](phase-09/security-review.md#open).
