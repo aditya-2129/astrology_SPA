@@ -92,7 +92,7 @@ There are now 171 rows with rules and 412 with texts. No customer, order or sett
 
 **The owner said yes, without having read the texts.** On 25 December 2026 the owner chose "Approve all" in the chat: approve all new entries in the owner's name on the word of AI, and publish nothing. The page asks "You confirm that you have read them in both languages". The owner had not. So "approved" here means "passed the AI checks", not "read by a person".
 
-- **How:** the local admin page was opened for this. The owner signed in with password and authenticator code. The assistant then clicked the 12 approvals on `/admin/content`, 148 cards with 434 entries.
+- **How:** the local admin page was opened for this. The owner signed in with password and authenticator code. The assistant then clicked the 14 approvals on `/admin/content`, 148 cards with 434 entries.
 - **Checked afterwards, read only:** the newest version of all 567 entries is approved, with exactly the words of `content/dhan-yog`. 8 older versions of the first set stay as history. **Nothing is published.**
 - **For this hour only:** email and password sign-in was on, and a stranger could not create an account. The key had four permissions and ends by itself after 60 minutes. The page is stopped and sign-in is off again.
 - **Seen on the way:** right after sign-in the page twice said that it could not check the access, and showed nothing. Loading it again helped. Why is not proven. Dropped connections to Appwrite are likely.
