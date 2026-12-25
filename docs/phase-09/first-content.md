@@ -2,7 +2,7 @@
 
 Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
 
-**Status: checked by AI. Not approved, not published. Written by AI and checked by other AI agents, not by an astrologer, translator or any other person.** The first separate check on 25 December 2026 failed 58 of 141 entries. All were corrected and checked again: 54 of 56 changed entries passed, and the last two Hindi sentences passed after one more change. [What the check found](#10-what-the-separate-check-found). The wording is our own. No sentence comes from a translation, a website or another report.
+**Status: checked by AI and approved by the owner on the word of AI. Not published. Written by AI and checked by other AI agents, not by an astrologer, translator or any other person.** The first separate check on 25 December 2026 failed 58 of 141 entries. All were corrected and checked again: 54 of 56 changed entries passed, and the last two Hindi sentences passed after one more change. [What the check found](#10-what-the-separate-check-found). The wording is our own. No sentence comes from a translation, a website or another report.
 
 ## How to read this
 
