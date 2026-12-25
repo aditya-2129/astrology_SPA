@@ -126,6 +126,8 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const [problem, setProblem] = useState<OrderProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  /** Closed while we wait, so what is reviewed is what was checked. */
+  const isOpen = ready && !busy;
   const summary = useRef<HTMLDivElement>(null);
   /** The checkout that was sent. It may be saved, so only the server can say that it has ended. */
   const sent = useRef<string | null>(null);
@@ -416,7 +418,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
     label,
     hint,
     error: errorOf(field),
-    readOnly: !ready,
+    readOnly: !isOpen,
     value: form[key] as string,
     onChange: (e: { target: { value: string } }) => set(key, e.target.value as never),
   });
@@ -434,7 +436,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
         name={name}
         label={options[key]}
         checked={value === key}
-        disabled={!ready}
+        disabled={!isOpen}
         onChange={() => choose(key)}
       />
     ));
@@ -484,7 +486,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
-                readOnly={!ready}
+                readOnly={!isOpen}
                 value={form.phone}
                 aria-invalid={problems.phone ? true : undefined}
                 aria-describedby={`${id("phone")}-hint${problems.phone ? ` ${id("phone")}-error` : ""}`}
@@ -519,7 +521,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={max}
-                    readOnly={!ready}
+                    readOnly={!isOpen}
                     value={form[key]}
                     aria-invalid={problems.birthDate ? true : undefined}
                     onChange={(e) => setMoment({ [key]: e.target.value })}
@@ -576,7 +578,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
           <TownField
             id={id("place")}
             town={form.town}
-            ready={ready}
+            ready={isOpen}
             error={errorOf("place")}
             onChoose={(town) => setMoment({ town })}
           />
@@ -606,14 +608,14 @@ export function OrderForm({ offer }: { offer: Offer }) {
               label="Send it to me on WhatsApp"
               hint="WhatsApp delivery is not running yet. We only note your choice."
               checked={form.whatsapp}
-              disabled={!ready}
+              disabled={!isOpen}
               onChange={(e) => set("whatsapp", e.target.checked)}
             />
             {offer.emailOffered ? (
               <Check
                 label="Also send a copy by email"
                 checked={form.emailCopy}
-                disabled={!ready}
+                disabled={!isOpen}
                 onChange={(e) => set("emailCopy", e.target.checked)}
               />
             ) : null}
@@ -624,7 +626,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
               label="Keep these birth details for my future account"
               hint="This works only once you have an account and have confirmed your number. Until then the details are deleted on the normal date."
               checked={form.keep}
-              disabled={!ready}
+              disabled={!isOpen}
               onChange={(e) => set("keep", e.target.checked)}
             />
           </fieldset>
@@ -638,7 +640,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
               onChange={(e) => set("website", e.target.value)}
             />
           </div>
-          <Button type="submit" kind="main" disabled={!ready} busy={busy} busyText="One moment…">
+          <Button type="submit" kind="main" disabled={!isOpen} busy={busy} busyText="One moment…">
             Review order
           </Button>
         </form>

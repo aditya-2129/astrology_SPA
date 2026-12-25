@@ -91,7 +91,16 @@ export async function placeOrder(
     requestDigest: keyedDigest(
       secrets.requestKey,
       "request",
-      canonicalJson({ productId: cookie.productId, language, ...details }),
+      canonicalJson({
+        productId: cookie.productId,
+        language,
+        ...details,
+        // What the customer chose. What we made of it can change with a new version of our data.
+        subject: {
+          ...details.subject,
+          place: { townId: details.subject.place.townId, clock: details.subject.place.clock },
+        },
+      }),
     ),
   };
   const answer = (order: OrderRecord): SubmitResult => ({

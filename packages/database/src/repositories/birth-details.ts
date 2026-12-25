@@ -38,6 +38,8 @@ import { emptyAnswerOps, savedAnswerRows } from "./provider-calls.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const TABLE = "birth_profiles";
+/** No clock was ever this far from the usual time of its place and from the Sun. */
+const FAR_OFFSET_SECONDS = 2 * 3600;
 
 /** For digests of numbers and birth details, never the encryption key. */
 export interface PersonalKeys {
@@ -184,6 +186,12 @@ function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
     // A person may know better than the records, also about a time they say never existed.
     const base = found.kind === "found" ? found : placeAt(town, { ...subject, birthTime: null });
     if (base.kind !== "found") throw refuse("offset");
+    // Minutes typed instead of seconds, or a wrong sign, would move the whole chart by hours.
+    const sunTime = town.longitude * 240;
+    const isNear = [base.place.offsetSeconds ?? sunTime, sunTime].some(
+      (usual) => Math.abs(offsetSeconds - usual) <= FAR_OFFSET_SECONDS,
+    );
+    if (!isNear) throw refuse("offset_far");
     const place = { ...base.place, offsetSeconds, offsetStatus: "confirmed" as const };
     return { subject: subject as BirthSubject, place, precision };
   }
@@ -242,6 +250,7 @@ export async function correctBirthDetails(
   const revision = Number(old.revision) + 1;
   // Fixed by the revision, so two corrections at the same moment cannot both be saved.
   const birthProfileId = rowIdFrom("bpr_", `${groupId}:${revision}`);
+  const sealed = sealedBirth(keys, birthProfileId, String(old.customerId), details);
   const answers = await savedAnswerRows(store, order.$id);
   const isHeld = job.status === "review_hold";
   const audit = createAuditRepository({ store, clock });
@@ -270,7 +279,7 @@ export async function correctBirthDetails(
         profileGroupId: groupId,
         revision,
         relation: String(old.relation),
-        ...sealedBirth(keys, birthProfileId, String(old.customerId), details),
+        ...sealed,
         isSaved: old.isSaved === true,
         isActive: true,
         retainUntil: (old.retainUntil as string | null) ?? latestEndDate(order.placedAt),
@@ -298,7 +307,9 @@ export async function correctBirthDetails(
     if (lostRace(error)) throw new AppError("stale", "The order changed. Look at it again");
     if (!isStoreError(error) || error.code !== "unknown_outcome") throw error;
     const now = await store.get("orders", order.$id);
-    if (now?.birthProfileId !== birthProfileId) {
+    // Somebody else's correction would have the same ID, but not the same details.
+    const saved = await store.get(TABLE, birthProfileId);
+    if (now?.birthProfileId !== birthProfileId || saved?.inputHash !== sealed.inputHash) {
       throw new AppError("unknown_outcome", "The correction could not be confirmed");
     }
   }

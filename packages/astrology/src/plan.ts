@@ -67,6 +67,11 @@ export function planFor(window: BirthWindow, isExact: boolean): CallPlan {
   return { ...DHAN_YOG_PLAN, slots: DHAN_YOG_PLAN.slots.filter(isUseful) };
 }
 
+function outlookEnd(fromIso: string): number {
+  const until = new Date(fromIso);
+  return until.setUTCFullYear(until.getUTCFullYear() + OUTLOOK_YEARS);
+}
+
 /**
  * The main periods that the years after `from` touch. The shortest main period is six years, so
  * five years never touch more than two. `from` is the order date, so a later retry asks the same.
@@ -76,12 +81,13 @@ export function outlookPeriods(
   fromIso: string,
 ): readonly DashaPeriod[] {
   const from = Date.parse(fromIso);
-  const until = new Date(from);
-  until.setUTCFullYear(until.getUTCFullYear() + OUTLOOK_YEARS);
-  return periods
-    .filter((p) => momentMs(p.end) > from && momentMs(p.start) < until.getTime())
-    .slice(0, 2);
+  const until = outlookEnd(fromIso);
+  return periods.filter((p) => momentMs(p.end) > from && momentMs(p.start) < until).slice(0, 2);
 }
+
+/** The nine periods last 120 years at most, so for a very old person they may end too early. */
+export const outlookIsCovered = (periods: readonly DashaPeriod[], fromIso: string) =>
+  momentMs(periods.at(-1)!.end) >= outlookEnd(fromIso);
 
 export interface Estimate {
   readonly calls: number;

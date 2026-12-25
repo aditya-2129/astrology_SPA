@@ -32,6 +32,8 @@ const BODIES = {
   Saturn: Body.Saturn,
 } as const;
 
+/** Degrees a day. Slower than this, nobody can say in which direction a planet moves. */
+export const STANDING = 0.003;
 const HOUR_IN_DAYS = 1 / 24;
 const turn = (degree: number) => ((degree % 360) + 360) % 360;
 /** From one point to the other on the shorter way, with its direction. */

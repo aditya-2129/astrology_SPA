@@ -1,5 +1,10 @@
 /** Fixed facts of Vedic astrology that answers are checked against. */
-export { ascendantDegree, expectedAyanamsha, type BirthMoment } from "@arthaveda/core";
+export {
+  ascendantDegree,
+  expectedAyanamsha,
+  risingDegrees,
+  type BirthMoment,
+} from "@arthaveda/core";
 
 export const SIGNS = [
   "Aries",

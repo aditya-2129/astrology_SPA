@@ -26,7 +26,7 @@ import {
   type ResultInput,
   type SavedAnswer,
 } from "@arthaveda/astrology";
-import { birthMs, type TimeMargin } from "@arthaveda/core";
+import { birthMs, risingDegrees, type TimeMargin } from "@arthaveda/core";
 import { readBirthOf, scopedStore, type MadeUpBirth } from "@arthaveda/database";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
 import { BIRTH, LEASE, NOW, TOWN, astrologyFixture } from "./astrology-fixture.ts";
@@ -51,9 +51,11 @@ async function done(birth: MadeUpBirth) {
     answers: outcome.answers,
     mode: "simulated",
     birthMs: birthMs(settled.birth),
+    coversOutlook: true,
   };
   return { ...all, outcome, input, result: outcome.result };
 }
+const settledOf = (input: ResultInput) => input as unknown as { birth: BirthInput };
 const value = <T>(result: CalculationResult, id: string) => result.findings[id]!.value as T;
 const detailOf = (run: () => unknown) => {
   try {
@@ -155,6 +157,72 @@ describe("one common format (N)", () => {
       const { start } = value<{ start: Record<string, string> }>(result, "dasha.main.2");
       expect(start.earliest! <= start.date! && start.date! <= start.latest!).toBe(true);
     }
+  });
+});
+
+describe("never more certain than it is", () => {
+  const at = (birthDate: string, birthTime: string, over: Partial<MadeUpBirth> = {}) =>
+    done({ ...BIRTH, birthDate, birthTime, place: { offsetStatus: "confirmed" }, ...over });
+
+  it("a house is not certain while a planet in it, or next door, stands on a border", async () => {
+    let open = 0;
+    for (let n = 0; n < 40; n += 1) {
+      const day = String(1 + (n % 28)).padStart(2, "0");
+      const { result } = await at(
+        `19${70 + (n % 30)}-0${1 + (n % 9)}-${day}`,
+        `${10 + (n % 13)}:07`,
+      );
+      for (const chart of ["d1", "d2", "d4", "d9", "d10"]) {
+        for (let house = 1; house <= 12; house += 1) {
+          const found = result.findings[`${chart}.house.${house}`]!;
+          const { planets } = found.value as { planets: string[] };
+          const near = planets.filter(
+            (p) => result.findings[`${chart}.planet.${p}`]!.certainty === "near_border",
+          );
+          if (near.length === 0) continue;
+          open += 1;
+          expect(found.certainty).toBe("near_border");
+        }
+      }
+    }
+    expect(open).toBeGreaterThan(5);
+  });
+
+  it("a planet that turns around within the time has no direction", async () => {
+    // Mercury turned within these days of 1990. Somewhere in them it stands still.
+    const directions = new Set<unknown>();
+    for (let hour = 0; hour < 24 * 4; hour += 3) {
+      const day = 21 + Math.floor(hour / 24);
+      const time = `${String(hour % 24).padStart(2, "0")}:10`;
+      const { result } = await at(`1990-04-${day}`, time);
+      directions.add(value<{ isRetrograde: unknown }>(result, "d1.planet.mercury").isRetrograde);
+    }
+    expect(directions).toEqual(new Set([false, null, true]));
+  });
+
+  it("very old: the years after the last period are named as left out", async () => {
+    const { result } = await at("1907-06-01", "04:47");
+    expect(result.omitted["dasha.sub.1.1"]).toBe("periods_ended");
+    const partly = (await at("1912-03-05", "04:47")).result;
+    expect(partly.findings["dasha.sub.1.1"]).toBeDefined();
+    expect(partly.omitted["dasha.sub.2.9"]).toBe("periods_ended");
+  });
+
+  it("far north, the ascendant is compared too", async () => {
+    const town = { ...TOWN, latitude: 60.17, longitude: 24.94, zone: "Europe/Helsinki" };
+    const { input } = await at("1987-11-23", "04:47", { town });
+    const { birth } = settledOf(input);
+    const planets = input.answers.get("planets")!.value as Positions;
+    const fits = (degree: number) =>
+      detailOf(() =>
+        mustFit("planets", { ...planets, ascendant: { ...planets.ascendant, degree } }, { birth }),
+      );
+    expect(fits(planets.ascendant.degree)).toBe("accepted");
+    // The other usual way to measure latitude is accepted as well.
+    const both = risingDegrees(birth);
+    expect(both).toHaveLength(2);
+    expect(both.map(fits)).toEqual(["accepted", "accepted"]);
+    expect(fits((planets.ascendant.degree + 20) % 360)).toBe("ascendant_differs");
   });
 });
 

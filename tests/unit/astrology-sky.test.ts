@@ -188,7 +188,10 @@ describe.runIf(existsSync(SAVED))("the saved real answers", () => {
     let verdict = "good";
     try {
       const window = windowOf(birth, 0);
-      const more = { isExact: true, offsetConfirmed: false, mode: "live" } as const;
+      const more = {
+        ...{ isExact: true, offsetConfirmed: false, coversOutlook: true },
+        mode: "live",
+      } as const;
       buildResult({ answers, window, ...more, birthMs: birthMs(birth) });
     } catch (error) {
       // The code of the check only, never a paid value.

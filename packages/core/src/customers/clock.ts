@@ -69,7 +69,14 @@ export function possibleOffsets(zone: string, date: string, time: string): reado
 
 /** Why an offset needs a person. */
 export type OffsetDoubt =
-  "war_change" | "city_time" | "before_1970" | "before_1906" | "clock_unknown" | "clock_change";
+  | "war_change"
+  | "city_time"
+  | "before_1970"
+  | "before_1906"
+  | "foreign_rule"
+  | "zone_unclear"
+  | "clock_unknown"
+  | "clock_change";
 
 export type ClockChoice = "first" | "second" | "unknown";
 
@@ -87,6 +94,9 @@ export type OffsetResult =
 
 export interface OffsetQuestion {
   readonly zone: string;
+  /** As in the town list. */
+  readonly country?: string;
+  readonly state?: string;
   readonly latitude: number;
   readonly longitude: number;
   readonly date: string;
@@ -105,11 +115,20 @@ const CITY_TIMES = [
   { latitude: 22.57, longitude: 88.36, until: "1949-01-01" },
 ];
 const CITY_KM = 40;
+/** Under Portugal and France. The data for India says nothing about their clocks. */
+const FOREIGN_RULE: Readonly<Record<string, string>> = {
+  Goa: "1962-01-01",
+  "Dadra and Nagar Haveli and Daman and Diu": "1962-01-01",
+  Puducherry: "1955-01-01",
+};
 
 function doubtAbout(q: OffsetQuestion): OffsetDoubt | null {
+  // Two towns that the list files under India with another country's clock.
+  if (q.country === "IN" && q.zone !== INDIA_ZONE) return "zone_unclear";
   if (q.date >= "1970-01-01") return null;
   if (q.zone !== INDIA_ZONE) return "before_1970";
   if (q.date < "1906-01-02") return "before_1906";
+  if (q.country === "IN" && q.date < (FOREIGN_RULE[q.state ?? ""] ?? "")) return "foreign_rule";
   const day = Date.parse(q.date);
   if (WAR_CHANGES.some((change) => Math.abs(day - Date.parse(change)) <= 7 * DAY_MS)) {
     return "war_change";

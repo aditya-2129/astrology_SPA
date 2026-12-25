@@ -33,10 +33,14 @@ interface Entry {
 export interface TownList {
   readonly byId: ReadonlyMap<string, Entry>;
   readonly entries: readonly Entry[];
+  /** By the first two letters of each name, so a search looks at few towns. */
+  readonly byStart: ReadonlyMap<string, readonly Entry[]>;
 }
 
 export const MAX_TOWN_MATCHES = 10;
 const MAX_QUERY = 80;
+
+const startOf = (name: string) => [...name].slice(0, 2).join("");
 
 export function readTowns(text: string): TownList {
   const entries = text
@@ -65,7 +69,15 @@ export function readTowns(text: string): TownList {
         region: ` ${foldName(`${district} ${state} ${country} ${countryName(country!)}`)}`,
       };
     });
-  return { entries, byId: new Map(entries.map((e) => [e.town.id, e])) };
+  const byStart = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    for (const start of new Set(entry.names.split("|").filter(Boolean).map(startOf))) {
+      const some = byStart.get(start);
+      if (some) some.push(entry);
+      else byStart.set(start, [entry]);
+    }
+  }
+  return { entries, byStart, byId: new Map(entries.map((e) => [e.town.id, e])) };
 }
 
 let list: TownList | undefined;
@@ -86,7 +98,7 @@ export function findTowns(query: string, from: TownList = towns()): readonly Tow
   if ([...name].length < 2) return [];
   const words = where.filter(Boolean).flatMap((part) => part.split(" "));
   const found: { readonly entry: Entry; readonly rank: number }[] = [];
-  for (const entry of from.entries) {
+  for (const entry of from.byStart.get(startOf(name)) ?? []) {
     if (!entry.names.includes(`|${name}`)) continue;
     if (!words.every((word) => entry.region.includes(` ${word}`))) continue;
     const isWhole = entry.names.includes(`|${name}|`);

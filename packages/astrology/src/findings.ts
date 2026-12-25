@@ -28,7 +28,7 @@ import {
 } from "./names.ts";
 import { DHAN_YOG_PLAN } from "./plan.ts";
 import { must } from "./reading.ts";
-import { DAY_MS } from "./rules.ts";
+import { DAY_MS, dividedSign, signIndex } from "./rules.ts";
 import { ayanamshaOf, wayTo } from "./sky.ts";
 import {
   DIVIDED_CHARTS,
@@ -58,6 +58,8 @@ export type Omission =
   | "needs_exact_time"
   /** AstrologyAPI has it, and we decided not to use it. */
   | "not_supported"
+  /** For a very old person: the known periods do not reach that far. */
+  | "periods_ended"
   /** Nobody could show that it is what it seems to be. */
   | "not_verified";
 
@@ -131,6 +133,8 @@ export interface ResultInput {
   readonly offsetConfirmed: boolean;
   readonly mode: CallMode;
   readonly birthMs: number;
+  /** False for a very old person: the known periods end before the five years do. */
+  readonly coversOutlook: boolean;
 }
 
 const low = <T extends string>(text: T) => text.toLowerCase() as Lowercase<T>;
@@ -240,25 +244,33 @@ export function buildResult(input: ResultInput): CalculationResult {
     source: FindingSource,
     rising: Sign,
     risingStays: boolean,
-    placed: readonly { planet: Planet; sign: Sign; stays: boolean; more?: object }[],
+    indexOf: (degree: number) => number,
+    placed: readonly { planet: Planet; sign: Sign; more?: object }[],
     risingMore: object = {},
   ) => {
+    const all = placed.map((p) => {
+      const possible = window.resultsOf(p.planet, indexOf);
+      return { ...p, possible, stays: possible.size === 1 };
+    });
     const from = SIGNS.indexOf(rising);
     const houseOf = (sign: Sign) => ((SIGNS.indexOf(sign) - from + 12) % 12) + 1;
     addIf(risingStays, `${name}.ascendant`, { sign: low(rising), ...risingMore }, source);
-    const known = placed.filter((p) => p.stays || isExact);
+    const known = all.filter((p) => p.stays || isExact);
     for (const house of TWELVE) {
-      const sign = SIGNS[(from + house - 1) % 12]!;
+      const index = (from + house - 1) % 12;
+      const sign = SIGNS[index]!;
+      /** A planet on a border may stand here or next door. */
+      const isOpen = all.some((p) => !p.stays && (p.sign === sign || p.possible.has(index)));
       const value = {
         sign: low(sign),
         lord: low(SIGN_LORDS[sign]),
         planets: known.filter((p) => p.sign === sign).map((p) => low(p.planet)),
         // False: a planet whose sign is not certain may stand here as well.
-        isComplete: known.length === placed.length,
+        isComplete: isExact || !isOpen,
       };
-      addIf(risingStays, `${name}.house.${house}`, value, source);
+      addIf(risingStays && !(isExact && isOpen), `${name}.house.${house}`, value, source);
     }
-    for (const { planet, sign, stays, more } of placed) {
+    for (const { planet, sign, stays, more } of all) {
       const house = risingStays || isExact ? houseOf(sign) : null;
       const isSure = stays && (risingStays || !isExact);
       const value = { sign: low(sign), house, ...more } as FindingValue;
@@ -270,11 +282,15 @@ export function buildResult(input: ResultInput): CalculationResult {
     planetSource,
     ascendant.sign,
     window.sign.Ascendant,
+    signIndex,
     planets.map(({ planet, sign, degree, retrograde }) => ({
       planet,
       sign,
-      stays: window.sign[planet],
-      more: { ...degreeOf(planet, degree), isRetrograde: retrograde },
+      more: {
+        ...degreeOf(planet, degree),
+        // Null: it was turning around.
+        isRetrograde: window.direction(planet) ? retrograde : null,
+      },
     })),
     degreeOf("Ascendant", ascendant.degree),
   );
@@ -307,10 +323,10 @@ export function buildResult(input: ResultInput): CalculationResult {
       sourceOf(key, "recalculated"),
       divided.ascendant,
       window.divided(key, "Ascendant"),
+      (degree) => dividedSign(key, degree),
       PLANETS.map((planet) => ({
         planet,
         sign: divided.signs.find((s) => s.planets.includes(planet))!.sign,
-        stays: window.divided(key, planet),
       })),
     );
   }
@@ -338,17 +354,25 @@ export function buildResult(input: ResultInput): CalculationResult {
   if (main) periods("major_vdasha", "dasha.main");
   else leaveOut("dasha.main", "changes_in_margin");
   let subLists = 0;
+  let isOver = !input.coversOutlook;
   for (const list of [1, 2]) {
     const slot = `sub_vdasha.${list}`;
     if (answers.has(slot)) periods(slot, `dasha.sub.${list}`);
-    else if (main && (isExact || window.subPeriods)) continue;
-    else leaveOut(`dasha.sub.${list}`, "changes_in_margin");
+    else if (!main || !(isExact || window.subPeriods)) {
+      leaveOut(`dasha.sub.${list}`, "changes_in_margin");
+    } else if (isOver) {
+      // Said once, for the years after the last period.
+      leaveOut(`dasha.sub.${list}`, "periods_ended");
+      isOver = false;
+    } else continue;
     subLists = list;
   }
 
   // Strengths and points.
   const strengths = valueOf<readonly PlanetStrength[] | undefined>("shadbala");
   const houses = valueOf<readonly HouseStrength[] | undefined>("bhavabala");
+  // They also depend on whose sign each planet stands in, so on all signs.
+  const strengthStays = (planet: Planet) => window.points && window.strength(planet);
   for (const planet of VISIBLE_PLANETS) {
     const id = `strength.planet.${low(planet)}`;
     if (!strengths) {
@@ -358,7 +382,7 @@ export function buildResult(input: ResultInput): CalculationResult {
     const { virupa, required, percent, strong } = strengths.find((s) => s.planet === planet)!;
     const rank = 1 + strengths.filter((s) => s.percent > percent).length;
     const value = { virupa, required, percent, isStrong: strong, rank };
-    add(id, value, "certain", sourceOf("shadbala", "consistent"));
+    addIf(strengthStays(planet), id, value, sourceOf("shadbala", "consistent"));
   }
   for (const house of TWELVE) {
     const id = `strength.house.${house}`;
@@ -368,7 +392,7 @@ export function buildResult(input: ResultInput): CalculationResult {
     }
     const { virupa, percent, rank } = houses[house - 1]!;
     addIf(
-      window.sign.Ascendant,
+      VISIBLE_PLANETS.every(strengthStays),
       id,
       { virupa, percent, rank },
       sourceOf("bhavabala", "consistent"),

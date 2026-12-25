@@ -3,9 +3,9 @@
  * One rule for every result: only what does not change is certain.
  * See docs/phase-08/implementation-plan.md section 4.
  */
-import { ascendantDegree, birthMs, type PlacedMoment } from "@arthaveda/core";
+import { ascendantDegree, birthMs, risingDegrees, type PlacedMoment } from "@arthaveda/core";
 import { DIVISIONS, dividedSign, signIndex, type DividedChart } from "./rules.ts";
-import { skyAt, wayTo, type Sky } from "./sky.ts";
+import { STANDING, skyAt, wayTo, type Sky } from "./sky.ts";
 import {
   DASHA_YEARS,
   NAKSHATRA_DEGREES,
@@ -30,11 +30,17 @@ export interface BirthWindow {
   readonly sky: Sky;
   /** The same result for every possible degree of this point. */
   holds(point: Point, resultOf: (degree: number) => number): boolean;
+  /** Every result that a possible degree of this point gives. */
+  resultsOf(point: Point, resultOf: (degree: number) => number): ReadonlySet<number>;
   /** The most degrees between the point at the given time and at any possible one. */
   reach(point: Point): number;
   readonly sign: Readonly<Record<Point, boolean>>;
   readonly nakshatra: Readonly<Record<Point, boolean>>;
   divided(chart: DividedChart, point: Point): boolean;
+  /** False while a planet turns around and may have moved either way. */
+  direction(planet: Planet): boolean;
+  /** No border that Shadbala looks at lies between the possible degrees. */
+  strength(planet: Planet): boolean;
   /** All signs and the ascendant: what Ashtakavarga is made of. */
   readonly points: boolean;
   /** Days by which the periods may begin earlier or later. Null when even their order may differ. */
@@ -47,6 +53,18 @@ export interface BirthWindow {
 export const nakshatraIndex = (degree: number) => Math.floor(degree / NAKSHATRA_DEGREES) % 27;
 export const quarterIndex = (degree: number) => Math.floor(degree / PADA_DEGREES) % 108;
 
+/** Shadbala uses seven divisions of a sign. This number grows at each of their borders. */
+function strengthPart(degree: number): number {
+  const equal = [30 / 2, 30 / 3, 30 / 7, 30 / 9, 30 / 12];
+  // The unequal parts of D30, for odd and for even signs.
+  const unequal = [5, 10, 12, 18, 20, 25].filter((border) => degree % 30 >= border).length;
+  return (
+    equal.reduce((sum, part) => sum + Math.floor(degree / part), 0) +
+    Math.floor(degree / 30) * 6 +
+    unequal
+  );
+}
+
 export function windowOf(birth: PlacedMoment, marginMinutes: number): BirthWindow {
   const margin = Math.max(marginMinutes, EXACT_MARGIN);
   const utc = birthMs(birth);
@@ -58,17 +76,19 @@ export function windowOf(birth: PlacedMoment, marginMinutes: number): BirthWindo
   // The ascendant crosses a whole sign in two hours, so its ends alone would say too little.
   degrees.Ascendant = [];
   for (let minutes = -margin; minutes <= margin; minutes += 1) {
-    degrees.Ascendant.push(ascendantDegree(birth, minutes));
+    degrees.Ascendant.push(...risingDegrees(birth, minutes));
   }
-  const holds = (point: Point, resultOf: (degree: number) => number) => {
+  const resultsOf = (point: Point, resultOf: (degree: number) => number) => {
     const results = new Set<number>();
     for (const degree of degrees[point]) {
       for (const by of [-SKY_TOLERANCE, 0, SKY_TOLERANCE]) {
         results.add(resultOf((degree + by + 360) % 360));
       }
     }
-    return results.size === 1;
+    return results;
   };
+  const holds = (point: Point, resultOf: (degree: number) => number) =>
+    resultsOf(point, resultOf).size === 1;
   const all = (test: (point: Point) => boolean) =>
     Object.fromEntries([...PLANETS, "Ascendant" as const].map((p) => [p, test(p)])) as Record<
       Point,
@@ -90,13 +110,19 @@ export function windowOf(birth: PlacedMoment, marginMinutes: number): BirthWindo
     marginMinutes: margin,
     sky,
     holds,
+    resultsOf,
     reach(point) {
-      const given = degrees[point][(degrees[point].length - 1) / 2]!;
+      const given = point === "Ascendant" ? ascendantDegree(birth) : sky[point].degree;
       return Math.max(...degrees[point].map((degree) => Math.abs(wayTo(given, degree))));
     },
     sign,
     nakshatra: all((point) => holds(point, quarterIndex)),
     divided: (chart, point) => holds(point, (degree) => dividedSign(chart, degree)),
+    direction(planet) {
+      const speeds = skies.map((s) => s[planet].speed);
+      return speeds.every((s) => s >= STANDING) || speeds.every((s) => s <= -STANDING);
+    },
+    strength: (planet) => holds(planet, strengthPart),
     points: [...VISIBLE_PLANETS, "Ascendant" as const].every((point) => sign[point]),
     periodShift,
     reachOfPeriods,

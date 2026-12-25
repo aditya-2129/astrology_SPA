@@ -44,7 +44,14 @@ import { prepareCall, sendCall, type Sender } from "./connection.ts";
 import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.ts";
 import { mustFit } from "./fit.ts";
 import { type DashaPeriod, type OperationInput } from "./input.ts";
-import { estimatePlan, outlookPeriods, planFor, type Estimate, type PlanSlot } from "./plan.ts";
+import {
+  estimatePlan,
+  outlookIsCovered,
+  outlookPeriods,
+  planFor,
+  type Estimate,
+  type PlanSlot,
+} from "./plan.ts";
 import { isSimulatedSender } from "./senders/simulated.ts";
 import {
   DEFAULT_TIMEOUT_MS,
@@ -445,7 +452,10 @@ async function calculate(
   let result: CalculationResult;
   try {
     const at = birthMs(birth);
-    result = buildResult({ answers, window, isExact, offsetConfirmed, mode, birthMs: at });
+    const main = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
+    const coversOutlook = !main || outlookIsCovered(main, order.placedAt);
+    const about = { window, isExact, offsetConfirmed, coversOutlook };
+    result = buildResult({ answers, ...about, mode, birthMs: at });
   } catch (error) {
     if (!isAstrologyError(error)) throw error;
     // Each answer was good alone. Together they are not, so nothing is made of them.

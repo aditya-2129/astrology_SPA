@@ -111,6 +111,19 @@ describe("historical time offsets (T)", () => {
     expect(ask("1950-01-01", "09:00", { latitude: 18.52, longitude: 73.86 })).toEqual(found(5.5));
   });
 
+  it("does not trust India's clock for places under Portugal or France, or filed elsewhere", () => {
+    const ask = (state: string, date: string, zone = "Asia/Kolkata") => {
+      const place = { zone, country: "IN", state, latitude: 15.5, longitude: 73.8 };
+      const answer = settleOffset({ ...place, date, time: "09:00" });
+      return answer.kind === "found" ? answer.doubt : answer.kind;
+    };
+    expect(ask("Goa", "1961-06-01")).toBe("foreign_rule");
+    expect(ask("Goa", "1962-06-01")).toBeNull();
+    expect(ask("Puducherry", "1950-06-01")).toBe("foreign_rule");
+    expect(ask("Kerala", "1950-06-01")).toBeNull();
+    expect(ask("Jammu and Kashmir", "1990-06-01", "Asia/Karachi")).toBe("zone_unclear");
+  });
+
   it("notices a rough time that may lie on either side of a change", () => {
     const york = place("America/New_York");
     const at = (time: string, marginMinutes: number) =>

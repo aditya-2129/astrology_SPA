@@ -1,6 +1,6 @@
 /** A person corrects the birth details of a waiting order: groups C and W of the Phase 08 plan. */
 import { describe, expect, it } from "vitest";
-import { createSeededIdSource, createLogger } from "@arthaveda/core";
+import { StoreError, createSeededIdSource, createLogger } from "@arthaveda/core";
 import { createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
   correctBirthDetails,
@@ -135,6 +135,10 @@ describe("correcting birth details (C)", () => {
     // Saving the same again would only hold it again.
     expect(await refused(w.correct(order.$id, { birthTime: "05:10" }))).toBe("offset_unsure");
     expect(await refused(w.correct(order.$id, { offsetSeconds: 90_000 }))).toBe("offset");
+    // Minutes instead of seconds, or the wrong sign.
+    for (const offsetSeconds of [330, -17_460]) {
+      expect(await refused(w.correct(order.$id, { offsetSeconds }))).toBe("offset_far");
+    }
     await w.correct(order.$id, { offsetSeconds: 17_460 });
     expect(await w.run(createSimulatedSender())).toMatchObject({ succeeded: 1 });
   });
@@ -226,6 +230,41 @@ describe("at the same moment (W)", () => {
     ]);
     expect(both.sort()).toEqual(["accepted", "stale"]);
     expect(w.rows("birth_profiles")).toHaveLength(2);
+  });
+
+  it("after a lost answer, somebody else's correction is not reported as one's own", async () => {
+    const w = world();
+    const { order } = await w.order();
+    const by = (actorId: string, birthTime: string, store: RowStore = w.store) =>
+      refused(
+        correctBirthDetails(
+          { store: scopedStore(store, "birth_correction"), keys: w.keys, clock: w.clock },
+          {
+            orderId: order.$id,
+            actorId,
+            reason: "customer_corrected",
+            requestId: "cli_t",
+            change: { birthTime },
+          },
+        ),
+      );
+    const lost: RowStore = {
+      get: w.store.get.bind(w.store),
+      list: w.store.list.bind(w.store),
+      commit: async () => {
+        expect(await by("owner-2", "11:11")).toBe("accepted");
+        throw new StoreError("unknown_outcome", "lost");
+      },
+    };
+    expect(await by("owner-1", "22:22", lost)).toBe("unknown_outcome");
+    const kept: RowStore = {
+      ...lost,
+      commit: async (ops) => {
+        await w.store.commit(ops);
+        throw new StoreError("unknown_outcome", "lost");
+      },
+    };
+    expect(await by("owner-1", "22:22", kept)).toBe("accepted");
   });
 
   it("a cancellation wins, and nothing about the person comes back", async () => {

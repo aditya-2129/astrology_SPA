@@ -30,13 +30,13 @@ import {
   periodStartMs,
   type DividedChart,
 } from "./rules.ts";
-import { skyAt } from "./sky.ts";
+import { STANDING, skyAt } from "./sky.ts";
 import { SKY_TOLERANCE } from "./window.ts";
 import {
   ASHTAKVARGA_TOTALS,
   SIGNS,
   VISIBLE_PLANETS,
-  ascendantDegree,
+  risingDegrees,
   degreesApart,
   nakshatraLordOf,
   type Sign,
@@ -81,8 +81,6 @@ function periodsFit(periods: readonly DashaPeriod[], moon: PlanetPosition, birth
   mustAgree(momentMs(first.start) / DAY_MS, start / DAY_MS, 5, "period_moon");
 }
 
-/** Degrees a day. */
-const STANDING = 0.003;
 /** The ascendant moves this far in 24 seconds. */
 const RISING_LIMIT = 0.1;
 
@@ -124,11 +122,12 @@ export function mustFit(key: OperationKey, value: unknown, earlier: EarlierAnswe
       // While it turns around, a planet stands almost still.
       must(Math.abs(own.speed) < STANDING || retrograde === own.speed < 0, "direction_differs");
     }
-    // Far north and south, two usual ways to measure latitude give different answers.
-    if (Math.abs(birth.latitude) < 60) {
-      const rising = ascendantDegree(birth);
-      must(degreesApart(positions.ascendant.degree, rising) <= RISING_LIMIT, "ascendant_differs");
-    }
+    must(
+      risingDegrees(birth).some(
+        (rising) => degreesApart(positions.ascendant.degree, rising) <= RISING_LIMIT,
+      ),
+      "ascendant_differs",
+    );
     if (astro) chartsAgree(astro, positions);
     return;
   }

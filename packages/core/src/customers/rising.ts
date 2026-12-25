@@ -43,6 +43,22 @@ export function ascendantDegree(birth: PlacedMoment, minutesLater = 0): number {
   return ((sidereal % 360) + 360) % 360;
 }
 
+/** From here on, the two usual ways to measure latitude give noticeably different answers. */
+const FAR_NORTH_OR_SOUTH = 60;
+/** What the flattening of the Earth does to the slope of a latitude. */
+const FLATTENED = 0.99330562;
+
+/**
+ * Everything that may have been rising at that minute: one degree, or far north and south one for
+ * each way to measure latitude. We cannot know which of them AstrologyAPI uses there.
+ */
+export function risingDegrees(birth: PlacedMoment, minutesLater = 0): readonly number[] {
+  const usual = ascendantDegree(birth, minutesLater);
+  if (Math.abs(birth.latitude) < FAR_NORTH_OR_SOUTH) return [usual];
+  const latitude = Math.atan(FLATTENED * Math.tan(birth.latitude * RADIANS)) / RADIANS;
+  return [usual, ascendantDegree({ ...birth, latitude }, minutesLater)];
+}
+
 /** Closer to a border than this, our formula cannot say on which side a point is. */
 export const RISING_TOLERANCE = 0.05;
 
@@ -50,9 +66,10 @@ export const RISING_TOLERANCE = 0.05;
 export function possibleRisingSigns(birth: PlacedMoment, marginMinutes: number): readonly number[] {
   const signs = new Set<number>();
   for (let minute = -marginMinutes; minute <= marginMinutes; minute += 1) {
-    const degree = ascendantDegree(birth, minute);
-    for (const near of [degree - RISING_TOLERANCE, degree + RISING_TOLERANCE]) {
-      signs.add(Math.floor(((near + 360) % 360) / 30));
+    for (const degree of risingDegrees(birth, minute)) {
+      for (const near of [degree - RISING_TOLERANCE, degree + RISING_TOLERANCE]) {
+        signs.add(Math.floor(((near + 360) % 360) / 30));
+      }
     }
   }
   return [...signs];
