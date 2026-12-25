@@ -29,6 +29,7 @@ import { CALCULATION_TABLES } from "./astrology-hosted-checks.ts";
 import { outcomeOf } from "./checkout-hosted-checks.ts";
 import { CONTENT_TABLES } from "./content-hosted-checks.ts";
 import { openHostedSession, patiently, reportFailure } from "./hosted-session.ts";
+import { confirmed } from "./report-hosted-shared.ts";
 import { REPORT_TABLES, isReportTable, runReportChecks } from "./report-hosted-checks.ts";
 
 const DIST = resolve(import.meta.dirname, "../dist");
@@ -125,6 +126,11 @@ async function main(): Promise<void> {
   } finally {
     console.log("A5. Removing exactly the noted rows ...");
     cleaned = await cleanUp();
+    // One dropped connection must not leave a row behind.
+    for (let more = 1; cleaned.left > 0 && more <= 3; more += 1) {
+      const { removed, left } = await cleanUp();
+      cleaned = { removed: cleaned.removed + removed, left };
+    }
     console.log(`   Removed ${cleaned.removed}, left ${cleaned.left}.`);
   }
   const { results, measured } = report;
@@ -135,9 +141,12 @@ async function main(): Promise<void> {
   }
   console.log("A6. Comparing ...");
   const after = await look(REPORT_TABLES);
+  // The list of migrations is kept in the settings and gets one line when tables were added.
+  const isExpected = ([table, total]: [string, number]) =>
+    after.rows[table] === total + (table === "settings" && creates.length > 0 ? 1 : 0);
   const same =
     JSON.stringify(after) === JSON.stringify(before) &&
-    Object.entries(untouched.rows).every(([table, total]) => after.rows[table] === total);
+    Object.entries(untouched.rows).every(isExpected);
   console.log(`   Same as before: ${same}. Measured: ${JSON.stringify(measured)}`);
   if (!same) console.log(`   Now: ${JSON.stringify(after)}`);
   const passed = results.filter((r) => r.ok).length;
@@ -147,12 +156,12 @@ async function main(): Promise<void> {
   let added: Record<string, unknown> | null = null;
   if (isGood) {
     console.log("A7. Adding the new and changed texts as checked by AI ...");
-    const texts = await importer.importItems(content);
-    const textsAgain = await importer.importItems(content);
+    const texts = await confirmed(() => importer.importItems(content));
+    const textsAgain = await confirmed(() => importer.importItems(content));
     console.log("A8. Adding the form, the call plan and the report as in review ...");
     const store = scopedStore(rows, "definition_import");
-    const definitions = await importDefinitions(store, readDefinitionFile());
-    const definitionsAgain = await importDefinitions(store, readDefinitionFile());
+    const definitions = await confirmed(() => importDefinitions(store, readDefinitionFile()));
+    const definitionsAgain = await confirmed(() => importDefinitions(store, readDefinitionFile()));
     const head = await readContentHead(scopedStore(rows, "content_reader"), DHAN_YOG_CONTENT);
     added = {
       texts: texts.added.length,

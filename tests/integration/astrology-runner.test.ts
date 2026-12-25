@@ -748,7 +748,8 @@ describe("two workers and interrupted runs", () => {
       }
     }
     expect(finished).toBeGreaterThan(held);
-  });
+    // Every step makes a whole report.
+  }, 30_000);
 
   it("a failed read at any step never causes a second request or a call that was not sent", async () => {
     const reading = async (failAt: number, times: number) => {

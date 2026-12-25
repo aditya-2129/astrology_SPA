@@ -57,7 +57,7 @@ Built in step 4. Types are in `@arthaveda/admin/contract`, the only admin import
 
 - `key*` in the first draft row is `idempotencyKey`; `key` there is the setting key.
 - `expectedRev` is `null` to create a flag, language or provider.
-- "by key": `content.draft` for `site.notice`, `report.chapters`, `report.rules`; `config.draft` for the rest.
+- "by key": `content.draft` for `site.notice`, `report.chapters`, `report.rules`; `config.draft` for the rest. `report.chapters` and `report.rules` are marked "not used" since Phase 11.
 - `selfApproval`: `none`, `allowed` (the owner, while nobody else can publish: say so before publishing. A support, analyst, reviewer or content member does not change this; an administrator does) or `refused` (publish answers `self_approval`).
 - Each setting has `locked`, `canDraft`, `fixedFields`, `live`, `liveSources[]` and `revisions[]` (with `mine`).
 - `publishedBy`, `updatedBy` and `actorId` are user IDs. Match them to names from GET `members` (owners only).
@@ -130,3 +130,16 @@ Reading needs `config.read`. `content.approve` and `content.publish` belong to t
 | POST `content/rollback`             | `content.publish`, fresh | `{toRelease, approvedChecksum, expectedActivation, idempotencyKey}` → the same                                         |
 
 Every release is marked `test`. No other mark exists yet, so nothing here can reach a real customer.
+
+## Reports (Phase 11)
+
+For the roles owner and reviewer. A list shows an order number, never a name, contact or birth detail. Opening a report shows chart values, so each opening is written to the activity first.
+
+| Method and path            | Capability              | Body or query → data                                                                                                      |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET `reports`              | `reviews.read`          | → `ReportList` in the contract: what waits, the newest others                                                             |
+| GET `reports/[id]`         | `reviews.read`          | `?version=` → `ReportDetail`: the versions, one report, why it waits, decisions, what may be done                         |
+| POST `reports/[id]/decide` | `reviews.decide`, fresh | `{version, decision, note?}` → `{decision}`. `approved` or `rejected`. The note refuses numbers, dates, links and emails  |
+| POST `reports/[id]/remake` | `reviews.decide`, fresh | `{after}` → `{version}`. Today's published texts and chapters, saved answers, no new call. It waits for an approval again |
+
+`[id]` is the order ID. More error codes: `report_blocked` (409), `nothing_published` and `reports_closed` (503: this website has no key for saved reports).

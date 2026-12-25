@@ -188,6 +188,37 @@ describe("a save that goes wrong", () => {
     expect(sender.requests).toHaveLength(asked);
   });
 
+  it.each(["lost on the way", "saved, but the answer is lost"])(
+    "still ends with one report when one write at any step is %s",
+    async (how) => {
+      for (let at = 1; ; at += 1) {
+        const w = await reportWorld();
+        const { order } = await w.order(CLEAR_BIRTH);
+        let writes = 0;
+        const store = withCommit(w, async (operations) => {
+          writes += 1;
+          if (writes !== at) return w.store.commit(operations);
+          if (how !== "lost on the way") await w.store.commit(operations);
+          throw new StoreError("unknown_outcome", "The connection broke");
+        });
+        const sender = createSimulatedSender();
+        expect(await w.run(sender, { store }), `write ${at}`).toMatchObject({ succeeded: 1 });
+        if (writes < at) {
+          expect(at).toBeGreaterThan(20);
+          return;
+        }
+        expect(w.rows("reports")).toHaveLength(1);
+        expect((await w.orderNow(order.$id)).status).toBe("delivery_pending");
+        expect(new Set(sender.requests).size).toBe(sender.requests.length);
+        const counted = w.rows("usage_counters").map((row) => Number(row.consumed));
+        const used = w.rows("provider_usage").filter((row) => row.status !== "released");
+        const total = used.reduce((sum, row) => sum + Number(row.estimatedMicros), 0);
+        expect(counted).toEqual([total, total]);
+      }
+    },
+    30_000,
+  );
+
   it("two workers at once save one report, and a slow one saves nothing", async () => {
     const w = await reportWorld();
     const { order } = await w.order(CLEAR_BIRTH);

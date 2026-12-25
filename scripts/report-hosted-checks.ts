@@ -40,7 +40,7 @@ import {
   type World,
 } from "./astrology-hosted-checks.ts";
 import { expect, outcomeOf } from "./checkout-hosted-checks.ts";
-import { publishForChecks } from "./report-hosted-shared.ts";
+import { confirmed, publishForChecks } from "./report-hosted-shared.ts";
 
 /** The tables of migration 0012. */
 export const REPORT_TABLES = [
@@ -113,23 +113,27 @@ export async function runReportChecks(
         return response.body.counts;
       },
       decide: (orderId: string, decision: "approved" | "rejected", revision = 1) =>
-        decideReport(
-          { store: w.store, keys: w.keys, clock: w.clock },
-          { orderId, revision, decision, actorId: ACTOR, requestId },
+        confirmed(() =>
+          decideReport(
+            { store: w.store, keys: w.keys, clock: w.clock },
+            { orderId, revision, decision, actorId: ACTOR, requestId },
+          ),
         ),
       remake: (orderId: string, after = 1) =>
-        remakeReport(
-          { store: w.store, clock: w.clock },
-          {
-            orderId,
-            after,
-            versions: { content: extras.content, report: extras.definitions.report },
-            actorId: ACTOR,
-            requestId,
-          },
+        confirmed(() =>
+          remakeReport(
+            { store: w.store, clock: w.clock },
+            {
+              orderId,
+              after,
+              versions: { content: extras.content, report: extras.definitions.report },
+              actorId: ACTOR,
+              requestId,
+            },
+          ),
         ),
       change: (rowId: string, data: RowData) =>
-        w.store.commit([{ kind: "update", table: "reports", rowId, data }]),
+        confirmed(() => w.store.commit([{ kind: "update", table: "reports", rowId, data }])),
       async read(id: string): Promise<SavedReport | null> {
         return reportForCustomer({ store: w.store, keys: w.keys, clock: w.clock }, await order(id));
       },
@@ -140,11 +144,16 @@ export async function runReportChecks(
     () =>
       check("R1", "Order to customer: saved once, encrypted, closed to strangers", async (w) => {
         const r = on(w);
-        const { order } = await w.order(CLEAR, { languageCode: "hi" });
+        const { order, jobId } = await w.order(CLEAR, { languageCode: "hi" });
         const before = { ...w.use };
         const startedMs = Date.now();
         const sender = createSimulatedSender();
-        expect((await w.run(sender)).succeeded === 1, "not_done");
+        const counts = await w.run(sender);
+        const job = await w.jobs.getById(jobId);
+        expect(
+          counts.succeeded === 1,
+          `not_done:${job?.status}:${job?.stage}:${job?.lastErrorCode}`,
+        );
         measured.secondsPerReport = Math.round((Date.now() - startedMs) / 1000);
         measured.readsPerReport = w.use.reads - before.reads;
         measured.writesPerReport = w.use.writes - before.writes;
@@ -302,15 +311,17 @@ export async function runReportChecks(
         const r = on(w);
         const { order } = await w.order(CLEAR);
         expect((await w.run(createSimulatedSender())).succeeded === 1, "not_done");
-        await correctBirthDetails(
-          { store: scopedStore(w.store, "birth_correction"), keys: w.keys, clock: w.clock },
-          {
-            orderId: order.$id,
-            actorId: ACTOR,
-            reason: "hosted_check",
-            requestId,
-            change: { birthTime: "15:20" },
-          },
+        await confirmed(() =>
+          correctBirthDetails(
+            { store: scopedStore(w.store, "birth_correction"), keys: w.keys, clock: w.clock },
+            {
+              orderId: order.$id,
+              actorId: ACTOR,
+              reason: "hosted_check",
+              requestId,
+              change: { birthTime: "15:20" },
+            },
+          ),
         );
         expect((await r.row(order.$id)).status === "superseded", "old_still_valid");
         expect((await r.deliver()).claimed === 0, "old_went_out");
@@ -318,9 +329,11 @@ export async function runReportChecks(
         expect((await w.run(createSimulatedSender())).succeeded === 1, "not_made");
         const lastDate = Date.parse(latestEndDate(order.placedAt));
         w.clock.advanceSeconds(Math.ceil((lastDate - w.clock.nowMs()) / 1000) + 1);
-        await runRetention(
-          { store: scopedStore(w.store, "retention"), clock: w.clock },
-          { apply: true, requestId },
+        await confirmed(() =>
+          runRetention(
+            { store: scopedStore(w.store, "retention"), clock: w.clock },
+            { apply: true, requestId },
+          ),
         );
         const reports = await w.rowsOf("reports");
         expect(reports.length === 2, `reports:${reports.length}`);

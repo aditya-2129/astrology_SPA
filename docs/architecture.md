@@ -82,7 +82,7 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - `packages/core` decides about time: the offset from Node's time zone data, clocks shown twice or never, weak records, and whether a rough time leaves the rising sign certain. The website and the engine use the same rules, and the engine checks the offset again.
 - The engine opens the details through the identity `birth_reader`, which can read one birth profile by its ID and nothing else. The name is dropped at once. Without usable details the order waits for a person, and nothing is paid.
 - Our own astronomy (`astronomy-engine`, used only in `packages/astrology/src/sky.ts`) checks every answer and decides what is certain within the margin. It never replaces a missing answer.
-- The common result format is not saved. It is rebuilt from the encrypted answers. The job notes versions, counts and a keyed digest.
+- The common result format is not saved by itself. It is rebuilt from the encrypted answers. The job notes versions, counts and a keyed digest.
 - `correctBirthDetails` in `packages/database` corrects a waiting order: new revision, old details and answers emptied, all in one transaction. It has no screen yet.
 - No new table, field, migration or key. See the [plan](phase-08/implementation-plan.md), [verification](phase-08/verification.md) and [security review](phase-08/security-review.md).
 
@@ -93,7 +93,7 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - Content goes: files, AI check, import, approval by the owner, release. The import can never approve. A changed word has another checksum, so it needs a new check and a new approval.
 - A release is a complete copy with a checksum, in private rows of `settings` (`cnt_`). An order keeps its release (`{set, release, checksum}` in its snapshot). A withdrawn text is never used again, also not for a waiting order.
 - **The lock for real customers:** the only mark a release can have is `test`, and the engine uses it for made-up orders only. Another mark needs a code change that the owner approves.
-- The engine checks the content, the language and a certain rising sign before it reserves money. The report itself is not saved: the job keeps versions, counts and a keyed digest, and the statements are worked out again when needed.
+- The engine checks the content, the language and a certain rising sign before it reserves money. The job keeps versions, counts and a keyed digest. Since Phase 11 the finished report is saved, see below.
 - The admin page `/admin/content` is for reading, approving, sending back, publishing, going back and withdrawing. Only the owner decides, with a fresh authenticator code. Words are changed in the files, not in the browser.
 - Migration `0011` adds `interpretation_rules` and `knowledge_library`. See the [plan](phase-09/implementation-plan.md), [first content](phase-09/first-content.md), [verification](phase-09/verification.md) and [security review](phase-09/security-review.md).
 
@@ -107,3 +107,17 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The approved list has 55 numbered places in the operator's home folder. A place is taken before its request leaves. Any sign of billing stops both providers until the owner decides.
 - The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
 - No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).
+
+## Phase 11 Dhan Yog report (test content and simulated answers only, not deployed)
+
+- **Definitions:** `form_definitions`, `calculation_plans` and `report_definitions` hold versions with a checksum. A product version points to one of each, and an order keeps ID, version and checksum in its snapshot. Definitions contain no formulas and nothing that runs. The call plans themselves stay in code: a row can only lower a limit or switch a plan off.
+- **One report, one encrypted field, one transaction.** `compose` in the report engine builds the report, runs all checks and reads its own result back. `finalise` then saves report, order and job together. The general "finish" of a job refuses report jobs, so no order can move on without a report.
+- **Delivery looks again:** the present revision, the present birth details, the checksum, today's withdrawn texts, and everything the engine had found.
+- **A person decides** where the checks are unsure, for every version after the first, and for all reports if the definition says so. A blocked report can never be approved.
+- **A new version** uses saved answers and today's texts. The part that builds it has no way to send anything, so it cannot cost money. Only a correction of the birth details calculates again.
+- **The summary counts signs** that are already in the report. It uses fixed sentences, no AI, and no number that is not in the report.
+- `packages/core/src/report` owns the form of a saved report, its checks and the one view that customer and admin pages use. The view leaves out keys, rule names and empty chapters. The pages show plain text only.
+- Reports end with the birth details: 180 days after the order closes, at the latest 210 days after ordering. After that day nobody can open them, also when the clean-up has not run.
+- The admin area reads reports with `reviews.read` and decides with `reviews.decide` and a fresh code. Every opening is written down first.
+- The settings `report.chapters` and `report.rules` are used by nothing now. They stay in the list so that older releases can be read.
+- Migration `0012` adds `form_definitions`, `report_definitions`, `reports` and `report_reviews`. See the [plan](phase-11/implementation-plan.md), [verification](phase-11/verification.md) and [security review](phase-11/security-review.md).

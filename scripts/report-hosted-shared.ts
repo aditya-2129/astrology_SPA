@@ -3,7 +3,7 @@
  * orders can go all the way to a report. Not product code. Every row carries a made-up name.
  */
 import { randomBytes } from "node:crypto";
-import { createFixedClock, type DefinitionPins } from "@arthaveda/core";
+import { createFixedClock, isAppError, isStoreError, type DefinitionPins } from "@arthaveda/core";
 import {
   activeContentPin,
   createContentRepository,
@@ -24,6 +24,17 @@ import type { CalculationCheckInput } from "./astrology-hosted-checks.ts";
 export const ACTOR = "hosted-check";
 const at = "2090-01-01T00:00:00.000Z";
 
+/** What a person does after "could not be confirmed": the same once more. */
+export async function confirmed<T>(action: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await action();
+    } catch (error) {
+      const code = isAppError(error) || isStoreError(error) ? error.code : null;
+      if (attempt === 3 || (code !== "unknown_outcome" && code !== "unavailable")) throw error;
+    }
+  }
+}
 /** One made-up set of content with its importer and its made-up owner. */
 export function contentIn(store: RowStore, set: string) {
   const clock = createFixedClock(at);
@@ -109,10 +120,11 @@ export async function publishForChecks(
   const prefix = `test-${randomBytes(4).toString("hex")}`;
   const set = `${prefix}-all`;
   const whole = contentIn(shared.store, set);
-  await whole.importer.importItems(content);
-  await whole.approveAll();
-  await whole.owner.publish(await whole.approval());
+  await confirmed(() => whole.importer.importItems(content));
+  await confirmed(() => whole.approveAll());
+  const approval = await whole.approval();
+  await confirmed(() => whole.owner.publish(approval));
   const pin: ContentPin = (await activeContentPin(whole.reader, set))!;
-  const definitions = await definitionsIn(shared.store, set);
+  const definitions = await confirmed(() => definitionsIn(shared.store, set));
   return { shared, prefix, set, whole, pin, extras: { content: pin, definitions } };
 }
