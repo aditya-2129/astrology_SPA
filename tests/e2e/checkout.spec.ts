@@ -56,7 +56,7 @@ async function shot(page: Page, name: string) {
 interface Person {
   relation?: string;
   name?: string;
-  time?: string | null;
+  time?: string;
 }
 
 async function fill(page: Page, { relation = "Myself", name, time = "03:04" }: Person = {}) {
@@ -68,11 +68,15 @@ async function fill(page: Page, { relation = "Myself", name, time = "03:04" }: P
   await page.getByLabel("Day", { exact: true }).fill("2");
   await page.getByLabel("Month", { exact: true }).fill("1");
   await page.getByLabel("Year", { exact: true }).fill("1970");
-  if (time) {
-    await page.getByLabel("I know the exact time").check();
-    await page.getByLabel("Time of birth").fill(time);
-  } else await page.getByLabel("I don't know it").check();
-  await page.getByLabel("Place of birth").fill("Madeup Town");
+  await page.getByLabel("I know the exact time").check();
+  await page.getByLabel("Time of birth").fill(time);
+  await chooseTown(page, "Aurangabad", "Aurangabad, Aurangabad district, Bihar, India");
+}
+
+async function chooseTown(page: Page, text: string, label: string) {
+  await page.getByLabel("Place of birth").fill(text);
+  await button(page, "Find town").click();
+  await page.getByRole("radio", { name: label, exact: true }).check();
 }
 
 async function review(page: Page) {
@@ -118,6 +122,8 @@ test("orders for oneself, then for a family member, without signing in (X-01)", 
   await fill(page);
   await review(page);
   await expect(page.getByText("2 January 1970")).toBeVisible();
+  await expect(page.getByText("Aurangabad, Aurangabad district, Bihar, India")).toBeVisible();
+  await expect(page.getByText("5 hours 30 minutes ahead of UTC")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Before you order" })).toBeVisible();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await shot(page, "review");
@@ -126,15 +132,19 @@ test("orders for oneself, then for a family member, without signing in (X-01)", 
   await expect(page.getByText("Order received", { exact: true })).toBeVisible();
   await shot(page, "status");
   // The page shows the order, not the person.
-  for (const text of ["Madeup", "90000", "1970", "03:04"]) {
+  for (const text of ["Madeup", "90000", "1970", "03:04", "Aurangabad"]) {
     expect(await page.content()).not.toContain(text);
   }
 
   await page.goto(FORM);
-  await fill(page, { relation: "Mother or father", name: "Madeup Parent", time: null });
-  await expect(page.getByLabel("Time of birth")).toHaveCount(0);
+  await fill(page, { relation: "Mother or father", name: "Madeup Parent", time: "06:40" });
+  await page.getByLabel("I know it roughly").check();
+  await page.getByLabel("Within 5 minutes").check();
   await review(page);
-  await expect(page.getByText("Not known", { exact: true })).toBeVisible();
+  await expect(page.getByText("06:40, within 5 minutes")).toBeVisible();
+  await expect(page.getByText("your report leaves out")).toBeVisible();
+  await expect(page.getByText("strengths of planets and houses")).toBeVisible();
+  await shot(page, "review-rough");
   // The same browser is told about its own recent order.
   await expect(page.getByText("You placed an order for this report")).toBeVisible();
   await expect(page.getByText(own)).toBeVisible();
@@ -221,7 +231,7 @@ test("names every problem, by keyboard and on a narrow phone (G-01)", async () =
   await agreeAndPlace(page, "Place another order");
   await title(page, "Order your report");
   await expect(page.getByRole("alert").getByText("Indian mobile numbers only")).toBeVisible();
-  await expect(page.getByLabel("Place of birth")).toHaveValue("Madeup Town");
+  await expect(page.getByRole("radio", { name: /Bihar, India$/ })).toBeChecked();
 
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 640 });
@@ -237,6 +247,69 @@ test("names every problem, by keyboard and on a narrow phone (G-01)", async () =
       .map((e) => e.textContent),
   );
   expect(small).toEqual([]);
+  await page.close();
+});
+
+test("asks for the right town, a close time and the right clock, by keyboard (E)", async () => {
+  const page = await first.newPage();
+  await page.goto(FORM);
+  await fill(page);
+  const place = page.getByLabel("Place of birth");
+  const matches = page.getByRole("group", { name: "Choose the right place" });
+
+  // Enter looks for the town and does not send the form. Two towns, and none is chosen.
+  await place.fill("Aurangabad");
+  await place.press("Enter");
+  await expect(matches.getByRole("radio")).not.toHaveCount(0);
+  const names = await matches
+    .getByRole("radio")
+    .evaluateAll((all) => all.map((radio) => radio.closest("label")!.textContent));
+  expect(names).toContain("Aurangabad, Aurangabad district, Bihar, India");
+  expect(names).toContain("Aurangabad, Aurangabad district, Maharashtra, India");
+  for (const radio of await matches.getByRole("radio").all()) await expect(radio).not.toBeChecked();
+  await expect(page.getByRole("status").filter({ hasText: "found" })).toBeVisible();
+  await shot(page, "towns");
+  await button(page, "Review order").click();
+  await expect(page.getByRole("alert").getByText(/Find the town/)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await matches.getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await expect(matches.getByRole("radio").first()).toBeChecked();
+  // Another text is another question.
+  await place.fill("Aurangabadd");
+  await expect(matches).toHaveCount(0);
+  await button(page, "Find town").click();
+  await expect(page.getByText("We found no town with this name.")).toBeVisible();
+
+  // No time, no order: said at once, and never replaced by a guess.
+  await page.getByLabel("I don't know it").check();
+  await expect(page.getByText("This report needs a birth time")).toBeVisible();
+  await expect(page.getByLabel("Time of birth")).toHaveCount(0);
+  await shot(page, "no-time");
+  await page.getByLabel("I know it roughly").check();
+  await page.getByLabel("Less sure").check();
+  await expect(page.getByText("This report needs a birth time")).toBeVisible();
+  await page.getByLabel("Time of birth").fill("06:40");
+  await page.getByLabel("Within an hour").check();
+  await chooseTown(page, "Lucknow", "Lucknow, Lucknow district, Uttar Pradesh, India");
+  await button(page, "Review order").click();
+  await expect(page.getByRole("alert").getByText(/which sign was rising/)).toBeVisible();
+  await shot(page, "too-rough");
+
+  // 14 October 1945 in India: from midnight the clocks went back, so 23:30 came twice.
+  await page.getByLabel("I know the exact time").check();
+  await page.getByLabel("Time of birth").fill("23:30");
+  await page.getByLabel("Day", { exact: true }).fill("14");
+  await page.getByLabel("Month", { exact: true }).fill("10");
+  await page.getByLabel("Year", { exact: true }).fill("1945");
+  await button(page, "Review order").click();
+  await expect(page.getByRole("alert").getByText(/this time came twice/)).toBeVisible();
+  await shot(page, "clock-twice");
+  await page.getByRole("group", { name: "Which one was it?" }).getByLabel("The second").check();
+  await review(page);
+  await expect(page.getByText("5 hours 30 minutes ahead of UTC")).toBeVisible();
+  await expect(page.getByText("We check the clock time first")).toBeVisible();
+  await shot(page, "review-unsure");
   await page.close();
 });
 
@@ -372,5 +445,5 @@ test("refuses an unknown report", async () => {
 test("sent nothing elsewhere and put nothing personal in an address", () => {
   expect(offOrigin).toEqual([]);
   expect(pageErrors).toEqual([]);
-  expect(addresses.join("\n")).not.toMatch(/Madeup|90000|1970/i);
+  expect(addresses.join("\n")).not.toMatch(/Madeup|90000|1970|Aurangabad|Kashmere|1275339/i);
 });

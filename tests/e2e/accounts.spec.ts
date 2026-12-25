@@ -207,8 +207,14 @@ test("adds a guest order placed in this browser, and remembers the browser (X-02
   await page.getByLabel("Day", { exact: true }).fill("2");
   await page.getByLabel("Month", { exact: true }).fill("1");
   await page.getByLabel("Year", { exact: true }).fill("1970");
-  await page.getByLabel("I don't know it").check();
-  await page.getByLabel("Place of birth").fill("Madeup Town");
+  await page.getByLabel("I know the exact time").check();
+  await page.getByLabel("Time of birth").fill("03:04");
+  await page.getByLabel("Place of birth").fill("Nashik");
+  await page.getByRole("button", { name: "Find town" }).click();
+  await page
+    .getByRole("radio", { name: /^Nashik, / })
+    .first()
+    .check();
   await button(page, "Review order").click();
   await title(page, "Check your order");
   await page.getByRole("checkbox").check();
