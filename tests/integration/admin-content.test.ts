@@ -4,6 +4,7 @@ import { StoreError } from "@arthaveda/core";
 import type { ContentCard, ContentOverview, ContentVersion } from "@arthaveda/admin/contract";
 import {
   DHAN_YOG_CONTENT,
+  activeContentPin,
   countOrdersUsing,
   createContentRepository,
   scopedStore,
@@ -20,7 +21,7 @@ import {
   type AdminFixtureOptions,
 } from "./admin-fixture.ts";
 import { orderInput } from "./config-fixture.ts";
-import { contentOf, firstContent } from "./content-store-fixture.ts";
+import { contentOf, firstContent, refusedToday } from "./content-store-fixture.ts";
 
 const NOTE = "Please soften this made-up sentence";
 
@@ -118,6 +119,9 @@ describe("reading and approving", () => {
     const rule = cardOf(data, "dhan.second_in_eleventh").rule[0]!;
     expect(rule.lines.length).toBeGreaterThan(0);
     expect(rule.sources[0]!.verses).toContain("24.23");
+    // Everything else under the checksum that is approved.
+    expect(rule.facts.join(" ")).toMatch(/good sign for wealth.*border.*Place in its chapter/);
+    expect(cardOf(data, "words.names").en[0]!.words).toMatchObject({ "sign.aries": "Aries" });
     // Every chapter fits into one approval.
     for (const c of data.chapters) expect(approvalOf(c.cards, 45).cards).toBe(c.cards.length);
   });
@@ -268,6 +272,25 @@ describe("publishing", () => {
   });
 });
 
+describe("a release that today's checks refuse", () => {
+  it("does not close the screen, and its bad text can be withdrawn", async () => {
+    const f = await setup();
+    const owner = await signedIn(f, "owner");
+    await approveAll(owner);
+    await publish(owner);
+    const store = scopedStore(f.store, "content_reader");
+    const pin = (await activeContentPin(store, DHAN_YOG_CONTENT))!;
+    await refusedToday(f.store, pin, "dhan.sunapha");
+    const data = await list(owner);
+    expect(data).toMatchObject({ releaseNumber: 1, isLiveBroken: true });
+    const bad = cardOf(data, "dhan.sunapha").en[0]!;
+    expect(bad).toMatchObject({ isUsable: false, lines: [{ text: "You will be rich." }] });
+    expect((await withdraw(owner, bad)).ok).toBe(true);
+    expect((await publish(owner)).data).toEqual({ activation: 2, releaseNumber: 2 });
+    expect((await list(owner)).isLiveBroken).toBe(false);
+  });
+});
+
 describe("withdrawing", () => {
   it("counts the orders that wait with it, and nothing more about them", async () => {
     const f = await setup();
@@ -277,15 +300,32 @@ describe("withdrawing", () => {
     const card = cardOf(await list(owner), "dhan.sunapha");
     const use = () =>
       owner.call("GET content/items/[id]/use", { path: `content/items/${card.rule[0]!.id}/use` });
-    expect((await use()).data).toEqual({ orders: 0 });
+    expect((await use()).data).toEqual({ orders: 0, stopsOrders: false });
     await f.orders.create(orderInput());
     await f.orders.create(orderInput());
-    expect((await use()).data).toEqual({ orders: 2 });
+    expect((await use()).data).toEqual({ orders: 2, stopsOrders: false });
+    // An order that cannot be read counts, and stops nobody from withdrawing.
+    const [first] = await f.store.list("orders", {});
+    await f.store.commit([
+      {
+        kind: "update",
+        table: "orders",
+        rowId: first!.$id,
+        data: { snapshotChecksum: "0".repeat(64) },
+      },
+    ]);
+    expect((await use()).data.orders).toBe(2);
+    const needed = cardOf(await list(owner), "frame.about").hi[0]!;
+    const asked = await owner.call("GET content/items/[id]/use", {
+      path: `content/items/${needed.id}/use`,
+    });
+    expect(asked.data).toEqual({ orders: 2, stopsOrders: true });
     const [rule] = await createContentRepository({
       store: scopedStore(f.store, "content_reader"),
       set: DHAN_YOG_CONTENT,
     }).listItems();
-    expect(await countOrdersUsing(f.store, "another-set", rule!)).toBe(0);
+    // Only the unreadable one: nobody knows what it holds.
+    expect(await countOrdersUsing(f.store, "another-set", rule!)).toBe(1);
     await expect(scopedStore(f.store, "content_impact").list("orders", {})).rejects.toThrow();
     await expect(scopedStore(f.store, "content_admin").list("orders", {})).rejects.toThrow();
   });

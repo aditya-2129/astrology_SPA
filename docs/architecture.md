@@ -85,3 +85,14 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The common result format is not saved. It is rebuilt from the encrypted answers. The job notes versions, counts and a keyed digest.
 - `correctBirthDetails` in `packages/database` corrects a waiting order: new revision, old details and answers emptied, all in one transaction. It has no screen yet.
 - No new table, field, migration or key. See the [plan](phase-08/implementation-plan.md), [verification](phase-08/verification.md) and [security review](phase-08/security-review.md).
+
+## Phase 09 interpretation engine (test content only, not deployed)
+
+- `packages/core/src/content` holds the closed rule language, the wording checks and the format of a release. Rules and texts are plain data in `content/dhan-yog`, never code.
+- `packages/interpretation` turns the common result format into chapters. Every test answers yes, no or unknown. A missing or uncertain finding gives "unknown", never a statement. It has no network, no clock and no database.
+- Content goes: files, AI check, import, approval by the owner, release. The import can never approve. A changed word has another checksum, so it needs a new check and a new approval.
+- A release is a complete copy with a checksum, in private rows of `settings` (`cnt_`). An order keeps its release (`{set, release, checksum}` in its snapshot). A withdrawn text is never used again, also not for a waiting order.
+- **The lock for real customers:** the only mark a release can have is `test`, and the engine uses it for made-up orders only. Another mark needs a code change that the owner approves.
+- The engine checks the content, the language and a certain rising sign before it reserves money. The report itself is not saved: the job keeps versions, counts and a keyed digest, and the statements are worked out again when needed.
+- The admin page `/admin/content` is for reading, approving, sending back, publishing, going back and withdrawing. Only the owner decides, with a fresh authenticator code. Words are changed in the files, not in the browser.
+- Migration `0011` adds `interpretation_rules` and `knowledge_library`. See the [plan](phase-09/implementation-plan.md), [first content](phase-09/first-content.md), [verification](phase-09/verification.md) and [security review](phase-09/security-review.md).

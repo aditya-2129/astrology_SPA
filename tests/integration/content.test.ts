@@ -27,6 +27,7 @@ import {
   nextRequest,
   publishNow,
   publishedContent,
+  refusedToday,
   wantedOf,
 } from "./content-store-fixture.ts";
 
@@ -46,7 +47,11 @@ describe("from the import to a release", () => {
     const items = firstContent();
     expect((await importer.importItems(items)).added).toHaveLength(items.length);
     const writes = store.writeCount;
-    expect(await importer.importItems(items)).toEqual({ added: [], unchanged: items.length });
+    expect(await importer.importItems(items)).toEqual({
+      added: [],
+      unchanged: items.length,
+      withdrawn: [],
+    });
     expect(store.writeCount).toBe(writes);
     const saved = await owner.listItems();
     expect(new Set(saved.map((i) => i.status))).toEqual(new Set(["ai_checked"]));
@@ -147,9 +152,9 @@ describe("withdrawing and going back", () => {
     const { owner, importer } = await publishedContent(store);
     const rule = await find(owner, COMBINATION);
     await owner.withdraw({ id: rule.id, expectedRev: rule.rev, reason: "wrong", actorId: OWNER });
-    await expect(importer.importItems(firstContent())).rejects.toMatchObject({
-      code: "invalid_transition",
-    });
+    // Left out and named. Everything else could still come in.
+    const again = await importer.importItems(firstContent());
+    expect(again).toMatchObject({ added: [], withdrawn: [`${COMBINATION}/-`] });
     if (rule.kind !== "rule") throw new Error("not a rule");
     const definition = { ...rule.definition, priority: rule.definition.priority + 1 };
     await importer.importItems([{ kind: "rule", key: COMBINATION, definition, check: CHECK }]);
@@ -422,7 +427,58 @@ describe("changed rows and closed doors", () => {
   });
 });
 
+describe("when today's checks refuse words that were approved before", () => {
+  it("still reads and withdraws them, and never publishes them again", async () => {
+    const store = newStore();
+    const { importer, owner, reader, pin } = await publishedContent(store);
+    const changed = await refusedToday(store, pin, COMBINATION);
+    await expect(loadContentRelease(reader, changed)).rejects.toMatchObject({ code: "invalid" });
+    const bad = await find(owner, COMBINATION, "en");
+    expect(bad).toMatchObject({ isUsable: false, status: "approved" });
+    // Its rule goes with it, everything else can be published.
+    const next = await owner.preview();
+    expect(next.waiting).toContain(COMBINATION);
+    expect(next.content.rules.map((r) => r.key)).not.toContain(COMBINATION);
+    await owner.withdraw({ id: bad.id, expectedRev: bad.rev, reason: "unsafe", actorId: OWNER });
+    expect((await find(owner, COMBINATION, "en")).status).toBe("withdrawn");
+    expect((await importer.importItems(firstContent())).added).toHaveLength(1);
+  });
+});
+
 describe("the content of an order", () => {
+  it("is refused while a text that every report needs is withdrawn", async () => {
+    const { store, orders } = await fixture();
+    const { owner, importer } = await publishedContent(store, DHAN_YOG_CONTENT);
+    const text = await find(owner, "frame.made_by", "en");
+    await owner.withdraw({ id: text.id, expectedRev: text.rev, reason: "wrong", actorId: OWNER });
+    const writes = store.writeCount;
+    await expect(orders.create(orderInput())).rejects.toMatchObject({
+      detailCode: "content_withdrawn",
+    });
+    expect(store.writeCount).toBe(writes);
+    // The same words cannot come back, a corrected version can.
+    const again = firstContent().filter((i) => i.key === "frame.made_by" && i.kind === "text");
+    expect(await importer.importItems(again)).toMatchObject({
+      added: [],
+      withdrawn: ["frame.made_by/en"],
+    });
+    const corrected = again.map((item) => ({
+      ...item,
+      definition: {
+        ...(item.definition as object),
+        ...("language" in item && item.language === "en"
+          ? { text: "This report is prepared by software. Its wording was written by AI." }
+          : {}),
+      },
+    }));
+    await importer.importItems(corrected);
+    await approveAll(owner);
+    await publishNow(owner);
+    expect(contentPinOf((await orders.create(orderInput())).order)!.release).toBe(2);
+    // Older withdrawn words stay out, also after another version.
+    expect((await importer.importItems(again)).withdrawn).toEqual(["frame.made_by/en"]);
+  });
+
   it("has none while nothing is published, and keeps its own afterwards", async () => {
     const { store, orders } = await fixture();
     const before = await orders.create(orderInput());

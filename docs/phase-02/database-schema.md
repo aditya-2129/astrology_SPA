@@ -578,7 +578,7 @@ index ix_set_status_priority: ruleSetKey, status, priority
 ```
 
 - **Validation:** a closed rule language with fixed limits. The words and the checksum of a version never change. "Published" is no status: it means being in the active release, a complete copy in `settings` (keys `content.*`, row IDs `cnt_`).
-- **Access:** `content_import` adds versions as `draft` or `ai_checked` only. `content_admin` changes the decision fields only. `content_reader` writes nothing.
+- **Access:** `content_import` adds versions as `draft` or `ai_checked` only. `content_admin` changes the decision fields only. `content_reader` writes nothing. `content_impact` only counts the unfinished orders that keep a release, and writes nothing.
 - **Queries:** all versions of a set; withdrawn versions of a set. **Depends on:** settings.
 
 ### 8.3 knowledge_library (Phase 09)

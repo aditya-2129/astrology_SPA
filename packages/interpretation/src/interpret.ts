@@ -10,10 +10,9 @@ import type {
 } from "@arthaveda/astrology";
 import {
   AppError,
-  CONTENT_LANGUAGES,
-  FRAME_KEYS,
   REPORT_CHAPTERS,
   blockedIn,
+  contentProblem,
   contentRef,
   kindOfKey,
   periodOf,
@@ -140,26 +139,7 @@ export type InterpretOutcome =
   | { readonly status: "done"; readonly interpretation: Interpretation }
   | { readonly status: "hold"; readonly code: ContentHoldCode };
 
-const isLanguage = (code: string): code is ContentLanguage =>
-  (CONTENT_LANGUAGES as readonly string[]).includes(code);
-
 const refOfText = (text: ReleasedText) => contentRef(text.key, text.language, text.version);
-
-/** What can be known before anything is paid: is there everything that every report needs? */
-export function contentProblem(
-  content: ContentRelease,
-  withdrawn: ReadonlySet<string>,
-  language: string,
-): ContentHoldCode | null {
-  if (!isLanguage(language)) return "language_missing";
-  const own = content.texts.filter((text) => text.language === language);
-  for (const key of [...FRAME_KEYS, "words.names"]) {
-    const text = own.find((t) => t.key === key);
-    if (!text) return "language_missing";
-    if (withdrawn.has(refOfText(text))) return "content_withdrawn";
-  }
-  return null;
-}
 
 interface When {
   readonly date: string;
@@ -351,6 +331,20 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     skip(hit.rule, "replaced");
     return false;
   });
+  // On a border it takes no place. If it says the opposite, it steps back, or both would be said.
+  hits = hits.filter((hit) => {
+    const { about, stance, replaces, together } = hit.rule.definition;
+    const isOpposed = hits.some(({ rule: { key, definition: other } }) => {
+      const stances = [stance, other.stance].sort().join();
+      const isApart = !together.includes(key) && !other.together.includes(hit.rule.key);
+      return (
+        replaces.includes(key) && other.about === about && stances === "helps,limits" && isApart
+      );
+    });
+    if (hit.isCertain || !isOpposed) return true;
+    skip(hit.rule, "border");
+    return false;
+  });
   // The release was checked for this. A second look costs nothing.
   if (undeclaredOpposites(hits.map((hit) => hit.rule)).length > 0) {
     return { status: "hold", code: "statements_conflict" };
@@ -433,8 +427,9 @@ export function interpret(input: InterpretInput): InterpretOutcome {
         break;
       }
       case "dasha_periods":
-        if (own.length === 0) notes.push(frame("frame.no_period"));
-        else if (isOpen) notes.push(frame("frame.not_all_checked"));
+        // "None applies" would be wrong while something could not be checked.
+        if (isOpen) notes.push(frame("frame.not_all_checked"));
+        else if (own.length === 0) notes.push(frame("frame.no_period"));
         break;
       default:
         isEmpty = own.length === 0;

@@ -11,7 +11,7 @@ const OPEN = (Object.keys(ORDER_TRANSITIONS) as OrderStatus[]).filter(
 
 /**
  * How many unfinished orders keep a release that holds this version. Nothing else about an order
- * is returned. An order whose release cannot be read counts too: it waits in any case.
+ * is returned. An order or a release that cannot be read counts too: it waits in any case.
  */
 export async function countOrdersUsing(
   store: RowStore,
@@ -24,11 +24,18 @@ export async function countOrdersUsing(
     OPEN.map((status) => listAll(orders, "orders", [{ field: "status", op: "eq", value: status }])),
   );
   const pins = new Map<string, { pin: ContentPin; orders: number }>();
+  let unreadable = 0;
   for (const row of rows.flat()) {
-    const pin = contentPinOf({
-      snapshotJson: String(row.snapshotJson),
-      snapshotChecksum: String(row.snapshotChecksum),
-    });
+    let pin: ContentPin | null;
+    try {
+      pin = contentPinOf({
+        snapshotJson: String(row.snapshotJson),
+        snapshotChecksum: String(row.snapshotChecksum),
+      });
+    } catch {
+      unreadable += 1;
+      continue;
+    }
     if (pin?.set !== set) continue;
     const id = `${pin.release}:${pin.checksum}`;
     pins.set(id, { pin, orders: (pins.get(id)?.orders ?? 0) + 1 });
@@ -44,5 +51,5 @@ export async function countOrdersUsing(
       return isIn ? count : 0;
     }),
   );
-  return counts.reduce((sum, count) => sum + count, 0);
+  return counts.reduce((sum, count) => sum + count, unreadable);
 }

@@ -9,7 +9,7 @@ import {
   type IdSource,
 } from "@arthaveda/core";
 import type { RowStore } from "../store/port.ts";
-import { DHAN_YOG_CONTENT, activeContentPin, type ContentPin } from "./content.ts";
+import { DHAN_YOG_CONTENT, contentForNewOrder, type ContentPin } from "./content.ts";
 import {
   createConfigurationReader,
   type ConfigurationPins,
@@ -50,6 +50,8 @@ export interface ConfiguredOrderInput {
 
 export function createConfiguredOrders(deps: {
   store: RowStore;
+  /** Reads the published rules and texts. The store of a guest cannot. */
+  content?: RowStore;
   reader?: ConfigurationReader;
   clock?: Clock;
   idSource?: IdSource;
@@ -104,7 +106,11 @@ export function createConfiguredOrders(deps: {
 
     try {
       const { version, values, pins } = await reader.forNewOrder(input);
-      const content = await activeContentPin(deps.store, DHAN_YOG_CONTENT);
+      const content = await contentForNewOrder(
+        deps.content ?? deps.store,
+        DHAN_YOG_CONTENT,
+        input.languageCode,
+      );
       return await orders.createWithJob({
         idempotencyKey: input.idempotencyKey,
         productId: input.productId,

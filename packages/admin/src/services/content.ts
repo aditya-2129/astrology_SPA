@@ -4,14 +4,17 @@
  * See docs/phase-09/implementation-plan.md sections 8 and 15.
  */
 import {
+  NEEDED_TEXTS,
   RULE_CHAPTERS,
   WITHDRAW_REASONS,
   contentRef,
   describeCondition,
   digestCanonical,
+  isAppError,
   type AuditAction,
   type AuditDetail,
   type ContentRelease,
+  type RuleDefinition,
   type WithdrawReason,
 } from "@arthaveda/core";
 import {
@@ -91,23 +94,49 @@ const refsOf = (release: ContentRelease) => [
   ...release.texts,
 ];
 
+/** A release that cannot be used must not close the screen that replaces it. */
 async function liveContent(runtime: AdminRuntime) {
   const store = contentStore(runtime);
   const head = await readContentHead(store, DHAN_YOG_CONTENT);
-  const release = head
-    ? await loadContentRelease(store, {
-        set: DHAN_YOG_CONTENT,
-        release: head.releaseNumber,
-        checksum: head.releaseChecksum,
-      })
-    : null;
-  return { head, release };
+  if (!head) return { head, release: null, isBroken: false };
+  try {
+    const release = await loadContentRelease(store, {
+      set: DHAN_YOG_CONTENT,
+      release: head.releaseNumber,
+      checksum: head.releaseChecksum,
+    });
+    return { head, release, isBroken: false };
+  } catch (error) {
+    if (!isAppError(error)) throw error;
+    return { head, release: null, isBroken: true };
+  }
+}
+
+const STANCE_WORDS = { helps: "a good sign", limits: "a difficult sign", neutral: "neither" };
+/** What else a rule decides. All of it is under the checksum that the person approves. */
+function factsOf(rule: RuleDefinition): string[] {
+  return [
+    `Counts as ${STANCE_WORDS[rule.stance]} for ${rule.topic}, about ${rule.about.replaceAll("_", " ")}`,
+    rule.onBorder === "with_note" ? "On a border: shown with a note" : "On a border: left out",
+    `Place in its chapter: ${rule.priority}`,
+    ...(rule.replaces.length ? [`Takes the place of: ${rule.replaces.join(", ")}`] : []),
+    ...(rule.together.length ? [`May stand together with: ${rule.together.join(", ")}`] : []),
+  ];
+}
+
+/** Words of an older format may not have the shape we expect today. */
+function shownOr<T>(show: () => T, otherwise: T): T {
+  try {
+    return show();
+  } catch {
+    return otherwise;
+  }
 }
 
 function versionView(item: ContentItem, isLive: boolean): ContentVersion {
   const { id, version, status, rev, checksum, check, ownerNote, withdrawReason } = item;
-  const { definition } = item;
-  const isRule = "when" in definition;
+  const { definition, isUsable } = item;
+  const isRule = item.kind === "rule";
   const isPractice = "safety" in definition;
   const sources = "sources" in definition ? definition.sources : [];
   return {
@@ -117,14 +146,17 @@ function versionView(item: ContentItem, isLive: boolean): ContentVersion {
     rev,
     checksum,
     isLive,
-    lines: isRule
-      ? describeCondition(definition.when)
-      : "text" in definition
-        ? [{ level: 0, text: definition.text }]
-        : [],
+    lines:
+      "when" in definition
+        ? shownOr(() => describeCondition(definition.when), [])
+        : "text" in definition
+          ? [{ level: 0, text: String(definition.text) }]
+          : [],
+    facts: "when" in definition ? shownOr(() => factsOf(definition), []) : [],
+    isUsable,
     words: "words" in definition ? definition.words : null,
     sources: sources.map(({ work, verses }) => ({ work, verses })),
-    sourcesDiffer: isRule && definition.sourcesDiffer,
+    sourcesDiffer: isRule && "sourcesDiffer" in definition && definition.sourcesDiffer,
     changed: isPractice ? definition.changed : null,
     safety: isPractice ? definition.safety : null,
     check: check && { checkedOn: check.checkedOn, note: check.note, share: check.share },
@@ -165,7 +197,7 @@ export async function listContent(request: AdminRequest): Promise<ContentOvervie
   const ordered = [...rules.values()].sort((a, b) => a.definition.priority - b.definition.priority);
   const shown = new Set<string>();
   for (const { key, definition } of ordered) {
-    groups.get(definition.chapter)!.push(cardOf(key, definition.text));
+    (groups.get(definition.chapter) ?? groups.get("around")!).push(cardOf(key, definition.text));
     shown.add(definition.text);
   }
   for (const item of items) {
@@ -180,6 +212,7 @@ export async function listContent(request: AdminRequest): Promise<ContentOvervie
     releaseNumber: live.head?.releaseNumber ?? null,
     publishedAt: live.head?.at ?? null,
     publishedByName: nameOf(live.head?.actorId),
+    isLiveBroken: live.isBroken,
     chapters: [...groups].map(([key, cards]) => ({ key, cards })).filter((g) => g.cards.length > 0),
   };
 }
@@ -260,8 +293,16 @@ export async function sendBackContent(
 
 /** How many waiting orders would lose this version. Asked just before withdrawing. */
 export async function contentUse(request: AdminRequest, id: string) {
-  const item = await contentOf(request.runtime).getItem(id);
-  return { orders: await countOrdersUsing(request.runtime.store, DHAN_YOG_CONTENT, item) };
+  const { runtime } = request;
+  const item = await contentOf(runtime).getItem(id);
+  const [orders, { release }] = await Promise.all([
+    countOrdersUsing(runtime.store, DHAN_YOG_CONTENT, item),
+    liveContent(runtime),
+  ]);
+  const ref = contentRef(item.key, item.language, item.version);
+  const isInUse = release?.texts.some((t) => contentRef(t.key, t.language, t.version) === ref);
+  // Without it no report can be made, so no order is accepted either.
+  return { orders, stopsOrders: NEEDED_TEXTS.includes(item.key) && isInUse === true };
 }
 
 export async function withdrawContent(

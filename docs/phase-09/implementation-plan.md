@@ -2,7 +2,7 @@
 
 Interpretation and knowledge engine. Written 25 December 2026.
 
-**Status: waiting for the owner's approval. Nothing is built.** Two separate AI agents compared this plan with the code and the first texts with their sources on 25 December 2026. Their corrections are in. Companion: [first rules, texts and glossary](first-content.md).
+**Status: approved by the owner on 25 December 2026, with all recommendations and steps A1 to A8, without publishing. Built since then. What became different is in [verification](verification.md#differences-from-the-plan); the plan itself stays as it was approved.** Two separate AI agents compared this plan with the code and the first texts with their sources on 25 December 2026. Their corrections are in. Companion: [first rules, texts and glossary](first-content.md).
 
 **Scope of an approval:** building this on the computer with made-up births and simulated answers, and the steps of [section 18](#18-appwrite-steps) on `arthaveda-dev`. **Not covered:** paid calls, publishing content for real customers, deployment, lasting keys.
 

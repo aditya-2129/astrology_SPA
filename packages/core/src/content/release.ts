@@ -12,7 +12,14 @@ import {
   safeText,
 } from "../config/validate.ts";
 import { CONTENT_LANGUAGES, type ContentLanguage } from "./blocked.ts";
-import { RULE_LIMITS, contentKey, parseRule, periodOf, type RuleDefinition } from "./rules.ts";
+import {
+  RULE_LIMITS,
+  contentKey,
+  mostSteps,
+  parseRule,
+  periodOf,
+  type RuleDefinition,
+} from "./rules.ts";
 import { FRAME_KEYS, blanksOf, kindOfKey, parseText, type TextDefinition } from "./texts.ts";
 
 export const CONTENT_RELEASE_SCHEMA = 1;
@@ -121,6 +128,9 @@ export function parseContentRelease(value: unknown): ContentRelease {
     }
     return { ...row, definition };
   });
+  // Both readings of a chart together. Known here, so that no paid report can run into it.
+  const steps = 2 * rules.reduce((sum, rule) => sum + mostSteps(rule.definition.when), 0);
+  if (steps > RULE_LIMITS.steps) invalid("rules", "too many tests for one report");
   const texts = outer.texts.map((row): ReleasedText => {
     const path = `${row.key}.${row.language}`;
     const definition = parseText(row.key, row.definition, path);
@@ -159,6 +169,23 @@ export function parseContentRelease(value: unknown): ContentRelease {
   return { schema: 1, mark: outer.mark, rules, texts };
 }
 
+/** Texts that every report needs, whatever its chart says. */
+export const NEEDED_TEXTS: readonly string[] = [...FRAME_KEYS, "words.names"];
+
+/** What can be known before an order or a payment: is there everything a report needs? */
+export function contentProblem(
+  content: ContentRelease,
+  withdrawn: ReadonlySet<string>,
+  language: string,
+): "language_missing" | "content_withdrawn" | null {
+  for (const key of NEEDED_TEXTS) {
+    const text = content.texts.find((t) => t.key === key && t.language === language);
+    if (!text) return "language_missing";
+    if (withdrawn.has(contentRef(key, text.language, text.version))) return "content_withdrawn";
+  }
+  return null;
+}
+
 export const CHECK_POINTS = ["source", "claims", "wording", "hindi", "tone"] as const;
 /** The record of the separate check. It can only say that AI did it. */
 export interface CheckRecord {
@@ -190,10 +217,26 @@ export function parseCheckRecord(value: unknown): CheckRecord {
   return HUMAN.test(record.note) ? invalid("check.note", "only AI checked this") : record;
 }
 
-/** The owner's own words when sending a text back. No contacts and nothing like a birth date. */
+const MONTHS =
+  "jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december|" +
+  "जनवरी|फरवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर";
+const PRIVATE_IN_NOTE = [
+  /\d{1,4}\s*[-/.:]\s*\d{1,2}/u,
+  /\d{5,}|\d\s+\d/u,
+  new RegExp(`\\d(?:st|nd|rd|th)?\\s*(?:of\\s+)?(?:${MONTHS})(?![\\p{L}\\p{M}])`, "iu"),
+  new RegExp(`(?<![\\p{L}\\p{M}])(?:${MONTHS})\\.?,?\\s*\\d`, "iu"),
+  /\bwww\.|\b[a-z0-9-]+\.(?:com|in|org|net|io|co|info|app|me)\b/iu,
+];
+/**
+ * The owner's own words when sending a text back. No contacts, no links and nothing like a birth
+ * date. It is a net: it cannot know every way to write a date.
+ */
 export function parseOwnerNote(value: unknown): string {
   const note = safeText(500, 3)(value, "note");
-  return /\d{1,4}\s*[-/.:]\s*\d{1,2}(\s*[-/.:]\s*\d{1,4})?|\d{5,}/.test(note)
-    ? invalid("note", "dates, times and long numbers are not allowed")
+  const digits = note
+    .normalize("NFC")
+    .replace(/[०-९]/gu, (digit) => String(digit.charCodeAt(0) - 0x0966));
+  return PRIVATE_IN_NOTE.some((pattern) => pattern.test(digits))
+    ? invalid("note", "dates, times, long numbers and links are not allowed")
     : note;
 }

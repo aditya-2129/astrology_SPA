@@ -1,7 +1,7 @@
 "use client";
 
 /** Reading, approving, publishing and withdrawing the rules and texts of the report. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -316,11 +316,16 @@ function Words({ version, lang }: { version: ContentVersion; lang: "en" | "hi" }
   return (
     <div lang={lang} className={cn("wrap-anywhere", lang === "hi" && "text-lg leading-relaxed")}>
       {words ? (
-        <ul className="grid grid-cols-2 gap-x-4">
+        <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3">
           {Object.entries(words).map(([key, word]) => (
-            <li key={key}>{word}</li>
+            <Fragment key={key}>
+              <dt lang="en" className="text-sm text-muted-foreground">
+                {key}
+              </dt>
+              <dd>{word}</dd>
+            </Fragment>
           ))}
-        </ul>
+        </dl>
       ) : (
         <p>{readable(version.lines[0]?.text ?? "")}</p>
       )}
@@ -374,6 +379,11 @@ function Card({
         {words ? <Words version={words} lang="en" /> : <p>English is missing.</p>}
         {card.hi[0] ? <Words version={card.hi[0]} lang="hi" /> : <p>Hindi is missing.</p>}
       </div>
+      {newest(card).some((v) => !v.isUsable) ? (
+        <p className="rounded-lg bg-warning-soft p-3">
+          Today&apos;s checks refuse this. It can only be withdrawn, or replaced by a new version.
+        </p>
+      ) : null}
       {whenShown(card.key) ? (
         <p className="text-sm text-muted-foreground">Shown: {whenShown(card.key)}</p>
       ) : null}
@@ -391,6 +401,15 @@ function Card({
                   <li key={at} style={{ paddingInlineStart: `${line.level}rem` }}>
                     {line.text}
                   </li>
+                ))}
+              </ul>
+            </Line>
+          ) : null}
+          {rule?.facts.length ? (
+            <Line name="Also part of the rule">
+              <ul>
+                {rule.facts.map((fact) => (
+                  <li key={fact}>{fact}</li>
                 ))}
               </ul>
             </Line>
@@ -546,16 +565,15 @@ function Withdraw({
   onDone: () => Promise<unknown>;
 }) {
   const { toast } = useConsole();
-  const use = useLoad<{ orders: number }>(`content/items/${version.id}/use`);
+  const use = useLoad<{ orders: number; stopsOrders: boolean }>(`content/items/${version.id}/use`);
   const [reason, setReason] = useState("");
-  const orders = use.data?.orders;
   return (
     <ActionDialog
       title="Withdraw this text?"
       confirm="Withdraw"
       danger
       needsCode
-      ready={reason !== "" && use.data !== null}
+      ready={reason !== "" && (use.data !== null || use.problem !== null)}
       request={{
         method: "POST",
         path: `content/items/${version.id}/withdraw`,
@@ -569,16 +587,30 @@ function Withdraw({
         void onDone();
       }}
     >
-      <Loaded load={use}>
-        {() => (
-          <p>
-            {orders
-              ? `It is not used again, also not for ${plural(orders, "waiting order")}.`
-              : "It is not used again. No order is waiting with it."}{" "}
-            This cannot be undone. A corrected version can replace it.
-          </p>
-        )}
-      </Loaded>
+      {use.data === null && use.problem ? (
+        <p>
+          We could not count the waiting orders. You can withdraw it all the same: it is not used
+          again. This cannot be undone. A corrected version can replace it.
+        </p>
+      ) : (
+        <Loaded load={use}>
+          {({ orders, stopsOrders }) => (
+            <>
+              <p>
+                {orders
+                  ? `It is not used again, also not for ${plural(orders, "waiting order")}.`
+                  : "It is not used again. No order is waiting with it."}{" "}
+                This cannot be undone. A corrected version can replace it.
+              </p>
+              {stopsOrders ? (
+                <Notice type="warning" title="Every report needs this text">
+                  No new order is accepted until a corrected version is published.
+                </Notice>
+              ) : null}
+            </>
+          )}
+        </Loaded>
+      )}
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Why?</span>
         <select className={inputClass()} value={reason} onChange={(e) => setReason(e.target.value)}>
@@ -641,6 +673,12 @@ function Releases({ data, onDone }: { data: ContentOverview; onDone: () => void 
             ? "Nothing has been published yet"
             : `Release ${data.releaseNumber} is in use`}
         </h2>
+        {data.isLiveBroken ? (
+          <Notice type="warning" title="It can no longer be used">
+            It is damaged, or today&apos;s checks refuse something in it. Orders wait until you
+            publish a new release.
+          </Notice>
+        ) : null}
         {data.publishedAt ? (
           <p>
             Since {formatTime(data.publishedAt)}

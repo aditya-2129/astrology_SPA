@@ -50,9 +50,12 @@ export function toCheckoutError(error: unknown): CheckoutError {
           error.message === ORDER_REFUSALS.ordering ? "ordering_paused" : "product_unavailable",
         );
       }
-      // Settings that cannot be trusted stop orders.
+      if (error.detailCode === "language_missing") {
+        return new CheckoutError("invalid_details", { fields: { language: "missing" } });
+      }
+      // Settings that cannot be trusted stop orders, and so do texts nobody could make a report of.
       return new CheckoutError(
-        error.detailCode?.startsWith("config_") ? "ordering_paused" : "unavailable",
+        /^(config|content)_/.test(error.detailCode ?? "") ? "ordering_paused" : "unavailable",
       );
     default:
       return new CheckoutError("unavailable");

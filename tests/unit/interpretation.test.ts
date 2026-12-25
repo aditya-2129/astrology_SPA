@@ -1,13 +1,14 @@
 /** Groups M, W, X and T of the Phase 09 plan: findings become statements, or a reason why not. */
 import {
   CONTENT_PLANETS,
+  contentProblem,
   contentRef,
+  mostSteps,
   type ContentPlanet,
   type RuleDefinition,
 } from "@arthaveda/core";
 import {
   ChartReader,
-  contentProblem,
   interpret,
   type InterpretInput,
   type Interpretation,
@@ -401,6 +402,43 @@ describe("rules that disagree", () => {
     const many = read(aries({}), { content });
     expect(chapter(many, "wealth_combinations").statements).toHaveLength(6);
     expect(many.leftOut.filter((l) => l.reason === "limit")).toHaveLength(8);
+  });
+});
+
+describe("two opposite rules, one in place of the other", () => {
+  it("never says both, also when a planet stands on a border", () => {
+    const [special, general] = ["keep.good_spending", "keep.twelfth_in_twelfth"];
+    const sure = read(aries({ jupiter: 12 }));
+    expect([keysOf(sure).includes(special), reasonOf(sure, general)]).toEqual([true, "replaced"]);
+    const unsure = read(aries({ jupiter: 12 }, { border: ["d1.planet.jupiter"] }));
+    expect([keysOf(unsure).includes(general), reasonOf(unsure, special)]).toEqual([true, "border"]);
+  });
+});
+
+describe("limits known before anything is paid", () => {
+  it("never takes more steps than a release is measured with", () => {
+    const random = randomFrom(7);
+    for (let n = 0; n < 60; n += 1) {
+      const result = resultOf(randomChart(random));
+      for (const { key, definition } of release.rules) {
+        const steps = { taken: 0 };
+        new ChartReader(result, true, steps).check(definition.when);
+        expect(steps.taken, key).toBeLessThanOrEqual(mostSteps(definition.when));
+      }
+    }
+  });
+  it("does not say that no period rule applies when the periods are not known", () => {
+    const known = resultOf(aries({ venus: 11, saturn: 11 }));
+    const findings = Object.fromEntries(
+      Object.entries(known.findings).filter(([id]) => !id.startsWith("dasha.")),
+    );
+    const omitted = { ...known.omitted, "dasha.main.1": "changes_in_margin" as const };
+    const outcome = outcomeOf(aries({ venus: 11, saturn: 11 }), {
+      result: { ...known, findings, omitted },
+    });
+    if (outcome.status !== "done") throw new Error(outcome.code);
+    const own = outcome.interpretation.chapters.find((c) => c.key === "dasha_periods")!;
+    expect(own.notes.map((note) => note.key)).toEqual(["frame.not_all_checked"]);
   });
 });
 

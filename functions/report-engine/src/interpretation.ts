@@ -3,7 +3,7 @@
  * It only reads. The statements are not saved, because the same answers and the same release give
  * them again. See docs/phase-09/implementation-plan.md sections 8, 13 and 14.
  */
-import { canonicalJson, isAppError, keyedDigest } from "@arthaveda/core";
+import { canonicalJson, contentProblem, isAppError, keyedDigest } from "@arthaveda/core";
 import { outlookDays, type CalculationResult } from "@arthaveda/astrology";
 import {
   contentPinOf,
@@ -17,8 +17,8 @@ import {
 } from "@arthaveda/database";
 import {
   INTERPRETATION_VERSION,
-  contentProblem,
   interpret,
+  type InterpretOutcome,
   type Interpretation,
 } from "@arthaveda/interpretation";
 
@@ -51,6 +51,11 @@ const HOLDS: Readonly<Record<string, string>> = {
   content_corrupt: "content_changed",
   snapshot_corrupt: "content_changed",
 };
+/** Rules and texts never make an order fail for good: a person looks at it. */
+function holdFor(error: unknown): { readonly status: "hold"; readonly code: string } {
+  if (!isAppError(error) || (error.code !== "invalid" && error.code !== "not_found")) throw error;
+  return { status: "hold", code: HOLDS[error.detailCode ?? ""] ?? "content_refused" };
+}
 
 /** The release that the order was placed with, checked against what was withdrawn until now. */
 export async function contentFor(
@@ -74,9 +79,7 @@ export async function contentFor(
     if (code) return { status: "hold", code };
     return { status: "ready", order, pin, content, withdrawn };
   } catch (error) {
-    const code = isAppError(error) ? HOLDS[error.detailCode ?? ""] : undefined;
-    if (!code) throw error;
-    return { status: "hold", code };
+    return holdFor(error);
   }
 }
 
@@ -95,14 +98,19 @@ export function interpretOrder(
 ): OrderInterpretation {
   const { order, pin, content, withdrawn } = ready;
   const { release, checksum } = pin;
-  const outcome = interpret({
-    result,
-    content,
-    pin: { release, checksum },
-    withdrawn,
-    language: order.languageCode,
-    outlook: outlookDays(order.placedAt),
-  });
+  let outcome: InterpretOutcome;
+  try {
+    outcome = interpret({
+      result,
+      content,
+      pin: { release, checksum },
+      withdrawn,
+      language: order.languageCode,
+      outlook: outlookDays(order.placedAt),
+    });
+  } catch (error) {
+    return holdFor(error);
+  }
   if (outcome.status === "hold") return outcome;
   const { interpretation } = outcome;
   const shown = interpretation.chapters.filter((chapter) => chapter.state !== "left_out");

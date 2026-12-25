@@ -1,6 +1,17 @@
 /** The first content in a memory store, approved and published by a made-up person. */
-import { CHECK_POINTS, CONTENT_LANGUAGES, createFixedClock } from "@arthaveda/core";
 import {
+  CHECK_POINTS,
+  CONTENT_LANGUAGES,
+  canonicalJson,
+  createFixedClock,
+  digest,
+  digestCanonical,
+  textChecksum,
+  type ContentRelease,
+  type TextDefinition,
+} from "@arthaveda/core";
+import {
+  type ContentPin,
   createContentRepository,
   scopedStore,
   type ContentImport,
@@ -85,4 +96,68 @@ export async function publishedContent(store: RowStore, set: string = SET) {
   const first = await publishNow(content.owner);
   const pin = { set, release: first.releaseNumber, checksum: first.releaseChecksum };
   return { ...content, first, pin };
+}
+
+/**
+ * As if a text had been approved before today's checks knew that its words are bad: the row, the
+ * release and every checksum fit, only the words do not. Gives the pin of that release.
+ */
+export async function refusedToday(store: RowStore, pin: ContentPin, key: string) {
+  const bad = (definition: TextDefinition) => ({ ...definition, text: "You will be rich." });
+  const row = (
+    await store.list("knowledge_library", {
+      limit: 100,
+      filters: [
+        { field: "ruleSetKey", op: "eq", value: pin.set },
+        { field: "defKey", op: "eq", value: key },
+      ],
+    })
+  ).find((r) => r.languageCode === "en")!;
+  const definition = bad(JSON.parse(String(row.definitionJson)) as TextDefinition);
+  const checksum = textChecksum(key, "en", 1, definition);
+
+  const settings = await store.list("settings", {
+    limit: 100,
+    filters: [
+      { field: "scope", op: "eq", value: "global" },
+      { field: "scopeId", op: "eq", value: pin.set },
+    ],
+  });
+  const parts = settings
+    .filter((r) => r.settingKey === "content.release")
+    .sort((a, b) => Number(a.version) - Number(b.version));
+  const release = JSON.parse(parts.map((r) => String(r.valueJson)).join("")) as ContentRelease;
+  const json = canonicalJson({
+    ...release,
+    texts: release.texts.map((t) =>
+      t.key === key && t.language === "en" ? { ...t, checksum, definition } : t,
+    ),
+  });
+  const head = settings.find((r) => r.settingKey === "content.activation")!;
+  const releaseChecksum = digest(json);
+  const valueJson = canonicalJson({ ...JSON.parse(String(head.valueJson)), releaseChecksum });
+  const size = String(parts[0]!.valueJson).length;
+  await store.commit([
+    {
+      kind: "update",
+      table: "knowledge_library",
+      rowId: row.$id,
+      data: { definitionJson: canonicalJson(definition), checksum },
+    },
+    {
+      kind: "update",
+      table: "settings",
+      rowId: head.$id,
+      data: { valueJson, checksum: digestCanonical(valueJson) },
+    },
+    ...parts.map((part, at) => ({
+      kind: "update" as const,
+      table: "settings" as const,
+      rowId: part.$id,
+      data: {
+        valueJson: json.slice(at * size, at === parts.length - 1 ? undefined : (at + 1) * size),
+      },
+    })),
+  ]);
+  return { ...pin, checksum: releaseChecksum };
 }

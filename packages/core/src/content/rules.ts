@@ -136,6 +136,23 @@ export interface RuleDefinition {
   readonly text: string;
 }
 
+/**
+ * The most steps this condition can take in one reading of a chart. Of all groups "benefic" takes
+ * most: three planets, and five looks at who is with Mercury.
+ */
+export function mostSteps(condition: Condition): number {
+  if ("not" in condition) return mostSteps(condition.not);
+  if (!("test" in condition)) {
+    const parts = "all" in condition ? condition.all : condition.any;
+    return parts.reduce((sum, part) => sum + mostSteps(part), 0);
+  }
+  if (condition.test === "dignity") return 1 + condition.in.length;
+  const isGroup = Object.values(condition).some((value) =>
+    (PLANET_GROUPS as readonly unknown[]).includes(value),
+  );
+  return isGroup ? 9 : 2;
+}
+
 export const contentKey = matching(/^[a-z][a-z0-9]{1,15}\.[a-z][a-z0-9_]{1,46}$/, "a content key");
 const who = oneOf(WHO as readonly Who[]);
 const anyOf = oneOf(ANY_OF as readonly (Who | PlanetGroup)[]);

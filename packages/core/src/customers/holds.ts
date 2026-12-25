@@ -49,7 +49,7 @@ export const BIRTH_HOLDS = {
 export type BirthHoldCode = keyof typeof BIRTH_HOLDS;
 
 /**
- * The rules and texts of a report. The first four are looked for before anything
+ * The rules and texts of a report. The first five are looked for before anything
  * is paid and once more afterwards, so calls may have been made.
  */
 export const CONTENT_HOLDS = {
@@ -63,6 +63,11 @@ export const CONTENT_HOLDS = {
     next: "Have a developer find out who changed them. Do not let the order continue before.",
     isPaidFor: true,
   },
+  content_refused: {
+    meaning: "The release of the order no longer passes today's checks of rules and wording.",
+    next: "This order cannot be finished with it. Close it, or have a developer look first.",
+    isPaidFor: true,
+  },
   language_missing: {
     meaning: "A text is missing in the language of the order. Another language is never used.",
     next: "Close this order, or have a developer look at the release.",
@@ -70,7 +75,7 @@ export const CONTENT_HOLDS = {
   },
   content_withdrawn: {
     meaning: "A text that every report needs was withdrawn after the order.",
-    next: "This order keeps its release, so it cannot be finished. Close it and place it again.",
+    next: "This order keeps its release, so it cannot be finished. Close it. A new order is possible once a corrected text is published.",
     isPaidFor: true,
   },
   statements_conflict: {

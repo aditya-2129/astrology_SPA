@@ -71,7 +71,8 @@ export const newest = (card: ContentCard): ContentVersion[] =>
 export function cardState(card: ContentCard): CardState {
   const parts = newest(card);
   if (parts.some((v) => v.status === "withdrawn")) return "withdrawn";
-  if (parts.some((v) => v.status === "draft") || !card.en[0] || !card.hi[0]) return "draft";
+  if (parts.some((v) => v.status === "draft" || !v.isUsable) || !card.en[0] || !card.hi[0])
+    return "draft";
   if (parts.some((v) => v.status === "ai_checked" && v.ownerNote)) return "sent_back";
   if (parts.some((v) => v.status === "ai_checked")) return "ai_checked";
   return parts.every((v) => v.isLive) ? "live" : "approved";

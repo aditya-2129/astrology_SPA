@@ -14,6 +14,7 @@ import {
   buildGuestRows,
   createConfigurationReader,
   createConfiguredOrders,
+  scopedStore,
   guestRowIds,
   guestTokenRow,
   takeAttempts,
@@ -83,6 +84,7 @@ export async function placeOrder(
   const reader = readOnce(createConfigurationReader({ store }));
   const orders = createConfiguredOrders({
     store,
+    content: scopedStore(runtime.store, "content_reader"),
     reader,
     clock: runtime.clock,
     idSource: runtime.ids,

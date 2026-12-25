@@ -15,7 +15,7 @@ import { handleReportRequest } from "../../functions/report-engine/src/handler.t
 import { contentFor, interpretOrder } from "../../functions/report-engine/src/interpretation.ts";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
 import { BIRTH, TOWN, astrologyFixture } from "./astrology-fixture.ts";
-import { OWNER, SET, publishedContent } from "./content-store-fixture.ts";
+import { OWNER, SET, publishedContent, refusedToday } from "./content-store-fixture.ts";
 
 const COMBINATION = "dhan.second_in_eleventh";
 const madeUp = (b: (typeof reference.births)[number]): MadeUpBirth => ({
@@ -179,6 +179,12 @@ describe("before anything is paid", () => {
     const data: RowData = { valueJson: `${String(part.valueJson).slice(0, -1)} ` };
     await w.store.commit([{ kind: "update", table: "settings", rowId: part.$id, data }]);
     await nothingPaid(w, w.order(), "content_changed");
+  });
+
+  it("waits for a person when today's checks refuse words of an older release", async () => {
+    const w = await world();
+    const pin = await refusedToday(w.store, w.pin, COMBINATION);
+    await nothingPaid(w, w.order(BIRTH, { content: pin }), "content_refused");
   });
 
   it("stops at a language we have no texts for, and never takes another one", async () => {

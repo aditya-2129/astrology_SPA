@@ -10,7 +10,9 @@ import {
   contentRef,
   defaultClock,
   digest,
+  contentProblem,
   digestCanonical,
+  isAppError,
   isStoreError,
   parseCheckRecord,
   parseContentRelease,
@@ -71,6 +73,11 @@ export type ContentItem = ContentDefinition & {
   readonly withdrawnAt: string | null;
   readonly withdrawReason: WithdrawReason | null;
   readonly rev: number;
+  /**
+   * False: exactly what was saved, but today's checks would refuse it. It can still be read and
+   * withdrawn, and is never approved or published again.
+   */
+  readonly isUsable: boolean;
 };
 
 export type ContentImport = {
@@ -152,22 +159,22 @@ function settingsRow(
 const textOrNull = (value: unknown) =>
   value === undefined || value === null ? null : String(value);
 
-/** Reads one row back and checks every word of it again. */
+/**
+ * Reads one row back. A changed row throws. Words that today's checks refuse do not: otherwise a
+ * new check would also stop the person who wants to withdraw them.
+ */
 function toItem(table: ContentTable, row: Row): ContentItem {
   const kind = table === "interpretation_rules" ? "rule" : "text";
   const [key, version] = [String(row.defKey), Number(row.version)];
   const language = kind === "rule" ? "-" : (String(row.languageCode) as ContentLanguage);
-  let content: ContentDefinition;
-  let checksum: string;
-  const raw = JSON.parse(String(row.definitionJson)) as unknown;
-  if (kind === "rule") {
-    content = { kind, definition: parseRule(raw, key) };
-    checksum = ruleChecksum(key, version, content.definition);
-  } else {
-    content = { kind, definition: parseText(key, raw, key) };
-    checksum = textChecksum(key, language as ContentLanguage, version, content.definition);
-    if (content.definition.language !== language) throw corrupt("A text has another language");
-  }
+  const content = {
+    kind,
+    definition: JSON.parse(String(row.definitionJson)) as unknown,
+  } as ContentDefinition;
+  const checksum =
+    content.kind === "rule"
+      ? ruleChecksum(key, version, content.definition)
+      : textChecksum(key, language as ContentLanguage, version, content.definition);
   const { ruleSetKey } = row;
   if (
     checksum !== row.checksum ||
@@ -175,7 +182,16 @@ function toItem(table: ContentTable, row: Row): ContentItem {
   ) {
     throw corrupt("A content row was changed");
   }
-  const check = row.checkJson ? parseCheckRecord(JSON.parse(String(row.checkJson))) : null;
+  let check: CheckRecord | null = null;
+  let isUsable = true;
+  try {
+    if (content.kind === "rule") parseRule(content.definition, key);
+    else if (parseText(key, content.definition, key).language !== language) isUsable = false;
+    if (row.checkJson) check = parseCheckRecord(JSON.parse(String(row.checkJson)));
+  } catch (error) {
+    if (!isAppError(error)) throw error;
+    isUsable = false;
+  }
   return {
     ...content,
     id: row.$id,
@@ -192,6 +208,7 @@ function toItem(table: ContentTable, row: Row): ContentItem {
     withdrawnAt: textOrNull(row.withdrawnAt),
     withdrawReason: textOrNull(row.withdrawReason) as WithdrawReason | null,
     rev: Number(row.rev),
+    isUsable,
   };
 }
 
@@ -248,6 +265,27 @@ export async function readContentHead(
 export async function activeContentPin(store: RowStore, set: string): Promise<ContentPin | null> {
   const head = await readContentHead(store, set);
   return head ? { set, release: head.releaseNumber, checksum: head.releaseChecksum } : null;
+}
+
+/**
+ * The release for a new order, only when a report can be made with it. Null: nothing was ever
+ * published. After a text that every report needs was withdrawn, no order is accepted until a
+ * corrected one is published.
+ */
+export async function contentForNewOrder(
+  store: RowStore,
+  set: string,
+  language: string,
+): Promise<ContentPin | null> {
+  const pin = await activeContentPin(store, set);
+  if (!pin) return null;
+  const [content, withdrawn] = await Promise.all([
+    loadContentRelease(store, pin),
+    readWithdrawnContent(store, set),
+  ]);
+  const problem = contentProblem(content, withdrawn, language);
+  if (problem) throw new AppError("invalid", "No report can be made at the moment", problem);
+  return pin;
 }
 
 /** Puts a release together again and checks it from the bytes up to every rule. */
@@ -329,12 +367,22 @@ export function createContentRepository(deps: {
     return both.flat().sort((a, b) => a.key.localeCompare(b.key) || a.version - b.version);
   }
 
-  /** Adds versions. What is the same as the newest version is left alone. It cannot approve. */
+  /**
+   * Adds versions. What is the same as the newest version is left alone, and words that were once
+   * withdrawn are left out and named. It cannot approve.
+   */
   async function importItems(items: readonly ContentImport[]) {
     const now = clock.nowIso();
     const newest = new Map<string, ContentItem>();
-    for (const item of await listItems()) newest.set(`${item.key}/${item.language}`, item);
+    const gone = new Set<string>();
+    const wordsOf = (slot: string, definition: unknown) => `${slot}:${canonicalJson(definition)}`;
+    for (const item of await listItems()) {
+      const slot = `${item.key}/${item.language}`;
+      newest.set(slot, item);
+      if (item.status === "withdrawn") gone.add(wordsOf(slot, item.definition));
+    }
     const added: string[] = [];
+    const withdrawn: string[] = [];
     let unchanged = 0;
     const operations: RowOperation[] = [];
     const seen = new Set<string>();
@@ -351,11 +399,12 @@ export function createContentRepository(deps: {
         throw new AppError("invalid", "The text has another language");
       }
       const check = item.check === undefined ? null : parseCheckRecord(item.check);
+      if (gone.has(wordsOf(slot, content.definition))) {
+        withdrawn.push(slot);
+        continue;
+      }
       const last = newest.get(slot);
       if (last && canonicalJson(last.definition) === canonicalJson(content.definition)) {
-        if (last.status === "withdrawn") {
-          throw new AppError("invalid_transition", "The same words were withdrawn before");
-        }
         if (last.status !== "draft" || !check) {
           unchanged += 1;
           continue;
@@ -396,7 +445,7 @@ export function createContentRepository(deps: {
         throw error;
       }
     }
-    return { added, unchanged };
+    return { added, unchanged, withdrawn };
   }
 
   async function getItem(id: string): Promise<ContentItem> {
@@ -470,7 +519,7 @@ export function createContentRepository(deps: {
       input.items.map(async (wanted) => {
         const item = await current(wanted);
         if (item.checksum !== wanted.checksum) throw stale();
-        if (item.status !== "ai_checked" || !item.check) {
+        if (item.status !== "ai_checked" || !item.check || !item.isUsable) {
           throw new AppError("invalid_transition", `Content is ${item.status}, not ai_checked`);
         }
         return item;
@@ -516,7 +565,8 @@ export function createContentRepository(deps: {
       const slot = `${item.key}/${item.language}`;
       if ((latest.get(slot)?.version ?? 0) < item.version) latest.set(slot, item);
     }
-    const usable = [...latest.values()].filter((item) => item.status === "approved");
+    const approved = [...latest.values()].filter((item) => item.status === "approved");
+    const usable = approved.filter((item) => item.isUsable);
     const texts = usable.flatMap((item): ReleasedText[] =>
       item.kind === "text"
         ? [
@@ -534,7 +584,7 @@ export function createContentRepository(deps: {
       CONTENT_LANGUAGES.every((language) =>
         texts.some((text) => text.key === key && text.language === language),
       );
-    const waiting: string[] = [];
+    const waiting = approved.filter((item) => !item.isUsable).map((item) => item.key);
     const rules = usable.flatMap((item): ReleasedRule[] => {
       if (item.kind !== "rule") return [];
       if (!isComplete(item.definition.text)) {

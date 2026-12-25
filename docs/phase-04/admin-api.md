@@ -123,7 +123,7 @@ Reading needs `config.read`. `content.approve` and `content.publish` belong to t
 | GET `content/releases`              | `config.read`            | → `{releases[]}`, the newest 25                                                                                        |
 | POST `content/approve`              | `content.approve`, fresh | `{items: [{id, expectedRev, checksum}], idempotencyKey}` → `{approved, replayed}`. At most 45, all or none             |
 | POST `content/items/[id]/send-back` | `content.approve`        | `{expectedRev, note, idempotencyKey}` → `{replayed}`. `config_invalid`: the note holds a date, a long number or a link |
-| GET `content/items/[id]/use`        | `content.publish`        | → `{orders}`: how many unfinished orders keep a release with it                                                        |
+| GET `content/items/[id]/use`        | `content.publish`        | → `{orders, stopsOrders}`: how many unfinished orders keep a release with it, and whether every report needs it        |
 | POST `content/items/[id]/withdraw`  | `content.publish`, fresh | `{expectedRev, reason, idempotencyKey}` → `{replayed}`. Cannot be undone                                               |
 | POST `content/preview`              | `content.publish`        | `{}` or `{toRelease}` → `ContentPreview`                                                                               |
 | POST `content/publish`              | `content.publish`, fresh | `{approvedChecksum, expectedActivation, idempotencyKey}` → `{activation, releaseNumber}`                               |

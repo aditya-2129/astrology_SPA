@@ -31,6 +31,16 @@ const messageOf = (run: () => unknown) => {
   }
 };
 
+/** The same release with one more rule of the largest size, which has its own text. */
+const manyOf = (content: ContentRelease) => {
+  const { definition } = content.rules.find((r) => !r.key.startsWith("period."))!;
+  return [
+    ...content.rules,
+    releasedRule("dhan.more_a", { ...definition, replaces: [], together: [] }),
+    releasedRule("dhan.more_b", { ...definition, replaces: [], together: [] }),
+  ];
+};
+
 describe("the rule language", () => {
   it("accepts the first set and says each condition in plain words", () => {
     expect(Object.keys(rules)).toHaveLength(31);
@@ -218,6 +228,17 @@ describe("wording", () => {
     expect(messageOf(() => checkWording(language, text, "t"))).toMatch(/^Invalid/);
   });
 
+  it.each([
+    "You'll be rich soon.",
+    "You are going to become wealthy.",
+    "Riches come to you without fail.",
+    "Visit example.com for more.",
+    "Call 9876543210.",
+    "फ़ोन करें ९८७६५४३२१०",
+  ])("refuses %s", (text) => {
+    expect(blockedIn(text)).not.toEqual([]);
+  });
+
   it("allows the cautions only as they are written", () => {
     expect(blockedIn("Astrology is a traditional belief system, not a proven science.")).toEqual(
       [],
@@ -294,13 +315,47 @@ describe("records of the check and the owner's notes", () => {
     }
   });
   it("keeps contacts and birth details out of notes", () => {
-    expect(parseOwnerNote("The Hindi sounds stiff.")).toBe("The Hindi sounds stiff.");
-    for (const note of ["Born 23-11-1987", "At 04:47", "Call 98765 43210", "Write to a@b.in"]) {
+    for (const fine of [
+      "The Hindi sounds stiff.",
+      "Someone may ask what house 11 is",
+      "भाव ११ समझ नहीं आता",
+    ]) {
+      expect(parseOwnerNote(fine)).toBe(fine);
+    }
+    for (const note of [
+      "Born 23-11-1987",
+      "At 04:47",
+      "Call 98765 43210",
+      "Write to a@b.in",
+      "Born १९९०-०५-१२ at १४:३०",
+      "Born 12 May 1990",
+      "Born May 12th",
+      "जन्म १२ मई को",
+      "At 2 30",
+      "see example.com",
+    ]) {
       expect(
         messageOf(() => parseOwnerNote(note)),
         note,
       ).not.toBe("accepted");
     }
+  });
+  it("refuses a release that one report could not work through", () => {
+    const when = {
+      any: Array.from({ length: 40 }, () => ({ test: "in_house", who: "benefic", houses: [1] })),
+    };
+    const big = () =>
+      firstRelease((all) => {
+        for (const key of Object.keys(all))
+          if (!key.startsWith("period.")) {
+            all[key] = { ...(all[key] as RuleDefinition), when };
+          }
+      });
+    // 27 rules of that size are 19,440 steps in both readings. The other four fit as well.
+    expect(messageOf(big)).toBe("accepted");
+    expect(messageOf(() => parseContentRelease({ ...big(), rules: manyOf(big()) }))).toMatch(
+      /too many tests/,
+    );
   });
   it("uses every test of the language at least once", () => {
     const used = new Set(Object.values(rules).flatMap((r) => testsOf(r.when).map((t) => t.test)));

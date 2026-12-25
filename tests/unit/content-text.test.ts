@@ -18,6 +18,8 @@ const version = (over: Partial<ContentVersion> = {}): ContentVersion => ({
   checksum: "c",
   isLive: false,
   lines: [],
+  facts: [],
+  isUsable: true,
   words: null,
   sources: [],
   sourcesDiffer: false,
@@ -45,6 +47,8 @@ describe("what a card needs next", () => {
     expect(cardState({ ...card(), hi: [version({ ownerNote: "Too hard" })] })).toBe("sent_back");
     expect(cardState({ ...card(), en: [version({ status: "draft" })] })).toBe("draft");
     expect(cardState({ ...card(), hi: [] })).toBe("draft");
+    // Words that today's checks refuse cannot be approved.
+    expect(cardState(card({ isUsable: false }))).toBe("draft");
     expect(cardState({ ...approved, en: [version({ status: "withdrawn" })] })).toBe("withdrawn");
   });
 });
@@ -71,6 +75,7 @@ describe("words", () => {
       releaseNumber: null,
       publishedAt: null,
       publishedByName: null,
+      isLiveBroken: false,
       chapters: [
         { key: "one", cards: [card()] },
         { key: "two", cards: [done] },

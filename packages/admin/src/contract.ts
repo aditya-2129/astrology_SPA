@@ -86,6 +86,10 @@ export interface ContentVersion {
   readonly isLive: boolean;
   /** The sentence, or for a rule when it is shown, one line for each step. */
   readonly lines: readonly { readonly level: number; readonly text: string }[];
+  /** For a rule: everything else that the approval covers, in plain words. */
+  readonly facts: readonly string[];
+  /** False: today's checks refuse it. It can only be withdrawn. */
+  readonly isUsable: boolean;
   /** Only for the list of names. */
   readonly words: Readonly<Record<string, string>> | null;
   readonly sources: readonly {
@@ -118,6 +122,8 @@ export interface ContentOverview {
   readonly releaseNumber: number | null;
   readonly publishedAt: string | null;
   readonly publishedByName: string | null;
+  /** The release in use cannot be read, or no longer passes today's checks. Orders wait. */
+  readonly isLiveBroken: boolean;
   readonly chapters: readonly {
     readonly key: string;
     readonly cards: readonly ContentCard[];

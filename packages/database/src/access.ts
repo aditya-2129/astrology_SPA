@@ -382,6 +382,10 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
         ) {
           throw new AppError("forbidden_table", `Identity "${identity}" cannot write this row`);
         }
+        // A release, an activation and a guard are written once.
+        if (op.table === "settings" && isContentRow(op.rowId) && op.kind !== "create") {
+          refuse("change this row");
+        }
         if (CONTENT_TABLES.includes(op.table) && !mayWriteContent(identity, op)) {
           refuse(`write this into "${op.table}"`);
         }
