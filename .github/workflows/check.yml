@@ -1,13 +1,23 @@
 name: Local checks
-on: [push, pull_request]
+# Once for each change of a pull request, and once more for what lands on main.
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  # A newer commit of the same pull request replaces the run of the older one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 jobs:
-  check:
+  # Together the jobs run everything that `npm run check` runs, and the browser tests in
+  # development mode. tests/unit/workflow.test.ts fails when a part is missing here.
+  code:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,12 +29,50 @@ jobs:
           node-version: 24.15.0
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run infra:plan
+      - run: npm run functions:package
+  browser:
+    name: browser (${{ matrix.mode }}, ${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # One failure must not hide the results of the others.
+      fail-fast: false
+      matrix:
+        mode: [development, built]
+        project: [mobile, desktop]
+        include:
+          - mode: built
+            project: hosted-local
+    env:
+      E2E_PROJECT: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm exec -- playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+      - if: matrix.mode == 'development'
+        run: npm run test:e2e
         env:
           E2E_DEV: "1"
-      - run: npm run test:e2e
-        env:
-          E2E_DEV: "1"
-          E2E_PROJECT: desktop
-      - run: npm run check
+      - if: matrix.mode == 'built'
+        # Through npm, because the build script needs to know where npm is.
+        run: npm exec -- node tests/build.mjs
+      - if: matrix.mode == 'built'
+        run: npm run test:e2e
+  # One result for the whole run. A skipped or cancelled part counts as failed.
+  check:
+    if: always()
+    needs: [code, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.code.result }}" = success && test "${{ needs.browser.result }}" = success
