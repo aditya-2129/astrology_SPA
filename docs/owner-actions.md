@@ -21,10 +21,9 @@ Nothing is needed now. Before customers can sign in: a Meta business account and
 
 Nothing is needed for the simulated version. Before real calculations:
 
-| #   | What                                                                                                                                                            | Why                                                                                       |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | Send AstrologyAPI the [question about selling reports](phase-07/implementation-plan.md#may-we-sell-reports-made-from-their-answers) and keep the written answer | Their terms do not clearly allow it                                                       |
-| 2   | Open the wallet page on AstrologyAPI and note what was charged on 25 December at about 08:17 in India. Expected: ₹1.66 to ₹1.86, or up to ₹2.20 with GST        | The [live test](phase-07/verification.md#live-test) passed, but its answers show no price |
+| #   | What                                                                                                                                                            | Why                                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1   | Send AstrologyAPI the [question about selling reports](phase-07/implementation-plan.md#may-we-sell-reports-made-from-their-answers) and keep the written answer | Their terms do not clearly allow it |
 
 Open risks: [security review](phase-07/security-review.md#open).
 

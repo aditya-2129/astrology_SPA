@@ -1,6 +1,6 @@
 # Phase 07 | Verification
 
-**Status, 25 December 2026: built and checked with made-up births and simulated answers, on this computer and on `arthaveda-dev`. The approved live test then asked the real AstrologyAPI 19 times with a made-up birth, and every answer passed. The real charge is not compared yet, and the terms do not clearly allow selling reports. The product makes no real calls, the calculation is off by default and nothing is deployed.**
+**Status, 25 December 2026: built and checked with made-up births and simulated answers, on this computer and on `arthaveda-dev`. The approved live test then asked the real AstrologyAPI 19 times with a made-up birth, and every answer passed. The wallet shows ₹1.26 for it, less than we counted. The terms do not clearly allow selling reports. The product makes no real calls, the calculation is off by default and nothing is deployed.**
 
 ## Final local run
 
@@ -25,7 +25,7 @@ The lockfile gained only the new workspace, no outside package. No clean install
 | Inputs, outputs, cost, dependencies and version of each operation | [Coverage](coverage.md). `astrology-coverage.test.ts` keeps it equal to the code                                                                                                      |
 | Server-only connection, simulated answers, checks, errors         | `astrology-answers.test.ts`, `astrology-connection.test.ts`, `boundaries.test.ts`, `tests/build.mjs`                                                                                  |
 | Call plan and estimate before any request                         | `astrology-runner.test.ts`, `astrology-budget.test.ts`. No page searches for places yet                                                                                               |
-| Approved live budget, real answers and charges compared           | Approved up to ₹3.00. [All 14 operations answered as expected](#live-test). **Open:** comparing the real charge                                                                       |
+| Approved live budget, real answers and charges compared           | Approved up to ₹3.00. [All 14 operations answered as expected](#live-test). [The wallet shows ₹1.26](#real-charge)                                                                    |
 | Saved answers, usage, time limits, few repeats                    | `astrology-answers-saved.test.ts`, `astrology-runner.test.ts`, `retention.test.ts`                                                                                                    |
 | **Exit check**                                                    | Published in [coverage](coverage.md): all 14 operations in the code are checked live. Disabled operations and used-up budgets stop before a request, locally and on Appwrite (G5, G6) |
 
@@ -73,11 +73,22 @@ After this run, only small checks of place names, place input and far northern b
 
 **Changed because of it:** the divided charts are now compared with the one rule they use, instead of two possible ones. The two unknown fields they send (`seconds`, `ascendant_lord`) are dropped, as planned. A lock in the code still refuses live use.
 
-**Not learnt:** whether calls 1, 18 and 19 were charged, and whether the price includes GST. The answers do not say. Only the wallet page shows it.
+### Real charge
+
+Read on the provider's cost page on 25 December 2026, soon after the test: **₹1.26 for 13 counted calls**, all between 08:00 and 09:00 in India. That is exactly the list price of those 13 calls, so no GST was taken from the wallet.
+
+| Calls                                                                      | On the cost page                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 1 (wrong token) and 19 (month 13)                                          | Not counted                                                   |
+| 18 (the same question again)                                               | Counted again. The provider does not reuse an answer for free |
+| 9 `shadbala`, 11 `sarvashtak`, 12 `major_vdasha`, 13 `sub_vdasha` for Ketu | Answered, but not counted. The reason is unknown              |
+| The other 12                                                               | Counted at list price                                         |
+
+With those four, it would be ₹1.66, our lowest estimate. The page calls its costs estimates, and the four may still be added. We go on counting every call at the full price.
 
 ## Not done
 
-- **Real charges are not compared** with the wallet page. Real answers were seen for one made-up birth only, and most errors were not seen.
+- Four answered calls are missing on the provider's [cost page](#real-charge). GST on a top-up was not seen. Real answers were seen for one made-up birth only, and most errors were not seen.
 - **No permission for commercial use.** The question to AstrologyAPI is not sent. Until there is a written answer, no report made from their data should be sold.
 - No deployment: the Functions on Appwrite do not have the calculation, and the new tables hold no operation list.
 - The report still calculates with one made-up birth. A customer's birth details, towns and old time zones are Phase 08.
