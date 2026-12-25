@@ -1,6 +1,6 @@
 # Second set | The new rules and their verses
 
-Made from `content/dhan-yog/rules.json`. The words themselves are in `texts.en.json` and `texts.hi.json` in the same folder, and on the page `/admin/content`. **Status: written by AI, checked by other AI agents. No astrologer, translator or other person has read them. Not approved, not published.**
+Made from `content/dhan-yog/rules.json`. The words themselves are in `texts.en.json` and `texts.hi.json` in the same folder, and on the page `/admin/content`. **Status: written by AI, checked by other AI agents. No astrologer, translator or other person has read them. Approved on the word of AI, not published.**
 
 "Of births" is the share of 5,000 made-up births in which the statement appears. Rules that need the strength of a planet are not measured there.
 
