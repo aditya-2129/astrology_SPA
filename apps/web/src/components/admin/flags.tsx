@@ -16,6 +16,8 @@ interface Flag {
   readonly isEnabled: boolean;
   readonly rev: number;
   readonly locked: boolean;
+  /** Can be turned off here, never on. */
+  readonly fixedOff: boolean;
   readonly inActiveRelease: boolean | null;
 }
 
@@ -92,6 +94,10 @@ export function Flags() {
                           <code>restore-config</code>. It can&apos;t be turned on here.
                         </Notice>
                       </div>
+                    ) : flag.fixedOff && !flag.isEnabled ? (
+                      <p className="inline-flex shrink-0 items-center gap-1 font-semibold">
+                        <Lock size={18} aria-hidden /> Off, fixed
+                      </p>
                     ) : writable ? (
                       <Switch
                         label={full}
@@ -152,7 +158,9 @@ export function Flags() {
             {asking.isEnabled
               ? asking.flagKey === "ordering.enabled"
                 ? "Customers can't place new orders from now on. Existing orders are not changed. Turning it on again needs a new code."
-                : "This works straight away. Turning it on again needs a new code."
+                : asking.fixedOff
+                  ? "This works straight away. It can't be turned on here again."
+                  : "This works straight away. Turning it on again needs a new code."
               : asking.inActiveRelease
                 ? "Customers see it straight away."
                 : "Customers see it after the next published release that has it on."}

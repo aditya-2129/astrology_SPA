@@ -104,3 +104,6 @@ export const LOCKED_SETTING_KEYS: readonly string[] = Object.freeze([
   "spend.policy",
   "privacy.policy",
 ]);
+
+/** Feature controls the admin area can turn off but never on. Turning one on is a code change. */
+export const FIXED_OFF_FLAGS: readonly string[] = Object.freeze(["ai.writing"]);

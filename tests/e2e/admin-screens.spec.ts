@@ -173,6 +173,7 @@ test("the content role signs in after a wrong code and sees only its pages", asy
   await title(page, "Feature controls");
   await expect(page.getByText("You can look at this page.", { exact: false })).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.getByText("Off, fixed", { exact: true })).toBeVisible();
 });
 
 const notice = (project: string) => `Made-up notice for the ${project} run`;
@@ -379,6 +380,48 @@ test("a switch turns off at once and on again after confirming", async ({}, info
     await expect(control).toHaveAttribute("aria-checked", expected);
   }
   await shot(page, info.project.name, "flags-changed");
+});
+
+test("AI writing is fixed off, and an AI provider takes no model name", async ({}, info) => {
+  const { page } = owner;
+  const project = info.project.name;
+  await page.goto("/admin/flags");
+  const row = page.getByRole("listitem").filter({ hasText: "AI writing" });
+  const words = row.getByText(
+    "Not used. Reports are made from approved texts only, and no customer details go to an AI provider.",
+  );
+  const label = row.getByText("Off, fixed", { exact: true });
+  await expect(words).toBeVisible();
+  await expect(row.getByRole("switch")).toHaveCount(0);
+  // Below the text on a phone, on the right like the switches on a computer.
+  const [text, fixed] = [(await words.boundingBox())!, (await label.boundingBox())!];
+  if (project === "mobile") expect(fixed.y).toBeGreaterThanOrEqual(text.y + text.height);
+  else expect(fixed.x).toBeGreaterThan(text.x + text.width);
+  await shot(page, project, "flags-ai-fixed");
+
+  await page.goto("/admin/providers");
+  for (const [name, secretName] of [
+    ["Gemini", "GEMINI_API_KEY"],
+    ["Groq", "GROQ_API_KEY"],
+  ] as const) {
+    const provider = page.getByRole("listitem").filter({ hasText: name });
+    await expect(
+      provider.getByText(
+        "Not used for orders. Used by hand to compare general texts, on the free plan.",
+      ),
+    ).toBeVisible();
+    await expect(provider).toContainText(`Key name ${secretName}. The value is never shown here.`);
+  }
+  await expect(page.getByText("Used by hand", { exact: false })).toHaveCount(2);
+  await shot(page, project, "providers-ai");
+  await page.getByRole("button", { name: "Edit limits, Gemini" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Repeat attempts")).toBeVisible();
+  await expect(dialog.getByLabel("Model name")).toHaveCount(0);
+  await expect(dialog).toContainText("Spending limit: ₹0");
+  await shot(page, project, "providers-ai-limits");
+  await dialog.getByRole("button", { name: "Save limits" }).click();
+  await expect(page.getByText("Gemini limits saved")).toBeVisible();
 });
 
 async function setUp(page: Page, project: string, label: string): Promise<string> {

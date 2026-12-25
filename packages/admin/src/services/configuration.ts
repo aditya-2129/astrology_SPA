@@ -6,6 +6,7 @@
 import {
   ADMIN_TEAM_ID,
   CONFIG_KEYS,
+  FIXED_OFF_FLAGS,
   LOCKED_SETTING_KEYS,
   canonicalJson,
   capabilitiesFor,
@@ -659,6 +660,7 @@ export async function listFlags(request: AdminRequest) {
       isEnabled: f.isEnabled,
       rev: f.rev,
       locked: isRecoveryHold(f),
+      fixedOff: FIXED_OFF_FLAGS.includes(f.flagKey),
       inActiveRelease:
         live.content?.flags.find(
           (l) => l.flagKey === f.flagKey && l.scope === f.scope && l.scopeId === f.scopeId,
@@ -725,6 +727,7 @@ export async function saveFlag(request: AdminRequest, body: unknown, actor: Admi
   if (next.scope === "language" && next.scopeId === HIDDEN_LANGUAGE_CODE) {
     throw new AdminError("not_found", { reserved: true });
   }
+  if (next.isEnabled && FIXED_OFF_FLAGS.includes(next.flagKey)) throw new AdminError("fixed_off");
   const expectedRev = expectedRevOf(input.expectedRev);
   const rowId = flagRowId(next);
   const result = await audited(
@@ -813,6 +816,12 @@ export async function saveLanguage(request: AdminRequest, body: unknown, actor: 
   return { replayed: result.replayed };
 }
 
+function withStoredModel(config: Record<string, unknown>, current: unknown) {
+  const rest = omit(config, "modelLabel");
+  const stored = isPlainObject(current) ? current.modelLabel : undefined;
+  return stored === undefined ? rest : { ...rest, modelLabel: stored };
+}
+
 export async function saveProvider(request: AdminRequest, body: unknown, actor: AdminActor) {
   const input = fields(body, [
     "expectedRev",
@@ -854,6 +863,8 @@ export async function saveProvider(request: AdminRequest, body: unknown, actor: 
       requireFreshToEnable(request, actor, asked.mode === "mock" && current?.mode !== "mock");
       const next: Omit<ProviderRecord, "rev"> = {
         ...asked,
+        // A model name is never set here. A stored one stays as it is.
+        ...(asked.kind === "ai" ? { config: withStoredModel(asked.config, current?.config) } : {}),
         // Neither can be set here: the ceiling is fixed at zero and the secret name is kept.
         spendCeilingMicros: 0,
         ...(current?.secretRef ? { secretRef: current.secretRef } : {}),
