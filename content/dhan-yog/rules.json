@@ -904,6 +904,10 @@
                     "other": "malefic"
                   }
                 ]
+              },
+              {
+                "test": "is_combust",
+                "who": "lord:11"
               }
             ]
           }
@@ -917,7 +921,7 @@
       {
         "work": "bphs",
         "edition": "els-97",
-        "verses": ["22.2"]
+        "verses": ["22.2", "22.11"]
       }
     ],
     "sourcesDiffer": false,
@@ -1499,7 +1503,7 @@
       {
         "work": "phaladeepika",
         "edition": "bengali-web",
-        "verses": ["20.12", "20.14"]
+        "verses": ["20.12", "20.14", "20.41"]
       },
       {
         "work": "brihat_jataka",
@@ -1507,7 +1511,7 @@
         "verses": ["2.16", "2.17"]
       }
     ],
-    "sourcesDiffer": false,
+    "sourcesDiffer": true,
     "text": "period.eleventh"
   },
   "period.second": {
