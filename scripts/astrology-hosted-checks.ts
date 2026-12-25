@@ -94,9 +94,12 @@ const endpoint = (key: string): RowData => ({
 type Calculation = NonNullable<ReportHandlerDeps["calculation"]>;
 
 /** One made-up world: its own month, keys, orders and view of the database. */
-function worldFor(input: CheckInput, tag: string, month: number) {
+function worldFor(input: CalculationCheckInput, tag: string, month: number) {
   const seen = observed(input.rows, input.onRow);
-  const store = onlyMine(seen.store, seen.isMine);
+  const store = onlyMine(
+    seen.store,
+    (table, id) => seen.isMine(table, id) || (input.isShared?.(table, id) ?? false),
+  );
   const start = `2090-${String(month).padStart(2, "0")}-03T06:00:00.000Z`;
   const clock = createFixedClock(start);
   const keys = {
@@ -138,10 +141,10 @@ function worldFor(input: CheckInput, tag: string, month: number) {
     logs,
     jobs,
     rowsOf,
-    async order(birth: MadeUpBirth = BIRTH) {
+    async order(birth: MadeUpBirth = BIRTH, more: SyntheticExtras = {}) {
       count += 1;
       const key = `syn-hosted-${tag}-${month}-${count}`;
-      return orders.createWithJob(buildSyntheticBirthOrderInput(keys, key, birth));
+      return orders.createWithJob(buildSyntheticBirthOrderInput(keys, key, birth, more));
     },
     async run(sender: SimulatedSender, over: Partial<Calculation> = {}) {
       const response = await handleReportRequest(
@@ -187,7 +190,11 @@ export type World = ReturnType<typeof worldFor>;
 export const askedTwice = (sender: SimulatedSender) =>
   new Set(sender.requests).size !== sender.requests.length;
 
-export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs">;
+type SyntheticExtras = Parameters<typeof buildSyntheticBirthOrderInput>[3];
+export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs"> & {
+  /** Rows of the same run that every check may see, such as one published set of texts. */
+  readonly isShared?: (table: TableId, rowId: string) => boolean;
+};
 
 /** Gives each check a world of its own and runs them. */
 export function checksOn(input: CalculationCheckInput) {

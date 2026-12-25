@@ -60,7 +60,12 @@ export const REMOVABLE: readonly TableId[] = [
   "calculation_plans",
   "calculation_cache",
   "provider_usage",
+  "interpretation_rules",
+  "knowledge_library",
 ];
+/** Of the settings, only the private rows of content: releases, activations, guards. */
+const isRemovable = ({ table, rowId }: MadeRow) =>
+  table === "settings" ? rowId.startsWith("cnt_") : REMOVABLE.includes(table);
 
 export interface MadeRow {
   readonly table: TableId;
@@ -120,8 +125,8 @@ export function observed(rows: RowStore, onRow: CheckInput["onRow"]) {
     },
     async commit(operations) {
       for (const op of operations) {
-        if (op.kind !== "create" || !REMOVABLE.includes(op.table)) continue;
         const row = { table: op.table, rowId: op.rowId };
+        if (op.kind !== "create" || !isRemovable(row)) continue;
         if (!made.has(`${op.table}/${op.rowId}`)) onRow(row);
         made.set(`${op.table}/${op.rowId}`, row);
       }
@@ -565,7 +570,7 @@ export async function removeRows(
   let removed = 0;
   const removeOne = async (row: MadeRow) => {
     try {
-      if (!REMOVABLE.includes(row.table)) throw new Failed("not_removable");
+      if (!isRemovable(row)) throw new Failed("not_removable");
       await remove(row);
       removed += 1;
     } catch (error) {
