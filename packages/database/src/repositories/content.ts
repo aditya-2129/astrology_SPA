@@ -464,12 +464,34 @@ export function createContentRepository(deps: {
     }
   }
 
-  async function getItem(id: string): Promise<ContentItem> {
-    const table = id.startsWith("irl_") ? "interpretation_rules" : "knowledge_library";
-    const row = /^(irl|knl)_[0-9a-f]{32}$/.test(id) ? await store.get(table, id) : null;
-    if (!row || row.ruleSetKey !== set) throw new AppError("not_found", "Content does not exist");
-    return toItem(table, row);
+  /**
+   * In the order asked for, with at most one request for each table: Appwrite drops connections
+   * when up to 45 rows are read one by one at the same moment.
+   */
+  async function getItems(ids: readonly string[]): Promise<ContentItem[]> {
+    const found = new Map<string, ContentItem>();
+    if (ids.length > 100 || !ids.every((id) => /^(irl|knl)_[0-9a-f]{32}$/.test(id))) {
+      throw new AppError("not_found", "Content does not exist");
+    }
+    for (const table of ["interpretation_rules", "knowledge_library"] as const) {
+      const prefix = table === "interpretation_rules" ? "irl_" : "knl_";
+      const wanted = ids.filter((id) => id.startsWith(prefix));
+      if (wanted.length === 0) continue;
+      const filters = [
+        { field: "ruleSetKey", op: "eq" as const, value: set },
+        { field: "$id", op: "in" as const, value: wanted },
+      ];
+      for (const row of await store.list(table, { filters, limit: 100 })) {
+        found.set(row.$id, toItem(table, row));
+      }
+    }
+    return ids.map((id) => {
+      const item = found.get(id);
+      if (!item) throw new AppError("not_found", "Content does not exist");
+      return item;
+    });
   }
+  const getItem = async (id: string) => (await getItems([id]))[0]!;
 
   /** Changes all of them or none. A guard row makes two writers from one `rev` conflict. */
   async function change(
@@ -495,7 +517,7 @@ export function createContentRepository(deps: {
       if (!isStoreError(error)) throw error;
       if (error.code === "conflict") throw stale();
       if (error.code !== "unknown_outcome") throw error;
-      const after = await Promise.all(wanted.map(({ item }) => getItem(item.id)));
+      const after = await getItems(wanted.map(({ item }) => item.id));
       const isDone = wanted.every(
         ({ item, data }, at) =>
           after[at]!.rev === item.rev + 1 &&
@@ -531,16 +553,14 @@ export function createContentRepository(deps: {
     if (new Set(input.items.map((i) => i.id)).size !== length) {
       throw new AppError("invalid", "The same content twice");
     }
-    const items = await Promise.all(
-      input.items.map(async (wanted) => {
-        const item = await current(wanted);
-        if (item.checksum !== wanted.checksum) throw stale();
-        if (item.status !== "ai_checked" || !item.check || !item.isUsable) {
-          throw new AppError("invalid_transition", `Content is ${item.status}, not ai_checked`);
-        }
-        return item;
-      }),
-    );
+    const items = await getItems(input.items.map(({ id }) => id));
+    input.items.forEach((wanted, at) => {
+      const { rev, checksum, status, check, isUsable } = items[at]!;
+      if (rev !== wanted.expectedRev || checksum !== wanted.checksum) throw stale();
+      if (status !== "ai_checked" || !check || !isUsable) {
+        throw new AppError("invalid_transition", `Content is ${status}, not ai_checked`);
+      }
+    });
     const approved = { approvedBy: input.actorId, approvedAt: clock.nowIso(), ownerNote: null };
     await change(items.map((item) => ({ item, data: { status: "approved", ...approved } })));
   }

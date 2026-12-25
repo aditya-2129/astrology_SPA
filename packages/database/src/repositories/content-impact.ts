@@ -41,15 +41,15 @@ export async function countOrdersUsing(
     pins.set(id, { pin, orders: (pins.get(id)?.orders ?? 0) + 1 });
   }
   const ref = contentRef(item.key, item.language, item.version);
-  const counts = await Promise.all(
-    [...pins.values()].map(async ({ pin, orders: count }) => {
-      const release = await loadContentRelease(reader, pin).catch(() => null);
-      const isIn =
-        !release ||
-        release.rules.some((rule) => contentRef(rule.key, "-", rule.version) === ref) ||
-        release.texts.some((text) => contentRef(text.key, text.language, text.version) === ref);
-      return isIn ? count : 0;
-    }),
-  );
-  return counts.reduce((sum, count) => sum + count, unreadable);
+  // One release after the other: each is read in several parts, and too many at once get lost.
+  let using = unreadable;
+  for (const { pin, orders: count } of pins.values()) {
+    const release = await loadContentRelease(reader, pin).catch(() => null);
+    const isIn =
+      !release ||
+      release.rules.some((rule) => contentRef(rule.key, "-", rule.version) === ref) ||
+      release.texts.some((text) => contentRef(text.key, text.language, text.version) === ref);
+    if (isIn) using += count;
+  }
+  return using;
 }

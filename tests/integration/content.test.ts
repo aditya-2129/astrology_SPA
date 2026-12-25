@@ -292,6 +292,28 @@ describe("two people, and lost answers", () => {
     ).rejects.toMatchObject({ code: "unknown_outcome" });
   });
 
+  it("reads what is approved in a few requests, not one for each text", async () => {
+    const store = newStore();
+    await contentOf(store).importer.importItems(firstContent());
+    let atOnce = 0;
+    let most = 0;
+    const counted =
+      <A extends unknown[], T>(read: (...args: A) => Promise<T>) =>
+      async (...args: A) => {
+        most = Math.max(most, (atOnce += 1));
+        await new Promise((done) => setTimeout(done, 1));
+        return read(...args).finally(() => (atOnce -= 1));
+      };
+    const slow = {
+      ...store,
+      get: counted(store.get.bind(store)),
+      list: counted(store.list.bind(store)),
+      commit: store.commit.bind(store),
+    };
+    await approveAll(contentOf(slow).owner);
+    expect(most).toBeLessThanOrEqual(4);
+  });
+
   it("lets one of an approval and a withdrawal through", async () => {
     const store = newStore();
     await contentOf(store).importer.importItems(firstContent());
