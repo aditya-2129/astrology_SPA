@@ -44,7 +44,7 @@ async function main(): Promise<void> {
       "requests-seen-there": { type: "string", default: "" },
     },
   });
-  const steps: Step[] = named(values.steps, STEPS);
+  const steps: readonly Step[] = named(values.steps, STEPS);
   const shownFree = named(values["account-shown-free"], AI_PROVIDERS);
   const seenThere = named(values["requests-seen-there"], AI_PROVIDERS);
   const { library, keys, settings, planted, prompts } = readWorkshop();
@@ -77,6 +77,7 @@ async function main(): Promise<void> {
       ? resolve(homedir(), ".arthaveda", "ai-writing-phase-10")
       : resolve(DIST, "ai-writing-simulated", "places"),
     answers: resolve(DIST, values.live ? "ai-writing" : "ai-writing-simulated"),
+    otherPlaces: values.live ? [resolve(homedir(), ".arthaveda", "second-set-reading")] : [],
     now: Date.now,
     sleep: values.live ? (ms) => sleep(ms) : async () => undefined,
     say: (line) => console.log(line),

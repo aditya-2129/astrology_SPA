@@ -4,9 +4,9 @@
  * See docs/phase-09/implementation-plan.md sections 8 and 15.
  */
 import {
-  NEEDED_TEXTS,
   RULE_CHAPTERS,
   WITHDRAW_REASONS,
+  contentProblem,
   contentRef,
   describeCondition,
   digestCanonical,
@@ -300,9 +300,11 @@ export async function contentUse(request: AdminRequest, id: string) {
     liveContent(runtime),
   ]);
   const ref = contentRef(item.key, item.language, item.version);
-  const isInUse = release?.texts.some((t) => contentRef(t.key, t.language, t.version) === ref);
-  // Without it no report can be made, so no order is accepted either.
-  return { orders, stopsOrders: NEEDED_TEXTS.includes(item.key) && isInUse === true };
+  // The same question that an order asks: could a report still be made without it?
+  const stopsOrders =
+    release !== null &&
+    contentProblem(release, new Set([ref]), item.language) === "content_withdrawn";
+  return { orders, stopsOrders };
 }
 
 export async function withdrawContent(

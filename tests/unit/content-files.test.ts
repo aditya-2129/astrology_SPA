@@ -9,7 +9,7 @@ import { DHAN_YOG_FILES, readContentFiles } from "@arthaveda/infrastructure";
 describe("the content files", () => {
   it("hold a passed AI check for the exact words of every rule and text", () => {
     const items = readContentFiles();
-    expect(items).toHaveLength(141);
+    expect(items).toHaveLength(567);
     for (const item of items) {
       expect(item.check, item.key).toMatchObject({ by: "ai", passed: [...CHECK_POINTS] });
     }

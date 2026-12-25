@@ -158,11 +158,11 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
     }
 
     // AI writing is a workshop for general texts. No part of the product may reach it, and only
-    // the operator's one command may really send.
+    // the operator's two commands, each with its approved list, may really send.
     if (spec.startsWith("@arthaveda/writing")) {
       const isWorkshop = /^scripts\/ai-writing[a-z-]*\.ts$/.test(norm);
-      const maySend = norm === "scripts/ai-writing.ts";
-      if (!isWorkshop || (spec !== "@arthaveda/writing" && !maySend)) {
+      const maySend = ["scripts/ai-writing.ts", "scripts/second-set-reading.ts"].includes(norm);
+      if (!(isWorkshop || maySend) || (spec !== "@arthaveda/writing" && !maySend)) {
         errors.push(`${norm}: forbidden import of AI writing "${spec}"`);
       }
     }
@@ -412,6 +412,8 @@ describe("workspace boundaries (T-A1)", () => {
         ),
       ),
       ["scripts/ai-writing-runs.ts", `import { x } from "@arthaveda/writing/live";`],
+      ["scripts/ai-writing-second-set.ts", `import { x } from "@arthaveda/writing/live";`],
+      ["scripts/second-set-hosted.ts", `import { x } from "@arthaveda/writing/live";`],
       ["scripts/ai-writing-runs.ts", `import "../packages/writing/src/senders/groq.ts";`],
       ["packages/writing/src/index.ts", `export * from "./senders/live.ts";`],
       ["packages/writing/src/senders/simulated.ts", `import { x } from "./gemini.ts";`],

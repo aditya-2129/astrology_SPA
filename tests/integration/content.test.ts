@@ -67,6 +67,49 @@ describe("from the import to a release", () => {
     expect(release).toEqual((await owner.preview()).content);
   });
 
+  it("saves and reads back a release near the largest size, a few parts at a time", async () => {
+    const store = new MemoryRowStore();
+    const { importer, owner } = contentOf(store);
+    const more = {
+      en: " The verse says no more than that, and we add nothing to it.",
+      hi: " श्लोक इससे अधिक कुछ नहीं कहता, और हम उसमें कुछ नहीं जोड़ते।",
+    };
+    const long = firstContent().map((item) => {
+      const { text, ...rest } = item.definition as { text?: string };
+      if (item.kind !== "text" || !text || !/^(place|stands|work|points)\./.test(item.key)) {
+        return item;
+      }
+      const room = Math.floor((690 - text.length) / more[item.language].length);
+      return {
+        ...item,
+        definition: { ...rest, text: text + more[item.language].repeat(Math.max(0, room)) },
+      };
+    });
+    await importer.importItems(long);
+    await approveAll(owner);
+    await publishNow(owner);
+    const { settings } = store.snapshot().tables;
+    const parts = Object.values(settings!).filter((row) => row.settingKey === "content.release");
+    expect(parts.length).toBeGreaterThan(20);
+    let open = 0;
+    let most = 0;
+    const slow: RowStore = {
+      list: (table, query) => store.list(table, query),
+      commit: (operations) => store.commit(operations),
+      get: async (table, id) => {
+        open += 1;
+        most = Math.max(most, open);
+        await new Promise((done) => setTimeout(done, 1));
+        open -= 1;
+        return store.get(table, id);
+      },
+    };
+    const pin = (await activeContentPin(scopedStore(store, "content_reader"), SET))!;
+    const read = await loadContentRelease(scopedStore(slow, "content_reader"), pin);
+    expect(read.rules.length + read.texts.length).toBe(long.length);
+    expect(most).toBeLessThanOrEqual(6);
+  });
+
   it("does not approve a draft, other words than were read, or an old state", async () => {
     const { importer, owner } = contentOf(store);
     await importer.importItems(firstContent(null));

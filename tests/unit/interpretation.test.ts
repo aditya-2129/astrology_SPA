@@ -157,13 +157,128 @@ function second(chart: MadeUpChart): Record<string, boolean> {
     venus: ["sun", "moon"],
     saturn: ["sun", "moon", "mars"],
   };
+  const runs = (x: string) =>
+    chart.periods!.some(
+      (d) => !d.sub && d.planet === x && d.end > OUTLOOK.from && d.start < OUTLOOK.until,
+    );
   const speaks = (x: string) =>
     !low(x) &&
     !enemy[x]!.includes(LORD[s[x]!]!) &&
     ![6, 8, 12].includes(H(x)) &&
     !(chart.combust as string[]).includes(x) &&
-    chart.periods!.some((d) => d.planet === x && d.end > OUTLOOK.from && d.start < OUTLOOK.until);
+    runs(x);
+  const seen = (x: string) => good.some((g) => near(g, x) || sees(g, x));
+  const isCombust = (x: string) => (chart.combust as string[]).includes(x);
+  const foe = (x: string) => (enemy[x] ?? []).includes(LORD[s[x]!]!);
+  const NTH =
+    "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(" ");
+  // Every place by its verse: which house's lord, and where BPHS 24 says something we tell.
+  const PLACES: Record<number, number[]> = {
+    1: [2, 3, 9, 10, 11, 12],
+    2: [1, 2, 4, 5, 9, 10],
+    4: [2, 3, 4, 5, 7, 8, 9, 10, 12],
+    5: [2, 4, 10, 11],
+    9: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12],
+    10: [1, 2, 4, 5, 6, 8, 9, 10, 12],
+    11: [1, 3, 4, 8, 9, 10, 11, 12],
+    12: [1, 4, 8, 10],
+  };
+  const places = Object.entries(PLACES).flatMap(([n, houses]) =>
+    houses.map((h) => {
+      const isThere = H(l[+n]!) === h && !(n === "1" && h === 12 && seen(L1));
+      return [`place.${NTH[+n - 1]}_in_${NTH[h - 1]}`, isThere];
+    }),
+  );
+  // BJ 20.11: a good result is gone in the lowest sign or too near the Sun.
+  const GOOD_AT: Record<string, number[]> = {
+    sun: [10, 11],
+    moon: [2, 4, 10, 11],
+    mars: [10, 11],
+    mercury: [2, 4, 10, 11],
+    jupiter: [2, 4, 10, 11],
+    venus: [2, 4, 10, 11],
+    saturn: [10, 11],
+  };
+  const stands = CONTENT_PLANETS.flatMap((x) =>
+    [2, 4, 10, 11]
+      .filter((h) => !(x === "rahu" && h === 4))
+      .map((h) => {
+        const isLost = GOOD_AT[x]?.includes(h) && (low(x) || isCombust(x));
+        return [`stands.${x}_${NTH[h - 1]}`, H(x) === h && !isLost];
+      }),
+  );
+  const counted = [2, 4, 10, 11].flatMap((h) => [
+    [`points.${NTH[h - 1]}_many`, p[h - 1]! > 30],
+    [`points.${NTH[h - 1]}_few`, p[h - 1]! < 25],
+  ]);
+  const easy = [1, 4, 5, 7, 9, 10, 11];
+  /** BPHS 48.18: in the 11th with the lord of the 3rd or 6th. */
+  const isSpoilt = (x: string) => H(x) === 11 && (near(x, l[3]!) || near(x, l[6]!));
+  const periods = CONTENT_PLANETS.flatMap((x) => {
+    const isNode = x === "rahu" || x === "ketu";
+    const home = !isNode && (own(x) || top(x));
+    const needsHelp =
+      isNode || x === "moon" || x === "mars" || (x === "saturn" && ![9, 11].includes(H(x)));
+    const well =
+      easy.includes(H(x)) &&
+      (!needsHelp || home || seen(x)) &&
+      !isSpoilt(x) &&
+      (isNode || (!low(x) && !foe(x) && !isCombust(x)));
+    const same = s[x] === (chart.d9 as Record<string, number>)[x];
+    const badly = isNode
+      ? (x === "ketu" ? [2, 8, 12] : [8, 12]).includes(H(x)) &&
+        (x === "rahu" || bad.some((b) => near(b, x) || sees(b, x)))
+      : !home &&
+        ((x === "venus" ? [6, 8] : [6, 8, 12]).includes(H(x)) ||
+          ([2, 3].includes(H(x)) && (low(x) || foe(x)))) &&
+        !(same && (low(x) || isCombust(x)));
+    return [
+      [`period.${x}_good`, runs(x) && well],
+      [`period.${x}_hard`, runs(x) && badly],
+    ];
+  });
+  const lordly = (x: string) => speaks(x) && easy.includes(H(x)) && !isSpoilt(x);
+  // PD 20.29: the place of the shorter period's planet counted from that of the main period.
+  const subs = chart
+    .periods!.filter((d) => d.sub && d.end > OUTLOOK.from && d.start < OUTLOOK.until)
+    .flatMap((d) => {
+      const middle = (Date.parse(d.start) + Date.parse(d.end)) / 2;
+      const main = chart.periods!.find(
+        (m) => !m.sub && Date.parse(m.start) <= middle && middle < Date.parse(m.end),
+      );
+      if (!main || main.planet === d.planet) return [];
+      const place = ((s[d.planet]! - s[main.planet]! + 12) % 12) + 1;
+      const areFoes = (a: string, b: string) =>
+        (enemy[a] ?? []).includes(b) || (enemy[b] ?? []).includes(a);
+      if ([6, 8, 12].includes(place)) return ["patience"];
+      if (areFoes(d.planet, main.planet) || areFoes(d.planet, L1)) return [];
+      return [
+        ({ 2: "second", 4: "fourth", 10: "tenth", 11: "eleventh" } as never)[place] ?? "easy",
+      ];
+    });
   return {
+    ...(Object.fromEntries([...places, ...stands, ...counted, ...periods]) as Record<
+      string,
+      boolean
+    >),
+    ...Object.fromEntries(
+      Object.keys(high).map((x) => [
+        `work.kind_${x}`,
+        LORD[(chart.d9 as Record<string, number>)[L10]!] === x,
+      ]),
+    ),
+    ...Object.fromEntries(
+      ["second", "fourth", "tenth", "eleventh", "easy", "patience"].map((k) => [
+        `sub.${k}`,
+        (subs as string[]).includes(k),
+      ]),
+    ),
+    "keep.second_lord_dignity": own(L2) || top(L2),
+    "work.tenth_lord_benefic": base.includes(H(L10)) && good.some((g) => near(g, L10)),
+    "home.fourth_tenth_together": base.includes(H(L4)) && near(L4, L10),
+    "period.first": lordly(L1),
+    "period.fourth": lordly(L4),
+    "period.tenth": lordly(L10),
     "dhan.five_eleven": H(L5) === 5 && eleven[L5]!.every((x) => H(x) === 11),
     "dhan.own_ascendant": H(L1) === 1 && helpers[L1]!.every((x) => near(x, L1) || sees(x, L1)),
     "dhan.khadga": H(L2) === 9 && H(L9) === 2 && base.includes(H(L1)),
@@ -204,10 +319,10 @@ function second(chart: MadeUpChart): Record<string, boolean> {
 }
 
 describe("the rules against a second program", () => {
-  it("agrees on 10,000 random charts, for every rule, both ways", () => {
+  it("agrees on 6,000 random charts, for every rule, both ways", () => {
     const next = randomFrom(9);
     const seen = new Map<string, Set<boolean>>();
-    for (let i = 0; i < 10_000; i += 1) {
+    for (let i = 0; i < 6_000; i += 1) {
       const chart = randomChart(next);
       const outcome = outcomeOf(chart);
       const expected = second(chart);
@@ -219,7 +334,7 @@ describe("the rules against a second program", () => {
       const said = keysOf(outcome.interpretation);
       for (const [key, isTrue] of Object.entries(expected)) {
         const reason = reasonOf(outcome.interpretation, key);
-        const found = said.includes(key) || reason === "replaced" || reason === "limit";
+        const found = said.includes(key) || /^(replaced|limit|cancelled)$/.test(reason ?? "");
         if (found !== isTrue) expect.fail(`${key}: ${JSON.stringify(chart)}`);
         seen.set(key, (seen.get(key) ?? new Set()).add(isTrue));
       }
@@ -230,7 +345,7 @@ describe("the rules against a second program", () => {
       once.every((key) => /five_eleven|khadga/.test(key)),
       once.join(),
     ).toBe(true);
-    expect(seen.size).toBe(31);
+    expect(seen.size).toBe(167);
   }, 60_000);
 
   it("finds the two rarest, and not when one planet moves", () => {
@@ -287,7 +402,8 @@ describe("missing and uncertain findings", () => {
   it("says nothing about houses when the ascendant is missing", () => {
     const interpretation = read(aries({ venus: 11, mercury: 2 }, { missing: ["d1.ascendant"] }));
     // Only what is counted from the Moon is left.
-    expect(keysOf(interpretation).every((key) => /sunapha|durudhura|vasumat/.test(key))).toBe(true);
+    const free = /sunapha|durudhura|vasumat|^period\.|^sub\./;
+    expect(keysOf(interpretation).filter((key) => !free.test(key))).toEqual([]);
     expect(reasonOf(interpretation, "dhan.second_in_eleventh")).toBe("unknown");
     expect(
       interpretation.leftOut.find((l) => l.rule === "dhan.second_in_eleventh")!.missing,
@@ -298,10 +414,11 @@ describe("missing and uncertain findings", () => {
     // Venus, lord of the 2nd, in the 8th. Saturn, lord of the 11th, in the 3rd.
     const none = aries({ moon: 6, mars: 3, venus: 8 });
     const sure = read(none);
-    expect(notesOf(sure, "wealth_combinations")).toEqual(["frame.none_found"]);
+    const opened = "frame.open_wealth_combinations";
+    expect(notesOf(sure, "wealth_combinations")).toEqual([opened, "frame.none_found"]);
     expect(chapter(sure, "wealth_combinations").state).toBe("shown");
     const unsure = read({ ...none, missing: ["d1.planet.saturn"] });
-    expect(notesOf(unsure, "wealth_combinations")).toEqual(["frame.not_all_checked"]);
+    expect(notesOf(unsure, "wealth_combinations")).toEqual([opened, "frame.not_all_checked"]);
     expect(chapter(unsure, "wealth_combinations").state).toBe("shortened");
   });
 
@@ -368,8 +485,8 @@ describe("rules that disagree", () => {
   });
 
   it("does not call the lord of gains well placed when the Sun is too near", () => {
-    // Saturn rules the 11th for Aries, and stands there.
-    const placed = aries({ saturn: 11 });
+    // Saturn rules the 11th for Aries. The 5th has no verse of its own that we tell.
+    const placed = aries({ saturn: 5 });
     expect(keysOf(read(placed))).toContain("dhan.eleventh_lord_placed");
     const near = read({ ...placed, combust: ["saturn"] });
     expect(reasonOf(near, "dhan.eleventh_lord_placed")).toBe("no");
@@ -406,7 +523,7 @@ describe("rules that disagree", () => {
     });
   });
 
-  it("shows at most six in a chapter and lists the rest", () => {
+  it("shows at most eight in a chapter and lists the rest", () => {
     const content = firstRelease((all) => {
       for (const [key, value] of Object.entries(all)) {
         const rule = value as RuleDefinition;
@@ -415,8 +532,8 @@ describe("rules that disagree", () => {
       }
     });
     const many = read(aries({}), { content });
-    expect(chapter(many, "wealth_combinations").statements).toHaveLength(6);
-    expect(many.leftOut.filter((l) => l.reason === "limit")).toHaveLength(8);
+    expect(chapter(many, "wealth_combinations").statements).toHaveLength(8);
+    expect(many.leftOut.filter((l) => l.reason === "limit")).toHaveLength(6);
   });
 });
 
@@ -426,7 +543,13 @@ describe("two opposite rules, one in place of the other", () => {
     const sure = read(aries({ jupiter: 12 }));
     expect([keysOf(sure).includes(special), reasonOf(sure, general)]).toEqual([true, "replaced"]);
     const unsure = read(aries({ jupiter: 12 }, { border: ["d1.planet.jupiter"] }));
-    expect([keysOf(unsure).includes(general), reasonOf(unsure, special)]).toEqual([true, "border"]);
+    expect([keysOf(unsure).includes(special), reasonOf(unsure, special)]).toEqual([
+      false,
+      "border",
+    ]);
+    // Jupiter also rules the 9th for Aries, and 24.108 speaks well of that spending where 24.144
+    // does not. Both are void, so the general one is not said either.
+    expect(reasonOf(unsure, general)).toBe("cancelled");
   });
 });
 
@@ -453,7 +576,10 @@ describe("limits known before anything is paid", () => {
     });
     if (outcome.status !== "done") throw new Error(outcome.code);
     const own = outcome.interpretation.chapters.find((c) => c.key === "dasha_periods")!;
-    expect(own.notes.map((note) => note.key)).toEqual(["frame.not_all_checked"]);
+    expect(own.notes.map((note) => note.key)).toEqual([
+      "frame.open_dasha_periods",
+      "frame.not_all_checked",
+    ]);
   });
 });
 

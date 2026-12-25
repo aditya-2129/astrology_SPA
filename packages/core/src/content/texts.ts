@@ -1,5 +1,5 @@
 /**
- * Texts in English and Hindi: plain sentences with at most four known blanks. No markup, no name,
+ * Texts in English and Hindi: plain sentences with at most five known blanks. No markup, no name,
  * no address. See docs/phase-09/implementation-plan.md sections 9 to 12.
  */
 import {
@@ -19,13 +19,14 @@ import {
   classicalSource,
   contentKey,
   type ClassicalSource,
+  type ReportChapter,
 } from "./rules.ts";
 
 export const TEXT_KINDS = ["interpretation", "frame", "remedy", "glossary"] as const;
 export type TextKind = (typeof TEXT_KINDS)[number];
 
 /** Filled from the glossary and from dates, never with anything a person typed. */
-export const TEXT_BLANKS = ["planet", "period", "from", "to"] as const;
+export const TEXT_BLANKS = ["planet", "period", "main", "from", "to"] as const;
 export type TextBlank = (typeof TEXT_BLANKS)[number];
 
 /** Every release needs these around the statements. */
@@ -42,6 +43,22 @@ export const FRAME_KEYS = [
   ...REPORT_CHAPTERS.map((chapter) => `title.${chapter}` as const),
 ] as const;
 export type FrameKey = (typeof FRAME_KEYS)[number];
+/** The chapters that begin with a sentence about what they look at. */
+export const OPENED_CHAPTERS = [
+  "wealth_combinations",
+  "strengths_weaknesses",
+  "keeping_money",
+  "income_career",
+  "property_vehicles",
+  "dasha_periods",
+  "outlook",
+] as const satisfies readonly ReportChapter[];
+/** Since the second set. A release without them still works and says less. */
+export const LATER_FRAME_KEYS = [
+  "frame.cancelled",
+  ...OPENED_CHAPTERS.map((chapter) => `frame.open_${chapter}` as const),
+] as const;
+export type LaterFrameKey = (typeof LATER_FRAME_KEYS)[number];
 /** Without these an order waits. */
 export const NEEDED_FRAMES = ["frame.about", "frame.made_by"] as const satisfies FrameKey[];
 
@@ -68,6 +85,10 @@ export const GLOSSARY_KEYS: readonly string[] = [
   "word.or",
   "word.ascendant",
 ];
+
+/** The houses of the table "your money houses", and their names. Also later, so in a text of its own. */
+export const MONEY_HOUSES = [2, 4, 5, 9, 10, 11, 12] as const;
+export const HOUSE_WORD_KEYS: readonly string[] = MONEY_HOUSES.map((house) => `house.${house}`);
 
 /** Words with one agreed spelling. The refused forms are often right elsewhere. */
 export const REFUSED_HINDI: readonly (readonly [refused: string, use: string])[] = [
@@ -187,11 +208,17 @@ const shapes = {
   }),
 };
 
+const houseWords = object({
+  ...base,
+  kind: oneOf(["glossary"] as const),
+  words: object(Object.fromEntries(HOUSE_WORD_KEYS.map((key) => [key, safeText(40, 1)]))),
+});
+
 /** A key belongs to one kind of text, so that a remedy can never pass as a statement. */
 export function kindOfKey(key: string): TextKind {
   if (key.startsWith("frame.") || key.startsWith("title.")) return "frame";
   if (key.startsWith("practice.")) return "remedy";
-  return key === "words.names" ? "glossary" : "interpretation";
+  return key === "words.names" || key === "words.houses" ? "glossary" : "interpretation";
 }
 
 export function parseText(key: string, value: unknown, path = "text"): TextDefinition {
@@ -199,10 +226,12 @@ export function parseText(key: string, value: unknown, path = "text"): TextDefin
   const kind = kindOfKey(key);
   if (!isPlainObject(value)) return invalid(path, "expected a plain object");
   if (value.kind !== kind) return invalid(`${path}.kind`, "does not fit the key");
-  if (kind === "frame" && !(FRAME_KEYS as readonly string[]).includes(key)) {
+  const frames: readonly string[] = [...FRAME_KEYS, ...LATER_FRAME_KEYS];
+  if (kind === "frame" && !frames.includes(key)) {
     return invalid(`${path}.key`, "unknown frame text");
   }
-  const parsed = shapes[kind](value, path) as TextDefinition;
+  const shape = key === "words.houses" ? houseWords : shapes[kind];
+  const parsed = shape(value, path) as TextDefinition;
   if (parsed.kind === "glossary") {
     for (const [word, given] of Object.entries(parsed.words)) {
       checkWording(parsed.language, given, `${path}.words.${word}`);

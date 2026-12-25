@@ -25,6 +25,8 @@ export interface RunInput {
   /** Outside the project, so that cleaning it gives nobody new requests. */
   readonly places: string;
   readonly answers: string;
+  /** Places of other lists on the same accounts. A stop or a run there stops this one as well. */
+  readonly otherPlaces?: readonly string[];
   readonly now: () => number;
   readonly sleep: (ms: number) => Promise<void>;
   readonly say: (line: string) => void;
@@ -70,9 +72,9 @@ function nextDay(nowMs: number): number {
   return eight > nowMs ? eight : eight + 86_400_000;
 }
 
-function readPlaces(folder: string): Place[] {
+function readPlaces(folder: string, last: number): Place[] {
   const found: Place[] = [];
-  for (let no = 1; no <= 55; no += 1) {
+  for (let no = 1; no <= last; no += 1) {
     const file = join(folder, name(no));
     if (!existsSync(file)) continue;
     try {
@@ -122,8 +124,16 @@ export async function runList(input: RunInput): Promise<RunEnd> {
   mkdirSync(answers, { recursive: true });
   const stopFile = join(places, "stopped.txt");
   const unlock = lock(places);
+  // After our own lock, so that of two lists starting together at least one sees the other.
+  const isBusy = (folder: string) =>
+    ["stopped.txt", "running.txt"].some((file) => existsSync(join(folder, file)));
+  if (input.otherPlaces?.some(isBusy)) {
+    unlock();
+    throw new Error("Refused: another list was stopped or is at work");
+  }
+  const last = Math.max(...list.lines.map((l) => l.no), ...Object.values(list.reserve).flat());
   /** Read once: nobody else writes them while we hold the lock. */
-  const known = new Map(readPlaces(places).map((p) => [p.no, p]));
+  const known = new Map(readPlaces(places, last).map((p) => [p.no, p]));
   const isAnswered = (line: Line) =>
     [...known.values()].some((p) => p.line === line.id && p.outcome === "answered");
   const testedBefore = new Set(

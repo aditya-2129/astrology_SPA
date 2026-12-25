@@ -142,6 +142,37 @@ export class ChartReader {
       : { planet: lordOf((rising + Number(who.slice(5)) - 1) % 12), findings };
   }
 
+  /** Where the lord of this house stands, and which other house the same planet rules. */
+  lordPlace(lord: number): { house: number; other: number | null } | null {
+    const planet = this.planetOf(`lord:${lord}`).planet;
+    const house = planet && this.#placed(planet)?.house;
+    if (!planet || !house) return null;
+    const twelve = Array.from({ length: 12 }, (_, at) => at + 1);
+    const other = twelve.find((n) => n !== lord && this.planetOf(`lord:${n}`).planet === planet);
+    return { house, other: other ?? null };
+  }
+
+  /**
+   * The sign of a planet counted from another planet, as PD 20.29 counts a shorter period from its
+   * main period, and whether 20.28 speaks against it.
+   */
+  fromMain(sub: ContentPlanet, main: ContentPlanet): Outcome & { place?: number; foe?: boolean } {
+    this.#step();
+    const [idA, idB] = [`d1.planet.${main}`, `d1.planet.${sub}`];
+    const [from, to] = [this.#signOf(idA), this.#signOf(idB)];
+    const { planet: first } = this.planetOf("lord:1");
+    if (from === undefined || to === undefined || !first) {
+      return outcome("unknown", idA, idB, "d1.ascendant");
+    }
+    const areFoes = (a: ContentPlanet, b: ContentPlanet) =>
+      Boolean(NATURAL_ENEMIES[a]?.includes(b) || NATURAL_ENEMIES[b]?.includes(a));
+    return {
+      ...outcome("yes", idA, idB, "d1.ascendant"),
+      place: ((to - from + 12) % 12) + 1,
+      foe: areFoes(sub, main) || areFoes(sub, first),
+    };
+  }
+
   #placed(planet: ContentPlanet): Placed | undefined {
     const id = `d1.planet.${planet}`;
     const sign = this.#signOf(id);
@@ -273,6 +304,30 @@ export class ChartReader {
             ? outcome("unknown", id)
             : outcome(combust ? "yes" : "no", id);
         });
+      case "d9_lord_is":
+        return this.#each(test.who, (planet) => {
+          const id = `d9.planet.${planet}`;
+          const sign = this.#signOf(id);
+          if (sign === undefined) return outcome("unknown", id);
+          return outcome(test.is.includes(lordOf(sign)) ? "yes" : "no", id);
+        });
+      case "same_sign_d9":
+        return this.#each(test.who, (planet) => {
+          const [idA, idB] = [`d1.planet.${planet}`, `d9.planet.${planet}`];
+          const [a, b] = [this.#signOf(idA), this.#signOf(idB)];
+          const missing = [...(a === undefined ? [idA] : []), ...(b === undefined ? [idB] : [])];
+          if (missing.length > 0) return outcome("unknown", ...missing);
+          return outcome(a === b ? "yes" : "no", idA, idB);
+        });
+      case "points_total": {
+        const { total, findings } = this.#pointsOf(test.house);
+        if (total === undefined) return outcome("unknown", ...findings);
+        const fits = test.is === "many" ? total > 30 : total < 25;
+        return outcome(fits ? "yes" : "no", ...findings);
+      }
+      case "sub_period":
+        // Which shorter periods, and when, is worked out by the caller.
+        return outcome("yes");
       case "period_of": {
         // Which period, and when, is worked out by the caller. Here only: whose.
         const { planet, findings } = this.planetOf(test.who);

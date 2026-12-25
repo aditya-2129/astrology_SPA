@@ -20,7 +20,8 @@ import {
 } from "@arthaveda/writing";
 
 export const STEPS = ["L1", "L2", "L3", "L4", "L5"] as const;
-export type Step = (typeof STEPS)[number];
+/** L6 belongs to the second set: corrected texts are read once more. */
+export type Step = (typeof STEPS)[number] | "L6";
 const MODELS = Object.keys(FREE_MODELS) as FreeModel[];
 /** The smaller Google model is asked for samples only. */
 const READERS: readonly FreeModel[] = ["gemini-helium", "openai/gpt-oss-120b"];
@@ -42,7 +43,7 @@ export interface Sample {
   readonly chapter: ReportChapter;
   readonly keys: readonly string[];
 }
-/** What the engine says for these made-up births. A test compares it with the engine. */
+/** What the engine of Phase 10 said for these made-up births. The second set changed it since. */
 export const SAMPLES: readonly Sample[] = [
   {
     birth: "R7",
@@ -66,7 +67,7 @@ export interface PlantedFile {
 }
 
 export interface Line {
-  /** 1 to 55. Its place, whether it is ever asked or not. */
+  /** Its place, whether it is ever asked or not. */
   readonly no: number;
   readonly id: string;
   readonly step: Step;

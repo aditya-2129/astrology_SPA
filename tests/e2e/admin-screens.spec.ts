@@ -473,7 +473,7 @@ test("first sign-in sets up an authenticator app", async ({}, info) => {
 });
 
 test("the owner reads, approves, publishes and withdraws report texts", async ({}, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { page, secret } = owner;
   const project = info.project.name;
   const codeLabel = "6-digit code from your authenticator app";
@@ -512,31 +512,51 @@ test("the owner reads, approves, publishes and withdraws report texts", async ({
   await page.getByRole("button", { name: "Approve 12 of 13" }).click();
   await shot(page, project, "content-approve");
   await confirm("Approve 12");
-  await expect(page.getByText("12 approved. 8 chapters left.")).toBeVisible();
+  await expect(page.getByText("12 approved. 9 chapters left.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve 0 of 1" })).toBeDisabled();
   await page.getByRole("checkbox", { name: "Approve with the others" }).check();
   await page.getByRole("button", { name: "Approve all 1 in this chapter" }).click();
   await confirm("Approve 1");
 
-  // It goes on to the next chapter by itself.
-  for (const [name, count] of [
-    ["Where care is needed", 4],
-    ["Keeping money", 5],
-    ["Work and income", 2],
-    ["Home and vehicles", 2],
-    ["Planetary periods", 4],
-    ["Traditional practices", 3],
-    ["Titles and texts around the statements", 21],
-  ] as const) {
+  // It goes on to the next chapter by itself. A long chapter takes more than one approval.
+  const chapters = [
+    "Strengths and points for care",
+    "Keeping money",
+    "Work and income",
+    "Home and vehicles",
+    "Planetary periods",
+    "The next five years",
+    "Traditional practices",
+    "Titles and texts around the statements",
+  ];
+  let approved = 0;
+  let rounds = 0;
+  for (const name of chapters) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
-    await page.getByRole("button", { name: `Approve all ${count} in this chapter` }).click();
-    await confirm(`Approve ${count}`);
+    for (let isLast = false; !isLast; rounds += 1) {
+      const button = page.getByRole("button", { name: /^Approve (?:all|the first) \d+/ });
+      const label = (await button.textContent())!;
+      const count = Number(/\d+/.exec(label)![0]);
+      isLast = label.startsWith("Approve all");
+      await button.click();
+      await confirm(`Approve ${count}`);
+      approved += count;
+      if (!isLast) {
+        const left = Number(/of (\d+)/.exec(label)![1]) - count;
+        await expect(
+          page.getByRole("paragraph").filter({ hasText: new RegExp(`^${left} of \\d+ to read$`) }),
+        ).toBeVisible();
+      }
+    }
   }
+  // All 200 but the 13 above and the one that was sent back.
+  expect(approved).toBe(186);
+  expect(rounds).toBeGreaterThan(chapters.length);
   await expect(page.getByText("Everything is read.")).toBeVisible();
 
   await page.getByRole("link", { name: "Publish", exact: true }).click();
   await page.getByRole("button", { name: "Check the next release" }).click();
-  await expect(page.getByText("30 rules and", { exact: false })).toBeVisible();
+  await expect(page.getByText("166 rules and", { exact: false })).toBeVisible();
   await shot(page, project, "content-release");
   await page.getByRole("button", { name: "Publish release 1" }).click();
   await expect(
@@ -547,7 +567,7 @@ test("the owner reads, approves, publishes and withdraws report texts", async ({
 
   await page.goto("/admin/content?chapter=strengths_weaknesses");
   if (project === "mobile") await page.getByText("Details", { exact: true }).first().click();
-  await page.getByRole("button", { name: "Withdraw Rule 1, 1 of 4" }).click();
+  await page.getByRole("button", { name: /^Withdraw Rule 1, 1 of \d+$/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("This cannot be undone.", { exact: false })).toBeVisible();
   await dialog.getByLabel("Why?").selectOption("unclear");

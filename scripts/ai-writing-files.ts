@@ -5,6 +5,7 @@ import { digestCanonical, parseText, type ContentLanguage } from "@arthaveda/cor
 import { readContentFiles } from "@arthaveda/infrastructure";
 import {
   TASKS,
+  WORD_LIST,
   createPrompts,
   parsePromptFile,
   parseSettings,
@@ -25,8 +26,10 @@ export function readWorkshop() {
     if (item.kind !== "text") continue;
     const text = parseText(item.key, item.definition, item.key);
     if (!keys.includes(item.key)) keys.push(item.key);
-    if ("words" in text) Object.assign(words[item.language], text.words);
-    else (texts[item.key] ??= { en: "", hi: "" })[item.language] = text.text;
+    if (item.key === WORD_LIST && "words" in text) words[item.language] = { ...text.words };
+    else
+      (texts[item.key] ??= { en: "", hi: "" })[item.language] =
+        "words" in text ? Object.values(text.words).join(", ") : text.text;
   }
   const library: Library = { texts, words };
   const settings = parseSettings(json("settings.json"));
@@ -37,9 +40,12 @@ export function readWorkshop() {
     ]),
   ) as Record<Task, PromptFile>;
   const planted = json("planted.json") as PlantedFile;
+  // The list of Phase 10 stays as it was approved, whatever texts come later.
+  const firstKeys = json("first-set.json") as readonly string[];
   return {
     library,
-    keys,
+    keys: firstKeys,
+    newKeys: keys.filter((key) => !firstKeys.includes(key)),
     settings,
     files,
     planted,

@@ -171,13 +171,13 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting dear ones and relatives. Another verse of the same text sees the periods of this house's lord as unfavourable, so read this with some caution."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting dear ones and relatives. Another verse of the same text, and a second old text, see the period of this lord as less favourable, and the second speaks of hurdles in gains. So read this with some caution."
   },
   "period.second": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. The texts differ here. One links this time with family, good speech and earning through words. Another speaks of hardship, and of dark things that we leave out. Read it calmly, as a theme and not as a verdict."
   },
   "period.fortune": {
     "schema": 1,
@@ -261,7 +261,7 @@
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "Where care is needed"
+    "text": "Strengths and points for care"
   },
   "title.keeping_money": {
     "schema": 1,
@@ -407,5 +407,883 @@
       "word.or": "or",
       "word.ascendant": "ascendant"
     }
+  },
+  "frame.cancelled": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "One planet rules two houses of your chart, and the old verses about it say opposite things about the same matter. A classical text says that such results cancel each other. So we leave them out of this report."
+  },
+  "frame.open_wealth_combinations": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "This chapter looks for patterns that classical texts connect with money. The texts add that a strong planet gives its full result and a weak one only a part. We do not measure that part, so read each point as a tendency, not as a measured result."
+  },
+  "frame.open_strengths_weaknesses": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "This chapter gathers what our rules find about you, about learning and about fortune. Points that ask for some care stand here too, also from other houses."
+  },
+  "frame.open_keeping_money": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Earning is one thing, keeping is another. This chapter looks at the second house, which stands for savings, and at the twelfth, which stands for spending."
+  },
+  "frame.open_income_career": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Here we look at the tenth house, which stands for work, and at the eleventh, which stands for gains. The old texts describe the working world of their own time, so read their words in today's sense."
+  },
+  "frame.open_property_vehicles": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Home, land and vehicles belong to the fourth house. This chapter shows what the old texts say about it in your chart."
+  },
+  "frame.open_dasha_periods": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "In this tradition the planets take turns, and each one leads a stretch of years. Such a stretch is called a main period. This chapter looks at the ones that touch the next five years, and speaks only where one of our rules applies."
+  },
+  "frame.open_outlook": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. This shows the mood of a stretch of time, never a fixed event."
+  },
+  "words.houses": {
+    "schema": 1,
+    "kind": "glossary",
+    "language": "en",
+    "words": {
+      "house.2": "savings",
+      "house.4": "home",
+      "house.5": "learning",
+      "house.9": "fortune",
+      "house.10": "work",
+      "house.11": "gains",
+      "house.12": "spending"
+    }
+  },
+  "place.first_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the house of savings. A classical text links this with gains, learning, good conduct and contentment."
+  },
+  "place.first_in_third": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the third house, the house of effort. The old verse connects this with courage, good sense and wealth of every kind."
+  },
+  "place.first_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the house of fortune. A classical text speaks of good fortune, wealth, skill, good speech and being well liked."
+  },
+  "place.first_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the house of work. The old verse speaks of respect, a good name and money earned by one's own effort."
+  },
+  "place.first_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the house of gains. A classical text links this with regular gains, good conduct and a good name."
+  },
+  "place.first_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your own planet, the lord of the ascendant, is in the house of spending, and no helpful planet is with it or looks at it. A classical text links this with money spent to little purpose. We do not read it as a verdict. It is a reason to look calmly at where the money goes."
+  },
+  "place.second_in_first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in your ascendant. A classical text links this with wealth, and also with doing work for others."
+  },
+  "place.second_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Savings belong to the second house, and its lord stands right there, in its own house. The old verse links this with wealth. It also mentions pride, so a modest manner suits this place."
+  },
+  "place.second_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in the house of home. A classical text sees every kind of wealth in this place. It is an old way of speaking, not an amount."
+  },
+  "place.second_in_fifth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in the fifth house, the house of learning. A classical text links this with wealth and with a habit of earning in the family."
+  },
+  "place.second_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in the house of fortune. The old verse speaks of wealth, hard work and skill."
+  },
+  "place.second_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in the house of work. A classical text links this with wealth, learning and self-respect."
+  },
+  "place.fourth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the house of savings. A classical text speaks of a comfortable life with the family and wealth of every kind."
+  },
+  "place.fourth_in_third": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the third house, the house of effort. The old verse links this with generosity, with having people to help you and with wealth earned by one's own work."
+  },
+  "place.fourth_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of home is well supported: its own lord stands in it. A classical text links this with a position of trust, good judgement and wealth of every kind."
+  },
+  "place.fourth_in_fifth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the fifth house, the house of learning. The old verse speaks of comfort, of being well liked and of wealth earned by one's own work."
+  },
+  "place.fourth_in_seventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the seventh house. A classical text speaks of much learning, and of letting go of what the father earned. It is an observation about inherited things, not a verdict."
+  },
+  "place.fourth_in_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the eighth house, one of the difficult houses. A classical text sees less comfort from house and home here. We do not read it as a verdict. It suggests patience in matters of property."
+  },
+  "place.fourth_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the house of fortune. The old verse links this with comforts of every kind and with being well liked. It does not mention money."
+  },
+  "place.fourth_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the house of work. A classical text speaks of respect from people in authority and of a comfortable life."
+  },
+  "place.fourth_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet that rules your fourth house, the house of home, stands in the house of spending. A classical text sees less comfort from house and home, and a tendency to put things off. Read it as a reminder, not as a verdict."
+  },
+  "place.fifth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Learning and good sense belong to the fifth house. Its lord stands in your house of savings. A classical text links this with wealth, care for the family and a good name."
+  },
+  "place.fifth_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Learning and good sense belong to the fifth house. Its lord stands in your house of home. The old verse speaks of comfort and prosperity, and of work as an adviser or a teacher."
+  },
+  "place.fifth_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Learning and good sense belong to the fifth house. Its lord stands in your house of work. A classical text counts this as a raja yoga, a combination for good standing, and links it with comforts and a good name."
+  },
+  "place.fifth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Learning and good sense belong to the fifth house. Its lord stands in your house of gains. The old verse speaks of learning, great skill, writing and wealth."
+  },
+  "place.ninth_in_first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in your ascendant. A classical text links this with good fortune, learning and the respect of others."
+  },
+  "place.ninth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the house of savings. The old verse speaks of wealth, learning and being well liked."
+  },
+  "place.ninth_in_third": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the third house, the house of effort. A classical text links this with wealth, good qualities and support from brothers and sisters."
+  },
+  "place.ninth_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the house of home. The old verse speaks of the comfort of house and vehicles and of prosperity in every form."
+  },
+  "place.ninth_in_fifth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the fifth house, the house of learning. A classical text links this with good fortune, steadiness and learning."
+  },
+  "place.ninth_in_sixth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the sixth house, the house of obstacles. A classical text sees only a little help from fortune here, and opposition from others. We take it as a sign for patience, not as a verdict."
+  },
+  "place.ninth_in_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the eighth house, one of the difficult houses. The old verse sees little help from fortune in this place. We do not read it as a verdict. Your own effort counts for more here."
+  },
+  "place.ninth_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in its own house. A classical text links this with much good fortune, good qualities and happiness with brothers and sisters."
+  },
+  "place.ninth_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the house of work. The old verse speaks of a high position and the respect of others. As examples of such a position, the verse names kings, ministers and generals."
+  },
+  "place.ninth_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ninth house is the house of fortune. Its lord stands in the house of spending. A classical text sees fortune grow weaker here, with regular spending on good works and money running short because of guests. We do not read it as a verdict. Giving within your means fits well here."
+  },
+  "place.tenth_in_first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in your ascendant. A classical text links this with learning, a good name and wealth that grows little by little."
+  },
+  "place.tenth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the house of savings. The old verse speaks of wealth, generosity and respect from people in authority."
+  },
+  "place.tenth_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the house of home. A classical text links this with wealth, and with land, a house and vehicles."
+  },
+  "place.tenth_in_fifth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the fifth house, the house of learning. The old verse speaks of wide learning, a cheerful mind and wealth."
+  },
+  "place.tenth_in_sixth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the sixth house, the house of obstacles. A classical text speaks of a clever person who is still short of money and meets opposition. We do not read it as a verdict. It asks for patience at work."
+  },
+  "place.tenth_in_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the eighth house, one of the difficult houses. The old verse sees work standing still here. We take it as a sign to be patient with changes at work, not as a verdict."
+  },
+  "place.tenth_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the house of fortune. A classical text speaks of great standing and wealth. In its old language, such a person is like a king."
+  },
+  "place.tenth_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in its own house. A classical text links this with skill in many kinds of work, drive, contentment and honesty."
+  },
+  "place.tenth_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your planet of work, the lord of the tenth house, stands in the house of spending. The old verse speaks of money that goes to the authorities, and of a clever person who still worries. Good order in papers and payments fits well here."
+  },
+  "place.eleventh_in_first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in your ascendant. A classical text links this with wealth, regular gains and a fair mind."
+  },
+  "place.eleventh_in_third": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the third house, the house of effort. The old verse speaks of skill in every kind of work, and of wealth."
+  },
+  "place.eleventh_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the house of home. A classical text speaks of gains through the mother's family and of the comfort of house and land."
+  },
+  "place.eleventh_in_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the eighth house, one of the difficult houses. A classical text sees losses and setbacks in undertakings here. We do not read it as a verdict. Small, careful steps fit well."
+  },
+  "place.eleventh_in_ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the house of fortune. The old verse speaks of good fortune, honesty, respect and wealth."
+  },
+  "place.eleventh_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the house of work. A classical text links this with respect from people in authority, intelligence and faithfulness to one's duty. It does not mention money."
+  },
+  "place.eleventh_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in its own house. The old verse speaks of gain in every kind of work, and of learning and comfort that grow from day to day."
+  },
+  "place.eleventh_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your eleventh house is the house of gains. Its lord stands in the house of spending. A classical text says that money goes out for good works here. Whether that is too much, the verse does not say."
+  },
+  "place.twelfth_in_first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in your ascendant. A classical text sees a habit of spending and little money left over. We do not read it as a verdict. A simple plan for expenses is a good companion here."
+  },
+  "place.twelfth_in_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in the house of home. The old verse connects this with losses around land, vehicles and house. We take it as advice to check costs for the home with care, not as a verdict."
+  },
+  "place.twelfth_in_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in the eighth house. A classical text sees something pleasant here: regular gains, kind speech and many good qualities."
+  },
+  "place.twelfth_in_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in the house of work. The old verse speaks of expenses that come from the side of the authorities. Good order in papers and payments helps. It is a hint, not a verdict."
+  },
+  "stands.sun_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Sun stands in your house of savings. One old text speaks of much money that the authorities take away. Another sees little money here. The texts differ, so we take only this from them: savings ask for some care."
+  },
+  "stands.sun_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Sun stands in your house of home. Two old texts see less ease here, and one of them less comfort from house and land. It also names work in public service and the spending of family wealth. This is no verdict, only a reason to give the home some attention."
+  },
+  "stands.sun_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Sun stands in your house of work. One old text speaks of comfort and courage. The other adds vehicles, prosperity, a good name and leadership."
+  },
+  "stands.sun_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Sun stands in your house of gains. Two classical texts agree here and speak of much wealth. That is what the tradition says, not an estimate of any amount."
+  },
+  "stands.moon_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Moon stands in your house of savings. One old text speaks of money and family. The other also speaks of wealth, and of a taste for comfort."
+  },
+  "stands.moon_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Moon stands in your house of home. One old text sees the good things of this house come true. Another names comfort, vehicles, friends and a generous hand."
+  },
+  "stands.moon_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Moon stands in your house of work. Two old texts agree that undertakings tend to be completed here. One of them also names wealth, intelligence and courage."
+  },
+  "stands.moon_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The Moon stands in your house of gains. One old text speaks of a good name and of the gains of this house. The other names wealth and people who help."
+  },
+  "stands.mars_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mars stands in your house of savings. One old text speaks of poor food, the other of little money. We do not read this as a verdict, only as a reminder to spend in a steady way."
+  },
+  "stands.mars_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mars stands in your house of home. One old text sees less comfort from house, land and vehicles, the other a restless mind. We take it as a reason for calm decisions about the home, not as a verdict."
+  },
+  "stands.mars_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mars stands in your house of work. The old texts speak of courage, comfort, influence and generosity. One of them also mentions a hard manner, so a friendly tone helps."
+  },
+  "stands.mars_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mars stands in your house of gains. Both old texts name wealth here. One adds courage, comfort and good conduct."
+  },
+  "stands.mercury_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mercury stands in your house of savings. One old text simply says: wealthy. The other explains how, namely money earned with the mind, and clear speech."
+  },
+  "stands.mercury_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mercury stands in your house of home. One old text names learning. The other speaks of good friends and of enjoying land, grain and money."
+  },
+  "stands.mercury_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mercury stands in your house of work. One old text speaks of undertakings that go well, of learning and of honest work. The other names comfort and courage."
+  },
+  "stands.mercury_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mercury stands in your house of gains. Both old texts speak of great wealth. One adds people who help, and keeping one's word. It is a sign of the tradition, not an amount."
+  },
+  "stands.jupiter_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Jupiter stands in your house of savings. One old text names good speech. The other speaks of wealth, skill and a gift for words."
+  },
+  "stands.jupiter_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Jupiter stands in your house of home. Both old texts see comfort here. One describes it: a well-kept household, enough grain and time with the family."
+  },
+  "stands.jupiter_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Jupiter stands in your house of work. Both old texts name wealth. One adds good conduct, a good name and favour with people in authority."
+  },
+  "stands.jupiter_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Jupiter stands in your house of gains. One old text says plainly that gains come. The other speaks of wealth and vehicles."
+  },
+  "stands.venus_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Venus stands in your house of savings. One old text speaks of many kinds of wealth and a feeling for poetry. The other names good speech."
+  },
+  "stands.venus_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Venus stands in your house of home. One old text names a good house, good vehicles and fine clothes. The other says in one word: comfort."
+  },
+  "stands.venus_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Venus stands in your house of work. One old text names wealth. The other speaks of a pleasant way of earning, friends, influence and a very good name."
+  },
+  "stands.venus_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Venus stands in your house of gains. One old text names gains, the other wealth and many comforts. Both point in the same direction."
+  },
+  "stands.saturn_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Saturn stands in your house of savings. One old text sees little money at first, and later money and vehicles away from home. Another speaks of much money, which then goes to the authorities. The texts differ. We suggest patience here."
+  },
+  "stands.saturn_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Saturn stands in your house of home. One old text sees less comfort from house and vehicles, the other a troubled mind. We do not read it as a verdict. Things around the home may ask for more time."
+  },
+  "stands.saturn_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Saturn stands in your house of work. One old text speaks of a leading position, wealth, farming and a good name. The other names comfort and courage."
+  },
+  "stands.saturn_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Saturn stands in your house of gains. One old text speaks of wealth and income that last. The other also names much wealth. Lasting gain is the picture here."
+  },
+  "stands.rahu_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Rahu stands in your house of savings. An old text speaks of money that comes through people in authority, and of a quick temper. This rests on one source."
+  },
+  "stands.rahu_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Rahu stands in your house of work. An old text speaks of a well-known and fearless person who is busy with the work of others, with little room left for good works of their own. We read it as a question: which work is really yours?"
+  },
+  "stands.rahu_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Rahu stands in your house of gains. An old text links this with prosperity. This rests on one source."
+  },
+  "stands.ketu_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Ketu stands in your house of savings. An old text sees little money and little learning here, in harsh words. We do not follow its verdict. We take from it only that savings ask for patience."
+  },
+  "stands.ketu_fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Ketu stands in your house of home. An old text speaks of losses around land and vehicles, and of living in other people's houses. We do not read it as a verdict. It may simply take longer to have a settled home."
+  },
+  "stands.ketu_tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Ketu stands in your house of work. An old text sees obstacles in good work, and at the same time energy and well-known courage. Both sides belong to the same verse."
+  },
+  "stands.ketu_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Ketu stands in your house of gains. An old text speaks of savings, of good things in the house and of aims that are reached. This rests on one source."
+  },
+  "work.kind_sun": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is the Sun: remedies, wool, metal and public service. This is one of several old methods, and no advice to choose or change a job."
+  },
+  "work.kind_moon": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is the Moon: farming, things from the water, cloth and pilgrimage. This is one of several old methods, and no advice to choose or change a job."
+  },
+  "work.kind_mars": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Mars: metals, land, work with fire such as kitchens, and work that needs courage. The lists also name weapons, which we leave out. It is one of several methods, not advice about a job."
+  },
+  "work.kind_mercury": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Mercury: writing, calculation, poetry and crafts. This is one of several old methods, and no advice to choose or change a job."
+  },
+  "work.kind_jupiter": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Jupiter: teaching, scholarship and religious work. This is one of several old methods, and no advice to choose or change a job."
+  },
+  "work.kind_venus": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Venus: music, silver, cloth, milk and perfume. This is one of several old methods, and no advice to choose or change a job."
+  },
+  "work.kind_saturn": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Saturn: hard physical work, wood, crafts and carrying. The lists were made for another time. It is one of several methods, not advice about a job."
+  },
+  "points.second_many": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "In the traditional point count (Ashtakavarga) your house of savings has more than thirty points. A classical text counts this as much and says that such a house prospers."
+  },
+  "points.second_few": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "In the traditional point count (Ashtakavarga) your house of savings has fewer than twenty-five points. A classical text counts this as little support. It is a number from one method, not a verdict on your savings."
+  },
+  "points.fourth_many": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The traditional point count (Ashtakavarga) gives your house of home more than thirty points. That is much, says a classical text, and such a house prospers."
+  },
+  "points.fourth_few": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The traditional point count (Ashtakavarga) gives your house of home fewer than twenty-five points. A classical text sees little support in that. It is one number among many signs, not a verdict."
+  },
+  "points.tenth_many": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of work has more than thirty points in the traditional point count (Ashtakavarga). A classical text counts this as much and says that such a house prospers."
+  },
+  "points.tenth_few": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of work has fewer than twenty-five points in the traditional point count (Ashtakavarga). A classical text counts this as little support. It is a number from one method, not a verdict on your work."
+  },
+  "points.eleventh_many": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of gains has more than thirty points in the traditional point count (Ashtakavarga). That is much, says a classical text, and such a house prospers."
+  },
+  "points.eleventh_few": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of gains has fewer than twenty-five points in the traditional point count (Ashtakavarga). A classical text sees little support in that. It is one number among many signs, not a verdict."
+  },
+  "keep.second_lord_dignity": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The planet of your savings, the lord of the second house, is in its own sign or in its highest sign. A classical text says that such a person supports others and is known for it. The verse does not speak of an amount of money."
+  },
+  "work.tenth_lord_benefic": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "A helpful planet stands with the lord of your tenth house, and the place is a good one. A classical text links this with gains in trade and in public offices."
+  },
+  "home.fourth_tenth_together": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lords of your houses of home and of work stand together in a good place. A classical text links this with a fine and well-built home."
+  },
+  "period.sun_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. Two old texts link such a time with money. One adds honour from people in authority, the other success and a liking for steady effort. Another verse also names some loss, so read this as a theme, not as an event."
+  },
+  "period.sun_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. The old texts speak of less money, of a good name that needs care and of time away from home. They mean a theme, not a certain event. A steady plan and patience suit such years."
+  },
+  "period.moon_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with prosperity, land and undertakings that succeed. They expect more from a bright Moon than from a thin one, and we do not measure that here."
+  },
+  "period.moon_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees money and stores shrink in such a time. It also says that a strong Moon still brings some gain. Another speaks kindly of the Moon's period in general, but it too expects harder results from a difficult place. Keep a reserve, and read it as a theme."
+  },
+  "period.mars_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. One old text links such a time with land, money, honour and gain by own effort, with some difficulty near the end. Another speaks of money too, but also of loss and quarrels. A calm manner fits these years."
+  },
+  "period.mars_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text only says that wishes are not easily met in such a time. Another names gains from land, and also some loss of money. Neither gives a verdict on your life. Unhurried decisions fit here."
+  },
+  "period.mercury_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with money from trade, a good name, good work and favour with people in authority."
+  },
+  "period.mercury_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees fewer gains and comforts, and losses with land and farming. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a call for care, not as a verdict."
+  },
+  "period.jupiter_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with money, honour, vehicles and wishes that come true. It is how the tradition describes these years, not a promise."
+  },
+  "period.jupiter_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees a setback in position and some losses, mostly at the start, and later comfort and honour. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Patience at the beginning is the message."
+  },
+  "period.venus_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with vehicles, fine clothes, honour, money and a good house. One verse even speaks of lost wealth that returns."
+  },
+  "period.venus_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees little fruit from business in such a time. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a reason to calculate with care, not as a verdict."
+  },
+  "period.saturn_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. One old text links such a time with money, a good name, honour and a position of trust. Another says the opposite and names losses. We show both, and steady work is a good middle way."
+  },
+  "period.saturn_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. The old texts speak of a setback in position in such a time. One of them also speaks of losses with money, land and finished work. They describe a theme, not a certain event. It does not mean that every one of these years is hard."
+  },
+  "period.rahu_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}. It stands in a good house and has the support of a helpful planet. The old texts link such a time with money, vehicles, a new house, honour and savings. For some signs, one of them warns that these gains may not last to the end of the period, so it is wise to keep something aside."
+  },
+  "period.rahu_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and it stands in a difficult house of your chart. One old text speaks of a setback in position and of less money, and also of some gain in the middle of the period. It is a theme for patience, not a verdict."
+  },
+  "period.ketu_good": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The {period} of {planet} runs from about {from} to {to}. It stands in a good house and has the support of a helpful planet. One old text links such a time with favour from people in authority, leadership and vehicles, but also with a worrying stretch in the middle. Another speaks only of difficulties. The texts differ, so read this with some caution."
+  },
+  "period.ketu_hard": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "About {from} to {to} is the {period} of {planet}, and its place in your chart is difficult. One old text speaks of a setback in position in such a time, and names some gain as well. Another speaks of less money and of trouble from people in authority. Read it as a theme that asks for patience, not as a verdict."
+  },
+  "period.first": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your ascendant is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with comfort. One adds a good name, the other a steady rise."
+  },
+  "period.fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of home is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with comfort from house and land. One adds vehicles and success in farming."
+  },
+  "period.tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of work is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with honour. One also names success in undertakings."
+  },
+  "sub.second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the second house, the one for money and family. An old text expects comfort in these matters in such a time."
+  },
+  "sub.fourth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time."
+  },
+  "sub.tenth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time."
+  },
+  "sub.eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the eleventh house, the one for gains. An old text expects comfort in these matters in such a time."
+  },
+  "sub.easy": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money."
+  },
+  "sub.patience": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry."
   }
 }

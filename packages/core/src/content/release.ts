@@ -14,13 +14,22 @@ import {
 import { CONTENT_LANGUAGES, type ContentLanguage } from "./blocked.ts";
 import {
   RULE_LIMITS,
+  areNeverTogether,
+  blanksFor,
   contentKey,
   mostSteps,
   parseRule,
-  periodOf,
   type RuleDefinition,
+  subPeriodOf,
 } from "./rules.ts";
-import { FRAME_KEYS, blanksOf, kindOfKey, parseText, type TextDefinition } from "./texts.ts";
+import {
+  FRAME_KEYS,
+  LATER_FRAME_KEYS,
+  blanksOf,
+  kindOfKey,
+  parseText,
+  type TextDefinition,
+} from "./texts.ts";
 
 export const CONTENT_RELEASE_SCHEMA = 1;
 /**
@@ -99,7 +108,12 @@ export function undeclaredOpposites(
   rules.forEach((a, at) => {
     for (const b of rules.slice(at + 1)) {
       const stances = [a.definition.stance, b.definition.stance].sort().join();
-      if (a.definition.about !== b.definition.about || stances !== "helps,limits") continue;
+      if (stances !== "helps,limits") continue;
+      const [first, second] = [subPeriodOf(a.definition.when), subPeriodOf(b.definition.when)];
+      // Two rules on the same shorter period, whatever they are about.
+      const isSamePeriod = first?.houses.some((house) => second?.houses.includes(house)) ?? false;
+      if (a.definition.about !== b.definition.about && !isSamePeriod) continue;
+      if (areNeverTogether(a.definition.when, b.definition.when)) continue;
       const knows = (x: typeof a, y: typeof b) =>
         x.definition.replaces.includes(y.key) || x.definition.together.includes(y.key);
       if (!knows(a, b) && !knows(b, a)) found.push([a.key, b.key]);
@@ -149,11 +163,18 @@ export function parseContentRelease(value: unknown): ContentRelease {
       if (!byText.has(`${key}/${language}`)) invalid(`${key}.${language}`, "missing text");
     }
   }
+  // The sentences of the second set belong together: a cancelled result may not vanish silently.
+  const hasLater = (key: string) => byText.has(`${key}/${CONTENT_LANGUAGES[0]}`);
+  const needsLater =
+    LATER_FRAME_KEYS.some(hasLater) ||
+    rules.some((r) => r.definition.chapter === "outlook" || r.key.startsWith("place."));
+  const gap = needsLater && LATER_FRAME_KEYS.find((key) => !hasLater(key));
+  if (gap) invalid(gap, "missing text");
   const used = new Set<string>();
   for (const { key, definition } of rules) {
     if (used.has(definition.text)) invalid(key, "two rules share a text");
     used.add(definition.text);
-    const blanks = periodOf(definition.when) === null ? "" : "from,period,planet,to";
+    const blanks = blanksFor(definition.when).join();
     for (const language of CONTENT_LANGUAGES) {
       const text = byText.get(`${definition.text}/${language}`);
       if (text?.kind !== "interpretation") return invalid(key, `missing text in "${language}"`);
@@ -182,6 +203,11 @@ export function contentProblem(
     const text = content.texts.find((t) => t.key === key && t.language === language);
     if (!text) return "language_missing";
     if (withdrawn.has(contentRef(key, text.language, text.version))) return "content_withdrawn";
+  }
+  // Older releases do without it. Once it was there, nothing may be cancelled without a word.
+  const said = content.texts.find((t) => t.key === "frame.cancelled" && t.language === language);
+  if (said && withdrawn.has(contentRef(said.key, said.language, said.version))) {
+    return "content_withdrawn";
   }
   return null;
 }
