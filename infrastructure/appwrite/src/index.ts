@@ -10,3 +10,4 @@ export * from "./seed.ts";
 export * from "./seed-config.ts";
 export * from "./gate.ts";
 export * from "./members.ts";
+export * from "./content-files.ts";

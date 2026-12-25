@@ -1,0 +1,739 @@
+/**
+ * Interpretation rules and texts: import, approve, publish, roll back, withdraw. A row's words
+ * never change. Another word is another version, with its own check and its own approval.
+ * See docs/phase-09/implementation-plan.md sections 8 and 16.
+ */
+import {
+  AppError,
+  CONTENT_LANGUAGES,
+  canonicalJson,
+  contentRef,
+  defaultClock,
+  digest,
+  digestCanonical,
+  isStoreError,
+  parseCheckRecord,
+  parseContentRelease,
+  parseOwnerNote,
+  parseRule,
+  parseText,
+  rowIdFrom,
+  ruleChecksum,
+  textChecksum,
+  WITHDRAW_REASONS,
+  type CheckRecord,
+  type Clock,
+  type ContentLanguage,
+  type ContentRelease,
+  type ContentStatus,
+  type ReleasedRule,
+  type ReleasedText,
+  type RuleDefinition,
+  type TextDefinition,
+  type WithdrawReason,
+} from "@arthaveda/core";
+import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
+import { latestVersionRow, listAll, splitParts } from "./configuration-rows.ts";
+
+/** The content of the one product. Tests use another set, so they cannot touch this one. */
+export const DHAN_YOG_CONTENT = "dhan-yog";
+export const CONTENT_ACTIVATION_KEY = "content.activation";
+const RELEASE_KEY = "content.release";
+const REQUEST_KEY = "content.request";
+const GUARD_KEY = "content.guard";
+const MAX_PARTS = 16;
+const PART_STRIDE = 32;
+const MAX_ATTEMPTS = 4;
+/** Two operations for each, inside the 100 of one transaction. */
+export const MAX_CONTENT_CHANGES = 45;
+/** What the settings table shows for a set and its rows. */
+const SET = /^[a-z][a-z0-9-]{2,30}$/;
+const ACTOR = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
+
+type ContentTable = "interpretation_rules" | "knowledge_library";
+export type ContentDefinition =
+  | { readonly kind: "rule"; readonly definition: RuleDefinition }
+  | { readonly kind: "text"; readonly definition: TextDefinition };
+
+export type ContentItem = ContentDefinition & {
+  readonly id: string;
+  readonly key: string;
+  /** "-" for a rule, which has no language. */
+  readonly language: ContentLanguage | "-";
+  readonly version: number;
+  readonly status: ContentStatus;
+  readonly checksum: string;
+  readonly check: CheckRecord | null;
+  readonly checkedAt: string | null;
+  readonly approvedBy: string | null;
+  readonly approvedAt: string | null;
+  readonly ownerNote: string | null;
+  readonly withdrawnAt: string | null;
+  readonly withdrawReason: WithdrawReason | null;
+  readonly rev: number;
+};
+
+export type ContentImport = {
+  readonly key: string;
+  readonly definition: unknown;
+  /** Without it the version is only a draft, and nobody can approve it. */
+  readonly check?: unknown;
+} & ({ readonly kind: "rule" } | { readonly kind: "text"; readonly language: ContentLanguage });
+
+export interface ContentPin {
+  readonly set: string;
+  readonly release: number;
+  readonly checksum: string;
+}
+
+export interface ContentActivation {
+  readonly activation: number;
+  readonly kind: "publish" | "rollback";
+  readonly releaseNumber: number;
+  readonly releaseChecksum: string;
+  readonly parts: number;
+  readonly actorId: string;
+  readonly at: string;
+}
+
+export interface ContentApproval {
+  readonly expectedActivation: number;
+  readonly approvedChecksum: string;
+  readonly idempotencyKey: string;
+  readonly actorId: string;
+}
+
+const tableOf = (kind: "rule" | "text"): ContentTable =>
+  kind === "rule" ? "interpretation_rules" : "knowledge_library";
+const itemId = (
+  set: string,
+  kind: "rule" | "text",
+  key: string,
+  language: string,
+  version: number,
+) => rowIdFrom(kind === "rule" ? "irl_" : "knl_", `${set}:${key}:${language}:${version}`);
+const settingsId = (what: string) => rowIdFrom("cnt_", what);
+const corrupt = (what: string) => new AppError("invalid", what, "content_corrupt");
+const stale = () => new AppError("stale", "Content changed since it was read");
+
+function requireSet(set: string): string {
+  if (!SET.test(set)) throw new AppError("invalid", "The content set is not valid");
+  return set;
+}
+
+/** A private row in `settings` that only content code may write. */
+function settingsRow(
+  rowId: string,
+  scopeId: string,
+  settingKey: string,
+  version: number,
+  valueJson: string,
+  valueType: "json" | "string" = "json",
+): RowOperation {
+  return {
+    kind: "create",
+    table: "settings",
+    rowId,
+    data: {
+      scope: "global",
+      scopeId,
+      settingKey,
+      version,
+      status: "published",
+      valueType,
+      valueJson,
+      checksum: digestCanonical(valueJson),
+      isPublic: false,
+      rev: 0,
+    },
+  };
+}
+
+const textOrNull = (value: unknown) =>
+  value === undefined || value === null ? null : String(value);
+
+/** Reads one row back and checks every word of it again. */
+function toItem(table: ContentTable, row: Row): ContentItem {
+  const kind = table === "interpretation_rules" ? "rule" : "text";
+  const [key, version] = [String(row.defKey), Number(row.version)];
+  const language = kind === "rule" ? "-" : (String(row.languageCode) as ContentLanguage);
+  let content: ContentDefinition;
+  let checksum: string;
+  const raw = JSON.parse(String(row.definitionJson)) as unknown;
+  if (kind === "rule") {
+    content = { kind, definition: parseRule(raw, key) };
+    checksum = ruleChecksum(key, version, content.definition);
+  } else {
+    content = { kind, definition: parseText(key, raw, key) };
+    checksum = textChecksum(key, language as ContentLanguage, version, content.definition);
+    if (content.definition.language !== language) throw corrupt("A text has another language");
+  }
+  const { ruleSetKey } = row;
+  if (
+    checksum !== row.checksum ||
+    row.$id !== itemId(String(ruleSetKey), kind, key, language, version)
+  ) {
+    throw corrupt("A content row was changed");
+  }
+  const check = row.checkJson ? parseCheckRecord(JSON.parse(String(row.checkJson))) : null;
+  return {
+    ...content,
+    id: row.$id,
+    key,
+    language,
+    version,
+    status: row.status as ContentStatus,
+    checksum,
+    check,
+    checkedAt: textOrNull(row.checkedAt),
+    approvedBy: textOrNull(row.approvedBy),
+    approvedAt: textOrNull(row.approvedAt),
+    ownerNote: textOrNull(row.ownerNote),
+    withdrawnAt: textOrNull(row.withdrawnAt),
+    withdrawReason: textOrNull(row.withdrawReason) as WithdrawReason | null,
+    rev: Number(row.rev),
+  };
+}
+
+const activationId = (set: string, activation: number) =>
+  settingsId(`activation:${set}:${activation}`);
+
+function toActivation(set: string, row: Row): ContentActivation {
+  const json = String(row.valueJson);
+  let record: Partial<ContentActivation> | null = null;
+  if (row.settingKey === CONTENT_ACTIVATION_KEY && row.checksum === digestCanonical(json)) {
+    try {
+      record = JSON.parse(json) as Partial<ContentActivation> | null;
+    } catch {
+      record = null;
+    }
+  }
+  const { activation = 0, releaseNumber = 0, parts = 0, releaseChecksum = "" } = record ?? {};
+  const isWhole = [activation, releaseNumber, parts].every(
+    (n) => Number.isSafeInteger(n) && n >= 1,
+  );
+  const fits =
+    record?.kind === "publish" ? releaseNumber === activation : releaseNumber < activation;
+  if (
+    !record ||
+    !isWhole ||
+    !fits ||
+    parts > MAX_PARTS ||
+    (record.kind !== "publish" && record.kind !== "rollback") ||
+    !/^[0-9a-f]{64}$/.test(releaseChecksum) ||
+    row.version !== activation ||
+    row.scopeId !== set ||
+    row.$id !== activationId(set, activation)
+  ) {
+    throw corrupt("A content activation is damaged");
+  }
+  return record as ContentActivation;
+}
+
+async function readActivation(store: RowStore, set: string, activation: number) {
+  const row = await store.get("settings", activationId(set, activation));
+  return row ? toActivation(set, row) : null;
+}
+
+/** What is active now. Null: nothing was ever published. */
+export async function readContentHead(
+  store: RowStore,
+  set: string,
+): Promise<ContentActivation | null> {
+  const row = await latestVersionRow(store, "global", requireSet(set), CONTENT_ACTIVATION_KEY);
+  return row ? toActivation(set, row) : null;
+}
+
+/** For a new order: the release it keeps until it is finished. */
+export async function activeContentPin(store: RowStore, set: string): Promise<ContentPin | null> {
+  const head = await readContentHead(store, set);
+  return head ? { set, release: head.releaseNumber, checksum: head.releaseChecksum } : null;
+}
+
+/** Puts a release together again and checks it from the bytes up to every rule. */
+export async function loadContentRelease(
+  store: RowStore,
+  pin: ContentPin,
+): Promise<ContentRelease> {
+  const record = await readActivation(store, requireSet(pin.set), pin.release);
+  if (!record || record.kind !== "publish") {
+    throw new AppError("not_found", "The content release does not exist", "content_missing");
+  }
+  if (record.releaseChecksum !== pin.checksum) throw corrupt("Another content release");
+  const rows = await Promise.all(
+    Array.from({ length: record.parts }, (_, part) =>
+      store.get("settings", settingsId(`release:${pin.set}:${pin.release}:${part}`)),
+    ),
+  );
+  if (rows.some((row) => !row)) {
+    throw new AppError("not_found", "The content release is incomplete", "content_missing");
+  }
+  const json = rows.map((row) => String(row!.valueJson)).join("");
+  if (digest(json) !== pin.checksum) throw corrupt("The content release was changed");
+  // The right checksum proves the same bytes, not that they are acceptable.
+  return parseContentRelease(JSON.parse(json));
+}
+
+/** `contentRef` of every withdrawn version. Read just before each use, never remembered. */
+export async function readWithdrawnContent(
+  store: RowStore,
+  set: string,
+): Promise<ReadonlySet<string>> {
+  const filters = [
+    { field: "ruleSetKey", op: "eq" as const, value: requireSet(set) },
+    { field: "status", op: "eq" as const, value: "withdrawn" },
+  ];
+  const [rules, texts] = await Promise.all([
+    listAll(store, "interpretation_rules", filters),
+    listAll(store, "knowledge_library", filters),
+  ]);
+  return new Set([
+    ...rules.map((row) => contentRef(String(row.defKey), "-", Number(row.version))),
+    ...texts.map((row) =>
+      contentRef(String(row.defKey), row.languageCode as ContentLanguage, Number(row.version)),
+    ),
+  ]);
+}
+
+const refOf = (item: Pick<ContentItem, "key" | "language" | "version">) =>
+  contentRef(item.key, item.language, item.version);
+
+export interface ContentCandidate {
+  readonly content: ContentRelease;
+  readonly checksum: string;
+  readonly expectedActivation: number;
+  /** Approved, but something that belongs to it is not. They stay out. */
+  readonly waiting: readonly string[];
+}
+
+export function createContentRepository(deps: {
+  readonly store: RowStore;
+  readonly set: string;
+  readonly clock?: Clock;
+}) {
+  const { store } = deps;
+  const set = requireSet(deps.set);
+  const clock = deps.clock ?? defaultClock;
+
+  const requireActor = (actorId: string) => {
+    if (!ACTOR.test(actorId)) throw new AppError("invalid", "actorId is not valid");
+  };
+
+  async function listItems(): Promise<ContentItem[]> {
+    const filters = [{ field: "ruleSetKey", op: "eq" as const, value: set }];
+    const both = await Promise.all(
+      (["interpretation_rules", "knowledge_library"] as const).map(async (table) =>
+        (await listAll(store, table, filters)).map((row) => toItem(table, row)),
+      ),
+    );
+    return both.flat().sort((a, b) => a.key.localeCompare(b.key) || a.version - b.version);
+  }
+
+  /** Adds versions. What is the same as the newest version is left alone. It cannot approve. */
+  async function importItems(items: readonly ContentImport[]) {
+    const now = clock.nowIso();
+    const newest = new Map<string, ContentItem>();
+    for (const item of await listItems()) newest.set(`${item.key}/${item.language}`, item);
+    const added: string[] = [];
+    let unchanged = 0;
+    const operations: RowOperation[] = [];
+    const seen = new Set<string>();
+    for (const item of items) {
+      const language = item.kind === "rule" ? "-" : item.language;
+      const slot = `${item.key}/${language}`;
+      if (seen.has(slot)) throw new AppError("invalid", "The same content twice in one import");
+      seen.add(slot);
+      const content: ContentDefinition =
+        item.kind === "rule"
+          ? { kind: "rule", definition: parseRule(item.definition, item.key) }
+          : { kind: "text", definition: parseText(item.key, item.definition, item.key) };
+      if (content.kind === "text" && content.definition.language !== language) {
+        throw new AppError("invalid", "The text has another language");
+      }
+      const check = item.check === undefined ? null : parseCheckRecord(item.check);
+      const last = newest.get(slot);
+      if (last && canonicalJson(last.definition) === canonicalJson(content.definition)) {
+        if (last.status === "withdrawn") {
+          throw new AppError("invalid_transition", "The same words were withdrawn before");
+        }
+        if (last.status !== "draft" || !check) {
+          unchanged += 1;
+          continue;
+        }
+      }
+      const version = (last?.version ?? 0) + 1;
+      const id = itemId(set, item.kind, item.key, language, version);
+      added.push(id);
+      operations.push({
+        kind: "create",
+        table: tableOf(item.kind),
+        rowId: id,
+        data: {
+          defKey: item.key,
+          version,
+          status: check ? "ai_checked" : "draft",
+          definitionJson: canonicalJson(content.definition),
+          checksum:
+            content.kind === "rule"
+              ? ruleChecksum(item.key, version, content.definition)
+              : textChecksum(item.key, language as ContentLanguage, version, content.definition),
+          authorId: "ai",
+          rev: 0,
+          ruleSetKey: set,
+          ...(check ? { checkJson: canonicalJson(check), checkedAt: now } : {}),
+          ...(content.kind === "rule"
+            ? { priority: content.definition.priority }
+            : { languageCode: language, kind: content.definition.kind }),
+        },
+      });
+    }
+    // Several transactions, each whole. A repeated import adds only what is missing.
+    for (let at = 0; at < operations.length; at += MAX_CONTENT_CHANGES) {
+      try {
+        await store.commit(operations.slice(at, at + MAX_CONTENT_CHANGES));
+      } catch (error) {
+        if (isStoreError(error) && error.code === "conflict") throw stale();
+        throw error;
+      }
+    }
+    return { added, unchanged };
+  }
+
+  async function getItem(id: string): Promise<ContentItem> {
+    const table = id.startsWith("irl_") ? "interpretation_rules" : "knowledge_library";
+    const row = /^(irl|knl)_[0-9a-f]{32}$/.test(id) ? await store.get(table, id) : null;
+    if (!row || row.ruleSetKey !== set) throw new AppError("not_found", "Content does not exist");
+    return toItem(table, row);
+  }
+
+  /** Changes all of them or none. A guard row makes two writers from one `rev` conflict. */
+  async function change(
+    wanted: readonly { readonly item: ContentItem; readonly data: RowData }[],
+  ): Promise<void> {
+    const operations = wanted.flatMap(({ item, data }): RowOperation[] => {
+      const rev = item.rev + 1;
+      const table = tableOf(item.kind);
+      return [
+        settingsRow(
+          settingsId(`guard:${item.id}:${rev}`),
+          item.id,
+          GUARD_KEY,
+          rev,
+          canonicalJson({ table }),
+        ),
+        { kind: "update", table, rowId: item.id, data: { ...data, rev } },
+      ];
+    });
+    try {
+      await store.commit(operations);
+    } catch (error) {
+      if (!isStoreError(error)) throw error;
+      if (error.code === "conflict") throw stale();
+      if (error.code !== "unknown_outcome") throw error;
+      const after = await Promise.all(wanted.map(({ item }) => getItem(item.id)));
+      const isDone = wanted.every(
+        ({ item, data }, at) =>
+          after[at]!.rev === item.rev + 1 &&
+          // Another person's change at the same moment has the same `rev`, but not the same rest.
+          Object.entries(data).every(
+            ([field, value]) =>
+              field === "withdrawnBy" ||
+              ((after[at] as unknown as RowData)[field] ?? null) === (value ?? null),
+          ),
+      );
+      if (!isDone) throw error;
+    }
+  }
+
+  async function current(input: { id: string; expectedRev: number }): Promise<ContentItem> {
+    const item = await getItem(input.id);
+    if (item.rev !== input.expectedRev) throw stale();
+    return item;
+  }
+
+  /** The person approves exactly these words: the checksum is part of what they send. */
+  async function approve(input: {
+    readonly items: readonly {
+      readonly id: string;
+      readonly expectedRev: number;
+      readonly checksum: string;
+    }[];
+    readonly actorId: string;
+  }): Promise<void> {
+    requireActor(input.actorId);
+    const { length } = input.items;
+    if (length < 1 || length > MAX_CONTENT_CHANGES) throw new AppError("limit", "Too many at once");
+    if (new Set(input.items.map((i) => i.id)).size !== length) {
+      throw new AppError("invalid", "The same content twice");
+    }
+    const items = await Promise.all(
+      input.items.map(async (wanted) => {
+        const item = await current(wanted);
+        if (item.checksum !== wanted.checksum) throw stale();
+        if (item.status !== "ai_checked" || !item.check) {
+          throw new AppError("invalid_transition", `Content is ${item.status}, not ai_checked`);
+        }
+        return item;
+      }),
+    );
+    const approved = { approvedBy: input.actorId, approvedAt: clock.nowIso(), ownerNote: null };
+    await change(items.map((item) => ({ item, data: { status: "approved", ...approved } })));
+  }
+
+  /** It stays as it is, with a note, until a new version comes. */
+  async function sendBack(input: { id: string; expectedRev: number; note: string }): Promise<void> {
+    const note = parseOwnerNote(input.note);
+    const item = await current(input);
+    if (item.status !== "ai_checked") {
+      throw new AppError("invalid_transition", `Content is ${item.status}, not ai_checked`);
+    }
+    await change([{ item, data: { ownerNote: note } }]);
+  }
+
+  /** From now on nobody uses it, also not an order that waits. It cannot be undone. */
+  async function withdraw(input: {
+    readonly id: string;
+    readonly expectedRev: number;
+    readonly reason: WithdrawReason;
+    readonly actorId: string;
+  }): Promise<void> {
+    requireActor(input.actorId);
+    if (!WITHDRAW_REASONS.includes(input.reason)) throw new AppError("invalid", "Unknown reason");
+    const item = await current(input);
+    if (item.status === "withdrawn") throw new AppError("invalid_transition", "Already withdrawn");
+    const { actorId: withdrawnBy, reason: withdrawReason } = input;
+    const withdrawnAt = clock.nowIso();
+    await change([
+      { item, data: { status: "withdrawn", withdrawnBy, withdrawnAt, withdrawReason } },
+    ]);
+  }
+
+  /** The newest approved version of everything. A withdrawn one never brings an older one back. */
+  async function compile() {
+    const latest = new Map<string, ContentItem>();
+    for (const item of await listItems()) {
+      if (item.status !== "approved" && item.status !== "withdrawn") continue;
+      const slot = `${item.key}/${item.language}`;
+      if ((latest.get(slot)?.version ?? 0) < item.version) latest.set(slot, item);
+    }
+    const usable = [...latest.values()].filter((item) => item.status === "approved");
+    const texts = usable.flatMap((item): ReleasedText[] =>
+      item.kind === "text"
+        ? [
+            {
+              key: item.key,
+              language: item.language as ContentLanguage,
+              version: item.version,
+              checksum: item.checksum,
+              definition: item.definition,
+            },
+          ]
+        : [],
+    );
+    const isComplete = (key: string) =>
+      CONTENT_LANGUAGES.every((language) =>
+        texts.some((text) => text.key === key && text.language === language),
+      );
+    const waiting: string[] = [];
+    const rules = usable.flatMap((item): ReleasedRule[] => {
+      if (item.kind !== "rule") return [];
+      if (!isComplete(item.definition.text)) {
+        waiting.push(item.key);
+        return [];
+      }
+      const { key, version, checksum, definition } = item;
+      return [{ key, version, checksum, definition }];
+    });
+    const used = new Set(rules.map((rule) => rule.definition.text));
+    const kept = texts.filter((text) => {
+      const fits =
+        isComplete(text.key) && (text.definition.kind !== "interpretation" || used.has(text.key));
+      if (!fits) waiting.push(text.key);
+      return fits;
+    });
+    const byKey = (a: { key: string }, b: { key: string }) => a.key.localeCompare(b.key);
+    const content = parseContentRelease({
+      schema: 1,
+      mark: "test",
+      rules: rules.sort(byKey),
+      texts: kept.sort((a, b) => byKey(a, b) || a.language.localeCompare(b.language)),
+    });
+    const json = canonicalJson(content);
+    const parts = splitParts(json);
+    if (parts.length > MAX_PARTS) throw new AppError("limit", "The release is too large");
+    return { content, parts, checksum: digest(json), waiting: [...new Set(waiting)].sort() };
+  }
+
+  async function preview(): Promise<ContentCandidate> {
+    // Read first, so that a publication in between makes this one out of date.
+    const head = await readContentHead(store, set);
+    const { content, checksum, waiting } = await compile();
+    return { content, checksum, waiting, expectedActivation: head?.activation ?? 0 };
+  }
+
+  const requestId = (idempotencyKey: string) => settingsId(`request:${set}:${idempotencyKey}`);
+
+  async function replayOf(idempotencyKey: string, requestHash: string) {
+    const row = await store.get("settings", requestId(idempotencyKey));
+    if (!row) return null;
+    const saved = JSON.parse(String(row.valueJson)) as { requestHash: string; activation: number };
+    if (saved.requestHash !== requestHash) {
+      throw new AppError("idempotency_mismatch", "Idempotency key reused with a different request");
+    }
+    return readActivation(store, set, saved.activation);
+  }
+
+  /** Adds activation N+1. Its ID is the same for everybody, so of two at once only one is saved. */
+  async function activate(
+    request: Readonly<Record<string, unknown>>,
+    approval: ContentApproval,
+    build: (next: number) => Promise<{
+      readonly record: Pick<
+        ContentActivation,
+        "kind" | "releaseNumber" | "releaseChecksum" | "parts"
+      >;
+      readonly writes: readonly RowOperation[];
+    }>,
+  ): Promise<ContentActivation> {
+    requireActor(approval.actorId);
+    const { idempotencyKey, expectedActivation, actorId } = approval;
+    if (idempotencyKey.length < 16) {
+      throw new AppError("invalid", "idempotencyKey must be at least 16 characters");
+    }
+    const requestHash = digestCanonical({
+      ...request,
+      expectedActivation,
+      actorId,
+      approvedChecksum: approval.approvedChecksum,
+    });
+    const earlier = await replayOf(idempotencyKey, requestHash);
+    if (earlier) return earlier;
+    const head = await readContentHead(store, set);
+    if ((head?.activation ?? 0) !== expectedActivation) throw stale();
+    const activation = expectedActivation + 1;
+    const { record, writes } = await build(activation);
+    if (record.releaseChecksum !== approval.approvedChecksum) throw stale();
+    const full: ContentActivation = { ...record, activation, actorId, at: clock.nowIso() };
+    const operations = [
+      ...writes,
+      settingsRow(
+        activationId(set, activation),
+        set,
+        CONTENT_ACTIVATION_KEY,
+        activation,
+        canonicalJson(full),
+      ),
+      settingsRow(
+        requestId(idempotencyKey),
+        digest(`${set}:${idempotencyKey}`).slice(0, 32),
+        REQUEST_KEY,
+        1,
+        canonicalJson({ requestHash, activation }),
+      ),
+    ];
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await store.commit(operations);
+        return full;
+      } catch (error) {
+        if (!isStoreError(error)) throw error;
+        if (error.code !== "conflict" && error.code !== "unknown_outcome") throw error;
+        const done = await replayOf(idempotencyKey, requestHash);
+        if (done) return done;
+        if (error.code === "conflict") throw stale();
+        if (attempt >= MAX_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  const publish = (approval: ContentApproval) =>
+    activate({ op: "publish", set }, approval, async (next) => {
+      const { parts, checksum } = await compile();
+      return {
+        record: {
+          kind: "publish",
+          releaseNumber: next,
+          releaseChecksum: checksum,
+          parts: parts.length,
+        },
+        writes: parts.map((part, at) =>
+          settingsRow(
+            settingsId(`release:${set}:${next}:${at}`),
+            set,
+            RELEASE_KEY,
+            next * PART_STRIDE + at,
+            part,
+            "string",
+          ),
+        ),
+      };
+    });
+
+  /** An earlier release may come back, unless something in it was withdrawn since. */
+  async function rollbackTarget(toRelease: number) {
+    const record = await readActivation(store, set, toRelease);
+    if (!record || record.kind !== "publish") {
+      throw new AppError("not_found", "The content release does not exist");
+    }
+    const { releaseChecksum: checksum, parts } = record;
+    const [content, withdrawn] = await Promise.all([
+      loadContentRelease(store, { set, release: toRelease, checksum }),
+      readWithdrawnContent(store, set),
+    ]);
+    const isGone =
+      content.rules.some((rule) => withdrawn.has(refOf({ ...rule, language: "-" }))) ||
+      content.texts.some((text) => withdrawn.has(refOf(text)));
+    if (isGone) throw new AppError("invalid_transition", "The release holds withdrawn content");
+    return { content, checksum, parts };
+  }
+
+  async function previewRollback(toRelease: number): Promise<ContentCandidate> {
+    const head = await readContentHead(store, set);
+    const { content, checksum } = await rollbackTarget(toRelease);
+    return { content, checksum, waiting: [], expectedActivation: head?.activation ?? 0 };
+  }
+
+  const rollback = (approval: ContentApproval & { readonly toRelease: number }) =>
+    activate({ op: "rollback", set, toRelease: approval.toRelease }, approval, async (next) => {
+      if (approval.toRelease >= next) throw new AppError("not_found", "No such earlier release");
+      const { checksum, parts } = await rollbackTarget(approval.toRelease);
+      return {
+        record: {
+          kind: "rollback",
+          releaseNumber: approval.toRelease,
+          releaseChecksum: checksum,
+          parts,
+        },
+        writes: [],
+      };
+    });
+
+  /** Newest first. */
+  async function history(limit = 25): Promise<ContentActivation[]> {
+    const rows = await store.list("settings", {
+      filters: [
+        { field: "scope", op: "eq", value: "global" },
+        { field: "scopeId", op: "eq", value: set },
+        { field: "settingKey", op: "eq", value: CONTENT_ACTIVATION_KEY },
+      ],
+      orderBy: { field: "version", direction: "desc" },
+      limit,
+    });
+    return rows.map((row) => toActivation(set, row));
+  }
+
+  return {
+    listItems,
+    getItem,
+    importItems,
+    approve,
+    sendBack,
+    withdraw,
+    preview,
+    publish,
+    previewRollback,
+    rollback,
+    history,
+  };
+}
+export type ContentRepository = ReturnType<typeof createContentRepository>;

@@ -159,7 +159,7 @@ export function parseContentRelease(value: unknown): ContentRelease {
   return { schema: 1, mark: outer.mark, rules, texts };
 }
 
-const CHECK_POINTS = ["source", "claims", "wording", "hindi", "tone"] as const;
+export const CHECK_POINTS = ["source", "claims", "wording", "hindi", "tone"] as const;
 /** The record of the separate check. It can only say that AI did it. */
 export interface CheckRecord {
   readonly schema: 1;

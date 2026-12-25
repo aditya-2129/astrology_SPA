@@ -46,7 +46,7 @@ describe("schema inventory and validation (T-B1 to T-B8)", () => {
     const widestRow = metrics.reduce((a, b) => (b.rowWidthBytes > a.rowWidthBytes ? b : a));
     const widestIndex = metrics.reduce((a, b) => (b.widestIndexChars > a.widestIndexChars ? b : a));
     expect(widestRow.id).toBe("jobs");
-    expect(widestIndex.widestIndexChars).toBe(546);
+    expect(widestIndex.widestIndexChars).toBe(574);
   });
 
   it("rejects duplicate table, column, and index IDs (T-B3)", () => {
@@ -206,8 +206,10 @@ describe("schema inventory and validation (T-B1 to T-B8)", () => {
     expect(hasUnique("astrology_endpoints", ["defKey", "version"])).toBe(true);
     expect(hasUnique("calculation_plans", ["defKey", "version"])).toBe(true);
     expect(hasUnique("report_definitions", ["defKey", "version"])).toBe(true);
-    expect(hasUnique("interpretation_rules", ["defKey", "version"])).toBe(true);
-    expect(hasUnique("knowledge_library", ["defKey", "languageCode", "version"])).toBe(true);
+    expect(hasUnique("interpretation_rules", ["ruleSetKey", "defKey", "version"])).toBe(true);
+    expect(
+      hasUnique("knowledge_library", ["ruleSetKey", "defKey", "languageCode", "version"]),
+    ).toBe(true);
     expect(hasUnique("prompt_templates", ["defKey", "languageCode", "version"])).toBe(true);
     expect(hasUnique("pdf_templates", ["defKey", "version"])).toBe(true);
     expect(hasUnique("birth_profiles", ["profileGroupId", "revision"])).toBe(true);

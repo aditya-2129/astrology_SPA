@@ -135,6 +135,31 @@ export function index(key: string, columns: readonly string[]): IndexDefinition 
   return { key, type: "key", columns };
 }
 
+/**
+ * Rules and texts. "Published" is no status here: it means being in the active release. The fields
+ * of the check say what AI did, and nothing suggests that an expert looked at it.
+ */
+export function contentColumns(): readonly ColumnDefinition[] {
+  return [
+    str("ruleSetKey", 64),
+    str("defKey", 100),
+    int("version", { min: 1 }),
+    enumCol("status", ["draft", "ai_checked", "approved", "withdrawn"]),
+    mtext("definitionJson"),
+    str("checksum", 64),
+    str("authorId", 36, { required: false }),
+    text("checkJson", { required: false }),
+    dt("checkedAt", { required: false }),
+    str("approvedBy", 36, { required: false }),
+    dt("approvedAt", { required: false }),
+    str("ownerNote", 500, { required: false }),
+    str("withdrawnBy", 36, { required: false }),
+    dt("withdrawnAt", { required: false }),
+    str("withdrawReason", 32, { required: false }),
+    int("rev", { min: 0 }),
+  ];
+}
+
 export function versionedColumns(): readonly ColumnDefinition[] {
   return [
     str("defKey", 100),

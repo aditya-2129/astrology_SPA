@@ -549,35 +549,52 @@ index ix_status_key: status, defKey
 
 ### 8.2 interpretation_rules (Phase 09)
 
-Restricted evidence rules. Owner: interpretation service.
+Rules that turn findings into statements. Owner: content service. Both content tables were changed in Phase 09, before they existed anywhere: see [the plan](../phase-09/implementation-plan.md), section 16. "+content" stands for:
 
 ```text
-+versioned
 ruleSetKey str(64) !
+defKey str(100) !
+version int(1..) !
+status enum(draft|ai_checked|approved|withdrawn) !
+definitionJson mtext !
+checksum str(64) !
+authorId str(36) ?
+checkJson text ?
+checkedAt dt ?
+approvedBy str(36) ?
+approvedAt dt ?
+ownerNote str(500) ?
+withdrawnBy str(36) ?
+withdrawnAt dt ?
+withdrawReason str(32) ?
+rev int(0..) !
+```
+
+```text
++content
 priority int(0..9999) !
-unique uq_key_version: defKey, version
+unique uq_set_key_version: ruleSetKey, defKey, version
 index ix_set_status_priority: ruleSetKey, status, priority
 ```
 
-- **Validation:** operators, fields and outcomes from code allowlists. Conflicts resolve by priority, then by key.
-- **Queries:** published rules of a set in priority order. **Depends on:** settings.
+- **Validation:** a closed rule language with fixed limits. The words and the checksum of a version never change. "Published" is no status: it means being in the active release, a complete copy in `settings` (keys `content.*`, row IDs `cnt_`).
+- **Access:** `content_import` adds versions as `draft` or `ai_checked` only. `content_admin` changes the decision fields only. `content_reader` writes nothing.
+- **Queries:** all versions of a set; withdrawn versions of a set. **Depends on:** settings.
 
 ### 8.3 knowledge_library (Phase 09)
 
-Reviewed multilingual interpretations, remedies and glossary. Owner: content service.
+Texts in English and Hindi: interpretations, practices, glossary and fixed sentences. Owner: content service.
 
 ```text
-+versioned
++content
 languageCode str(12) !
-kind enum(interpretation|remedy|glossary|disclaimer) !
-reviewedBy str(36) ?
-reviewedAt dt ?
-unique uq_key_lang_version: defKey, languageCode, version
-index ix_kind_lang_status: kind, languageCode, status
+kind enum(interpretation|remedy|glossary|disclaimer|frame) !
+unique uq_set_key_lang_version: ruleSetKey, defKey, languageCode, version
+index ix_set_status_kind: ruleSetKey, status, kind
 ```
 
-- **Validation:** publication requires `reviewedBy`, `reviewedAt`, an evidence reference and a rights note in `definitionJson`. No guaranteed outcomes.
-- **Queries:** published entry by key and language; entries of a kind. **Depends on:** languages.
+- **Validation:** wording is checked against a list of blocked claims. `checkJson` says what AI checked and refuses words that suggest a human expert. A release needs both languages of every text.
+- **Queries:** as in 8.2. **Depends on:** languages.
 
 ### 8.4 prompt_templates (Phase 10)
 
