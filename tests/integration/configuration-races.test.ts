@@ -68,7 +68,7 @@ describe("late writes", () => {
   });
 
   it("creates one order when the first write lands late", async () => {
-    const { store } = await fixture();
+    const { store } = await fixture({ forSale: true });
     const made = await repositories(lateApply(store)).orders.create(orderInput());
     expect(made.order.status).toBe("queued");
     expect(await store.list("orders", {})).toHaveLength(1);

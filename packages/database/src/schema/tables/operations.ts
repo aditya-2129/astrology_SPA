@@ -125,6 +125,10 @@ export const operationsTables: readonly TableDefinition[] = [
         "failed",
       ]),
       str("languageCode", 12),
+      /** The whole report, encrypted. It is saved in one step with its order and job. */
+      mtext("contentSealed", { required: false }),
+      str("definitionId", 36, { required: false }),
+      str("birthProfileId", 36, { required: false }),
       str("contentFileId", 36, { required: false }),
       str("pdfFileId", 36, { required: false }),
       str("contentChecksum", 64, { required: false }),

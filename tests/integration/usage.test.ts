@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import { StoreError, createFixedClock, createSeededIdSource } from "@arthaveda/core";
 import {
   MemoryRowStore,
   buildSyntheticOrderInput,
@@ -7,11 +7,46 @@ import {
   createOrdersRepository,
   createUsageRepository,
   rowToJob,
+  type RowStore,
 } from "@arthaveda/database";
 
 const NOW = "2026-12-23T12:00:00.000Z";
 
 describe("usage reservations and uncertain recovery (T-E14 to T-E17)", () => {
+  it("creates a counter although answers are lost, never resets one, and gives up after three", async () => {
+    const memory = new MemoryRowStore({ now: () => NOW });
+    let failures = 2;
+    let tries = 0;
+    const store: RowStore = {
+      get: (table, id) => memory.get(table, id),
+      list: (table, query) => memory.list(table, query),
+      async commit(operations) {
+        tries += 1;
+        if (failures <= 0) return memory.commit(operations);
+        failures -= 1;
+        throw new StoreError("unknown_outcome", "The connection broke");
+      },
+    };
+    const usage = createUsageRepository(store);
+    const input = {
+      metric: "syn_api",
+      period: "2026-12",
+      unit: "count" as const,
+      periodStart: "2026-12-01T00:00:00.000Z",
+      periodEnd: "2026-12-31T23:59:59.000Z",
+      hardLimit: 2,
+    };
+    const { $id: rowId } = await usage.ensureCounter(input);
+    expect(tries).toBe(3);
+    await memory.commit([
+      { kind: "update", table: "usage_counters", rowId, data: { consumed: 2 } },
+    ]);
+    expect((await usage.ensureCounter(input)).consumed).toBe(2);
+    failures = 9;
+    await expect(usage.ensureCounter({ ...input, period: "2027-01" })).rejects.toThrow("broke");
+    expect(tries).toBe(6);
+  });
+
   it("reserves up to limit and refuses the next without calling the operation (T-E14)", async () => {
     const clock = createFixedClock(NOW);
     const store = new MemoryRowStore({ now: () => clock.nowIso() });

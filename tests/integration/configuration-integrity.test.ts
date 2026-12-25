@@ -14,6 +14,7 @@ import {
   publish,
   repositories,
   reviewed,
+  settingRows,
 } from "./config-fixture.ts";
 
 /** Counts reads of release parts, which only an uncached release needs. */
@@ -33,7 +34,7 @@ function countingStore(store: RowStore) {
 
 describe("cached releases", () => {
   it("cannot be changed through any returned value", async () => {
-    const { reader } = await fixture();
+    const { reader } = await fixture({ forSale: true });
     const current = await reader.current();
     const original = canonicalJson(current.content);
     const order = await reader.forNewOrder({
@@ -62,7 +63,7 @@ describe("cached releases", () => {
   });
 
   it("reads a historical release from the store once", async () => {
-    const { repo, orders, store } = await fixture();
+    const { repo, orders, store } = await fixture({ forSale: true });
     const first = await orders.create(orderInput());
     const change = await reviewed(repo, "site.notice", "newer");
     await publish(repo, { include: [change.id] });
@@ -80,14 +81,10 @@ describe("cached releases", () => {
   });
 
   it("refuses an unacceptable release even when its checksum matches", async () => {
-    const { store, repo } = await fixture();
+    const { store, repo } = await fixture({ forSale: true });
     const [head] = await repo.history();
-    const part = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "config.release",
-    )!;
-    const activation = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "config.activation",
-    )!;
+    const part = (await settingRows(store, "config.release"))[0]!;
+    const activation = (await settingRows(store, "config.activation"))[0]!;
     expect(head!.parts).toBe(1);
     const content = JSON.parse(String(part.valueJson)) as { defaults: Record<string, unknown> };
     delete content.defaults["spend.policy"];
@@ -113,12 +110,14 @@ describe("cached releases", () => {
 
 describe("order snapshots", () => {
   it("hold only identifiers, versions and checksums", async () => {
-    const { orders } = await fixture();
+    const { orders } = await fixture({ forSale: true });
     const input = orderInput();
     const { order } = await orders.create(input);
     const snapshot = JSON.parse(order.snapshotJson) as Record<string, object>;
     expect(Object.keys(snapshot).sort()).toEqual([
       "configuration",
+      "content",
+      "definitions",
       "productId",
       "productVersionId",
       "request",
@@ -135,7 +134,7 @@ describe("order snapshots", () => {
   });
 
   it("refuses to use a snapshot that no longer matches its checksum", async () => {
-    const { orders, store } = await fixture();
+    const { orders, store } = await fixture({ forSale: true });
     const input = orderInput();
     const { order } = await orders.create(input);
     await store.commit([
@@ -152,7 +151,7 @@ describe("order snapshots", () => {
   });
 
   it("refuses a pin that does not match the pinned release", async () => {
-    const { orders, reader } = await fixture();
+    const { orders, reader } = await fixture({ forSale: true });
     const { order } = await orders.create(orderInput());
     const { configuration } = JSON.parse(order.snapshotJson) as {
       configuration: Parameters<typeof reader.forPins>[1];
@@ -166,7 +165,7 @@ describe("order snapshots", () => {
   });
 
   it("leaves legacy synthetic orders replayable and unpinned", async () => {
-    const { orders, store } = await fixture();
+    const { orders, store } = await fixture({ forSale: true });
     const legacy = createOrdersRepository({ store });
     const input = buildSyntheticOrderInput(nextKey("legacy"));
     const { order } = await legacy.createWithJob(input);
@@ -180,7 +179,7 @@ describe("order snapshots", () => {
 
 describe("publication", () => {
   it("still publishes and rolls back with strict validation", async () => {
-    const { repo } = await fixture();
+    const { repo } = await fixture({ forSale: true });
     const change = await reviewed(repo, "report.rules", [
       { field: "a", operator: "in", value: ["x"] },
     ]);

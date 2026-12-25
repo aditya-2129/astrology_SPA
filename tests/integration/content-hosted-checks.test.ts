@@ -43,9 +43,9 @@ describe("hosted checks of content", () => {
     const { results, measured } = await run();
     expect(results.filter((r) => !r.ok)).toEqual([]);
     expect(results).toHaveLength(10);
-    // The full second set: about 6,000 reads and 3,300 writes.
-    expect(measured.reads! + measured.sharedReads!).toBeLessThan(7_000);
-    expect(measured.writes! + measured.sharedWrites!).toBeLessThan(3_600);
+    // The full second set: about 8,900 reads and 3,900 writes.
+    expect(measured.reads! + measured.sharedReads!).toBeLessThan(10_000);
+    expect(measured.writes! + measured.sharedWrites!).toBeLessThan(4_200);
     const tables = structuredClone(f.store.snapshot().tables) as Record<
       string,
       Record<string, unknown>

@@ -15,7 +15,7 @@ import {
   type RowOperation,
   type RowStore,
 } from "@arthaveda/database";
-import { fixture, orderInput } from "./config-fixture.ts";
+import { WITHOUT_TEXTS, fixture, orderInput } from "./config-fixture.ts";
 import {
   CHECK,
   CONTENT_NOW,
@@ -573,8 +573,8 @@ describe("when today's checks refuse words that were approved before", () => {
 
 describe("the content of an order", () => {
   it("is refused while a text that every report needs is withdrawn", async () => {
-    const { store, orders } = await fixture();
-    const { owner, importer } = await publishedContent(store, DHAN_YOG_CONTENT);
+    const { store, orders } = await fixture({ forSale: true });
+    const { owner, importer } = contentOf(store);
     const text = await find(owner, "frame.made_by", "en");
     await owner.withdraw({ id: text.id, expectedRev: text.rev, reason: "wrong", actorId: OWNER });
     const writes = store.writeCount;
@@ -605,10 +605,12 @@ describe("the content of an order", () => {
     expect((await importer.importItems(again)).withdrawn).toEqual(["frame.made_by/en"]);
   });
 
-  it("has none while nothing is published, and keeps its own afterwards", async () => {
-    const { store, orders } = await fixture();
-    const before = await orders.create(orderInput());
-    expect(contentPinOf(before.order)).toBeNull();
+  it("is needed for an order, and the order keeps its own afterwards", async () => {
+    const { store, orders } = await fixture({ start: WITHOUT_TEXTS });
+    await expect(orders.create(orderInput())).rejects.toMatchObject({
+      detailCode: "content_missing",
+    });
+    expect(await store.list("orders", {})).toEqual([]);
     const { pin, owner } = await publishedContent(store, DHAN_YOG_CONTENT);
     const { order } = await orders.create(orderInput());
     expect(contentPinOf(order)).toEqual(pin);

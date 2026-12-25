@@ -81,6 +81,18 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "content.rolled_back.refused",
     "content.withdrawn.refused",
   ],
+  // The form, call plan and chapters of a product.
+  definitions: ["definition.published", "definition.retired"],
+  // Saved reports: who opened one, and what was decided.
+  reports: [
+    "report.opened",
+    "report.approved",
+    "report.rejected",
+    "report.remade",
+    "report.approved.refused",
+    "report.rejected.refused",
+    "report.remade.refused",
+  ],
   orders: [
     "order.cancelled_by_guest",
     // A person let a held calculation continue.
@@ -142,6 +154,8 @@ export const AUDIT_DETAIL_KEYS = [
   "accounts",
   // Saved calculation answers emptied when their time ended.
   "answers",
+  // Saved reports emptied in the same way.
+  "reports",
   // A rule or text of the report, and how many were approved together.
   "contentKey",
   "language",

@@ -4,7 +4,7 @@
 
 ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
 
-**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in, a calculation engine that runs on simulated answers, and an engine that turns its results into statements.
+**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in, a calculation engine that runs on simulated answers, an engine that turns its results into statements, and complete saved reports that customers read on a private page.
 
 ## Status
 
@@ -20,7 +20,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 08    | Birth towns, clock history, calculation engine   | Done with simulated answers, checked on the project ⁵        |
 | 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
 | 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
-| 11–21 | Reports, website, delivery                       | Not started. Each needs approval                             |
+| 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. New texts wait for approval ⁸        |
+| 12–21 | PDF, website, delivery                           | Not started. Each needs approval                             |
 | 22    | Payments                                         | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
@@ -37,22 +38,26 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was clearly better, and one Hindi chapter was misleading. AI is good at finding mistakes in our texts. See [the results](docs/phase-10/verification.md).
 
+⁸ Tested with simulated answers only. The price is not set, there is no PDF, and nothing is published or deployed. See [what is not proven](docs/phase-11/verification.md#not-proven).
+
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
 ### What works today
 
-- **Admin area** at `/admin`: overview, settings, releases, content, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
+- **Admin area** at `/admin`: overview, settings, releases, content, reports, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
 - **Sign-in** with email, password and an authenticator app, plus one-use recovery codes. Six roles are enforced on the server.
 - **Guest checkout**: a person orders for themselves or for family without an account, code or required email. A private page shows the order in the same browser, where they can cancel it and delete their details. It is off by default.
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
 - **Birth town and time**: the customer chooses the town from a list with district and state. We work out the clock time of that day ourselves, including India's wartime clocks. A rough time keeps only what is certain, and without a time no report is offered.
-- **Database definitions** for all 33 planned tables. Migrations `0001` to `0011` create the 23 needed so far.
+- **Database definitions** for all 33 planned tables. Migrations `0001` to `0012` create the 27 needed so far.
 - **Calculation engine**: opens the encrypted birth details of an order, compares every answer with our own astronomy, and turns it into one common format with a list of what is left out. It uses 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
 - **Interpretation engine**: 167 rules, each from a named verse, pick approved texts in English or Hindi. Every statement can be traced back to its verse and to the saved answer. A missing or uncertain finding never becomes a statement. A typical report has about 16 statements. Opposite results of one planet about the same matter cancel, as the source says. All rules and texts are approved on the word of AI: no person has checked them, and nothing is published. The owner reads, approves, publishes and withdraws texts in the admin area. Every release is marked as a test and cannot reach a real customer.
-- **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
+- **Complete reports**: 13 chapters with a summary, sources and the chart values behind every statement. A report is encrypted and saved in one step with its order, and only then the order moves on. Where our checks are unsure, a person reads it first and approves it, keeps it back or makes a new version, without new calculations. The customer reads it on the private order page or in the account.
+- **Product definitions**: the order form, the calculation plan and the chapters of a report are versions in the database. An order keeps the ones it was placed with.
+- **Two Functions**, for making and delivering reports. They run on made-up orders only, and delivering means opening the private page: no message is sent.
 
-The home page is a placeholder. Orders are recorded and statements can be worked out, but no report can be read yet. No astrology, AI, WhatsApp, email or payment service is connected.
+The home page is a placeholder. A report can be read, but not downloaded as a PDF. No astrology, AI, WhatsApp, email or payment service is connected.
 
 ## Get started
 
@@ -159,8 +164,8 @@ flowchart LR
 | [`packages/accounts`](packages/accounts)             | Customer sign-in, sessions, recovery and the made-up WhatsApp simulator                           |
 | [`packages/astrology`](packages/astrology)           | Allowed AstrologyAPI operations, answer checks, budgets and simulated answers                     |
 | [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                                                          |
-| [`functions`](functions)                             | Report and delivery Function scaffolds                                                            |
-| [`content`](content)                                 | Starting configuration, with no secrets                                                           |
+| [`functions`](functions)                             | Report and delivery Functions                                                                     |
+| [`content`](content)                                 | Starting configuration, rules, texts and report definition, with no secrets                       |
 | [`scripts`](scripts)                                 | Demo, simulator, packaging and hosted check tools                                                 |
 | [`tests`](tests)                                     | Unit, integration, build and browser tests                                                        |
 
@@ -172,7 +177,7 @@ It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, Typ
 - Keys stay on the server. The build check fails if it finds a test secret, a made-up account or the Appwrite server SDK in browser files.
 - The audit log accepts only listed codes. It refuses emails, phone numbers and free text.
 - Attempts are limited, and sign-in refuses if the limits cannot be read.
-- Names, contacts and birth details in orders are encrypted before they are saved. Checkout never searches by phone number, so a typed number reveals nothing.
+- Names, contacts, birth details and reports are encrypted before they are saved. Checkout never searches by phone number, so a typed number reveals nothing.
 - An order opens only in the browser that placed it. The secret is never in the web address.
 - A phone number alone never opens an existing account. It also takes a remembered browser or the recovery code.
 - Birth details go to AstrologyAPI only as the eight values a chart needs, never a name, number or order. For now nothing is sent at all.
@@ -181,7 +186,7 @@ It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, Typ
 
 Found a security problem? Do not put the details in a public issue. Contact the repository owner privately.
 
-Known risks are in the security reviews for the [admin area](docs/phase-04/security-review.md), [guest checkout](docs/phase-05/security-review.md#open), [customer sign-in](docs/phase-06/security-review.md#open), [calculation calls](docs/phase-07/security-review.md#open) and the [calculation engine](docs/phase-08/security-review.md#open).
+Known risks are in the security reviews for the [admin area](docs/phase-04/security-review.md), [guest checkout](docs/phase-05/security-review.md#open), [customer sign-in](docs/phase-06/security-review.md#open), [calculation calls](docs/phase-07/security-review.md#open), the [calculation engine](docs/phase-08/security-review.md#open) and [saved reports](docs/phase-11/security-review.md#open).
 
 ## Hosted project
 
@@ -205,6 +210,7 @@ Admin sign-in is switched off there while it is not in use. The [hosted plan](do
 | Work on customer sign-in           | [Plan](docs/phase-06/implementation-plan.md), [wording](docs/phase-06/design.md), [results](docs/phase-06/verification.md)           |
 | Work on calculations               | [Plan](docs/phase-07/implementation-plan.md), [operations](docs/phase-07/coverage.md), [results](docs/phase-07/verification.md)      |
 | Work on towns, clocks and results  | [Plan](docs/phase-08/implementation-plan.md), [results](docs/phase-08/verification.md), [security](docs/phase-08/security-review.md) |
+| Work on the report                 | [Plan](docs/phase-11/implementation-plan.md), [results](docs/phase-11/verification.md), [security](docs/phase-11/security-review.md) |
 | See what the audit found           | [Audit of 25 December 2026](docs/audit-2026-12-25.md)                                                                                |
 | Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                                          |
 

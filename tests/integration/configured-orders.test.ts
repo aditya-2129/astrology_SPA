@@ -14,6 +14,7 @@ import {
   publish,
   repositories,
   reviewed,
+  settingRows,
 } from "./config-fixture.ts";
 
 const retry = (maxAttempts: number) => ({
@@ -26,7 +27,7 @@ const attempts = (values: Record<string, unknown>) =>
 
 describe("orders pinned to published configuration", () => {
   it("changes and rolls back a setting while earlier orders keep theirs", async () => {
-    const { repo, orders, store } = await fixture();
+    const { repo, orders, store } = await fixture({ forSale: true });
     const before = await orders.create(orderInput());
     const change = await reviewed(repo, "retry.jobs", retry(2));
     await publish(repo, { include: [change.id] });
@@ -57,7 +58,7 @@ describe("orders pinned to published configuration", () => {
   });
 
   it("pins only identifiers, versions and checksums", async () => {
-    const { orders } = await fixture();
+    const { orders } = await fixture({ forSale: true });
     const { order } = await orders.create(orderInput());
     const { configuration } = JSON.parse(order.snapshotJson) as {
       configuration: Record<string, unknown> & { sources: object[]; productVersion: object };
@@ -77,7 +78,7 @@ describe("orders pinned to published configuration", () => {
   });
 
   it("answers a retry from the existing order, whatever is now published", async () => {
-    const { repo, orders, store } = await fixture();
+    const { repo, orders, store } = await fixture({ forSale: true });
     const input = orderInput();
     const first = await orders.create(input);
     const change = await reviewed(repo, "retry.jobs", retry(2));
@@ -101,7 +102,7 @@ describe("orders pinned to published configuration", () => {
   });
 
   it("resolves a create conflict against a winner from an older release", async () => {
-    const { repo, orders, store, reader } = await fixture();
+    const { repo, orders, store, reader } = await fixture({ forSale: true });
     const input = orderInput();
     const winner = await orders.create(input);
     const change = await reviewed(repo, "retry.jobs", retry(2));
@@ -132,7 +133,7 @@ describe("orders pinned to published configuration", () => {
   });
 
   it("creates one order when identical requests run together", async () => {
-    const { orders, store } = await fixture();
+    const { orders, store } = await fixture({ forSale: true });
     const input = orderInput();
     const results = await Promise.all([orders.create(input), orders.create(input)]);
     expect(results.map((r) => r.replayed).sort()).toEqual([false, true]);
@@ -140,7 +141,7 @@ describe("orders pinned to published configuration", () => {
   });
 
   it("refreshes another reader's cache on publish", async () => {
-    const { repo, store } = await fixture();
+    const { repo, store } = await fixture({ forSale: true });
     const other = repositories(store).reader;
     const read = async () => (await other.publicView()).settings["site.notice"];
     const first = await read();
@@ -159,7 +160,7 @@ describe("emergency disables and fail-closed behaviour", () => {
     ["product", SYNTHETIC_PRODUCT_ID],
     ["language", "en"],
   ])("a live %s flag stops new orders without a publish", async (scope, scopeId) => {
-    const { repo, orders, store } = await fixture();
+    const { repo, orders, store } = await fixture({ forSale: true });
     const flag = { flagKey: "ordering.enabled", scope, scopeId };
     const existing = await store.get("feature_flags", flagRowId(flag));
     await repo.setFlag({ ...flag, ...off }, { expectedRev: existing ? 0 : null, actorId });
@@ -170,14 +171,16 @@ describe("emergency disables and fail-closed behaviour", () => {
   });
 
   it("cannot loosen a restriction frozen in the release", async () => {
-    const { repo, orders } = await fixture({ publishSeed: false }).then(async (f) => {
-      await f.repo.setFlag(
-        { flagKey: "ordering.enabled", scope: "global", scopeId: "*", isEnabled: false },
-        { expectedRev: 0, actorId },
-      );
-      await publish(f.repo, { include: f.seeded.awaitingPublish });
-      return f;
-    });
+    const { repo, orders } = await fixture({ forSale: true, publishSeed: false }).then(
+      async (f) => {
+        await f.repo.setFlag(
+          { flagKey: "ordering.enabled", scope: "global", scopeId: "*", isEnabled: false },
+          { expectedRev: 0, actorId },
+        );
+        await publish(f.repo, { include: f.seeded.awaitingPublish });
+        return f;
+      },
+    );
     await repo.setFlag(
       { flagKey: "ordering.enabled", scope: "global", scopeId: "*", isEnabled: true },
       { expectedRev: 1, actorId },
@@ -188,7 +191,7 @@ describe("emergency disables and fail-closed behaviour", () => {
   });
 
   it("tightens languages, providers, products and versions from live rows", async () => {
-    const { repo, orders, reader, store } = await fixture();
+    const { repo, orders, reader, store } = await fixture({ forSale: true });
     const input = () => ({ productId: SYNTHETIC_PRODUCT_ID, languageCode: "en" });
     expect((await reader.forNewOrder(input())).providers.map((p) => p.mode)).toContain("mock");
 
@@ -216,7 +219,7 @@ describe("emergency disables and fail-closed behaviour", () => {
       ["products", SYNTHETIC_PRODUCT_ID, "paused"],
       ["product_versions", SYNTHETIC_PRODUCT_VERSION_ID, "retired"],
     ] as const) {
-      const fresh = await fixture();
+      const fresh = await fixture({ forSale: true });
       await fresh.store.commit([{ kind: "update", table, rowId: id, data: { status } }]);
       await expect(fresh.orders.create(orderInput())).rejects.toMatchObject({
         detailCode: "config_refused",
@@ -225,12 +228,12 @@ describe("emergency disables and fail-closed behaviour", () => {
   });
 
   it("refuses new orders when configuration cannot be read or is missing", async () => {
-    const unpublished = await fixture({ publishSeed: false });
+    const unpublished = await fixture({ forSale: true, publishSeed: false });
     await expect(unpublished.orders.create(orderInput())).rejects.toMatchObject({
       code: "unavailable",
     });
 
-    const { store, reader } = await fixture();
+    const { store, reader } = await fixture({ forSale: true });
     await reader.current();
     for (const table of ["settings", "feature_flags", "languages", "service_providers"]) {
       const broken: RowStore = {
@@ -247,10 +250,8 @@ describe("emergency disables and fail-closed behaviour", () => {
   });
 
   it("refuses a tampered release", async () => {
-    const { store, orders } = await fixture();
-    const part = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "config.release",
-    )!;
+    const { store, orders } = await fixture({ forSale: true });
+    const part = (await settingRows(store, "config.release"))[0]!;
     await store.commit([
       {
         kind: "update",

@@ -5,6 +5,7 @@ import type { CalculationResult, Certainty, Finding, FindingValue } from "@artha
 import {
   CONTENT_LANGUAGES,
   CONTENT_PLANETS,
+  parseReportDefinition,
   parseRule,
   parseText,
   ruleChecksum,
@@ -44,6 +45,11 @@ export function firstRelease(change: (rules: Record<string, unknown>) => void = 
   return { schema: 1, mark: "test", rules, texts } satisfies ContentRelease;
 }
 
+/** The product's own definition, and the day of a made-up order. */
+export const REPORT = parseReportDefinition(
+  (readContent("definitions.json").report as { definition: unknown }).definition,
+);
+export const ORDERED = { report: REPORT, today: "2027-01-01", revision: 1, madeOn: "2027-01-01" };
 export const PIN = { release: 1, checksum: "a".repeat(64) };
 export const OUTLOOK = { from: "2027-01-01", until: "2032-01-01" };
 export const SIGN = [
@@ -128,7 +134,7 @@ export function resultOf(chart: MadeUpChart): CalculationResult {
     ),
   );
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     plan: { key: "test", version: 1 },
     mode: "simulated",
     conventions: {

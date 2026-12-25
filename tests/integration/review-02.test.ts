@@ -1,17 +1,17 @@
 // Written by the reviewer. Do not weaken or delete these cases. See docs/phase-02/corrections-02.md.
 import { expect, it } from "vitest";
-import { createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import { StoreError, createFixedClock, createSeededIdSource } from "@arthaveda/core";
 import {
   MemoryRowStore,
   buildSyntheticOrderInput,
   createJobsRepository,
   createOrdersRepository,
-  type CommitFault,
   type Row,
+  type RowOperation,
   type RowStore,
 } from "@arthaveda/database";
-import { handleDeliveryRequest } from "../../functions/delivery-engine/src/handler.ts";
 import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
+import { CLEAR_BIRTH, reportWorld } from "./report-fixture.ts";
 
 const NOW = "2026-12-23T12:00:00.000Z";
 const quiet = { write() {} };
@@ -37,25 +37,33 @@ function serverDates(store: RowStore): RowStore {
   };
 }
 
-function setup(faultPlan: CommitFault[] = []) {
+function setup() {
   const clock = createFixedClock(NOW);
-  const store = new MemoryRowStore({ now: () => clock.nowIso(), faultPlan });
+  const store = new MemoryRowStore({ now: () => clock.nowIso() });
   const orders = createOrdersRepository({ store, clock, idSource: createSeededIdSource("r2") });
   return { clock, store, orders };
 }
 
-it.each([
-  ["claim", 2],
-  ["checkpoint", 3],
-  ["finish", 5],
-])("S-1 recovers an applied %s when the server formats datetimes differently", async (_n, n) => {
-  const { clock, store, orders } = setup([{ commitNumber: n, phase: "after_applied" }]);
-  await orders.createWithJob(buildSyntheticOrderInput("syn-key-aaaaaaaaaaaaaaaa"));
-  const result = await handleReportRequest(
-    { method: "POST", bodyText: "" },
-    { store: serverDates(store), clock, idSource: createSeededIdSource("h"), logger: quiet },
-  );
-  expect(result).toMatchObject({ status: 200, body: { counts: { succeeded: 1 } } });
+it.each<[string, (operations: readonly RowOperation[]) => boolean]>([
+  ["claim", (ops) => ops.some((op) => op.kind === "update" && op.data.status === "leased")],
+  ["checkpoint", (ops) => ops.some((op) => op.kind === "update" && op.data.stage === "prepare")],
+  ["finish", (ops) => ops.some((op) => op.kind === "create" && op.table === "reports")],
+])("S-1 recovers an applied %s when the server formats datetimes differently", async (_n, is) => {
+  const { store, order, run } = await reportWorld();
+  await order(CLEAR_BIRTH);
+  let lost = 0;
+  const losing: RowStore = {
+    get: store.get.bind(store),
+    list: store.list.bind(store),
+    commit: async (operations) => {
+      await store.commit(operations);
+      if (lost > 0 || !is(operations)) return;
+      lost += 1;
+      throw new StoreError("unknown_outcome", "madeup");
+    },
+  };
+  expect(await run(undefined, { store: serverDates(losing) })).toMatchObject({ succeeded: 1 });
+  expect(lost).toBe(1);
 });
 
 it("S-2 a job whose order is in an unexpected state does not block the queue", async () => {
@@ -76,62 +84,51 @@ it("S-2 a job whose order is in an unexpected state does not block the queue", a
   expect(claim?.job.orderId).toBe(good.order.$id);
 });
 
-it("S-3 an order cancelled during processing does not stop the rest of the run", async () => {
-  const { clock, store, orders } = setup();
-  const first = await orders.createWithJob(buildSyntheticOrderInput("syn-key-dddddddddddddddd"));
-  clock.advanceSeconds(1);
-  await orders.createWithJob(buildSyntheticOrderInput("syn-key-eeeeeeeeeeeeeeee"));
-  clock.advanceSeconds(1);
-  let commits = 0;
-  const cancelling: RowStore = {
-    get: store.get.bind(store),
-    list: store.list.bind(store),
-    commit: async (operations) => {
-      await store.commit(operations);
-      commits += 1;
-      if (commits === 2) {
-        await store.commit([
-          {
-            kind: "update",
-            table: "orders",
-            rowId: first.order.$id,
-            data: { status: "cancelled" },
-          },
-        ]);
-      }
-    },
-  };
-  const result = await handleReportRequest(
-    { method: "POST", bodyText: JSON.stringify({ version: 1, action: "drain", limit: 5 }) },
-    { store: cancelling, clock, idSource: createSeededIdSource("h"), logger: quiet },
-  );
-  expect(result).toMatchObject({ status: 200, body: { counts: { succeeded: 1, failed: 1 } } });
-  expect((await store.get("jobs", first.jobId))?.status).toBe("failed");
-  expect((await store.get("orders", first.order.$id))?.status).toBe("cancelled");
-});
+it.each<[string, { succeeded: number; held?: number; failed?: number }, string]>([
+  // Before anything is paid: nothing is asked, and a person sees why.
+  ["prepare", { succeeded: 1, held: 1 }, "review_hold"],
+  // The report is ready. It is not saved.
+  ["compose", { succeeded: 1, failed: 1 }, "failed"],
+])(
+  "S-3 an order cancelled during %s does not stop the rest of the run",
+  async (stage, counts, status) => {
+    const { clock, store, order, run } = await reportWorld();
+    const first = await order(CLEAR_BIRTH);
+    clock.advanceSeconds(1);
+    await order(CLEAR_BIRTH);
+    clock.advanceSeconds(1);
+    let isDone = false;
+    const cancelling: RowStore = {
+      get: store.get.bind(store),
+      list: store.list.bind(store),
+      commit: async (operations) => {
+        await store.commit(operations);
+        const isNow = operations.some((op) => op.kind === "update" && op.data.stage === stage);
+        if (isNow && !isDone) {
+          isDone = true;
+          await store.commit([
+            {
+              kind: "update",
+              table: "orders",
+              rowId: first.order.$id,
+              data: { status: "cancelled" },
+            },
+          ]);
+        }
+      },
+    };
+    expect(await run(undefined, { store: cancelling })).toMatchObject(counts);
+    expect((await store.get("jobs", first.jobId))?.status).toBe(status);
+    expect(await store.list("reports", {})).toHaveLength(1);
+    expect((await store.get("orders", first.order.$id))?.status).toBe("cancelled");
+  },
+);
 
 it("S-4 one scheduled sweep clears several overdue deliveries", async () => {
-  const { clock, store, orders } = setup();
-  for (const suffix of ["f", "g", "h"]) {
-    const made = await orders.createWithJob(
-      buildSyntheticOrderInput(`syn-key-${suffix.repeat(16)}`, {
-        jobKind: "synthetic_delivery",
-      }),
-    );
-    await store.commit([
-      {
-        kind: "update",
-        table: "orders",
-        rowId: made.order.$id,
-        data: { status: "delivery_pending" },
-      },
-    ]);
-  }
-  const result = await handleDeliveryRequest(
-    { method: "POST", bodyText: "" },
-    { store, clock, idSource: createSeededIdSource("h"), logger: quiet },
-  );
-  expect(result.body.counts.succeeded).toBe(3);
+  const { order, run, deliver } = await reportWorld();
+  for (let n = 0; n < 3; n += 1) await order(CLEAR_BIRTH);
+  expect(await run()).toMatchObject({ succeeded: 3 });
+  expect(await deliver()).toMatchObject({ claimed: 3, succeeded: 3 });
 });
 
 it("S-5 a job that yields for time schedules its own continuation", async () => {

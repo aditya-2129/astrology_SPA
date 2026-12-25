@@ -1,10 +1,9 @@
 /** What can be ordered now. Every page and every order asks again. */
 import { AppError } from "@arthaveda/core";
 import {
-  DHAN_YOG_CONTENT,
   ORDER_REFUSALS,
-  contentForNewOrder,
   createConfigurationReader,
+  reportForNewOrder,
   scopedStore,
   type Row,
   type RowStore,
@@ -62,7 +61,7 @@ export function readOncePerAnswer(store: RowStore): RowStore {
   };
 }
 
-/** The rules and texts of one answer, read once however often they are looked at. */
+/** What a report is made of, read once for one answer however often it is looked at. */
 export const contentOnce = (runtime: CheckoutRuntime) =>
   readOncePerAnswer(scopedStore(runtime.store, "content_reader"));
 
@@ -74,12 +73,17 @@ export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise
   const { content } = await reader.current();
   const languages: Offer["languages"][number][] = [];
   let emailOffered = false;
+  let time: Offer["time"] = { precisions: [], margins: [] };
   let refusal: unknown = new CheckoutError("ordering_paused");
   for (const { code } of content.languages) {
     try {
-      const { values } = await reader.forNewOrder({ productId: product.$id, languageCode: code });
+      const { version, values } = await reader.forNewOrder({
+        productId: product.$id,
+        languageCode: code,
+      });
       // Nobody fills in the form for a report that cannot be made at the moment.
-      await contentForNewOrder(texts, DHAN_YOG_CONTENT, code);
+      const { form } = await reportForNewOrder(texts, version, code);
+      time = { precisions: form.precisions, margins: form.margins };
       emailOffered = offersEmail(values);
       languages.push({ code, name: languageName(await languageRow(runtime, code), code) });
     } catch (error) {
@@ -98,6 +102,7 @@ export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise
     productName: productName(product),
     languages,
     emailOffered,
+    time,
     notice: ORDER_NOTICE,
     simulated: runtime.mode === "simulated",
   };

@@ -109,6 +109,7 @@ const ALLOWED_SENTENCES: ReadonlySet<string> = new Set(
     "ग्रंथ कोई समय नहीं बताता, और यह खरीदने की सलाह नहीं है।",
     "We do not claim that they bring money or change anything in your chart, and none needs a purchase.",
     "हम यह दावा नहीं करते कि इनसे धन आता है या कुंडली में कुछ बदलता है, और किसी के लिए कुछ खरीदना आवश्यक नहीं है।",
+    "हम यह दावा नहीं करते कि इनसे धन आता है या कुंडली में कुछ बदलता है, और इनके लिए कुछ खरीदना आवश्यक नहीं है।",
     "Give only what fits your means, and never borrow for it.",
     "उतना ही दें जितना आपकी क्षमता में हो, और इसके लिए कभी उधार न लें।",
   ].map(plain),

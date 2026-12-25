@@ -1,0 +1,92 @@
+{
+  "form": {
+    "key": "dhan_yog",
+    "version": 1,
+    "definition": {
+      "schema": 1,
+      "inputs": ["birth_date", "birth_time", "birth_place"],
+      "precisions": ["exact", "approximate"],
+      "margins": [5, 15, 30, 60]
+    }
+  },
+  "plan": {
+    "key": "dhan_yog",
+    "version": 1,
+    "maxCostMicros": 3000000,
+    "definition": { "schema": 1, "plan": "dhan_yog", "planVersion": 4 }
+  },
+  "report": {
+    "key": "dhan_yog",
+    "version": 1,
+    "definition": {
+      "schema": 1,
+      "contentSet": "dhan-yog",
+      "languages": ["en", "hi"],
+      "chapters": [
+        { "key": "introduction", "topics": [], "evidence": [] },
+        { "key": "summary", "topics": [], "evidence": [] },
+        { "key": "chart_overview", "topics": [], "evidence": ["planets"] },
+        { "key": "wealth_combinations", "topics": ["wealth"], "evidence": ["planets", "shadbala"] },
+        { "key": "strengths_weaknesses", "topics": ["wealth"], "evidence": ["planets"] },
+        { "key": "keeping_money", "topics": ["keeping"], "evidence": ["planets", "sarvashtak"] },
+        {
+          "key": "income_career",
+          "topics": ["work"],
+          "evidence": ["planets", "horo_chart_d9", "shadbala", "sarvashtak"]
+        },
+        {
+          "key": "property_vehicles",
+          "topics": ["home"],
+          "evidence": ["planets", "horo_chart_d9", "sarvashtak"]
+        },
+        {
+          "key": "dasha_periods",
+          "topics": ["periods"],
+          "evidence": ["planets", "horo_chart_d9", "major_vdasha"]
+        },
+        {
+          "key": "outlook",
+          "topics": ["periods"],
+          "evidence": ["planets", "major_vdasha", "sub_vdasha"]
+        },
+        { "key": "practices", "topics": [], "evidence": [] },
+        { "key": "not_told", "topics": [], "evidence": [] },
+        { "key": "how_made", "topics": [], "evidence": [] }
+      ],
+      "summary": {
+        "areas": [
+          {
+            "key": "earning",
+            "chapters": ["income_career"],
+            "about": ["lord:11"],
+            "helpfulShare": { "exact": 88, "rough": 74 }
+          },
+          {
+            "key": "keeping",
+            "chapters": ["keeping_money"],
+            "about": ["lord:2", "second_house"],
+            "helpfulShare": { "exact": 50, "rough": 40 }
+          },
+          {
+            "key": "home",
+            "chapters": ["property_vehicles"],
+            "about": [],
+            "helpfulShare": { "exact": 37, "rough": 26 }
+          },
+          {
+            "key": "base",
+            "chapters": ["wealth_combinations", "strengths_weaknesses"],
+            "about": [],
+            "helpfulShare": { "exact": 54, "rough": 53 }
+          }
+        ],
+        "few": 2,
+        "clearBy": 3,
+        "clearTimes": 3
+      },
+      "fewestStatements": { "exact": 7, "rough": 4 },
+      "mostOnBorder": 3,
+      "review": "problems"
+    }
+  }
+}

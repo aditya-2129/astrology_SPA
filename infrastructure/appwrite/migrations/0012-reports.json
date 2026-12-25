@@ -1,0 +1,383 @@
+{
+  "id": "0012-reports",
+  "order": 12,
+  "requires": ["0003-operations", "0010-astrology-provider", "0011-content"],
+  "tables": [
+    {
+      "id": "form_definitions",
+      "name": "form_definitions",
+      "phase": 11,
+      "group": "catalogue",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_version",
+          "type": "unique",
+          "columns": ["defKey", "version"]
+        },
+        {
+          "key": "ix_status_key",
+          "type": "key",
+          "columns": ["status", "defKey"]
+        }
+      ],
+      "dependsOn": ["products", "languages"]
+    },
+    {
+      "id": "report_definitions",
+      "name": "report_definitions",
+      "phase": 11,
+      "group": "intelligence",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_version",
+          "type": "unique",
+          "columns": ["defKey", "version"]
+        },
+        {
+          "key": "ix_status_key",
+          "type": "key",
+          "columns": ["status", "defKey"]
+        }
+      ],
+      "dependsOn": ["calculation_plans", "knowledge_library"]
+    },
+    {
+      "id": "reports",
+      "name": "reports",
+      "phase": 11,
+      "group": "operations",
+      "sensitivity": "P3",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "orderId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "revision",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": [
+            "draft",
+            "validating",
+            "review_hold",
+            "approved",
+            "rendered",
+            "superseded",
+            "expired",
+            "failed"
+          ],
+          "required": true
+        },
+        {
+          "key": "languageCode",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "contentSealed",
+          "type": "mediumtext",
+          "required": false
+        },
+        {
+          "key": "definitionId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "birthProfileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "contentFileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "pdfFileId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "contentChecksum",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "pdfChecksum",
+          "type": "varchar",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "pageCount",
+          "type": "integer",
+          "required": false,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "key": "sizeBytes",
+          "type": "integer",
+          "required": false,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "qualityJson",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "costMicros",
+          "type": "bigint",
+          "required": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": 0
+        },
+        {
+          "key": "retainUntil",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_order_revision",
+          "type": "unique",
+          "columns": ["orderId", "revision"]
+        },
+        {
+          "key": "ix_status",
+          "type": "key",
+          "columns": ["status"]
+        },
+        {
+          "key": "ix_retain",
+          "type": "key",
+          "columns": ["retainUntil"]
+        }
+      ],
+      "dependsOn": ["orders"]
+    },
+    {
+      "id": "report_reviews",
+      "name": "report_reviews",
+      "phase": 11,
+      "group": "operations",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "reportId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "sequenceNo",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "reviewReason",
+          "type": "enum",
+          "elements": [
+            "validation",
+            "policy",
+            "uncertain_operation",
+            "customer_correction",
+            "sample"
+          ],
+          "required": true
+        },
+        {
+          "key": "decision",
+          "type": "enum",
+          "elements": ["approved", "rejected", "changes_requested"],
+          "required": true
+        },
+        {
+          "key": "reviewerId",
+          "type": "varchar",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "reasonCode",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "notes",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "decidedAt",
+          "type": "datetime",
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_report_sequence",
+          "type": "unique",
+          "columns": ["reportId", "sequenceNo"]
+        },
+        {
+          "key": "ix_reviewer_time",
+          "type": "key",
+          "columns": ["reviewerId", "decidedAt"]
+        }
+      ],
+      "dependsOn": ["reports"]
+    }
+  ]
+}

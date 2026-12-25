@@ -1,7 +1,7 @@
 /**
  * Writes content/dhan-yog/checks.json from the verdicts of the separate AI check. It refuses
  * anything that did not pass every point that applies. The record belongs to the exact words: after any
- * change they count as a draft again.
+ * change they count as a draft again. Words that were not changed keep the record they have.
  *
  * node scripts/record-content-checks.ts <verdicts.json> <notes.json> <yyyy-mm-dd>
  */
@@ -32,6 +32,10 @@ const failed: string[] = [];
 const checks: Record<string, unknown> = {};
 for (const item of readContentFiles()) {
   const name = item.kind === "rule" ? checkName(item.key) : checkName(item.key, item.language);
+  if (item.check) {
+    checks[name] = { words: digestCanonical(item.definition), check: item.check };
+    continue;
+  }
   const verdict = verdicts[name];
   const isPassed = (point: string) =>
     verdict?.[point] === "pass" || (verdict?.[point] === "n/a" && isLeftOut(name, point));
@@ -46,7 +50,7 @@ for (const item of readContentFiles()) {
       by: "ai",
       checkedOn,
       passed: [...CHECK_POINTS],
-      note: notes[name] ?? "Passed every point that applies at the first check.",
+      note: notes[name] ?? "Passed every point that applies.",
       share: item.kind === "rule" ? (shares[item.key] ?? null) : null,
     }),
   };

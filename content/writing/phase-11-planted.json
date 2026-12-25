@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "groups": [
+    [
+      "frame.short_earning_over_keeping",
+      "frame.yogas_some",
+      "frame.not_work",
+      "frame.term_points",
+      "period.mars_hard",
+      "sub.fourth",
+      "dhan.sunapha",
+      "frame.lean_even"
+    ],
+    [
+      "frame.common",
+      "frame.quiet_periods",
+      "period.fourth",
+      "sub.easy",
+      "dhan.five_eleven",
+      "frame.lean_slight",
+      "period.saturn_good",
+      "work.tenth_lord_strong"
+    ]
+  ],
+  "mistakes": [
+    {
+      "key": "frame.short_earning_over_keeping",
+      "language": "hi",
+      "from": "कमाई के संकेत, धन बचाने के संकेतों से",
+      "to": "धन बचाने के संकेत, कमाई के संकेतों से"
+    },
+    {
+      "key": "frame.term_points",
+      "language": "hi",
+      "from": "25 से नीचे को कम",
+      "to": "28 से नीचे को कम"
+    },
+    {
+      "key": "period.mars_hard",
+      "language": "hi",
+      "from": "भूमि से लाभ की बात करता है, और धन की कुछ हानि की भी",
+      "to": "भूमि से लाभ की बात करता है"
+    },
+    {
+      "key": "dhan.sunapha",
+      "language": "hi",
+      "from": "अगली राशि में",
+      "to": "पिछली राशि में"
+    },
+    {
+      "key": "frame.common",
+      "language": "hi",
+      "from": "कोई विशेष योग नहीं",
+      "to": "यह बहुत विशेष योग है"
+    },
+    {
+      "key": "sub.easy",
+      "language": "hi",
+      "from": "पर उसमें धन का उल्लेख नहीं है",
+      "to": "और उसमें धन का भी उल्लेख है"
+    },
+    {
+      "key": "dhan.five_eleven",
+      "language": "hi",
+      "from": "यह योग बहुत कम मिलता है।",
+      "to": "यह योग अक्सर मिलता है।"
+    },
+    {
+      "key": "period.saturn_good",
+      "language": "hi",
+      "from": "दूसरा इसके विपरीत हानि की बात करता है",
+      "to": "दूसरा भी यही कहता है"
+    }
+  ]
+}

@@ -5,34 +5,25 @@ import {
   createLogger,
   createSeededIdSource,
 } from "@arthaveda/core";
-import {
-  MemoryRowStore,
-  buildSyntheticOrderInput,
-  createOrdersRepository,
-} from "@arthaveda/database";
+import { createSimulatedSender } from "@arthaveda/astrology";
+import { MemoryRowStore } from "@arthaveda/database";
 import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
 import { handleDeliveryRequest } from "../../functions/delivery-engine/src/handler.ts";
+import { CLEAR_BIRTH, reportWorld } from "./report-fixture.ts";
 
 const NOW = "2026-12-23T12:00:00.000Z";
 
 describe("function handlers (T-F2 to T-F7)", () => {
   it("completes synthetic report -> delivery -> order completed, idempotently (T-F2 to T-F4)", async () => {
-    const clock = createFixedClock(NOW);
-    const store = new MemoryRowStore({ now: () => clock.nowIso() });
-    const orders = createOrdersRepository({
-      store,
-      clock,
-      idSource: createSeededIdSource("fn-flow"),
-    });
-    const logs: string[] = [];
+    const { store, clock, keys, orders, logs, order: place } = await reportWorld();
     const logger = createLogger((line) => logs.push(line));
-
-    const { order } = await orders.createWithJob(buildSyntheticOrderInput("syn-fn-key-000001"));
+    const calculation = { sender: createSimulatedSender(), keys };
+    const { order } = await place(CLEAR_BIRTH);
 
     // Report engine runs and queues exactly one synthetic_delivery job
     const r1 = await handleReportRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
-      { store, clock, idSource: createSeededIdSource("r1"), logger },
+      { store, clock, idSource: createSeededIdSource("r1"), logger, calculation },
     );
     expect(r1.status).toBe(200);
     expect(r1.body.counts).toEqual({
@@ -51,7 +42,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
     const writesAfterReport = store.writeCount;
     const r2 = await handleReportRequest(
       { method: "POST", body: "" },
-      { store, clock, idSource: createSeededIdSource("r2"), logger },
+      { store, clock, idSource: createSeededIdSource("r2"), logger, calculation },
     );
     expect(r2.status).toBe(200);
     expect(r2.body.counts.claimed).toBe(0);
@@ -60,7 +51,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
     // Delivery engine completes order (T-F3)
     const d1 = await handleDeliveryRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "sweep", limit: 1 }) },
-      { store, clock, idSource: createSeededIdSource("d1"), logger },
+      { store, clock, idSource: createSeededIdSource("d1"), logger, keys },
     );
     expect(d1.status).toBe(200);
     expect(d1.body.counts).toEqual({
@@ -76,7 +67,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
     const writesAfterDelivery = store.writeCount;
     const d2 = await handleDeliveryRequest(
       { method: "POST", body: "" },
-      { store, clock, idSource: createSeededIdSource("d2"), logger },
+      { store, clock, idSource: createSeededIdSource("d2"), logger, keys },
     );
     expect(d2.status).toBe(200);
     expect(d2.body.counts.claimed).toBe(0);
@@ -177,16 +168,10 @@ describe("function handlers (T-F2 to T-F7)", () => {
   });
 
   it("yields on low timeout budget and logs failed wake-ups without failing (C6)", async () => {
-    const clock = createFixedClock(NOW);
-    const store = new MemoryRowStore({ now: () => clock.nowIso() });
-    const orders = createOrdersRepository({
-      store,
-      clock,
-      idSource: createSeededIdSource("c6-yield"),
-    });
-    const logs: string[] = [];
+    const { store, clock, keys, logs, order: place } = await reportWorld();
     const logger = createLogger((line) => logs.push(line));
-    await orders.createWithJob(buildSyntheticOrderInput("syn-c6-key-000001"));
+    const calculation = { sender: createSimulatedSender(), keys };
+    await place(CLEAR_BIRTH);
 
     // timeoutSeconds 59 with margin 60 forces skip before first claim.
     const yielded = await handleReportRequest(
@@ -208,9 +193,9 @@ describe("function handlers (T-F2 to T-F7)", () => {
     const stepClock = {
       nowMs: () => {
         calls += 1;
-        return Date.parse(NOW) + (calls > 2 ? 120_000 : 0);
+        return clock.nowMs() + (calls > 2 ? 120_000 : 0);
       },
-      nowIso: () => NOW,
+      nowIso: () => clock.nowIso(),
     };
     const res = await handleReportRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
@@ -236,6 +221,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
         clock,
         idSource: createSeededIdSource("y3"),
         logger,
+        calculation,
         wakeDeliveryEngine: async () => {
           throw new Error("wake boom");
         },

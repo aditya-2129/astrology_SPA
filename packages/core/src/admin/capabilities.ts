@@ -27,6 +27,9 @@ export const CAPABILITIES = [
   "audit.read",
   "members.read",
   "members.manage",
+  // Saved reports: reading one, and deciding about it.
+  "reviews.read",
+  "reviews.decide",
 ] as const;
 
 /** Named now so roles are settled. No workflow, page or route uses them yet. */
@@ -37,8 +40,6 @@ export const LATER_CAPABILITIES = [
   "orders.lookup",
   "delivery.resend",
   "tokens.revoke",
-  "reviews.read",
-  "reviews.decide",
   "analytics.read",
 ] as const;
 
@@ -70,6 +71,8 @@ const ROLE_CAPABILITIES: Readonly<Record<AdminRole, readonly Capability[]>> = Ob
     "audit.read",
     "members.read",
     "members.manage",
+    "reviews.read",
+    "reviews.decide",
     ...OPERATIONS_LATER,
   ],
   administrator: [...EVERYONE, ...CONFIGURATION, ...OPERATIONS_LATER],

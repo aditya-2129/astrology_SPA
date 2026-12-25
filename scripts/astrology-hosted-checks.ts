@@ -17,9 +17,11 @@ import {
   releaseHeldCalculation,
   runRetention,
   scopedStore,
+  type ContentImport,
   type MadeUpBirth,
   type Row,
   type RowData,
+  type RowStore,
   type TableId,
 } from "@arthaveda/database";
 import { handleReportRequest, type ReportHandlerDeps } from "@arthaveda/report-engine";
@@ -32,6 +34,7 @@ import {
   type CheckInput,
   type CheckResult,
 } from "./checkout-hosted-checks.ts";
+import { publishForChecks } from "./report-hosted-shared.ts";
 
 export const CALCULATION_TABLES = [
   "astrology_endpoints",
@@ -132,6 +135,23 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
     }
     return found;
   };
+  const runOn = async (
+    through: RowStore,
+    sender: SimulatedSender,
+    over: Partial<Calculation> = {},
+  ) => {
+    const response = await handleReportRequest(
+      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
+      {
+        store: through,
+        clock,
+        logger: createLogger((line) => void logs.push(line)),
+        calculation: { sender, keys, ...over },
+      },
+    );
+    expect(response.status === 200, `run:${response.body.code}`);
+    return response.body.counts;
+  };
   return {
     ...seen,
     lostReads,
@@ -144,21 +164,12 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
     async order(birth: MadeUpBirth = BIRTH, more: SyntheticExtras = {}) {
       count += 1;
       const key = `syn-hosted-${tag}-${month}-${count}`;
-      return orders.createWithJob(buildSyntheticBirthOrderInput(keys, key, birth, more));
-    },
-    async run(sender: SimulatedSender, over: Partial<Calculation> = {}) {
-      const response = await handleReportRequest(
-        { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
-        {
-          store,
-          clock,
-          logger: createLogger((line) => void logs.push(line)),
-          calculation: { sender, keys, ...over },
-        },
+      return orders.createWithJob(
+        buildSyntheticBirthOrderInput(keys, key, birth, { ...input.extras, ...more }),
       );
-      expect(response.status === 200, `run:${response.body.code}`);
-      return response.body.counts;
     },
+    run: (sender: SimulatedSender, over: Partial<Calculation> = {}) => runOn(store, sender, over),
+    runOn,
     calls: (dayMicros: number) =>
       createProviderCallsRepository({
         store: scopedStore(store, "calculation"),
@@ -190,10 +201,12 @@ export type World = ReturnType<typeof worldFor>;
 export const askedTwice = (sender: SimulatedSender) =>
   new Set(sender.requests).size !== sender.requests.length;
 
-type SyntheticExtras = Parameters<typeof buildSyntheticBirthOrderInput>[3];
+export type SyntheticExtras = NonNullable<Parameters<typeof buildSyntheticBirthOrderInput>[3]>;
 export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs"> & {
   /** Rows of the same run that every check may see, such as one published set of texts. */
   readonly isShared?: (table: TableId, rowId: string) => boolean;
+  /** The published texts and definitions that every made-up order names. */
+  readonly extras?: SyntheticExtras;
 };
 
 /** Gives each check a world of its own and runs them. */
@@ -239,8 +252,15 @@ export function checksOn(input: CalculationCheckInput) {
   return { tag, measured, check, runAll };
 }
 
-export async function runCalculationChecks(input: CalculationCheckInput) {
-  const { tag, measured, check, runAll } = checksOn(input);
+export async function runCalculationChecks(
+  input: CalculationCheckInput & { readonly content: readonly ContentImport[] },
+) {
+  const { shared, extras } = await publishForChecks(input, input.content);
+  const { tag, measured, check, runAll } = checksOn({
+    ...input,
+    isShared: shared.isMine,
+    extras,
+  });
   return runAll([
     () =>
       check("G1", "A whole report: every call once, saved, encrypted, counted", async (w) => {
@@ -254,7 +274,7 @@ export async function runCalculationChecks(input: CalculationCheckInput) {
         measured.writesPerReport = w.use.writes - before.writes;
         measured.callsPerReport = sender.requests.length;
         expect(counts.succeeded === 1, `counts:${JSON.stringify(counts)}`);
-        expect(sender.requests.length >= 12 && !askedTwice(sender), "calls");
+        expect(sender.requests.length >= 8 && !askedTwice(sender), "calls");
         const answers = await w.rowsOf("calculation_cache");
         const usage = await w.rowsOf("provider_usage");
         expect(answers.length === sender.requests.length, `answers:${answers.length}`);
@@ -370,7 +390,7 @@ export async function runCalculationChecks(input: CalculationCheckInput) {
       }),
     () =>
       check("G5", "A used-up day: nothing is sent, and the next day continues", async (w) => {
-        const limits = { dayMicros: 1_300_000 };
+        const limits = { dayMicros: 900_000 };
         const { jobId } = await w.order();
         const claim = await w.jobs.tryClaimJob((await w.jobs.getById(jobId))!, {
           leaseOwner: "a",

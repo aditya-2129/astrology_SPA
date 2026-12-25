@@ -1,10 +1,11 @@
-/** What the two guest pages show before the browser does anything. */
-import type { CheckoutErrorCode, Offer, OrderView } from "./contract.ts";
+/** What the guest pages show before the browser does anything. */
+import type { CheckoutErrorCode, CustomerReport, Offer, OrderView } from "./contract.ts";
 import { resolveCheckoutRuntime } from "./environment.ts";
 import { CheckoutError, toCheckoutError } from "./errors.ts";
 import { parseSlug } from "./input.ts";
 import { logCode, type CheckoutRuntime } from "./runtime.ts";
 import { loadOffer } from "./services/offer.ts";
+import { readReport } from "./services/read-report.ts";
 import { viewOrder } from "./services/view-order.ts";
 
 export type PageResult<T> =
@@ -41,3 +42,6 @@ export const orderFormPage = (headers: Headers, slug: string, runtime?: Checkout
 
 export const myOrderPage = (headers: Headers, ref: string, runtime?: CheckoutRuntime | null) =>
   page<OrderView>(headers, runtime, (r) => viewOrder(r, headers, ref));
+
+export const myReportPage = (headers: Headers, ref: string, runtime?: CheckoutRuntime | null) =>
+  page<CustomerReport>(headers, runtime, (r) => readReport(r, headers, ref));

@@ -87,3 +87,23 @@ export function readKey(value: string | undefined): Buffer | null {
   const bytes = Buffer.from(value, "base64");
   return bytes.length === 32 ? bytes : null;
 }
+
+/** The keys for personal details, from the variables of a Function. Never repeats a value. */
+export function readDataKeys(input: Readonly<Record<string, string | undefined>>): {
+  readonly dataKeys: ReadonlyMap<number, Buffer>;
+  readonly lookupKey: Buffer;
+} {
+  const dataKeys = new Map<number, Buffer>();
+  for (const version of [1, 2]) {
+    const text = input[`ARTHAVEDA_DATA_KEY_V${version}`];
+    if (!text && version > 1) continue;
+    const bytes = readKey(text);
+    if (!bytes) throw new AppError("invalid_env", `ARTHAVEDA_DATA_KEY_V${version} is not a key`);
+    dataKeys.set(version, bytes);
+  }
+  const lookupKey = readKey(input.ARTHAVEDA_LOOKUP_KEY);
+  if (!lookupKey) throw new AppError("invalid_env", "ARTHAVEDA_LOOKUP_KEY is not a key");
+  const all = [...dataKeys.values(), lookupKey].map((key) => key.toString("hex"));
+  if (new Set(all).size !== all.length) throw new AppError("invalid_env", "Keys must differ");
+  return { dataKeys, lookupKey };
+}

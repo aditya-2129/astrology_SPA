@@ -1,11 +1,16 @@
-import { AppError } from "@arthaveda/core";
+import { AppError, readDataKeys } from "@arthaveda/core";
 
 export interface DeliveryFunctionEnv {
   readonly mode: "synthetic";
   readonly dataTarget: "none" | "appwrite";
   readonly endpoint?: string;
   readonly projectId?: string;
+  /** Without keys no report can be checked, so none is delivered. */
+  readonly keys?: ReturnType<typeof readDataKeys>;
 }
+
+const keysIn = (input: Record<string, string | undefined>) =>
+  input.ARTHAVEDA_LOOKUP_KEY || input.ARTHAVEDA_DATA_KEY_V1 ? { keys: readDataKeys(input) } : {};
 
 export function validateDeliveryEnvironment(
   input: Record<string, string | undefined>,
@@ -27,7 +32,7 @@ export function validateDeliveryEnvironment(
     if (!projectId) {
       throw new AppError("invalid_env", "Missing required variable APPWRITE_FUNCTION_PROJECT_ID");
     }
-    return { mode, dataTarget, endpoint, projectId };
+    return { mode, dataTarget, endpoint, projectId, ...keysIn(input) };
   }
-  return { mode, dataTarget };
+  return { mode, dataTarget, ...keysIn(input) };
 }

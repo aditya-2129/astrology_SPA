@@ -270,6 +270,15 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
                 <p className="text-muted-foreground">
                   {STAGES[order.status][0]}, ordered {orderTime(order.placedAt)} (India)
                 </p>
+                {order.hasReport ? (
+                  <a
+                    href={`/account/orders/${order.id}/report`}
+                    className={buttonClass("main")}
+                    aria-label={`Read your report, order ${order.orderNumber}`}
+                  >
+                    Read your report
+                  </a>
+                ) : null}
                 <Button
                   aria-label={`Remove order ${order.orderNumber} from account`}
                   onClick={() => ask({ remove: order.id, orderNumber: order.orderNumber })}

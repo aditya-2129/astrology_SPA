@@ -89,6 +89,19 @@ export const CODE_TEXT: Record<AdminErrorCode | "offline", CodeText> = {
     "retry",
   ),
   unknown_outcome: UNKNOWN_RESULT,
+  report_blocked: text(
+    "Nobody can approve this report",
+    "Nothing has been changed. The page shows the reason.",
+    "reload",
+  ),
+  nothing_published: text(
+    "There are no published texts to make it from",
+    "Nothing has been changed. Publish the report texts first.",
+  ),
+  reports_closed: text(
+    "Saved reports can't be opened here",
+    "This website has no key for them. Everything else works.",
+  ),
   offline: text("You are offline", "Connect to the internet first."),
 };
 
@@ -127,7 +140,7 @@ export const ROLE_HELP: Record<string, string> = {
   administrator: "settings, publishing and switches",
   content: "writes notices, chapters and rules",
   support: "no tools yet",
-  reviewer: "no tools yet",
+  reviewer: "reads and decides saved reports",
   analyst: "no tools yet",
 };
 
@@ -148,8 +161,8 @@ export const SETTING_NAMES: Record<string, string> = {
   "commerce.currencies": "Currencies",
   "commerce.maxPriceMinor": "Highest price",
   "limits.familyProfiles": "Family profiles per customer",
-  "report.chapters": "Report chapters",
-  "report.rules": "Report rules",
+  "report.chapters": "Report chapters (not used)",
+  "report.rules": "Report rules (not used)",
   "report.renderer": "Report maker",
   "delivery.policy": "Delivery",
   "retry.jobs": "Repeat attempts",
@@ -267,7 +280,7 @@ export function summarize(key: string, value: unknown): string {
     case "report.renderer":
       return "Simulated report maker";
     case "delivery.policy":
-      return `${plural(Number(v.retentionDays), "day")}, ${v.primary === "whatsapp" ? "WhatsApp" : "website"} first, ${plural(Number(v.maxAttempts), "attempt")}, email extra: ${yesNo(v.emailOptional)}`;
+      return `${v.primary === "whatsapp" ? "WhatsApp" : "Website"} first, ${plural(Number(v.maxAttempts), "attempt")}, email extra: ${yesNo(v.emailOptional)}, storage time ${plural(Number(v.retentionDays), "day")} (not used)`;
     case "retry.jobs":
       return `${plural(Number(v.maxAttempts), "attempt")}, wait ${String(v.baseBackoffSeconds)} to ${String(v.maxBackoffSeconds)} seconds`;
     case "spend.policy":
@@ -309,6 +322,10 @@ const ATTEMPTS: Record<string, string> = {
   "content.published": "publish report texts",
   "content.rolled_back": "go back to earlier report texts",
   "content.withdrawn": "withdraw a report text",
+  "report.opened": "open a report",
+  "report.approved": "approve a report",
+  "report.rejected": "keep a report back",
+  "report.remade": "make a new version of a report",
   "member.role_changed": "change a role",
   "member.removed": "remove a member",
   "member.signed_out": "sign a member out",
@@ -436,6 +453,14 @@ export function activityText(record: ActivityRecord): string {
         return `Went back to report texts of release ${String(d.releaseNumber ?? "")}`;
       case "content.withdrawn":
         return "Report text withdrawn";
+      case "report.opened":
+        return `Report opened, version ${String(d.revision ?? "")}`;
+      case "report.approved":
+        return `Report approved, version ${String(d.revision ?? "")}`;
+      case "report.rejected":
+        return `Report kept back, version ${String(d.revision ?? "")}`;
+      case "report.remade":
+        return `New report version made, version ${String(d.revision ?? "")}`;
       case "order.cancelled_by_guest":
         return "Order cancelled by the guest";
       case "customer.erased":
@@ -483,6 +508,7 @@ const DETAIL_NAMES: Record<string, string> = {
   language: "Language",
   scope: "Where",
   version: "Version",
+  revision: "Report version",
   releaseNumber: "Release",
   fields: "Changed fields",
   fromRoles: "From role",

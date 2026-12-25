@@ -95,6 +95,8 @@ describe("every dashboard page on disk calls the guard itself (B-01)", () => {
       members: "members.read",
       providers: "config.read",
       releases: "config.read",
+      reports: "reviews.read",
+      "reports/[id]": "reviews.read",
       settings: "config.read",
       "settings/[key]": "config.read",
     });

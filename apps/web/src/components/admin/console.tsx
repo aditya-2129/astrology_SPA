@@ -53,6 +53,7 @@ const LINKS = [
   ["/admin/settings", "Settings", "config.read"],
   ["/admin/releases", "Releases", "config.read"],
   ["/admin/content", "Content", "config.read"],
+  ["/admin/reports", "Reports", "reviews.read"],
   ["/admin/flags", "Feature controls", "config.read"],
   ["/admin/languages", "Languages", "config.read"],
   ["/admin/providers", "Providers", "config.read"],
@@ -378,7 +379,7 @@ export function ConsoleShell({ simulated, children }: { simulated: boolean; chil
       {/* One live region, present before it is filled. */}
       <div
         role="status"
-        className="mx-auto max-w-250 px-4 pb-6 md:px-8"
+        className="toasts mx-auto max-w-250 px-4 pb-6 md:px-8"
         onMouseEnter={() => setHeld(true)}
         onMouseLeave={() => setHeld(false)}
       >

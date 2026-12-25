@@ -2,7 +2,7 @@
 
 Design for the 30 approved tables and the three that Phase 06 added. Database ID `arthaveda`. This file owns columns, indexes, ownership, retention and provisioning order. [permissions.md](permissions.md) owns access. [architecture.md](architecture.md) owns platform limits and decisions (D-numbers).
 
-Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, Phase 05 added `customers`, `birth_profiles` and `consents`, and Phase 06 added `signin_challenges`, `customer_access` and `account_orders`. The other 16 are designs that their own phase may refine before first creation.
+Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, Phase 05 added `customers`, `birth_profiles` and `consents`, and Phase 06 added `signin_challenges`, `customer_access` and `account_orders`. Phase 07 added its four provider tables, Phase 09 `interpretation_rules` and `knowledge_library`, and Phase 11 `form_definitions`, `report_definitions`, `reports` and `report_reviews`. The other 6 are designs that their own phase may refine before first creation.
 
 ## 1. Notation
 
@@ -265,7 +265,7 @@ unique uq_key_version: defKey, version
 index ix_status_key: status, defKey
 ```
 
-- **Validation:** field types and condition operators from code allowlists; no executable expressions; collects only inputs the product needs.
+- **Validation:** only inputs, time precisions and margins that the code knows; no executable expressions. The languages belong to the report definition.
 - **Queries:** exact version by ID; published versions of a key.
 - **Depends on:** products, languages.
 
@@ -544,7 +544,7 @@ unique uq_key_version: defKey, version
 index ix_status_key: status, defKey
 ```
 
-- **Validation:** unique chapter keys; every chapter names its evidence or approved content; conditions use allowlisted operators.
+- **Validation:** unique chapter keys from a closed list; every chapter names the answers it needs; the parts and limits of the summary, languages, fewest statements and review mode. No conditions and no formulas.
 - **Queries:** exact version by ID. **Depends on:** calculation_plans, knowledge_library.
 
 ### 8.2 interpretation_rules (Phase 09)
@@ -703,13 +703,16 @@ index ix_order_kind: orderId, kind
 
 ### 9.3 reports (Phase 11)
 
-One immutable content revision per row. Owner: report engine. P3 through the files it points to.
+One immutable content revision per row. Owner: report engine. P3. Changed in Phase 11, before the table existed anywhere: the report is one encrypted field (`contentSealed`), not a file, so it is saved in one transaction with its order. `contentFileId` stays empty. The PDF of Phase 12 will be a file.
 
 ```text
 orderId str(36) !
 revision int(1..) !
 status enum(draft|validating|review_hold|approved|rendered|superseded|expired|failed) !
 languageCode str(12) !
+contentSealed mtext ?
+definitionId str(36) ?
+birthProfileId str(36) ?
 contentFileId str(36) ?
 pdfFileId str(36) ?
 contentChecksum str(64) ?
@@ -728,7 +731,7 @@ index ix_retain: retainUntil
 - **Validation:** `rendered` requires a file ID, checksum, size and page count. Delivery requires `rendered` and no unresolved critical review.
 - **Queries:** an order's revisions; expiry sweep; reports awaiting review.
 - **Versioning:** a correction creates a revision and marks the old one `superseded`.
-- **Retention:** 180 days (_proposed_). Delete the files first, then mark `expired`; keep the row. **Depends on:** orders.
+- **Retention:** 180 days after the order closes, at the latest 210 days after ordering. `retainUntil` holds the latest day. The clean-up empties the encrypted field and marks the row `expired`; the row stays. Later, delete files first. **Depends on:** orders.
 
 ### 9.4 report_reviews (Phase 11)
 

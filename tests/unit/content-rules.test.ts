@@ -8,6 +8,7 @@ import {
   describeCondition,
   parseCheckRecord,
   parseContentRelease,
+  textChecksum,
   parseOwnerNote,
   parseRule,
   parseText,
@@ -161,6 +162,14 @@ describe("a content release", () => {
 
   it("refuses blanks that no rule can fill", () => {
     const release = firstRelease();
+    // As it was before Phase 11: with its months in the sentence.
+    for (const text of release.texts) {
+      if (text.key !== "period.second" || text.definition.kind !== "interpretation") continue;
+      const words = `${text.definition.text} {from} {to} {planet} {period}`;
+      text.definition = { ...text.definition, text: words };
+      text.checksum = textChecksum(text.key, text.language, 1, text.definition);
+    }
+    expect(messageOf(() => parseContentRelease(release))).toBe("accepted");
     const at = release.rules.findIndex((r) => r.key === "period.second");
     const { definition } = release.rules[at]!;
     release.rules[at] = releasedRule("period.second", {

@@ -6,11 +6,19 @@ import {
   NUMBER_CHANGE_WAIT_SECONDS,
   addSecondsIso,
   cleanRecoveryCode,
+  isValidRowId,
   numberEnding,
   rowIdFrom,
   type AuditAction,
 } from "@arthaveda/core";
-import { heldOrder, productName, stageOf } from "@arthaveda/checkout";
+import {
+  customerReport,
+  hasReport,
+  heldOrder,
+  productName,
+  stageOf,
+  type CustomerReport,
+} from "@arthaveda/checkout";
 import {
   accountOrderId,
   createAccessOp,
@@ -78,6 +86,7 @@ export async function viewAccount(runtime: AccountRuntime, headers: Headers): Pr
       product: products.get(order.productId)!,
       placedAt: iso(order.placedAt),
       status: stageOf(order.status),
+      hasReport: hasReport(order, nowIso(runtime)),
     }))
     .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
 
@@ -413,6 +422,28 @@ export async function linkOrder(context: Context, ref: string): Promise<Done> {
     ];
   });
   return {};
+}
+
+/**
+ * The report of an order in this account. The same refusal for an order that is not in it, belongs
+ * to somebody else or does not exist.
+ */
+export async function accountReport(
+  runtime: AccountRuntime,
+  headers: Headers,
+  orderId: string,
+): Promise<CustomerReport> {
+  const store = accountStore(runtime);
+  const { account } = await requireSession(runtime, headers);
+  const link = isValidRowId(orderId)
+    ? await store.get("account_orders", accountOrderId(orderId))
+    : null;
+  const isOwn = link?.status === "linked" && link.accountId === account.$id;
+  const row = isOwn && link.orderId === orderId ? await store.get("orders", orderId) : null;
+  if (!row) throw new AccountError("order_unavailable");
+  const report = await customerReport(runtime.checkout, rowToOrder(row));
+  if (!report) throw new AccountError("no_report");
+  return report;
 }
 
 export async function unlinkOrder(context: Context, orderId: string): Promise<Done> {

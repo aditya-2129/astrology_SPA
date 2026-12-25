@@ -73,27 +73,27 @@ describe("call plan", () => {
     const slots = DHAN_YOG_PLAN.slots.map((s) => s.slot);
     expect(slots[0]).toBe("birth_details");
     expect(slots.slice(-3)).toEqual(["major_vdasha", "sub_vdasha.1", "sub_vdasha.2"]);
-    expect(new Set(slots).size).toBe(13);
+    expect(new Set(slots).size).toBe(9);
   });
 
   it("estimates exactly, from the most a report can cost down to nothing", () => {
-    expect(estimatePlan(DHAN_YOG_PLAN, new Set())).toEqual({ calls: 13, micros: 1_300_000 });
-    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { subPeriods: 1 }).micros).toBe(1_200_000);
+    expect(estimatePlan(DHAN_YOG_PLAN, new Set())).toEqual({ calls: 9, micros: 900_000 });
+    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { subPeriods: 1 }).micros).toBe(800_000);
     const saved = new Set(["birth_details", "planets", "sub_vdasha.1"]);
-    expect(estimatePlan(DHAN_YOG_PLAN, saved)).toEqual({ calls: 10, micros: 1_000_000 });
+    expect(estimatePlan(DHAN_YOG_PLAN, saved)).toEqual({ calls: 6, micros: 600_000 });
     expect(estimatePlan(DHAN_YOG_PLAN, new Set(DHAN_YOG_PLAN.slots.map((s) => s.slot)))).toEqual({
       calls: 0,
       micros: 0,
     });
     const dearer = { planets: { isEnabled: true, costMicros: 250_000 } };
-    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { settings: dearer }).micros).toBe(1_450_000);
-    // With birthplace and time offset: the ₹1.46 of the plan.
-    expect(1_300_000 + costOf("geo_details") + costOf("timezone_with_dst")).toBe(1_460_000);
-    expect(HIGHEST_LIMITS.reportMicros).toBeGreaterThan(2 * 1_300_000);
+    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { settings: dearer }).micros).toBe(1_050_000);
+    // With birthplace and time offset: ₹1.06 for each report.
+    expect(900_000 + costOf("geo_details") + costOf("timezone_with_dst")).toBe(1_060_000);
+    expect(HIGHEST_LIMITS.reportMicros).toBeGreaterThan(3 * 900_000);
   });
 
   it("estimates every call when the years touch no main period (audit 4)", () => {
-    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { subPeriods: 0 }).calls).toBe(11);
+    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { subPeriods: 0 }).calls).toBe(7);
   });
 
   it("counts a period that may touch the years, on any clock (audit 5 and 6)", () => {

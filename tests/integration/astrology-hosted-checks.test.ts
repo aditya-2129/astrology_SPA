@@ -8,6 +8,7 @@ import {
   type OutsiderProbe,
 } from "../../scripts/checkout-hosted-checks.ts";
 import { astrologyFixture } from "./astrology-fixture.ts";
+import { firstContent } from "./content-store-fixture.ts";
 
 const refuse = async () => {
   throw { code: 401, type: "user_unauthorized" };
@@ -22,7 +23,12 @@ async function setup(wrap: (store: MemoryRowStore) => RowStore = (store) => stor
   const before = f.store.snapshot().tables;
   const made: MadeRow[] = [];
   const run = (outsider = closed) =>
-    runCalculationChecks({ rows: wrap(f.store), outsider, onRow: (row) => void made.push(row) });
+    runCalculationChecks({
+      rows: wrap(f.store),
+      content: firstContent(),
+      outsider,
+      onRow: (row) => void made.push(row),
+    });
   return { f, before, made, run };
 }
 

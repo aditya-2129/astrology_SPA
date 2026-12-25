@@ -188,13 +188,18 @@ describe("deletion", () => {
   });
 
   it("empties answers together with the birth details, by date", async () => {
-    const { g, jobs, job } = await guestWithAnswer();
-    await jobs.finish({ job, leaseOwner: "w1", stage: "finalise", nextOrderStatus: "failed" });
+    const { g, job } = await guestWithAnswer();
     // The order had ended with this, so its details end 180 days later.
     const order = g.rows("orders")[0]!;
     const closedAt = g.clock.nowIso();
     await g.store.commit([
-      { kind: "update", table: "orders", rowId: order.$id, data: { closedAt } },
+      {
+        kind: "update",
+        table: "orders",
+        rowId: order.$id,
+        data: { status: "failed", closedAt },
+      },
+      { kind: "update", table: "jobs", rowId: job.$id, data: { status: "failed" } },
     ]);
     const before = g.rows("calculation_cache");
     const run = (apply: boolean) =>

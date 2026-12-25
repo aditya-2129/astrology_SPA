@@ -4,11 +4,12 @@ import { join, resolve } from "node:path";
 import {
   AppError,
   CONTENT_LANGUAGES,
+  DEFINITION_KINDS,
   digestCanonical,
   isPlainObject,
   type ContentLanguage,
 } from "@arthaveda/core";
-import type { ContentImport } from "@arthaveda/database";
+import type { ContentImport, NewDefinition } from "@arthaveda/database";
 
 export const DHAN_YOG_FILES = resolve(import.meta.dirname, "../../../content/dhan-yog");
 
@@ -16,6 +17,12 @@ function readObject(dir: string, file: string): Record<string, unknown> {
   const value = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
   if (!isPlainObject(value)) throw new AppError("invalid", `${file} is not an object`);
   return value;
+}
+
+/** Form, call plan and report as they are written in the repository. Checked when imported. */
+export function readDefinitionFile(dir: string = DHAN_YOG_FILES): NewDefinition[] {
+  const file = readObject(dir, "definitions.json");
+  return DEFINITION_KINDS.map((kind) => ({ ...(file[kind] as Omit<NewDefinition, "kind">), kind }));
 }
 
 /** How `checks.json` names one rule, or one text in one language. */

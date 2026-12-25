@@ -1,4 +1,10 @@
-import { IdentityError, isAppError, isStoreError, type IdentityErrorCode } from "@arthaveda/core";
+import {
+  IdentityError,
+  REPORT_PROBLEMS,
+  isAppError,
+  isStoreError,
+  type IdentityErrorCode,
+} from "@arthaveda/core";
 import { ADMIN_ERROR_STATUS, type AdminErrorCode } from "./contract.ts";
 
 export interface AdminErrorExtra {
@@ -87,6 +93,9 @@ export function toAdminError(error: unknown): AdminError {
             "config_invalid",
             path && SAFE_PATH.test(path) ? { fields: [path] } : {},
           );
+        }
+        if (["report_damaged", ...REPORT_PROBLEMS].includes(error.detailCode ?? "")) {
+          return new AdminError("report_blocked");
         }
         return new AdminError(
           ["config_corrupt", "content_corrupt"].includes(error.detailCode ?? "")

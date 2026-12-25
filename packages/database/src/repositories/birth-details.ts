@@ -1,6 +1,7 @@
 /**
- * Birth details of one order: sealing, reading and correcting them. Only the engine reads them,
- * through an identity that opens a profile by its ID and can do nothing else.
+ * Birth details of one order: sealing, reading and correcting them. Only the engine and the head of
+ * the customer's own report read them, through an identity that opens a profile by its ID and can do
+ * nothing else.
  * See docs/phase-08/implementation-plan.md sections 9 and 10.
  */
 import {
@@ -33,11 +34,13 @@ import {
   type FieldCipher,
   type TimePrecision,
 } from "@arthaveda/core";
+import { scopedStore } from "../access.ts";
 import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob } from "./jobs.ts";
-import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
+import { rowToOrder, type OrderRecord } from "./orders.ts";
 import { emptyAnswerOps, savedAnswerRows } from "./provider-calls.ts";
+import { latestReportJob, nextReportJobOp, replaceReportOps, revisionOf } from "./reports.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const TABLE = "birth_profiles";
@@ -218,8 +221,9 @@ function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
 }
 
 /**
- * A person corrects the details of an order that waits. The new details are a new revision, so no
- * saved answer fits them. The old ones are emptied in the same transaction.
+ * A person corrects the details of an order that is not finished. The new details are a new
+ * revision, so no saved answer fits them. The old ones are emptied in the same transaction. A
+ * report that was already made is replaced by a new one, with its own job.
  */
 export async function correctBirthDetails(
   deps: { readonly store: RowStore; readonly keys: PersonalKeys; readonly clock?: Clock },
@@ -240,7 +244,7 @@ export async function correctBirthDetails(
   const orderRow = await store.get("orders", input.orderId);
   if (!orderRow) throw new AppError("not_found", "Order missing");
   const order = rowToOrder(orderRow);
-  const jobRow = await store.get("jobs", firstJobId(order.$id, "synthetic_report"));
+  const jobRow = await latestReportJob(store, order.$id);
   if (!jobRow) throw new AppError("not_found", "Job missing");
   const job = rowToJob(jobRow);
   const nowIso = clock.nowIso();
@@ -250,8 +254,11 @@ export async function correctBirthDetails(
     review_hold: ["review_hold"],
     // Between two attempts, or until there is money again.
     retry_wait: ["processing"],
+    // Its report waits for a person, or for its delivery.
+    succeeded: ["review_hold", "delivery_pending"],
   };
-  if (isOver || TERMINAL_JOB_STATUSES.has(job.status)) {
+  const isMade = job.status === "succeeded" && pairs.succeeded!.includes(order.status);
+  if (isOver || (TERMINAL_JOB_STATUSES.has(job.status) && !isMade)) {
     throw new AppError("invalid_transition", "This order can no longer be corrected", "too_late");
   }
   if (!pairs[job.status]?.includes(order.status)) {
@@ -268,24 +275,32 @@ export async function correctBirthDetails(
   const birthProfileId = rowIdFrom("bpr_", `${groupId}:${revision}`);
   const sealed = sealedBirth(keys, birthProfileId, String(old.customerId), details);
   const answers = await savedAnswerRows(store, order.$id);
-  const isHeld = job.status === "review_hold";
+  const isWaiting = order.status === "review_hold" || order.status === "delivery_pending";
   const audit = createAuditRepository({ store, clock });
   const ops: RowOperation[] = [
     unchanged("orders", orderRow),
     update("orders", order.$id, {
       birthProfileId,
-      ...(isHeld ? { status: "queued", failureCode: null } : {}),
+      ...(isWaiting ? { status: "queued", failureCode: null } : {}),
+      ...(isMade ? { currentReportId: null } : {}),
     }),
-    unchanged("jobs", jobRow),
-    update("jobs", job.$id, {
-      ...(isHeld ? { status: "queued" } : {}),
-      attempt: 0,
-      leaseOwner: null,
-      nextActionAt: nowIso,
-      // What was already done belongs to the old details.
-      stage: "start",
-      checkpointJson: null,
-    }),
+    ...(isMade
+      ? [
+          ...(await replaceReportOps(store, order, revisionOf(job), nowIso)),
+          nextReportJobOp(order.$id, revisionOf(job) + 1, nowIso),
+        ]
+      : [
+          unchanged("jobs", jobRow),
+          update("jobs", job.$id, {
+            ...(job.status === "review_hold" ? { status: "queued" } : {}),
+            attempt: 0,
+            leaseOwner: null,
+            nextActionAt: nowIso,
+            // What was already done belongs to the old details.
+            stage: "start",
+            checkpointJson: null,
+          }),
+        ]),
     {
       kind: "create",
       table: TABLE,
@@ -330,4 +345,20 @@ export async function correctBirthDetails(
     }
   }
   return { birthProfileId, revision };
+}
+
+/** For the head of a report, on the customer's own page: whose chart it is. */
+export async function readBirthForReport(
+  deps: { readonly store: RowStore; readonly keys: PersonalKeys },
+  order: OrderRecord,
+): Promise<{
+  readonly name: string;
+  readonly birthDate: string;
+  readonly birthTime: string | null;
+  readonly marginMinutes: number | null;
+  readonly place: string | null;
+}> {
+  const row = await profileOf(scopedStore(deps.store, "birth_reader"), order);
+  const { subject, place } = openBirth(deps.keys.cipher, row);
+  return { ...subject, place: place && `${place.name}, ${place.state}` };
 }

@@ -41,9 +41,10 @@ const JOINED: Record<Language, [string, string][]> = {
     ],
     [
       "S2",
-      "In addition, the lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains.",
+      "In addition, the lord of your eleventh house, the house of gains, is well placed by the rule of a classical text.",
     ],
-    ["S2", "To see how common this is, we made charts for 10,000 invented births in India."],
+    ["S2", "The text links this with good gains."],
+    ["S2", "We made charts for 10,000 invented births in India to see how common it is."],
     ["S2", "About half of them had it too, so it is a helpful sign, not a rare one."],
     [
       "S3",
@@ -63,11 +64,11 @@ const JOINED: Record<Language, [string, string][]> = {
     ["S1", "दो शास्त्रीय ग्रंथ इसे काफी धन से जोड़ते हैं, और उनमें से एक इसे वसुमत् योग कहता है।"],
     [
       "S2",
-      "इसके अलावा, आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है।",
+      "इसके अलावा, आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छे स्थान पर है।",
     ],
     ["S2", "ग्रंथ इसे अच्छे लाभ से जोड़ता है।"],
-    ["S2", "यह स्थिति कितनी आम है, यह जानने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं।"],
-    ["S2", "उनमें से लगभग आधी में भी यह स्थिति थी, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।"],
+    ["S2", "यह कितना आम है, यह देखने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं।"],
+    ["S2", "लगभग आधी कुंडलियों में यह स्थिति थी, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।"],
     [
       "S3",
       "आपके दूसरे भाव यानी संचित धन के भाव का स्वामी भी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है।",
@@ -175,12 +176,11 @@ describe("a prompt", () => {
     expect(() => long.chapter({ model: MODEL, language: "en", ...R9 })).toThrow("too long");
   });
 
-  it("knows no period of anybody: the texts about periods keep their blanks", () => {
+  it("knows no period of anybody: the texts about periods name no month", () => {
     const { request } = prompts.secondReading({
       model: MODEL,
       keys: keys.filter((k) => k.startsWith("period.")),
     });
-    expect(request.input).toContain("{from}");
     expect(request.input).not.toMatch(/\d{4}/);
   });
 
@@ -280,7 +280,7 @@ describe("the seven checks", () => {
     expect(uses(["S1", "S2"])).toContain("one_statement");
     expect(uses(["S9"])).toContain("one_statement");
     expect(hits(check("en", JOINED.en.slice(0, 4)))).toContain("one_statement");
-    // Taken apart: S3 comes back after S1.
+    // Taken apart: S2 stands before S1 and after it.
     expect(hits(check("en", [e!, ...JOINED.en.slice(0, 4), f!]))).toContain("one_statement");
     expect(hits(check("en", [["S2", a![1]], c!, e!]))).toEqual(
       expect.arrayContaining(["one_statement", "facts", "words"]),

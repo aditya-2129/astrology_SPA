@@ -34,6 +34,8 @@ export {
 export { readCatalogue, readLiveControls } from "./repositories/configuration-live.ts";
 export * from "./repositories/content.ts";
 export * from "./repositories/content-impact.ts";
+export * from "./repositories/definitions.ts";
+export * from "./repositories/reports.ts";
 export * from "./repositories/audit.ts";
 export * from "./repositories/admin-members.ts";
 export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-members.ts";
@@ -44,4 +46,8 @@ export * from "./repositories/birth-details.ts";
 export * from "./repositories/retention.ts";
 export * from "./repositories/row-ops.ts";
 export * from "./repositories/accounts.ts";
-export { loadSimulatedState, type SimulatedState } from "./memory/simulated-state.ts";
+export {
+  loadSimulatedState,
+  simulatedPersonalKeys,
+  type SimulatedState,
+} from "./memory/simulated-state.ts";

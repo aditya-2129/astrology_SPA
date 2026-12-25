@@ -1,6 +1,11 @@
 /** Made-up admin team, a seeded store and a browser-like client for the admin API. */
 import { createHash } from "node:crypto";
-import { createFixedClock, createSeededIdSource, type IdentityPort } from "@arthaveda/core";
+import {
+  createFieldCipher,
+  createFixedClock,
+  createSeededIdSource,
+  type IdentityPort,
+} from "@arthaveda/core";
 import { createRuntime, handleAdmin, type AdminRouteName } from "@arthaveda/admin";
 import {
   SIMULATED_ACCOUNTS,
@@ -9,7 +14,7 @@ import {
   simulatedPassword,
   type SimulatedAccount,
 } from "@arthaveda/admin/simulated-accounts";
-import type { MemoryRowStore, RowStore } from "@arthaveda/database";
+import type { MemoryRowStore, PersonalKeys, RowStore } from "@arthaveda/database";
 import { SimulatedIdentity } from "../../packages/admin/src/simulated/identity.ts";
 import { recordSimulatedMember } from "../../scripts/admin-sim-members.ts";
 import { NOW, fixture } from "./config-fixture.ts";
@@ -19,6 +24,12 @@ export const ORIGIN = "http://127.0.0.1:3187";
 
 let keys = 0;
 export const key = () => `admin-request-${String((keys += 1)).padStart(8, "0")}`;
+
+/** Made up for the tests. */
+export const KEYS: PersonalKeys = {
+  cipher: createFieldCipher(new Map([[1, Buffer.alloc(32, 1)]])),
+  lookupKey: Buffer.alloc(32, 2),
+};
 
 export interface AdminFixtureOptions {
   /** Account names to make members of. Defaults to every account with a role. */
@@ -49,11 +60,16 @@ export async function adminFixture(options: AdminFixtureOptions = {}) {
 
   const logs: string[] = [];
   const slept: number[] = [];
-  const runtimeFor = (address = "203.0.113.7", store?: RowStore) =>
+  const runtimeFor = (
+    address = "203.0.113.7",
+    store?: RowStore,
+    keys: PersonalKeys | null = KEYS,
+  ) =>
     createRuntime({
       mode: "simulated",
       identity: options.wrapIdentity?.(identity) ?? identity,
       store: store ?? options.wrapStore?.(base.store) ?? base.store,
+      keys,
       secret: createHash("sha256").update("test-cookie-key").digest(),
       origin: ORIGIN,
       clientAddress: address,

@@ -535,12 +535,18 @@ export function OrderForm({ offer }: { offer: Offer }) {
             legend="Do you know the birth time?"
             error={errorOf("timePrecision")}
           >
-            {radios<TimePrecisionName>("precision", PRECISIONS, form.precision, (precision) =>
-              setMoment({
-                precision,
-                ...(precision === "unknown" ? { birthTime: "" } : {}),
-                ...(precision === "approximate" ? {} : { margin: "" as const }),
-              }),
+            {radios<TimePrecisionName>(
+              "precision",
+              PRECISIONS,
+              form.precision,
+              (precision) =>
+                setMoment({
+                  precision,
+                  ...(precision === "unknown" ? { birthTime: "" } : {}),
+                  ...(precision === "approximate" ? {} : { margin: "" as const }),
+                }),
+              // Whoever does not know the time may say so, and is told why it is needed.
+              [...offer.time.precisions, "unknown"],
             )}
           </Group>
           {form.precision && form.precision !== "unknown" ? (
@@ -566,7 +572,9 @@ export function OrderForm({ offer }: { offer: Offer }) {
                 MARGINS,
                 form.margin,
                 (margin) => setMoment({ margin }),
-                MARGIN_ORDER,
+                MARGIN_ORDER.filter(
+                  (key) => key === "more" || offer.time.margins.some((m) => String(m) === key),
+                ),
               )}
             </Group>
           ) : null}

@@ -1,5 +1,5 @@
 import { readAstrologyMode } from "@arthaveda/astrology";
-import { AppError, readKey } from "@arthaveda/core";
+import { AppError, readDataKeys } from "@arthaveda/core";
 
 export interface ReportFunctionEnv {
   readonly mode: "synthetic";
@@ -13,22 +13,8 @@ export interface ReportFunctionEnv {
   };
 }
 
-function calculationKeys(input: Record<string, string | undefined>) {
-  if (readAstrologyMode(input) === "off") return {};
-  const dataKeys = new Map<number, Buffer>();
-  for (const version of [1, 2]) {
-    const text = input[`ARTHAVEDA_DATA_KEY_V${version}`];
-    if (!text && version > 1) continue;
-    const bytes = readKey(text);
-    if (!bytes) throw new AppError("invalid_env", `ARTHAVEDA_DATA_KEY_V${version} is not a key`);
-    dataKeys.set(version, bytes);
-  }
-  const lookupKey = readKey(input.ARTHAVEDA_LOOKUP_KEY);
-  if (!lookupKey) throw new AppError("invalid_env", "ARTHAVEDA_LOOKUP_KEY is not a key");
-  const all = [...dataKeys.values(), lookupKey].map((key) => key.toString("hex"));
-  if (new Set(all).size !== all.length) throw new AppError("invalid_env", "Keys must differ");
-  return { calculation: { dataKeys, lookupKey } };
-}
+const calculationKeys = (input: Record<string, string | undefined>) =>
+  readAstrologyMode(input) === "off" ? {} : { calculation: readDataKeys(input) };
 
 export function validateReportEnvironment(
   input: Record<string, string | undefined>,

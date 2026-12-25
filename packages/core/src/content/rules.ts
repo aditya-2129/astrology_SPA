@@ -107,6 +107,7 @@ export type Stance = (typeof STANCES)[number];
 /** In the order of the report. */
 export const REPORT_CHAPTERS = [
   "introduction",
+  "summary",
   "chart_overview",
   "wealth_combinations",
   "strengths_weaknesses",
@@ -116,9 +117,12 @@ export const REPORT_CHAPTERS = [
   "dasha_periods",
   "outlook",
   "practices",
-  "summary",
+  "not_told",
+  "how_made",
 ] as const;
 export type ReportChapter = (typeof REPORT_CHAPTERS)[number];
+/** Chapters without rules of their own, added after the first releases of texts. */
+export const LATER_CHAPTERS = ["not_told", "how_made"] as const satisfies readonly ReportChapter[];
 export const RULE_CHAPTERS = [
   "wealth_combinations",
   "strengths_weaknesses",
@@ -274,9 +278,18 @@ export const subPeriodOf = (condition: Condition): SubPeriodTest | null =>
   "test" in condition && condition.test === "sub_period" ? condition : null;
 
 /** The blanks that the text of a rule must have, in the order of the alphabet. */
+/** Every blank of a dated text. Undated ones leave the dates to the heading above them. */
 export function blanksFor(condition: Condition): readonly string[] {
   if (subPeriodOf(condition)) return ["from", "main", "planet", "to"];
   return periodOf(condition) === null ? [] : ["from", "period", "planet", "to"];
+}
+
+const DATE_BLANKS: readonly string[] = ["from", "to", "period"];
+/** A text for periods names all of its dates, or none and stands below a heading that does. */
+export function blanksFit(condition: Condition, blanks: readonly string[]): boolean {
+  const all = blanksFor(condition);
+  if (blanks.join() === all.join()) return true;
+  return blanks.every((blank) => all.includes(blank) && !DATE_BLANKS.includes(blank));
 }
 
 const EVERY_HOUSE = new Set(TWELVE);

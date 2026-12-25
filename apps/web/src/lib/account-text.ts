@@ -31,6 +31,10 @@ export function accountProblem({ code, retryAfter }: AccountProblem): readonly [
       return ["This order can't be added", "You can still open it here."];
     case "too_many_orders":
       return ["Your account is full", "It holds 50 orders. Remove one first."];
+    case "order_unavailable":
+      return ["This order can't be opened here", "It is not in your account."];
+    case "no_report":
+      return ["There is no report to read yet", "It appears in your account when it is ready."];
     case "busy":
       return ["Please try again later", `Too many tries. Try again in ${wait(retryAfter)}.`];
     case "unavailable":

@@ -15,7 +15,7 @@ import { CONTENT_LANGUAGES, type ContentLanguage } from "./blocked.ts";
 import {
   RULE_LIMITS,
   areNeverTogether,
-  blanksFor,
+  blanksFit,
   contentKey,
   mostSteps,
   parseRule,
@@ -25,6 +25,7 @@ import {
 import {
   FRAME_KEYS,
   LATER_FRAME_KEYS,
+  REPORT_TEXT_KEYS,
   blanksOf,
   kindOfKey,
   parseText,
@@ -170,15 +171,25 @@ export function parseContentRelease(value: unknown): ContentRelease {
     rules.some((r) => r.definition.chapter === "outlook" || r.key.startsWith("place."));
   const gap = needsLater && LATER_FRAME_KEYS.find((key) => !hasLater(key));
   if (gap) invalid(gap, "missing text");
+  // The same for the texts of the saved report: the summary, its method and the last chapters.
+  const reportGap =
+    REPORT_TEXT_KEYS.some(hasLater) && REPORT_TEXT_KEYS.find((key) => !hasLater(key));
+  if (reportGap) invalid(reportGap, "missing text");
   const used = new Set<string>();
   for (const { key, definition } of rules) {
     if (used.has(definition.text)) invalid(key, "two rules share a text");
     used.add(definition.text);
-    const blanks = blanksFor(definition.when).join();
     for (const language of CONTENT_LANGUAGES) {
       const text = byText.get(`${definition.text}/${language}`);
       if (text?.kind !== "interpretation") return invalid(key, `missing text in "${language}"`);
-      if (blanksOf(text.text).join() !== blanks) invalid(key, "blanks do not fit the rule");
+      if (!blanksFit(definition.when, blanksOf(text.text))) {
+        invalid(key, "blanks do not fit the rule");
+      }
+      // A heading cannot carry the dates for one language and leave them to the text in the other.
+      const other = byText.get(`${definition.text}/${CONTENT_LANGUAGES[0]}`);
+      const isDated = (value: typeof other) =>
+        value?.kind === "interpretation" && blanksOf(value.text).includes("from");
+      if (isDated(text) !== isDated(other)) invalid(key, "dates differ between the languages");
     }
   }
   for (const { key } of texts) {
@@ -190,7 +201,7 @@ export function parseContentRelease(value: unknown): ContentRelease {
   return { schema: 1, mark: outer.mark, rules, texts };
 }
 
-/** Texts that every report needs, whatever its chart says. */
+/** Texts that every release holds, whatever its chart says. */
 export const NEEDED_TEXTS: readonly string[] = [...FRAME_KEYS, "words.names"];
 
 /** What can be known before an order or a payment: is there everything a report needs? */
@@ -198,10 +209,14 @@ export function contentProblem(
   content: ContentRelease,
   withdrawn: ReadonlySet<string>,
   language: string,
-): "language_missing" | "content_withdrawn" | null {
-  for (const key of NEEDED_TEXTS) {
+  needed: readonly string[] = NEEDED_TEXTS,
+): "language_missing" | "content_missing" | "content_withdrawn" | null {
+  for (const key of needed) {
     const text = content.texts.find((t) => t.key === key && t.language === language);
-    if (!text) return "language_missing";
+    if (!text) {
+      const isKnown = content.texts.some((t) => t.language === language);
+      return isKnown ? "content_missing" : "language_missing";
+    }
     if (withdrawn.has(contentRef(key, text.language, text.version))) return "content_withdrawn";
   }
   // Older releases do without it. Once it was there, nothing may be cancelled without a word.

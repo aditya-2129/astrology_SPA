@@ -419,7 +419,10 @@ async function checkConcurrentClaims(rows: RowStore, runTag: string): Promise<vo
     }
     expect((await jobs.getById(jobId))?.stage === "checked", `stale_write_applied:round_${round}`);
 
-    await jobs.finish({ job: current, leaseOwner: current.leaseOwner!, stage: "done" });
+    // A report job succeeds only with a report. This one has shown what it was made for.
+    await rows.commit([
+      { kind: "update", table: "jobs", rowId: current.$id, data: { status: "cancelled" } },
+    ]);
   }
 }
 

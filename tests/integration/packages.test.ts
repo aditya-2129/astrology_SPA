@@ -76,14 +76,14 @@ describe("function packaging (T-F8 to T-F10, C6)", () => {
           queue: "report",
           kind: "synthetic_report",
           initialOrderStatus: "queued",
-          expectedOrderStatus: "delivery_pending",
+          expectedOrderStatus: "review_hold",
         },
         {
           name: "delivery-engine",
           queue: "delivery",
           kind: "synthetic_delivery",
           initialOrderStatus: "delivery_pending",
-          expectedOrderStatus: "completed",
+          expectedOrderStatus: "review_hold",
         },
       ] as const) {
         const isoFn = mkdtempSync(join(tmpdir(), `av-sdk-${fnSpec.name}-`));
@@ -227,13 +227,14 @@ describe("function packaging (T-F8 to T-F10, C6)", () => {
             { cwd: isoFn, encoding: "utf8" },
           );
           const result = JSON.parse(stdout.trim()) as {
-            out: { status: number; body: { ok: boolean; counts: { succeeded: number } } };
+            out: { status: number; body: { ok: boolean; counts: { held: number } } };
             stagedOps: Array<{ action: string; data: Record<string, unknown> }>;
             executions: Array<{ path: string }>;
             finalOrderStatus: string;
           };
           expect(result.out.status, JSON.stringify(result)).toBe(200);
-          expect(result.out.body.counts.succeeded).toBe(1);
+          // Without their keys both do the only right thing: a person has to look.
+          expect(result.out.body.counts.held).toBe(1);
           expect(result.finalOrderStatus).toBe(fnSpec.expectedOrderStatus);
           const increments = result.stagedOps.filter((o) => o.action === "increment");
           expect(increments.length).toBeGreaterThan(0);
@@ -242,10 +243,7 @@ describe("function packaging (T-F8 to T-F10, C6)", () => {
             expect(inc.data).toHaveProperty("value");
             expect(inc.data).toHaveProperty("max");
           }
-          if (fnSpec.name === "report-engine") {
-            expect(result.executions).toHaveLength(1);
-            expect(result.executions[0]?.path).toContain("/functions/delivery-engine/executions");
-          }
+          expect(result.executions).toEqual([]);
         } finally {
           rmSync(isoFn, { recursive: true, force: true });
         }

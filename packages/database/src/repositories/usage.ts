@@ -40,37 +40,27 @@ export function createUsageRepository(store: RowStore) {
   }): Promise<UsageCounterRecord> {
     const counterKey = `${input.metric}:${input.period}`;
     const rowId = rowIdFrom("ctr_", counterKey);
-    const existing = await store.get("usage_counters", rowId);
-    if (existing) return rowToCounter(existing);
-
-    try {
-      await store.commit([
-        {
-          kind: "create",
-          table: "usage_counters",
-          rowId,
-          data: {
-            counterKey,
-            metric: input.metric,
-            unit: input.unit,
-            periodStart: input.periodStart,
-            periodEnd: input.periodEnd,
-            hardLimit: input.hardLimit,
-            consumed: 0,
-          },
-        },
-      ]);
-    } catch (error) {
-      if (!isStoreError(error) || error.code !== "conflict") {
-        throw error;
+    const data = {
+      counterKey,
+      metric: input.metric,
+      unit: input.unit,
+      periodStart: input.periodStart,
+      periodEnd: input.periodEnd,
+      hardLimit: input.hardLimit,
+      consumed: 0,
+    };
+    // The fixed ID makes creating it twice impossible, so a lost answer is simply tried again.
+    for (let attempt = 1; ; attempt += 1) {
+      const existing = await store.get("usage_counters", rowId);
+      if (existing) return rowToCounter(existing);
+      if (attempt > 3) throw new Error(`Counter "${counterKey}" missing after ensureCounter`);
+      try {
+        await store.commit([{ kind: "create", table: "usage_counters", rowId, data }]);
+      } catch (error) {
+        const code = isStoreError(error) ? error.code : null;
+        if (code !== "conflict" && (code !== "unknown_outcome" || attempt === 3)) throw error;
       }
     }
-
-    const row = await store.get("usage_counters", rowId);
-    if (!row) {
-      throw new Error(`Counter "${counterKey}" missing after ensureCounter`);
-    }
-    return rowToCounter(row);
   }
 
   async function getById(counterId: string): Promise<UsageCounterRecord | null> {

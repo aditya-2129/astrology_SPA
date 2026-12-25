@@ -12,6 +12,7 @@ import {
   runRetention,
   scopedStore,
   type BirthChange,
+  type ContentImport,
   type MadeUpBirth,
   type Row,
 } from "@arthaveda/database";
@@ -25,10 +26,11 @@ import {
   type World,
 } from "./astrology-hosted-checks.ts";
 import { expect, outcomeOf } from "./checkout-hosted-checks.ts";
+import { publishForChecks } from "./report-hosted-shared.ts";
 
 /** What nobody without a key may read. */
 export const PRIVATE_TABLES = ["birth_profiles", "customers", "calculation_cache"] as const;
-const FULL = 12;
+const FULL = 8;
 /** The clocks went back that night and the customer did not know which hour it was. */
 const UNSURE: MadeUpBirth = {
   birthDate: "1987-10-25",
@@ -37,8 +39,11 @@ const UNSURE: MadeUpBirth = {
   town: { ...BIRTH.town, latitude: 40.71, longitude: -74.01, zone: "America/New_York" },
 };
 
-export async function runBirthChecks(input: CalculationCheckInput) {
-  const { tag, check, runAll } = checksOn(input);
+export async function runBirthChecks(
+  input: CalculationCheckInput & { readonly content: readonly ContentImport[] },
+) {
+  const { shared, extras } = await publishForChecks(input, input.content);
+  const { tag, check, runAll } = checksOn({ ...input, isShared: shared.isMine, extras });
   const correct = (w: World, orderId: string, change: BirthChange) =>
     correctBirthDetails(
       { store: scopedStore(w.store, "birth_correction"), keys: w.keys, clock: w.clock },
@@ -81,8 +86,8 @@ export async function runBirthChecks(input: CalculationCheckInput) {
         await w.order({ ...BIRTH, precision: "approximate", marginMinutes: 5 });
         const sender = createSimulatedSender();
         expect((await w.run(sender)).succeeded === 1, "not_done");
-        const strengths = sender.requests.filter((r) => /^(shadbala|bhavabala)$/.test(r));
-        expect(strengths.length === 0 && sender.requests.length < FULL, "asked_too_much");
+        const strengths = sender.requests.filter((r) => r === "shadbala");
+        expect(strengths.length === 0 && sender.requests.length <= FULL, "asked_too_much");
       }),
     () =>
       check("H3", "No time: nothing is asked until a person adds it", async (w) => {

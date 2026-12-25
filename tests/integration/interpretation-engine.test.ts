@@ -1,98 +1,17 @@
 /** From an order to statements, inside the report engine: groups M, T and L. No network. */
 import { beforeAll, describe, expect, it } from "vitest";
-import { REPORT_CHAPTERS, createLogger, createSeededIdSource, textChecksum } from "@arthaveda/core";
-import { createSimulatedSender, rebuildResult, type SimulatedSender } from "@arthaveda/astrology";
+import { REPORT_CHAPTERS, textChecksum, textsOf } from "@arthaveda/core";
+import { createSimulatedSender } from "@arthaveda/astrology";
 import { aroundSimulated } from "@arthaveda/astrology/testing";
-import {
-  buildSyntheticBirthOrderInput,
-  createConfigurationRepository,
-  releaseHeldCalculation,
-  scopedStore,
-  type ContentPin,
-  type MadeUpBirth,
-  type RowData,
-} from "@arthaveda/database";
-import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
+import { createConfigurationRepository, type RowData } from "@arthaveda/database";
 import { contentFor, interpretOrder } from "../../functions/report-engine/src/interpretation.ts";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
-import { BIRTH, TOWN, astrologyFixture } from "./astrology-fixture.ts";
-import { OWNER, SET, publishedContent, refusedToday } from "./content-store-fixture.ts";
+import { BIRTH } from "./astrology-fixture.ts";
+import { OWNER, SET, refusedToday } from "./content-store-fixture.ts";
+import { madeUp, reportWorld } from "./report-fixture.ts";
 
 const COMBINATION = "dhan.second_in_eleventh";
-const madeUp = (b: (typeof reference.births)[number]): MadeUpBirth => ({
-  birthDate: b.date,
-  birthTime: b.time,
-  clock: "first",
-  place: { offsetStatus: "confirmed", offsetSeconds: b.offsetSeconds },
-  town: { ...TOWN, latitude: b.latitude, longitude: b.longitude },
-});
-
-async function world() {
-  const f = astrologyFixture();
-  const content = await publishedContent(f.store);
-  const logs: string[] = [];
-  let count = 0;
-  const order = async (
-    birth: MadeUpBirth = BIRTH,
-    more: { content?: ContentPin | null; languageCode?: string } = {},
-  ) => {
-    count += 1;
-    const pin = more.content === null ? undefined : (more.content ?? content.pin);
-    return f.orders.createWithJob(
-      buildSyntheticBirthOrderInput(
-        f.keys,
-        `syn-interpret-${String(count).padStart(6, "0")}`,
-        birth,
-        {
-          ...(pin ? { content: pin } : {}),
-          ...(more.languageCode ? { languageCode: more.languageCode } : {}),
-        },
-      ),
-    );
-  };
-  const run = async (sender: SimulatedSender = createSimulatedSender()) => {
-    count += 1;
-    const response = await handleReportRequest(
-      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 5 }) },
-      {
-        store: f.store,
-        clock: f.clock,
-        idSource: createSeededIdSource(`run-${count}`),
-        logger: createLogger((line) => logs.push(line)),
-        calculation: { sender, keys: f.keys, timeoutMs: 40, sleep: async () => undefined },
-      },
-    );
-    return response.body.counts;
-  };
-  const withdraw = async (key: string) => {
-    const items = (await content.owner.listItems()).filter((item) => item.key === key);
-    for (const { id, rev } of items) {
-      await content.owner.withdraw({ id, expectedRev: rev, reason: "wrong", actorId: OWNER });
-    }
-  };
-  /** Looks at the finished order again, as Phase 11 will. */
-  const read = async (jobId: string) => {
-    const job = await f.job(jobId);
-    const ready = await contentFor(f.store, job);
-    if (ready.status !== "ready") throw new Error(JSON.stringify(ready));
-    const rebuilt = await rebuildResult(
-      { store: f.store, keys: f.keys, clock: f.clock },
-      ready.order,
-    );
-    if (rebuilt.status !== "done") throw new Error(rebuilt.code);
-    return {
-      ...ready,
-      result: rebuilt.result,
-      out: interpretOrder(ready, rebuilt.result, f.keys.lookupKey),
-    };
-  };
-  const release = (jobId: string, discardAnswers = false) =>
-    releaseHeldCalculation(
-      { store: scopedStore(f.store, "calculation_review"), clock: f.clock },
-      { jobId, actorId: "owner-1", reason: "checked", requestId: "cli_test", discardAnswers },
-    );
-  return { ...f, ...content, logs, order, run, withdraw, read, release };
-}
+const world = reportWorld;
 
 describe("statements for the twelve made-up births", () => {
   let w: Awaited<ReturnType<typeof world>>;
@@ -208,12 +127,7 @@ describe("a complete report with all AI switched off", () => {
             })
           );
         });
-      const said = chapters.flatMap((c) => [
-        c.title.text,
-        ...c.notes.map((n) => n.text),
-        ...c.practices.map((p) => p.text),
-        ...c.statements.flatMap((s) => [s.text.text, ...(s.note ? [s.note.text] : [])]),
-      ]);
+      const said = textsOf(out.interpretation).map(({ text }) => text);
       expect(said.length).toBeGreaterThan(15);
       for (const text of said) expect(isApproved(text), text).toBe(true);
       expect((await w.read(jobId)).out).toEqual(out);
@@ -227,13 +141,13 @@ describe("after the answers are there", () => {
     const w = await world();
     const { jobId } = await w.order();
     await w.run();
-    const { status, order, pin, content, withdrawn, result } = await w.read(jobId);
+    const { ready: before, content, result } = await w.read(jobId);
     const saying = (text: string) => {
       const texts = content.texts.map((t) =>
         t.definition.kind === "glossary" ? t : { ...t, definition: { ...t.definition, text } },
       );
-      const ready = { status, order, pin, content: { ...content, texts }, withdrawn } as const;
-      return interpretOrder(ready, result, w.keys.lookupKey);
+      const ready = { ...before, content: { ...content, texts } };
+      return interpretOrder(ready, result, w.keys.lookupKey, w.clock.nowMs());
     };
     expect(saying("You will be rich.")).toEqual({ status: "hold", code: "blocked_statement" });
     expect(saying("Your {nothing}.")).toEqual({ status: "hold", code: "content_refused" });
@@ -294,12 +208,13 @@ describe("before anything is paid", () => {
     });
   });
 
-  it("lets a made-up order from before the first release through, and says so", async () => {
+  it("waits when an order has no release, or none of the definitions", async () => {
     const w = await world();
-    const { jobId } = await w.order(BIRTH, { content: null });
-    expect(await w.run()).toMatchObject({ succeeded: 1 });
-    expect(JSON.parse((await w.job(jobId)).checkpointJson!)).not.toHaveProperty("interpretation");
-    expect(w.logs.some((line) => line.includes("content_none"))).toBe(true);
+    await nothingPaid(w, w.order(BIRTH, { content: null }), "content_missing");
+    await nothingPaid(w, w.order(BIRTH, { definitions: null }), "definition_missing");
+    const { pins } = w.definitions;
+    const other = { ...pins, plan: { ...pins.plan, checksum: "0".repeat(64) } };
+    await nothingPaid(w, w.order(BIRTH, { definitions: other }), "definition_changed");
   });
 });
 
@@ -371,7 +286,8 @@ describe("something changes while an order is worked on", () => {
     const counts = await Promise.all(senders.map((sender) => w.run(sender)));
     expect(counts.reduce((sum, c) => sum + c.succeeded, 0)).toBe(1);
     expect(w.rows("calculation_cache")).toHaveLength(senders.flatMap((s) => s.requests).length);
-    expect((await w.orders.getById(order.$id))!.status).toBe("delivery_pending");
+    expect(w.rows("reports")).toHaveLength(1);
+    expect((await w.orderNow(order.$id)).currentReportId).toBe(w.rows("reports")[0]!.$id);
   });
 
   it("belongs to one set of rules only", async () => {

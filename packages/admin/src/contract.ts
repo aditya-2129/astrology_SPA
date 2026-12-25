@@ -2,6 +2,7 @@
  * Request, response and error types for the admin API. No runtime import, safe for the browser.
  * The endpoint list is in docs/phase-04/admin-api.md.
  */
+import type { ReportView } from "@arthaveda/core";
 
 export const ADMIN_ERROR_STATUS = {
   invalid_request: 400,
@@ -23,11 +24,17 @@ export const ADMIN_ERROR_STATUS = {
   invalid_transition: 409,
   change_in_progress: 409,
   duplicate_code: 409,
+  /** The checks found something, so nobody can approve this report. */
+  report_blocked: 409,
+  /** Nothing is published that a new version could be made with. */
+  nothing_published: 409,
   config_invalid: 422,
   limit: 422,
   throttled: 429,
   service_refused: 502,
   admin_unavailable: 503,
+  /** This website has no key for saved reports. */
+  reports_closed: 503,
   unavailable: 503,
   unknown_outcome: 503,
 } as const;
@@ -153,3 +160,72 @@ export interface ContentReleaseEntry {
 
 /** The most rules and texts one approval may hold. */
 export const MAX_APPROVALS = 45;
+
+export interface ReportReason {
+  readonly code: string;
+  readonly meaning: string;
+  readonly next: string;
+}
+
+/** One order in the list of reports. No name, number or birth detail. */
+export interface ReportEntry {
+  readonly orderId: string;
+  readonly orderNumber: string;
+  readonly language: string;
+  readonly isMadeUp: boolean;
+  /** `preparing`: a new version is being made. */
+  readonly state: "preparing" | "waiting" | "approved" | "delivered";
+  readonly reason: ReportReason | null;
+  readonly hasReport: boolean;
+  readonly since: string;
+  /** The day an order that waits is closed by the clean-up. */
+  readonly closesOn: string;
+}
+export interface ReportList {
+  readonly waiting: readonly ReportEntry[];
+  readonly others: readonly ReportEntry[];
+  /** There are more waiting orders than one page shows. */
+  readonly isCut: boolean;
+}
+
+export interface ReportDecision {
+  readonly revision: number;
+  readonly decision: "approved" | "rejected";
+  readonly by: string | null;
+  readonly at: string;
+  readonly note: string | null;
+}
+export interface ReportVersion {
+  readonly revision: number;
+  readonly state: "waiting" | "approved" | "delivered" | "kept_back" | "replaced";
+  readonly isPresent: boolean;
+}
+export interface ReportDetail {
+  readonly order: ReportEntry;
+  /** Newest first. Empty: the order waits without a report. */
+  readonly versions: readonly ReportVersion[];
+  readonly shown: {
+    readonly revision: number;
+    readonly state: ReportVersion["state"];
+    readonly isPresent: boolean;
+    /** Null: it cannot be opened. */
+    readonly view: ReportView | null;
+    /** Nobody can approve it with one of these. */
+    readonly blocked: readonly ReportReason[];
+    /** Why a person should look. */
+    readonly review: readonly ReportReason[];
+    readonly createdAt: string | null;
+    readonly statements: number;
+    readonly costMicros: number;
+    readonly calls: number;
+    readonly textsRelease: number | null;
+    readonly chaptersVersion: number | null;
+  } | null;
+  readonly decisions: readonly ReportDecision[];
+  readonly may: {
+    readonly approve: boolean;
+    readonly reject: boolean;
+    /** The newest version, which a new one comes after. Null: no new version is possible. */
+    readonly remakeAfter: number | null;
+  };
+}

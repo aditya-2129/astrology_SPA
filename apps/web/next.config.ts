@@ -49,6 +49,7 @@ const config: NextConfig = {
       "/api/orders/:path*",
       "/sign-in",
       "/account",
+      "/account/:path*",
       "/api/signin/:path*",
       "/api/account/:path*",
     ].map((source) => ({

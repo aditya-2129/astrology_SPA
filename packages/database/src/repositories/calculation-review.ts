@@ -20,6 +20,7 @@ import {
   savedAnswerRows,
   unknownResultOps,
 } from "./provider-calls.ts";
+import { readCompleted } from "./reports.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 export async function releaseHeldCalculation(
@@ -60,6 +61,10 @@ export async function releaseHeldCalculation(
     if (!row) throw new AppError("invalid", "The pending operation is not a provider call");
     // A worker that stopped during the call could not write this itself.
     usageOps.push(...unknownResultOps(row, nowIso));
+  }
+  if (input.discardAnswers && readCompleted(job.checkpointJson).versions !== undefined) {
+    // It is promised to cost nothing, and its texts were chosen by the owner.
+    throw new AppError("invalid_transition", "A new version is only made from saved answers");
   }
   const discarded = input.discardAnswers ? await savedAnswerRows(store, order.$id) : [];
   const audit = createAuditRepository({ store, clock });

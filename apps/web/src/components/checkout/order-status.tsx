@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { OrderView } from "@arthaveda/checkout/contract";
 import { AddOrder } from "@/components/account/add-order";
-import { Button, Dialog, Notice } from "@/components/admin/ui";
+import { Button, Dialog, Notice, buttonClass } from "@/components/admin/ui";
 import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
 import { STAGES, orderTime, problemText } from "@/lib/checkout-text";
 import { OrderFrame, StepTitle } from "./frame";
@@ -86,6 +86,14 @@ export function OrderStatus({
     <OrderFrame simulated={simulated}>
       <StepTitle>Your order</StepTitle>
       <Notice title={stage}>{about}</Notice>
+      {order.hasReport ? (
+        <a
+          href={`/my-order/${orderRef}/report`}
+          className={`${buttonClass("main")} min-h-12 sm:self-start`}
+        >
+          Read your report
+        </a>
+      ) : null}
       <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-[12rem_1fr]">
         {(
           [

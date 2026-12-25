@@ -62,6 +62,10 @@ export const REMOVABLE: readonly TableId[] = [
   "provider_usage",
   "interpretation_rules",
   "knowledge_library",
+  "form_definitions",
+  "report_definitions",
+  "reports",
+  "report_reviews",
 ];
 /** Of the settings, only the private rows of content: releases, activations, guards. */
 const isRemovable = ({ table, rowId }: MadeRow) =>

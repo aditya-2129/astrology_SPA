@@ -14,10 +14,9 @@ import {
   buildGuestRows,
   createConfigurationReader,
   createConfiguredOrders,
-  contentForNewOrder,
-  DHAN_YOG_CONTENT,
   guestRowIds,
   guestTokenRow,
+  reportForNewOrder,
   takeAttempts,
   type ConfigurationReader,
   type OrderRecord,
@@ -124,14 +123,20 @@ export async function placeOrder(
     throw new CheckoutError("checkout_expired");
   }
   if (submission.noticeVersion !== ORDER_NOTICE.version) throw new CheckoutError("notice_changed");
-  const { values } = await reader.forNewOrder(request);
+  const { version, values } = await reader.forNewOrder(request);
   // A choice that was not offered gets no record, and no email is kept without the offer.
   if (offersEmail(values) !== (details.choices.delivery_email !== undefined)) {
     throw new CheckoutError("invalid_request");
   }
 
   // Before an attempt is counted: this refusal is not the customer's doing.
-  await contentForNewOrder(content, DHAN_YOG_CONTENT, language);
+  const { form } = await reportForNewOrder(content, version, language);
+  // The form never offers another precision or margin than its definition.
+  const { timePrecision, marginMinutes } = details.subject;
+  const isAsked =
+    form.precisions.some((offered) => offered === timePrecision) &&
+    (marginMinutes === undefined || form.margins.some((offered) => offered === marginMinutes));
+  if (!isAsked) throw new CheckoutError("invalid_request");
 
   const taken = await takeAttempts(store, counters(runtime), () => runtime.clock.nowMs());
   if (!taken.ok) {

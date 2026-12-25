@@ -4,6 +4,7 @@ import {
   MemoryRowStore,
   buildSyntheticOrderInput,
   createJobsRepository,
+  deliveryJobOp,
   createOrdersRepository,
   rowToJob,
 } from "@arthaveda/database";
@@ -127,10 +128,13 @@ describe("jobs repository (T-E6 to T-E9, T-E13)", () => {
     ).rejects.toMatchObject({ code: "lease_lost" });
 
     await expect(
-      jobs.finish({
+      jobs.finishReport({
         job: first.job,
         leaseOwner: "old-worker",
         stage: "finalise",
+        checkpointJson: "{}",
+        report: { rowId: "rpt_x", data: { orderId: first.job.orderId, status: "approved" } },
+        deliveryJob: deliveryJobOp(first.job.orderId, 1, NOW),
       }),
     ).rejects.toMatchObject({ code: "lease_lost" });
   });

@@ -1,11 +1,17 @@
 /** What the account pages show before the browser does anything. */
+import type { CustomerReport } from "@arthaveda/checkout";
 import type { AccountErrorCode, AccountView, SignInPageData } from "./contract.ts";
 import { resolveAccountRuntime } from "./environment.ts";
 import { AccountError, toAccountError } from "./errors.ts";
 import { ACCOUNT_NOTICE } from "./notice.ts";
 import { logCode, type AccountRuntime } from "./runtime.ts";
 import { sessionOf } from "./services/access.ts";
-import { orderAccountState, viewAccount, type OrderAccountState } from "./services/account.ts";
+import {
+  accountReport,
+  orderAccountState,
+  viewAccount,
+  type OrderAccountState,
+} from "./services/account.ts";
 import { currentSignin, viewOf } from "./services/challenge.ts";
 
 export type AccountPageResult<T> =
@@ -38,6 +44,12 @@ export const signInPage = (headers: Headers, runtime?: AccountRuntime | null) =>
 
 export const accountPage = (headers: Headers, runtime?: AccountRuntime | null) =>
   page<AccountView>(headers, runtime, (r) => viewAccount(r, headers));
+
+export const accountReportPage = (
+  headers: Headers,
+  orderId: string,
+  runtime?: AccountRuntime | null,
+) => page<CustomerReport>(headers, runtime, (r) => accountReport(r, headers, orderId));
 
 /** Never stops the order page: with accounts closed or broken there is just nothing to add. */
 export async function orderAccount(

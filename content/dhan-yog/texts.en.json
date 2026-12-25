@@ -1,15 +1,15 @@
 {
   "dhan.five_eleven": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "A classical text names this pattern among its wealth combinations: the lord of your fifth house is in its own house, and the eleventh house, the house of gains, holds the planets the text asks for. It is rare. It describes a tradition, not a promise."
+    "kind": "interpretation",
+    "text": "The lord of your fifth house stands in that house itself. The planets that a classical text asks for stand in your eleventh house, the house of gains. The text names this pattern among its wealth combinations. It is rare. It describes a tradition, not a promise."
   },
   "dhan.own_ascendant": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your ascendant is in the ascendant itself, and the planets that a classical text names for this case join it or look at it. The text links this pattern with wealth."
+    "kind": "interpretation",
+    "text": "The lord of your ascendant stands in the ascendant itself. A classical text names certain planets for this case. In your chart they stand with it or look at it. The text links this pattern with wealth."
   },
   "dhan.khadga": {
     "schema": 1,
@@ -19,9 +19,9 @@
   },
   "dhan.lakshmi": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your ninth house, the house of fortune, is in a central house (the first, fourth, seventh or tenth) and in its own or its highest sign, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text defines this name differently."
+    "kind": "interpretation",
+    "text": "The lord of your ninth house, the house of fortune, stands in a central house: the first, fourth, seventh or tenth. It is also in its own sign or in its highest one, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text uses this name for a different pattern."
   },
   "dhan.vasumat": {
     "schema": 1,
@@ -61,21 +61,21 @@
   },
   "dhan.durudhura": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "At least one of Mars, Mercury, Jupiter, Venus and Saturn stands on each side of your Moon, in the sign before it and in the sign after it. Classical texts call this Durudhura and link it with comfort, wealth and generosity."
+    "kind": "interpretation",
+    "text": "Planets stand on both sides of your Moon, in the sign before it and in the sign after it. On each side there is at least one of Mars, Mercury, Jupiter, Venus and Saturn. Classical texts call this Durudhura and link it with comfort, wealth and generosity."
   },
   "dhan.sunapha": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "One or more of Mars, Mercury, Jupiter, Venus and Saturn stand in the sign after your Moon, and none of them in the sign before it. Classical texts call this Sunapha and link it with wealth earned by one's own effort, and with good judgement."
+    "kind": "interpretation",
+    "text": "At least one of Mars, Mercury, Jupiter, Venus and Saturn stands in the sign after your Moon. None of them stands in the sign before it. Classical texts call this Sunapha and link it with good judgement and with wealth earned by one's own effort."
   },
   "dhan.eleventh_lord_placed": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. To see how common this is, we made charts for 10,000 invented births in India. About half of them had it too, so it is a helpful sign, not a rare one."
+    "kind": "interpretation",
+    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text. The text links this with good gains. We made charts for 10,000 invented births in India to see how common it is. About half of them had it too, so it is a helpful sign, not a rare one."
   },
   "dhan.second_lord_placed": {
     "schema": 1,
@@ -115,9 +115,9 @@
   },
   "keep.points": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "In the traditional point count (Ashtakavarga) your house of gains has more points than your houses of work and of spending, and your ascendant has more than your house of spending. Two classical texts link this pattern with enjoying what one earns."
+    "kind": "interpretation",
+    "text": "An old method, the Ashtakavarga, gives every house a number of points. In your chart the house of gains has more points than the houses of work and of spending. Your ascendant also has more than the house of spending. Two classical texts link this pattern with enjoying what one earns."
   },
   "keep.twelfth_in_eleventh": {
     "schema": 1,
@@ -145,15 +145,15 @@
   },
   "home.fourth_lord_dignity": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your fourth house, the house of home, is at ease, by its sign in the birth chart or in the finer D9 chart. A classical text links this with the comfort of land, a home and vehicles. It does not say when, and it is no advice to buy."
+    "kind": "interpretation",
+    "text": "The planet that rules your fourth house, the house of home, stands in a sign that suits it, in the birth chart or in the finer D9 chart. A classical text links this with the comfort of land, a home and vehicles. It does not say when, and it is no advice to buy."
   },
   "work.tenth_lord_strong": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your tenth house, the house of work, is strong, and at ease by its sign in the birth chart or in the finer D9 chart. A classical text links this with good work and a good name."
+    "kind": "interpretation",
+    "text": "The lord of your tenth house, the house of work, is strong. It also stands in a sign that suits it, in the birth chart or in the finer D9 chart. A classical text links this with good work and a good name."
   },
   "work.tenth_in_eleventh": {
     "schema": 1,
@@ -163,27 +163,27 @@
   },
   "period.ninth": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period."
+    "kind": "interpretation",
+    "text": "This planet rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period."
   },
   "period.eleventh": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting dear ones and relatives. Another verse of the same text, and a second old text, see the period of this lord as less favourable, and the second speaks of hurdles in gains. So read this with some caution."
+    "kind": "interpretation",
+    "text": "This planet rules your house of gains. A classical text links its time with prosperity and with meeting dear ones and relatives. Another verse of the same text sees the period of this lord as less favourable. A second old text does too, and speaks of hurdles in gains. So read this with some caution."
   },
   "period.second": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. The texts differ here. One links this time with family, good speech and earning through words. Another sees it as a difficult time. Read it calmly, as a theme and not as a verdict."
+    "kind": "interpretation",
+    "text": "This planet rules your house of savings. The texts differ here. One links this time with family, good speech and earning through words. Another sees it as a difficult time. Read it calmly, as a theme and not as a verdict."
   },
   "period.fortune": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that the lord of this house supports wealth in its own period. This shows a theme, not an event."
+    "kind": "interpretation",
+    "text": "This planet rules your fifth house, one of the favourable houses. A classical text says that the lord of this house supports wealth in its own period. This shows a theme, not an event."
   },
   "frame.about": {
     "schema": 1,
@@ -199,9 +199,9 @@
   },
   "frame.both_signs": {
     "schema": 1,
-    "kind": "frame",
     "language": "en",
-    "text": "Your chart has both helpful and difficult signs. A classical text leaves the weighing to careful judgement. This report does not weigh them against each other. Read them side by side."
+    "kind": "frame",
+    "text": "Your chart has both helpful and difficult signs. A classical text leaves the weighing to careful judgement. We only count them, in the chapter \"In short\". Read them side by side."
   },
   "frame.none_found": {
     "schema": 1,
@@ -223,9 +223,9 @@
   },
   "frame.no_period": {
     "schema": 1,
-    "kind": "frame",
     "language": "en",
-    "text": "We make no statement about money for your planetary periods in the next five years, because none of our rules clearly applies to them."
+    "kind": "frame",
+    "text": "None of our rules clearly applies to your main periods of the next five years. So this chapter makes no statement about them."
   },
   "frame.practices": {
     "schema": 1,
@@ -452,9 +452,9 @@
   },
   "frame.open_outlook": {
     "schema": 1,
-    "kind": "frame",
     "language": "en",
-    "text": "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. This shows the mood of a stretch of time, never a fixed event."
+    "kind": "frame",
+    "text": "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. The house number in this count can differ from the one in your chart. It shows the mood of a stretch of time, never a fixed event."
   },
   "words.houses": {
     "schema": 1,
@@ -1126,164 +1126,428 @@
   },
   "period.sun_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. Two old texts link such a time with money. One adds honour from people in authority, the other success and a liking for steady effort. Another verse also names some loss, so read this as a theme, not as an event."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. Two old texts link such a time with money. One adds honour from people in authority, the other success and a liking for steady effort. Another verse also names some loss, so read this as a theme, not as an event."
   },
   "period.sun_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. The old texts speak of less money, of a good name that needs care and of time away from home. They mean a theme, not a certain event. A steady plan and patience suit such years."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. The old texts speak of less money, of a good name that needs care and of time away from home. They mean a theme, not a certain event. A steady plan and patience suit such years."
   },
   "period.moon_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with prosperity, land and undertakings that succeed. They expect more from a bright Moon than from a thin one, and we do not measure that here."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. The old texts link such a time with prosperity, land and undertakings that succeed. They expect more from a bright Moon than from a thin one, and we do not measure that here."
   },
   "period.moon_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees money and stores shrink in such a time. It also says that a strong Moon still brings some gain. Another speaks kindly of the Moon's period in general, but it too expects harder results from a difficult place. Keep a reserve, and read it as a theme."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text sees money and stores shrink in such a time. It also says that a strong Moon still brings some gain. Another speaks kindly of the Moon's period in general, but it too expects harder results from a difficult place. Keep a reserve, and read it as a theme."
   },
   "period.mars_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. One old text links such a time with land, money, honour and gain by own effort, with some difficulty near the end. Another speaks of money too, but also of loss and quarrels. A calm manner fits these years."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. One old text links such a time with land, money, honour and gain by own effort, with some difficulty near the end. Another speaks of money too, but also of loss and quarrels. A calm manner fits these years."
   },
   "period.mars_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text only says that wishes are not easily met in such a time. Another names gains from land, and also some loss of money. Neither gives a verdict on your life. Unhurried decisions fit here."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text only says that wishes are not easily met in such a time. Another names gains from land, and also some loss of money. Neither gives a verdict on your life. Unhurried decisions fit here."
   },
   "period.mercury_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with money from trade, a good name, good work and favour with people in authority."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. The old texts link such a time with money from trade, a good name, good work and favour with people in authority."
   },
   "period.mercury_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees fewer gains and comforts, and losses with land and farming. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a call for care, not as a verdict."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text sees fewer gains and comforts, and losses with land and farming. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a call for care, not as a verdict."
   },
   "period.jupiter_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with money, honour, vehicles and wishes that come true. It is how the tradition describes these years, not a promise."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. The old texts link such a time with money, honour, vehicles and wishes that come true. It is how the tradition describes these years, not a promise."
   },
   "period.jupiter_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees a setback in position and some losses, mostly at the start, and later comfort and honour. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Patience at the beginning is the message."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text sees a setback in position and some losses, mostly at the start, and later comfort and honour. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Patience at the beginning is the message."
   },
   "period.venus_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. The old texts link such a time with vehicles, fine clothes, honour, money and a good house. One verse even speaks of lost wealth that returns."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. The old texts link such a time with vehicles, fine clothes, honour, money and a good house. One verse even speaks of lost wealth that returns."
   },
   "period.venus_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. One old text sees little fruit from business in such a time. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a reason to calculate with care, not as a verdict."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text sees little fruit from business in such a time. Another speaks kindly of this planet's period in general, but it too expects harder results from a difficult place. Take it as a reason to calculate with care, not as a verdict."
   },
   "period.saturn_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}, and this planet is well placed in your chart. One old text links such a time with money, a good name, honour and a position of trust. Another says the opposite and names losses. We show both, and steady work is a good middle way."
+    "kind": "interpretation",
+    "text": "This planet is well placed in your chart. One old text links such a time with money, a good name, honour and a position of trust. Another says the opposite and names losses. We show both, and steady work is a good middle way."
   },
   "period.saturn_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and this planet has a difficult place in your chart. The old texts speak of a setback in position in such a time. One of them also speaks of losses with money, land and finished work. They describe a theme, not a certain event. It does not mean that every one of these years is hard."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. The old texts speak of a setback in position in such a time. One of them also speaks of losses with money, land and finished work. They describe a theme, not a certain event. It does not mean that every one of these years is hard."
   },
   "period.rahu_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}. It stands in a good house and has the support of a helpful planet. The old texts link such a time with money, vehicles, a new house, honour and savings. For some signs, one of them warns that these gains may not last to the end of the period, so it is wise to keep something aside."
+    "kind": "interpretation",
+    "text": "This planet stands in a good house and has the support of a helpful planet. The old texts link such a time with money, vehicles, a new house, honour and savings. For some signs, one of them warns that these gains may not last to the end of the period, so it is wise to keep something aside."
   },
   "period.rahu_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and it stands in a difficult house of your chart. One old text speaks of a setback in position and of less money, and also of some gain in the middle of the period. It is a theme for patience, not a verdict."
+    "kind": "interpretation",
+    "text": "This planet stands in a difficult house of your chart. One old text speaks of a setback in position and of less money, and also of some gain in the middle of the period. It is a theme for patience, not a verdict."
   },
   "period.ketu_good": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "The {period} of {planet} runs from about {from} to {to}. It stands in a good house and has the support of a helpful planet. One old text links such a time with favour from people in authority, leadership and vehicles, but also with a worrying stretch in the middle. Another speaks only of difficulties. The texts differ, so read this with some caution."
+    "kind": "interpretation",
+    "text": "This planet stands in a good house and has the support of a helpful planet. One old text links such a time with favour from people in authority, leadership and vehicles, but also with a worrying stretch in the middle. Another speaks only of difficulties. The texts differ, so read this with some caution."
   },
   "period.ketu_hard": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "About {from} to {to} is the {period} of {planet}, and its place in your chart is difficult. One old text speaks of a setback in position in such a time, and names some gain as well. Another speaks of less money and of trouble from people in authority. Read it as a theme that asks for patience, not as a verdict."
+    "kind": "interpretation",
+    "text": "This planet has a difficult place in your chart. One old text speaks of a setback in position in such a time, and names some gain as well. Another speaks of less money and of trouble from people in authority. Read it as a theme that asks for patience, not as a verdict."
   },
   "period.first": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "Your ascendant is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with comfort. One adds a good name, the other a steady rise."
+    "kind": "interpretation",
+    "text": "This planet rules your ascendant. Two old texts link the period of this lord, when it is well placed, with comfort. One adds a good name, the other a steady rise."
   },
   "period.fourth": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "Your house of home is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with comfort from house and land. One adds vehicles and success in farming."
+    "kind": "interpretation",
+    "text": "This planet rules your house of home. Two old texts link the period of this lord, when it is well placed, with comfort from house and land. One adds vehicles and success in farming."
   },
   "period.tenth": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "Your house of work is ruled by {planet}, whose {period} runs from about {from} to {to}. Two old texts link the period of this lord, when it is well placed, with honour. One also names success in undertakings."
+    "kind": "interpretation",
+    "text": "This planet rules your house of work. Two old texts link the period of this lord, when it is well placed, with honour. One also names success in undertakings."
   },
   "sub.second": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the second house, the one for money and family. An old text expects comfort in these matters in such a time."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the second house, the one for money and family. An old text expects comfort in these matters in such a time."
   },
   "sub.fourth": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time."
   },
   "sub.tenth": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time."
   },
   "sub.eleventh": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in the eleventh house, the one for gains. An old text expects comfort in these matters in such a time."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the eleventh house, the one for gains. An old text expects comfort in these matters in such a time."
   },
   "sub.easy": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money."
   },
   "sub.patience": {
     "schema": 1,
-    "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to}: the shorter period of {planet} inside the main period of {main}. Counted from the planet of the main period, it stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry."
+    "kind": "interpretation",
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry."
+  },
+  "title.report": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Your Dhan Yog report"
+  },
+  "title.not_told": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "What this report does not tell you"
+  },
+  "title.how_made": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "How this report was made"
+  },
+  "frame.what_is": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Dhan Yog means a pattern in the birth chart that the tradition links with wealth."
+  },
+  "frame.short_both": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Your chart has helpful signs both for earning and for keeping money."
+  },
+  "frame.short_earning_over_keeping": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "The signs for earning in your chart are clearer than the signs for keeping money."
+  },
+  "frame.short_earning_only": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "There are helpful signs for earning. About keeping money we can say little."
+  },
+  "frame.short_keeping_over_earning": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "The signs for keeping money in your chart are clearer than the signs for earning."
+  },
+  "frame.short_keeping_only": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "There are helpful signs for keeping money. About earning we can say little."
+  },
+  "frame.short_care": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Your chart asks for some care with money. That is a reason to plan, not to worry."
+  },
+  "frame.short_even": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Helpful and difficult signs about money are even in your chart."
+  },
+  "frame.short_open": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Your chart says little about money by our rules. That is neither good nor bad."
+  },
+  "frame.lean_clear": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Clearly more points help than need care."
+  },
+  "frame.lean_slight": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Somewhat more points help than need care."
+  },
+  "frame.lean_even": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Points that help and points that need care are even."
+  },
+  "frame.lean_care": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "There are more points that need care than points that help. That is a reason to plan, not to worry."
+  },
+  "frame.lean_few": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Our rules found too little here to say which side is ahead."
+  },
+  "frame.common": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "We made charts for invented births to compare. In about {share} of every 10 of them, the helpful points were ahead as well. So this is common, not something special."
+  },
+  "frame.now_period": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "The main period of {planet} is running, from about {from} to {to}. Points about it in this report: helpful {helps}, needing care {limits}, neutral {neutral}."
+  },
+  "frame.now_quiet": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "The main period of {planet} is running, from about {from} to {to}. None of our rules applies to it."
+  },
+  "frame.now_differ": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "The signs in your chart, or the old texts, do not fully agree about this period, so read what is said about it with care."
+  },
+  "frame.now_unknown": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "With this birth time we cannot say for certain which main period is running now, or when it began and when it ends."
+  },
+  "frame.yogas_some": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Found in your chart: {count} of the {total} combinations in our list."
+  },
+  "frame.yogas_none": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "None of the {total} combinations in our list is in your chart. This does not mean that you will lack money."
+  },
+  "frame.yogas_open": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "We could not check all {total} combinations in our list with confidence. Found in your chart: {count}."
+  },
+  "frame.how_we_count": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "How we count: every point marked \"Helpful\" or \"Needs care\" counts once. Points of the same kind that rest on the same places in your chart count together as one. We leave out neutral points, points about time periods, and points that a tiny difference in birth time could change. This is our own simple count, not a rule from the old texts, which leave the weighing to careful judgement. It does not measure money, and it is not a forecast of your income."
+  },
+  "frame.told_elsewhere": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Some of what we found from this list is covered by a more exact description in this report, so we do not repeat it."
+  },
+  "frame.yogas_checked": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Our list has {total} such combinations, and we checked all of them in your chart."
+  },
+  "frame.quiet_periods": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Where none of our rules applies to a shorter period, we say nothing about it. Here that is so for the shorter periods of: {planets}."
+  },
+  "frame.not_money": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "An amount of money, or the date on which something happens."
+  },
+  "frame.not_work": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Whether a job or your own business suits you better, or where to put your money."
+  },
+  "frame.not_home": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "How to arrange your home (Vastu). The old texts disagree, and we do not know your home."
+  },
+  "frame.not_chapters": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "For your chart our rules had nothing clear to say in these chapters, so we left them out: {chapters}."
+  },
+  "frame.how_made": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Version {version} of this report, made on {date}. Zodiac: sidereal, Lahiri. Every point marked \"Helpful\", \"Needs care\" or \"Neutral\" names the places in your chart and the verses it rests on."
+  },
+  "frame.term_points": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "Point count (Ashtakavarga): an old method that gives every house a number of points. All twelve houses together have 337, so 28 is about the average. More than 30 points are counted as many, fewer than 25 as few."
+  },
+  "frame.term_d9": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "D9 chart (navamsha): a finer chart in which every sign is divided into nine parts."
+  },
+  "frame.range": {
+    "schema": 1,
+    "language": "en",
+    "kind": "frame",
+    "text": "about {from} to {to}"
+  },
+  "words.report": {
+    "schema": 1,
+    "language": "en",
+    "kind": "glossary",
+    "words": {
+      "area.earning": "Work and income",
+      "area.keeping": "Keeping money",
+      "area.home": "Home and vehicles",
+      "area.base": "You and your fortune",
+      "tag.helps": "Helpful",
+      "tag.limits": "Needs care",
+      "tag.neutral": "Neutral",
+      "label.now": "Now",
+      "label.combinations": "Wealth combinations",
+      "label.read_more": "Read more in",
+      "label.in_chart": "In your chart",
+      "label.source": "Source",
+      "label.sources_differ": "The sources differ.",
+      "label.money_houses": "Your money houses",
+      "label.terms": "Terms that come up later",
+      "label.planet": "Planet",
+      "label.sign": "Sign",
+      "label.house": "House",
+      "label.stands_for": "Stands for",
+      "label.lord": "Its lord",
+      "label.lord_in": "Lord stands in house",
+      "label.period": "Period",
+      "label.from": "From about",
+      "label.to": "To about",
+      "label.points": "points",
+      "label.strong": "strong",
+      "label.not_strong": "not strong",
+      "label.combust": "too close to the Sun",
+      "label.not_combust": "not too close to the Sun",
+      "label.d9": "D9 chart",
+      "work.bphs": "Brihat Parashara Hora Shastra",
+      "work.brihat_jataka": "Brihat Jataka",
+      "work.phaladeepika": "Phaladeepika",
+      "work.yajnavalkya": "Yajnavalkya Smriti",
+      "word.and": "and"
+    }
   }
 }

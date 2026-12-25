@@ -273,7 +273,7 @@ describe.runIf(existsSync(MORE))("the real answers of the second live test", () 
         ...{ isExact: true, offsetConfirmed: false, coversOutlook: true },
         mode: "live",
       } as const;
-      buildResult({ answers, window, ...more, birthMs: birthMs(wartime) });
+      buildResult({ plan: DHAN_YOG_PLAN, answers, window, ...more, birthMs: birthMs(wartime) });
     } catch (error) {
       verdict = String((error as AstrologyError).detail);
     }
@@ -335,7 +335,7 @@ describe.runIf(existsSync(SAVED))("the saved real answers", () => {
         ...{ isExact: true, offsetConfirmed: false, coversOutlook: true },
         mode: "live",
       } as const;
-      buildResult({ answers, window, ...more, birthMs: birthMs(birth) });
+      buildResult({ plan: DHAN_YOG_PLAN, answers, window, ...more, birthMs: birthMs(birth) });
     } catch (error) {
       // The code of the check only, never a paid value.
       verdict = String((error as AstrologyError).detail);

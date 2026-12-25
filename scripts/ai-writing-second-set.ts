@@ -1,10 +1,11 @@
 /**
- * The list of the second set's reading and the record of what was read. Nothing here can send:
- * only second-set-reading.ts does. See docs/second-set/implementation-plan.md section 11.
+ * The lists of what a second company's AI reads, and the record of what was read. Nothing here can
+ * send: only second-set-reading.ts does. See docs/second-set/implementation-plan.md section 11 and
+ * docs/phase-11/implementation-plan.md section 17.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { digest } from "@arthaveda/core";
+import { REPORT_TEXT_KEYS, digest } from "@arthaveda/core";
 import {
   createPrompts,
   readFindings,
@@ -24,32 +25,43 @@ import type { SavedAnswer } from "./ai-writing-runs.ts";
 
 export const MODEL = "openai/gpt-oss-120b" satisfies FreeModel;
 /** Approved. More needs a new approval. */
-export const MOST_SECOND_SET = 40;
-const MOST_READINGS = 20;
-const MOST_PLANTED = 4;
+export const READINGS = {
+  "second-set": { name: "second set", most: 40, mostReadings: 20, mostPlanted: 4 },
+  // No greeting: the first pairs with planted mistakes also test the connection.
+  "phase-11": { name: "phase 11", most: 20, mostReadings: 10, mostPlanted: 2 },
+} as const;
+export type Reading = keyof typeof READINGS;
+export const isReading = (value: string): value is Reading => Object.hasOwn(READINGS, value);
 const IN_A_GROUP = 8;
 const ROOT = resolve(import.meta.dirname, "..");
 const json = (file: string): unknown =>
   JSON.parse(readFileSync(resolve(ROOT, "content/writing", file), "utf8"));
 
-export function readSecondSet() {
+export function readSecondSet(reading: Reading = "second-set") {
   const workshop = readWorkshop();
-  const planted = json("second-set-planted.json") as PlantedFile;
+  // The texts of Phase 11 came later and have their own list, which also names the changed ones.
+  const newKeys =
+    reading === "phase-11"
+      ? (json("phase-11-texts.json") as readonly string[])
+      : workshop.newKeys.filter((key) => !REPORT_TEXT_KEYS.includes(key));
+  const planted = json(`${reading}-planted.json`) as PlantedFile;
   // Groups of texts that were corrected and are read once more. Only ever added to.
-  const again = json("second-set-again.json") as readonly (readonly string[])[];
+  const again = json(`${reading}-again.json`) as readonly (readonly string[])[];
   const prompts = createPrompts(workshop.library, workshop.files, planted.mistakes);
-  return { ...workshop, planted, again, prompts };
+  return { ...workshop, reading, newKeys, planted, again, prompts };
 }
 
 export type SecondSet = ReturnType<typeof readSecondSet>;
-export const READ_FILE = resolve(ROOT, "content/writing/second-set-read.json");
-export const readRecord = (): Record<string, string> =>
-  json("second-set-read.json") as Record<string, string>;
+export const readFileOf = (reading: Reading) =>
+  resolve(ROOT, `content/writing/${reading}-read.json`);
+export const readRecord = (reading: Reading = "second-set"): Record<string, string> =>
+  json(`${reading}-read.json`) as Record<string, string>;
 
 /** Every text that the second company reads, in groups of eight. */
-function groupsOf({ newKeys }: SecondSet): string[][] {
+function groupsOf({ reading, newKeys }: SecondSet): string[][] {
   // Changed in the second set, so they are read again as well.
-  const all = [...newKeys, "title.strengths_weaknesses", "period.second", "period.eleventh"];
+  const changed = ["title.strengths_weaknesses", "period.second", "period.eleventh"];
+  const all = reading === "second-set" ? [...newKeys, ...changed] : newKeys;
   const groups: string[][] = [];
   for (let at = 0; at < all.length; at += IN_A_GROUP) groups.push(all.slice(at, at + IN_A_GROUP));
   return groups;
@@ -70,9 +82,10 @@ export function addReadTexts(
   record: Readonly<Record<string, string>>,
 ): Record<string, string> {
   const added = { ...record };
+  const { name } = READINGS[files.reading];
   const keysOf = new Map<string, readonly string[]>([
-    ...groupsOf(files).map((keys, at) => [`second set L5 group ${at + 1}`, keys] as const),
-    ...files.again.map((keys, at) => [`second set L6 group ${at + 1}`, keys] as const),
+    ...groupsOf(files).map((keys, at) => [`${name} L5 group ${at + 1}`, keys] as const),
+    ...files.again.map((keys, at) => [`${name} L6 group ${at + 1}`, keys] as const),
   ]);
   const { lines } = secondSetList(files);
   for (const { line, inputChecksum, result } of answers) {
@@ -93,18 +106,21 @@ export const savedAnswers = (folder: string): SavedAnswer[] =>
 /** Place 1 is the greeting, then planted mistakes, then the texts, then corrected ones. */
 export function secondSetList(files: SecondSet): ApprovedList {
   const { prompts, planted, again } = files;
+  const { name, most, mostReadings, mostPlanted } = READINGS[files.reading];
   const groups = groupsOf(files);
-  if (groups.length > MOST_READINGS || planted.groups.length > MOST_PLANTED) {
+  if (groups.length > mostReadings || planted.groups.length > mostPlanted) {
     throw new Error("More lines than approved");
   }
-  const reading = (step: Step) => (keys: readonly string[], at: number) => {
+  const hasHello = files.reading === "second-set";
+  const reading = (wanted: Step) => (keys: readonly string[], at: number) => {
+    const step = wanted === "L4" && at === 0 && !hasHello ? "L1" : wanted;
     const { request, given } = prompts.secondReading({
       model: MODEL,
       keys,
-      isPlanted: step === "L4",
+      isPlanted: wanted === "L4",
     });
     return {
-      id: `second set ${step} group ${at + 1}`,
+      id: `${name} ${step} group ${at + 1}`,
       step,
       task: "second_reading" as const,
       about: `group ${at + 1}`,
@@ -113,19 +129,23 @@ export function secondSetList(files: SecondSet): ApprovedList {
     };
   };
   const drafts = [
-    {
-      id: "second set L1",
-      step: "L1" as const,
-      task: "hello" as const,
-      about: "one general sentence",
-      request: prompts.hello(MODEL),
-      read: (raw: string) => (readHello(raw) ? true : null),
-    },
+    ...(hasHello
+      ? [
+          {
+            id: `${name} L1`,
+            step: "L1" as const,
+            task: "hello" as const,
+            about: "one general sentence",
+            request: prompts.hello(MODEL),
+            read: (raw: string) => (readHello(raw) ? true : null),
+          },
+        ]
+      : []),
     ...planted.groups.map(reading("L4")),
     ...groups.map(reading("L5")),
     ...again.map(reading("L6")),
   ];
-  if (drafts.length > MOST_SECOND_SET) throw new Error("More lines than approved");
+  if (drafts.length > most) throw new Error("More lines than approved");
   const lines = drafts.map((draft, at): Line => ({
     ...draft,
     no: at + 1,
@@ -134,8 +154,7 @@ export function secondSetList(files: SecondSet): ApprovedList {
     language: null,
   }));
   // From the end, so that a place never belongs to a line and to the reserve in turn.
-  const free = MOST_SECOND_SET - lines.length;
-  const reserve = Array.from({ length: free }, (_, at) => MOST_SECOND_SET - at);
+  const reserve = Array.from({ length: most - lines.length }, (_, at) => most - at);
   return {
     lines,
     reserve: {
@@ -151,7 +170,7 @@ export function showResults(folder: string, files: SecondSet, list: ApprovedList
   const { planted, library } = files;
   const textOf = (key: string, language: "en" | "hi") => library.texts[key]![language];
   for (const answer of savedAnswers(folder)) {
-    const step = list.lines.find((l) => l.id === answer.line)?.step;
+    const line = list.lines.find((l) => l.id === answer.line);
     // What was made of it on the day, because corrected texts no longer fit its quotes.
     const result = answer.result as { findings?: readonly ReadingFinding[] } | true | null;
     if (result === null || result === true) {
@@ -159,7 +178,7 @@ export function showResults(folder: string, files: SecondSet, list: ApprovedList
       continue;
     }
     const findings = result.findings ?? [];
-    if (step === "L4") {
+    if (line?.step === "L4" || line?.step === "L1") {
       const at = Number(/group (\d+)$/.exec(answer.line)![1]) - 1;
       const mistakes = planted.mistakes.filter((m) => planted.groups[at]!.includes(m.key));
       const score = scoreReading(findings, mistakes, textOf);

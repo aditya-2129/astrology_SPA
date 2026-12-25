@@ -2,12 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_LIMITS, digest } from "@arthaveda/core";
 import { ORDER_NOTICE } from "@arthaveda/checkout";
-import {
-  DHAN_YOG_CONTENT,
-  MemoryRowStore,
-  type CommitFault,
-  type RowStore,
-} from "@arthaveda/database";
+import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
   MUMBAI,
@@ -22,7 +17,8 @@ import {
 import { parseSubmission } from "../../packages/checkout/src/input.ts";
 import { whatWasChosen } from "../../packages/checkout/src/services/place-order.ts";
 import { publish, reviewed } from "./config-fixture.ts";
-import { OWNER, publishedContent } from "./content-store-fixture.ts";
+import { OWNER, SET, contentOf } from "./content-store-fixture.ts";
+import { PUBLISHED } from "./published-fixture.ts";
 
 const ORDER_TABLES = ["orders", "jobs", "access_tokens", ...PERSONAL_TABLES];
 const counts = (f: CheckoutFixture) => ORDER_TABLES.map((t) => f.rows(t).length);
@@ -67,6 +63,7 @@ describe("ordering without an account (A)", () => {
       placedAt: "2026-12-23T12:00:00.000Z",
       status: "received",
       canCancel: true,
+      hasReport: false,
     });
     expect(f.rows("customers")[0]).toMatchObject({ status: "provisional" });
     expect(f.rows("customers")[0]).not.toHaveProperty("authUserId");
@@ -80,17 +77,19 @@ describe("ordering without an account (A)", () => {
     for (const table of ["feature_flags", "languages", "service_providers"]) {
       expect(steps.filter((step) => step === `list ${table} `)).toHaveLength(1);
     }
-    expect(steps.length).toBeLessThan(25);
+    // The three definitions and the texts are read once too.
+    expect(steps.length).toBeLessThan(40);
   });
 
   it("closes the form while a text that every report needs is withdrawn", async () => {
     const f = await checkoutFixture();
-    const { owner } = await publishedContent(f.store, DHAN_YOG_CONTENT);
+    const { owner } = contentOf(f.store);
     const [first, second] = [new Shopper(f), new Shopper(f)];
     const { ref } = (await first.start()).data;
     expect((await first.submit(ref)).status).toBe(200);
     expect(JSON.parse(String(f.rows("orders")[0]!.snapshotJson))).toMatchObject({
-      content: { set: DHAN_YOG_CONTENT, release: 1 },
+      content: { set: SET, release: 1 },
+      definitions: PUBLISHED.definitions.pins,
     });
     const open = (await second.start()).data;
     for (const item of await owner.listItems()) {
