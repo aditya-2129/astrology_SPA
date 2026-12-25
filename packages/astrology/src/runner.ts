@@ -44,13 +44,7 @@ import { prepareCall, sendCall, type Sender } from "./connection.ts";
 import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.ts";
 import { mustFit } from "./fit.ts";
 import { type DashaPeriod, type OperationInput } from "./input.ts";
-import {
-  estimatePlan,
-  outlookPeriods,
-  planFor,
-  type Estimate,
-  type PlanSlot,
-} from "./plan.ts";
+import { estimatePlan, outlookPeriods, planFor, type Estimate, type PlanSlot } from "./plan.ts";
 import { isSimulatedSender } from "./senders/simulated.ts";
 import {
   DEFAULT_TIMEOUT_MS,

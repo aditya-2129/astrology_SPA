@@ -253,6 +253,26 @@ describe("at the same moment (W)", () => {
     expect(await correct(g.store)).toBe("too_late");
   });
 
+  it("the clean-up on the last day wins against a correction", async () => {
+    const w = world();
+    const { order } = await w.order();
+    // One second before the details are due, and the clean-up runs one second later.
+    w.clock.advanceSeconds(180 * 86_400 - 1);
+    const cleanUp = async () => {
+      w.clock.advanceSeconds(31 * 86_400);
+      await runRetention(
+        { store: scopedStore(w.store, "retention"), clock: w.clock },
+        { apply: true, requestId: "cli_t" },
+      );
+    };
+    const outcome = await refused(
+      w.correct(order.$id, { birthTime: "05:10" }, racing(w.store, cleanUp)),
+    );
+    expect(["stale", "too_late"]).toContain(outcome);
+    expect(w.rows("birth_profiles")).toHaveLength(1);
+    expect(w.rows("birth_profiles")[0]).toMatchObject({ subjectSealed: null, isActive: false });
+  });
+
   it("after a correction, cancelling and the clean-up still empty everything", async () => {
     for (const how of ["cancel", "clean-up"] as const) {
       const g = await checkoutFixture();

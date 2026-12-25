@@ -8,138 +8,25 @@
  *
  * It takes APPWRITE_PROJECT_ID and APPWRITE_API_KEY, and never shows, saves or logs them.
  */
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ADMIN_TEAM_ID, digest } from "@arthaveda/core";
-import { DATABASE_ID, type TableId } from "@arthaveda/database";
-import { createAppwriteRowStore } from "@arthaveda/database/appwrite";
-import { createGatedHostedClients, runCli } from "@arthaveda/infrastructure/operator";
-import { ACCOUNT_TABLES } from "./accounts-hosted-checks.ts";
-import { Refusal, checkTypedKey, readTarget } from "./admin-hosted-local-server.ts";
+import { Refusal } from "./admin-hosted-local-server.ts";
 import {
   CALCULATION_TABLES,
   isCalculationTable,
   runCalculationChecks,
 } from "./astrology-hosted-checks.ts";
-import { PERSONAL_TABLES, removeRows, type MadeRow } from "./checkout-hosted-checks.ts";
+import { openHostedSession, patiently, reportFailure } from "./hosted-session.ts";
 
-const ENDPOINT = "https://sgp.cloud.appwrite.io/v1";
 const DIST = resolve(import.meta.dirname, "../dist");
 const ROWS = resolve(DIST, "astrology-hosted-rows.jsonl");
 const RESULTS = resolve(DIST, "astrology-hosted-results.json");
-const COUNTED: readonly TableId[] = [
-  ...PERSONAL_TABLES,
-  ...ACCOUNT_TABLES,
-  "orders",
-  "jobs",
-  "access_tokens",
-  "usage_counters",
-  "settings",
-  "feature_flags",
-  "languages",
-  "products",
-];
-
-const notedRows = (): MadeRow[] =>
-  existsSync(ROWS)
-    ? readFileSync(ROWS, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as MadeRow)
-    : [];
-
-/** Reads only. One lost connection must not cost the results of a whole run. */
-async function patiently<T>(read: () => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await read();
-    } catch (error) {
-      if (attempt === 4) throw error;
-      await new Promise((done) => setTimeout(done, attempt * 1000));
-    }
-  }
-}
-
-/** A name and a number at most: the message or the request could hold the key. */
-function kindOf(error: unknown): string {
-  const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown };
-  const plain = (value: unknown) => /^[A-Za-z0-9_]{1,40}$/.test(String(value));
-  return [name, code].filter((v) => v !== undefined && plain(v)).join(" ") || "unknown";
-}
-
 async function main(): Promise<void> {
   if (process.argv.slice(2).join(" ") !== "--hosted --from-env") {
     throw new Refusal("Use exactly: node scripts/astrology-hosted.ts --hosted --from-env");
   }
   mkdirSync(DIST, { recursive: true });
-  const projectId = process.env.APPWRITE_PROJECT_ID ?? "";
-  const target = readTarget(["--hosted", "--project", projectId], {
-    ARTHAVEDA_INFRA_ENDPOINT: ENDPOINT,
-    ARTHAVEDA_INFRA_PROJECT_ID: projectId,
-  });
-  const key = checkTypedKey(process.env.APPWRITE_API_KEY ?? "", undefined);
-  const env = (allow: "read" | "apply") => ({
-    ARTHAVEDA_INFRA_ENDPOINT: target.endpoint,
-    ARTHAVEDA_INFRA_PROJECT_ID: target.projectId,
-    ARTHAVEDA_INFRA_API_KEY: key,
-    ARTHAVEDA_INFRA_ALLOW: allow,
-  });
-  const cli = async (allow: "read" | "apply", command: string, ...more: string[]) => {
-    const { exitCode, output } = await runCli(
-      [command, "--target", "hosted", "--project", projectId, ...more],
-      { env: env(allow) },
-    );
-    if (exitCode !== 0) {
-      throw new Refusal(`Stopped at "${command}": ${String(output.code ?? "drift")}.`);
-    }
-    return output;
-  };
-  const clients = await createGatedHostedClients({
-    command: "plan",
-    target: "hosted",
-    project: projectId,
-    env: env("read"),
-  });
-  const rows = createAppwriteRowStore(clients.tablesDb, DATABASE_ID);
-
-  /** Counts and one digest, so the result shows a change without naming anyone. */
-  const look = async () => {
-    const counts = await Promise.all(
-      COUNTED.map(async (tableId) => {
-        const { total } = await patiently(() =>
-          clients.tablesDb.listRows({ databaseId: DATABASE_ID, tableId, total: true }),
-        );
-        return [tableId, total] as const;
-      }),
-    );
-    const { memberships } = await patiently(() =>
-      clients.teams.listMemberships({ teamId: ADMIN_TEAM_ID }),
-    );
-    const members = memberships.map(
-      (m) => `${m.$id}:${m.userId}:${m.roles.join("+")}:${m.confirm}`,
-    );
-    return {
-      rows: Object.fromEntries(counts),
-      users: await clients.countUsers().catch(() => "not readable with this key"),
-      admins: memberships.length,
-      adminsDigest: digest(members.sort().join("\n")).slice(0, 16),
-    };
-  };
-  const cleanUp = async () => {
-    const { removed, left } = await removeRows(notedRows().reverse(), ({ table, rowId }) =>
-      clients.tablesDb.deleteRow({ databaseId: DATABASE_ID, tableId: table, rowId }),
-    );
-    if (left.length === 0) rmSync(ROWS, { force: true });
-    else writeFileSync(ROWS, left.map((row) => `${JSON.stringify(row)}\n`).join(""));
-    return { removed, left: left.length };
-  };
+  const { cli, clients, rows, look, cleanUp } = await openHostedSession(ROWS);
 
   console.log("A1. Looking, without changing anything ...");
   const plan = await cli("read", "plan");
@@ -209,11 +96,4 @@ async function main(): Promise<void> {
   if (passed !== results.length || cleaned.left > 0 || !clean) process.exitCode = 1;
 }
 
-main().catch((error: unknown) => {
-  // Any other error could carry a request, and so the key.
-  console.error(
-    error instanceof Refusal ? error.message : `It stopped with an error (${kindOf(error)}).`,
-  );
-  console.error("It is safe to run again.");
-  process.exitCode = 1;
-});
+main().catch(reportFailure);

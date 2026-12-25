@@ -8,6 +8,9 @@ import {
   TITHIS,
   YOGAS,
   buildResult,
+  mustFit,
+  prepareCall,
+  sendCall,
   createSimulatedSender,
   expectedFindings,
   mustBeComplete,
@@ -15,7 +18,10 @@ import {
   omittedWithoutTime,
   runCalculation,
   settleBirth,
+  type BirthInput,
   type CalculationResult,
+  type OperationKey,
+  type Positions,
   type Finding,
   type ResultInput,
   type SavedAnswer,
@@ -23,7 +29,7 @@ import {
 import { birthMs, type TimeMargin } from "@arthaveda/core";
 import { readBirthOf, scopedStore, type MadeUpBirth } from "@arthaveda/database";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
-import { BIRTH, LEASE, TOWN, astrologyFixture } from "./astrology-fixture.ts";
+import { BIRTH, LEASE, NOW, TOWN, astrologyFixture } from "./astrology-fixture.ts";
 
 async function calculate(birth: MadeUpBirth) {
   const f = astrologyFixture();
@@ -242,6 +248,42 @@ describe("answers that contradict each other (F)", () => {
       answers: new Map([...input.answers].map(([k, v]) => [k, { ...v, sourceVersion: "x" }])),
     };
     expect(detailOf(() => buildResult(version))).toBe("result_source");
+  });
+
+  it("one moved planet, or a part of another person, does not fit", async () => {
+    const birth: BirthInput = {
+      ...{ year: 1987, month: 11, day: 23, hour: 4, minute: 47 },
+      ...{ latitude: 21.17, longitude: 72.83, timezone: 5.5 },
+    };
+    const someone: BirthInput = { ...birth, year: 1975, month: 4, day: 9, hour: 13 };
+    const answer = async (key: OperationKey, of: BirthInput) => {
+      const question = { kind: "birth", birth: of } as const;
+      const call = prepareCall(key, question, { mode: "simulated", nowMs: Date.parse(NOW) });
+      return (await sendCall(call, createSimulatedSender(), 1_000)).value;
+    };
+    const planets = (await answer("planets", birth)) as Positions;
+    const moved = (by: number): Positions => ({
+      ...planets,
+      planets: planets.planets.map((p) =>
+        p.planet === "Moon" ? { ...p, degree: (p.degree + by) % 360 } : p,
+      ),
+    });
+    const fits = (key: OperationKey, value: unknown) =>
+      detailOf(() => mustFit(key, value, { birth, planets }));
+    expect([1, 0.1, 0.001].map((by) => fits("planets", moved(by)))).toEqual([
+      "planet_differs",
+      "planet_differs",
+      "accepted",
+    ]);
+    for (const [key, code] of [
+      ["sarvashtak", "points_differ"],
+      ["shadbala", "strength_differs"],
+      ["major_vdasha", "period"],
+      ["horo_chart_d9", "chart_differs"],
+    ] as const) {
+      expect(fits(key, await answer(key, birth)), key).toBe("accepted");
+      expect(fits(key, await answer(key, someone)), key).toContain(code);
+    }
   });
 
   it("a missing or additional part is never passed over", async () => {

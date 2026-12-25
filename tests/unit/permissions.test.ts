@@ -163,4 +163,35 @@ describe("permissions, storage, team, and function settings (T-D1 to T-D6)", () 
       }
     }
   });
+
+  it("lets the reader of birth details open one by its ID, and nothing else (Phase 08)", async () => {
+    const reader = scopedStore(new MemoryRowStore(), "birth_reader");
+    await expect(reader.get("birth_profiles", "missing")).resolves.toBeNull();
+    for (const table of APPROVED_TABLE_IDS) {
+      await expect(reader.list(table, {}), table).rejects.toMatchObject({
+        code: "forbidden_table",
+      });
+      const change = [{ kind: "update", table, rowId: "x", data: {} }] as const;
+      await expect(reader.commit(change), table).rejects.toMatchObject({ code: "forbidden_table" });
+      if (table === "birth_profiles") continue;
+      await expect(reader.get(table, "x"), table).rejects.toMatchObject({
+        code: "forbidden_table",
+      });
+    }
+    const correction = scopedStore(new MemoryRowStore(), "birth_correction");
+    for (const table of ["customers", "consents", "access_tokens", "provider_usage"] as const) {
+      await expect(correction.get(table, "x")).rejects.toMatchObject({ code: "forbidden_table" });
+    }
+    for (const table of ["orders", "jobs", "birth_profiles"] as const) {
+      await expect(correction.list(table, {})).rejects.toMatchObject({ code: "forbidden_table" });
+    }
+    await expect(correction.list("calculation_cache", {})).rejects.toMatchObject({
+      code: "forbidden_table",
+    });
+    // The engine that calculates still cannot open them.
+    const engine = scopedStore(new MemoryRowStore(), "calculation");
+    await expect(engine.get("birth_profiles", "x")).rejects.toMatchObject({
+      code: "forbidden_table",
+    });
+  });
 });

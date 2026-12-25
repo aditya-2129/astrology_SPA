@@ -45,7 +45,7 @@ export const isCalculationTable = (resourceKey: string) =>
   );
 
 /** Belongs to nobody. */
-const BIRTH: MadeUpBirth = {
+export const BIRTH: MadeUpBirth = {
   birthDate: "1990-05-10",
   birthTime: "19:55",
   town: {
@@ -61,8 +61,8 @@ const BIRTH: MadeUpBirth = {
     townsVersion: "check",
   },
 };
-const DAY = 86_400;
-const LEASE = 1_080;
+export const DAY = 86_400;
+export const LEASE = 1_080;
 const CALL = {
   slot: "planets",
   providerKey: "astrologyapi",
@@ -119,6 +119,7 @@ function worldFor(input: CheckInput, tag: string, month: number) {
     ...seen,
     store,
     clock,
+    keys,
     logs,
     jobs,
     rowsOf,
@@ -166,12 +167,15 @@ function worldFor(input: CheckInput, tag: string, month: number) {
     },
   };
 }
-type World = ReturnType<typeof worldFor>;
+export type World = ReturnType<typeof worldFor>;
 
-const askedTwice = (sender: SimulatedSender) =>
+export const askedTwice = (sender: SimulatedSender) =>
   new Set(sender.requests).size !== sender.requests.length;
 
-export async function runCalculationChecks(input: Omit<CheckInput, "site" | "headStartMs">) {
+export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs">;
+
+/** Gives each check a world of its own and runs them. */
+export function checksOn(input: CalculationCheckInput) {
   const tag = randomBytes(4).toString("hex");
   const measured: Record<string, number> = {};
   let months = 0;
@@ -197,7 +201,23 @@ export async function runCalculationChecks(input: Omit<CheckInput, "site" | "hea
     }
   }
 
-  const checks = [
+  /** Three at a time: quick, and without adding much load of its own. */
+  async function runAll(checks: readonly (() => Promise<CheckResult>)[]) {
+    const results: CheckResult[] = [];
+    const waiting = [...checks];
+    const worker = async () => {
+      for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await next());
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    results.sort((a, b) => a.id.localeCompare(b.id));
+    return { results, measured };
+  }
+  return { tag, measured, check, runAll };
+}
+
+export async function runCalculationChecks(input: CalculationCheckInput) {
+  const { tag, measured, check, runAll } = checksOn(input);
+  return runAll([
     () =>
       check("G1", "A whole report: every call once, saved, encrypted, counted", async (w) => {
         const { order } = await w.order();
@@ -372,15 +392,5 @@ export async function runCalculationChecks(input: Omit<CheckInput, "site" | "hea
         expect(counts.held === 1 && sender.requests.length === 0, "sent_although_off");
         expect((await w.rowsOf("provider_usage")).length === 0, "reserved");
       }),
-  ];
-
-  // Three at a time: quick, and without adding much load of its own.
-  const results: CheckResult[] = [];
-  const waiting = [...checks];
-  const worker = async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await next());
-  };
-  await Promise.all([worker(), worker(), worker()]);
-  results.sort((a, b) => a.id.localeCompare(b.id));
-  return { results, measured };
+  ]);
 }
