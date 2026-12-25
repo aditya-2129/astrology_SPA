@@ -15,7 +15,7 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 | functions/report-engine | Synthetic report-engine Function scaffold, environment validation, checkpointed handler and the optional calculation stage. |
 | functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
 | content | Non-secret configuration seed (`configuration/seed.json`). |
-| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the Appwrite checks of guest orders and customer accounts (`checkout-hosted*.ts`, `accounts-hosted*.ts`), of calculations (`astrology-hosted*.ts`), the paid live test that needs its own approval (`astrology-live-check*.ts`, never run) and the made-up WhatsApp sender (`whatsapp-sim.ts`). |
+| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the Appwrite checks of guest orders and customer accounts (`checkout-hosted*.ts`, `accounts-hosted*.ts`), of calculations (`astrology-hosted*.ts`), the paid live test that needs its own approval (`astrology-live-check*.ts`, run once) and the made-up WhatsApp sender (`whatsapp-sim.ts`). |
 | tests | Vitest cases, Node network guards, production output checks and Playwright browser tests. |
 | docs | Setup, architecture, developer workflow, Phase 02 to 07 design/evidence and validation guidance. |
 | .github/workflows | Repeatable CI checks with no provider credentials. |

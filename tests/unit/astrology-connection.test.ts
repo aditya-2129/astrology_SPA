@@ -181,14 +181,14 @@ describe("nothing is sent (group D)", () => {
     expect(await attempt("planets", { ...simulated, settings: off })).toBe(
       "operation_disabled:switched_off",
     );
-    // Live use needs a live check, and no operation has one.
+    // A real answer passed every check. That is no permission to use the service.
     for (const key of Object.keys(OPERATIONS)) {
       expect(await codeOf(() => assertCallable(key, "live")), key).toBe(
-        "operation_disabled:not_checked",
+        "operation_disabled:live_not_approved",
       );
     }
     expect(await attempt("planets", { ...live, liveTest: undefined })).toBe(
-      "operation_disabled:not_checked",
+      "operation_disabled:live_not_approved",
     );
     expect(await attempt("planets", { ...live, settings: off })).toBe(
       "operation_disabled:switched_off",

@@ -6,6 +6,7 @@
 import { canonicalJson, digest } from "@arthaveda/core";
 import type { ProviderRequest } from "../catalogue.ts";
 import { MAX_ANSWER_BYTES, SendFailure, type ProviderReply, type Sender } from "../connection.ts";
+import { dividedSign, type DIVISIONS } from "../fit.ts";
 import {
   ASHTAKVARGA_TOTALS,
   DASHA_YEAR_DAYS,
@@ -271,8 +272,8 @@ function answerFor({ path, body }: ProviderRequest): unknown {
         };
       });
     case "horo_chart": {
-      const parts = Number(part!.slice(1));
-      const inChart = (degree: number) => Math.floor((degree * parts) / 30) % 12;
+      const key = `horo_chart_${part!.toLowerCase()}` as keyof typeof DIVISIONS;
+      const inChart = (degree: number) => dividedSign(key, degree);
       return SIGNS.map((_, step) => {
         const sign = (inChart(degrees.Ascendant) + step) % 12;
         const here = PLANETS.filter((p) => inChart(degrees[p]) === sign);

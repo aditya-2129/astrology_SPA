@@ -57,7 +57,7 @@ export function prepareCall<K extends OperationKey>(
     readonly mode: CallMode;
     readonly nowMs: number;
     readonly settings?: OperationSettings;
-    /** The operator's live test tries operations that have no live status yet. */
+    /** The operator's live test may ask although live use is not approved. */
     readonly liveTest?: boolean;
   },
 ): PreparedCall<K> {

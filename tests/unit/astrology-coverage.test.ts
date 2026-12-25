@@ -54,7 +54,7 @@ describe("coverage list", () => {
     for (const key of OPERATION_KEYS) {
       const operation = OPERATIONS[key];
       // Only the owner-approved live test may change this, together with its record.
-      expect(operation.verification, key).toBe("simulated");
+      expect(operation.verification, key).toBe("live");
       expect(
         samples.some((name) => key.startsWith(name)),
         key,

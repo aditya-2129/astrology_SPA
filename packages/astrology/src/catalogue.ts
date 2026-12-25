@@ -57,7 +57,8 @@ const birth = {
   needsBirthTime: true,
   validFor: "always",
   languages: "eight",
-  verification: "simulated",
+  // The approved live test of 25 December 2026. See docs/phase-07/verification.md.
+  verification: "live",
   checkVersion: 1,
 } as const;
 const english = { ...birth, languages: "english" } as const;

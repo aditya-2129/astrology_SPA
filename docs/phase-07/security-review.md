@@ -2,7 +2,7 @@
 
 25 December 2026. Code reading and tests on this computer with made-up births and simulated answers. Two independent reviewers, who had not written the code, read the whole change against [the plan](implementation-plan.md): one for money and simultaneous work, one for privacy, untrusted answers and access. They proved suspicions with small scripts. The writer fixed the findings, and the reviewers then tried to break the fixes: the money fixes once, the others twice. The last small fixes (R18 to R20) are tested, but not reviewed again.
 
-**Result: no high finding. Six medium and fourteen low findings. All are fixed, except the parts listed as accepted below.** AstrologyAPI was never called.
+**Result: no high finding. Six medium and fourteen low findings. All are fixed, except the parts listed as accepted below.** AstrologyAPI was not called during the review. The [live test](verification.md#live-test) came afterwards. The small change that followed it was tested, but not reviewed.
 
 ## Findings
 
@@ -36,7 +36,7 @@
 - Birth details, the token and guessable digests were not found in any row, log or error after nine kinds of failure.
 - The token goes to one fixed address only. Redirects are not followed.
 - Broken, huge and hostile answers are refused safely.
-- No setting can start real calls: the product knows only `off` and `simulated`, and no operation is marked as checked live.
+- No setting can start real calls: the product knows only `off` and `simulated`, and a fixed lock in the code refuses live use.
 - Saved answers are encrypted, belong to one order, and are emptied with the birth details.
 - 1,500 made-up births and 72,000 comparisons of the ascendant: no correct answer refused.
 
@@ -50,15 +50,15 @@
 
 ## Open
 
-| ID  | Risk                                                                                                                                                                                   | Before               |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| O1  | No real answer was ever seen. Field forms, division rules of the charts, prices and errors come from documentation. A difference holds orders and does not make wrong reports          | Live use             |
-| O2  | The terms do not clearly allow selling reports made from the answers, or keeping them for 210 days. See [the plan](implementation-plan.md#may-we-sell-reports-made-from-their-answers) | Live use             |
-| O3  | AstrologyAPI says it does not keep the details of such calls, but not whether its logs do, or in which country they are processed. The privacy notice must name them                   | Real customers       |
-| O4  | The limits count list prices without GST, and nothing compares them with the real wallet                                                                                               | Live use             |
-| O5  | A phrase of up to four words can still pass as a name. Whoever writes the report must treat every value as data, never as an instruction                                               | Phases 10 and 11     |
-| O6  | There is no alert and no screen for held orders. An operator releases them with code                                                                                                   | Phase 18             |
-| O7  | An order held for months and then released keeps its details only until day 210, so the customer may have a few days to read the report                                                | Phase 17             |
-| O8  | An order that waits 30 days for a budget is closed by the clean-up, like any unfinished order                                                                                          | Live use             |
-| O9  | On Appwrite the server key can reach every table. The narrow access is enforced in our code only                                                                                       | Known since Phase 02 |
-| O10 | The clean-up does not run by itself                                                                                                                                                    | Real customers       |
+| ID  | Risk                                                                                                                                                                                           | Before               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| O1  | Real answers were seen for one made-up birth only. Other births, old dates, other countries and most errors come from documentation. A difference holds orders and does not make wrong reports | Live use             |
+| O2  | The terms do not clearly allow selling reports made from the answers, or keeping them for 210 days. See [the plan](implementation-plan.md#may-we-sell-reports-made-from-their-answers)         | Live use             |
+| O3  | AstrologyAPI says it does not keep the details of such calls, but not whether its logs do, or in which country they are processed. The privacy notice must name them                           | Real customers       |
+| O4  | The limits count list prices without GST. The real charge of the live test was not compared with the wallet yet                                                                                | Live use             |
+| O5  | A phrase of up to four words can still pass as a name. Whoever writes the report must treat every value as data, never as an instruction                                                       | Phases 10 and 11     |
+| O6  | There is no alert and no screen for held orders. An operator releases them with code                                                                                                           | Phase 18             |
+| O7  | An order held for months and then released keeps its details only until day 210, so the customer may have a few days to read the report                                                        | Phase 17             |
+| O8  | An order that waits 30 days for a budget is closed by the clean-up, like any unfinished order                                                                                                  | Live use             |
+| O9  | On Appwrite the server key can reach every table. The narrow access is enforced in our code only                                                                                               | Known since Phase 02 |
+| O10 | The clean-up does not run by itself                                                                                                                                                            | Real customers       |

@@ -36,32 +36,33 @@ export interface EarlierAnswers {
 }
 
 type Division = (sign: number, part: number) => number;
-/** Counts on through the zodiac without a break. For the ninth part it is the only rule. */
-const onwards =
-  (parts: number): Division =>
-  (sign, part) =>
-    sign * parts + part;
 /** Aries is 0 and counts as an odd sign. */
 const isOdd = (sign: number) => sign % 2 === 0;
 const LEO = 4;
 const CANCER = 3;
 
-/**
- * Schools divide a sign differently, and their documentation does not say which rule they use.
- * One known rule must explain all ten points. The live test shows which one it is.
- */
-const DIVISIONS: Partial<Record<OperationKey, readonly [number, readonly Division[]]>> = {
-  horo_chart_d2: [2, [(sign, part) => (isOdd(sign) === (part === 0) ? LEO : CANCER), onwards(2)]],
-  horo_chart_d4: [4, [(sign, part) => sign + part * 3, onwards(4)]],
-  horo_chart_d9: [9, [onwards(9)]],
-  horo_chart_d10: [10, [(sign, part) => sign + part + (isOdd(sign) ? 0 : 8), onwards(10)]],
-};
+/** The usual rules of Parashara. In the live test they explained all ten points of each chart. */
+export const DIVISIONS = {
+  horo_chart_d2: [2, (sign, part) => (isOdd(sign) === (part === 0) ? LEO : CANCER)],
+  horo_chart_d4: [4, (sign, part) => sign + part * 3],
+  // Counts on through the zodiac without a break.
+  horo_chart_d9: [9, (sign, part) => sign * 9 + part],
+  horo_chart_d10: [10, (sign, part) => sign + part + (isOdd(sign) ? 0 : 8)],
+} as const satisfies Partial<Record<OperationKey, readonly [number, Division]>>;
+type DividedChart = keyof typeof DIVISIONS;
+const isDivided = (key: OperationKey): key is DividedChart => Object.hasOwn(DIVISIONS, key);
+
+/** The sign a degree falls into in a divided chart. Aries is 0. */
+export function dividedSign(key: DividedChart, degree: number): number {
+  const [parts, rule] = DIVISIONS[key];
+  const whole = Math.floor(degree / 30);
+  return rule(whole, Math.floor(((degree - whole * 30) * parts) / 30)) % 12;
+}
 /** On a border, rounding may put a point on either side. */
 const BORDER = 0.001;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function chartFits(chart: DivisionalChart, from: Positions, key: OperationKey): boolean {
-  const [parts, rules] = DIVISIONS[key]!;
+function chartFits(chart: DivisionalChart, from: Positions, key: DividedChart): boolean {
   const points: readonly (readonly [number, Sign])[] = [
     [from.ascendant.degree, chart.ascendant],
     ...from.planets.map(({ planet, degree }) => {
@@ -69,13 +70,9 @@ function chartFits(chart: DivisionalChart, from: Positions, key: OperationKey): 
       return [degree, house.sign] as const;
     }),
   ];
-  return rules.some((rule) =>
-    points.every(([degree, sign]) =>
-      [degree, degree - BORDER, degree + BORDER].some((near) => {
-        const at = (near + 360) % 360;
-        const whole = Math.floor(at / 30);
-        return SIGNS[rule(whole, Math.floor(((at - whole * 30) * parts) / 30)) % 12] === sign;
-      }),
+  return points.every(([degree, sign]) =>
+    [degree, degree - BORDER, degree + BORDER].some(
+      (near) => SIGNS[dividedSign(key, (near + 360) % 360)] === sign,
     ),
   );
 }
@@ -114,7 +111,7 @@ export function mustFit(key: OperationKey, value: unknown, earlier: EarlierAnswe
     return;
   }
   if (!planets) return;
-  if (DIVISIONS[key]) {
+  if (isDivided(key)) {
     must(chartFits(value as DivisionalChart, planets, key), "chart_differs");
   } else if (key === "bhavabala") {
     // Whole signs: their sample has every house in the middle of its sign.

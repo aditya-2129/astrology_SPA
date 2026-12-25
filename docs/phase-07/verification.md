@@ -1,6 +1,6 @@
 # Phase 07 | Verification
 
-**Status, 25 December 2026: built and checked with made-up births and simulated answers, on this computer and on `arthaveda-dev`. AstrologyAPI was never called and nothing was paid, so live sign-off stays open. The calculation is off by default and nothing is deployed.**
+**Status, 25 December 2026: built and checked with made-up births and simulated answers, on this computer and on `arthaveda-dev`. The approved live test then asked the real AstrologyAPI 19 times with a made-up birth, and every answer passed. The real charge is not compared yet, and the terms do not clearly allow selling reports. The product makes no real calls, the calculation is off by default and nothing is deployed.**
 
 ## Final local run
 
@@ -8,7 +8,7 @@
 
 | Part                                                                   | Result                                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Unit and integration tests                                             | 1,111 passed in 89 files                                                    |
+| Unit and integration tests                                             | 1,112 passed in 89 files                                                    |
 | Production browser tests                                               | 60 passed: 27 on a phone size, 27 on a desktop size, 6 local hosted sign-in |
 | Browser tests in development mode                                      | 27 on a phone size and 27 on a desktop size passed                          |
 | ESLint, Prettier, route types, both TypeScript projects                | Passed                                                                      |
@@ -18,16 +18,16 @@ The lockfile gained only the new workspace, no outside package. No clean install
 
 ## Checklist
 
-| Roadmap item                                                      | Evidence                                                                                                                                                                             |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sign-in with a wallet, terms, reuse                               | [Plan, feasibility](implementation-plan.md#1-feasibility), from official pages. **The terms do not clearly allow our use.** The question to AstrologyAPI is drafted and was not sent |
-| Inventory of what they offer, languages and gaps                  | [Plan](implementation-plan.md#what-they-offer)                                                                                                                                       |
-| Inputs, outputs, cost, dependencies and version of each operation | [Coverage](coverage.md). `astrology-coverage.test.ts` keeps it equal to the code                                                                                                     |
-| Server-only connection, simulated answers, checks, errors         | `astrology-answers.test.ts`, `astrology-connection.test.ts`, `boundaries.test.ts`, `tests/build.mjs`                                                                                 |
-| Call plan and estimate before any request                         | `astrology-runner.test.ts`, `astrology-budget.test.ts`. No page searches for places yet                                                                                              |
-| Approved live budget, real answers and charges compared           | **Open.** The tool exists, is tested with a stand-in and was never run                                                                                                               |
-| Saved answers, usage, time limits, few repeats                    | `astrology-answers-saved.test.ts`, `astrology-runner.test.ts`, `retention.test.ts`                                                                                                   |
-| **Exit check**                                                    | Published in [coverage](coverage.md): no operation is checked live. Disabled operations and used-up budgets stop before a request, locally and on Appwrite (G5, G6)                  |
+| Roadmap item                                                      | Evidence                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in with a wallet, terms, reuse                               | [Plan, feasibility](implementation-plan.md#1-feasibility), from official pages. **The terms do not clearly allow our use.** The question to AstrologyAPI is drafted and was not sent  |
+| Inventory of what they offer, languages and gaps                  | [Plan](implementation-plan.md#what-they-offer)                                                                                                                                        |
+| Inputs, outputs, cost, dependencies and version of each operation | [Coverage](coverage.md). `astrology-coverage.test.ts` keeps it equal to the code                                                                                                      |
+| Server-only connection, simulated answers, checks, errors         | `astrology-answers.test.ts`, `astrology-connection.test.ts`, `boundaries.test.ts`, `tests/build.mjs`                                                                                  |
+| Call plan and estimate before any request                         | `astrology-runner.test.ts`, `astrology-budget.test.ts`. No page searches for places yet                                                                                               |
+| Approved live budget, real answers and charges compared           | Approved up to ₹3.00. [All 14 operations answered as expected](#live-test). **Open:** comparing the real charge                                                                       |
+| Saved answers, usage, time limits, few repeats                    | `astrology-answers-saved.test.ts`, `astrology-runner.test.ts`, `retention.test.ts`                                                                                                    |
+| **Exit check**                                                    | Published in [coverage](coverage.md): all 14 operations in the code are checked live. Disabled operations and used-up budgets stop before a request, locally and on Appwrite (G5, G6) |
 
 Wrong, incomplete, slow and lost answers, repeated runs, two workers at the same moment, disabled operations and used-up budgets are all tested. The database is made to fail at every save and every read of a report: no request was ever sent twice.
 
@@ -54,9 +54,30 @@ The [independent review](security-review.md) found twenty defects over three rou
 
 After this run, only small checks of place names, place input and far northern births changed ([R18 to R20](security-review.md#findings)). They do not touch the database.
 
+## Live test
+
+25 December 2026, 02:47 UTC, approved by the owner up to ₹3.00. `scripts/astrology-live-check.ts` ran once, for about two seconds, with the made-up birth from [the plan](implementation-plan.md#14-optional-live-test-calls). It cannot run again on this computer. 19 requests, at most ₹1.86 at list prices without GST. The raw answers stay on this computer, outside Git.
+
+| No.   | Asked                                 | Result                                                                                       |
+| ----- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1     | `birth_details` with a made-up token  | Refused with 401, as expected                                                                |
+| 2     | `birth_details`                       | The wallet token works. Lahiri Ayanamsha, 0.004 degrees from our value                       |
+| 3-4   | `astro_details`, `planets`            | They describe the same chart. Sun 0.006 and ascendant 0.002 degrees from our own calculation |
+| 5-8   | `horo_chart` D2, D4, D9, D10          | All ten points follow the usual Parashara rules                                              |
+| 9-11  | `shadbala`, `bhavabala`, `sarvashtak` | Sums hold. Houses are whole signs                                                            |
+| 12-14 | `major_vdasha`, two `sub_vdasha`      | They fit each other and the Moon, to the minute                                              |
+| 15-16 | `timezone_with_dst`                   | +5.5 for 1990, and +6.5 for India in 1943                                                    |
+| 17    | `geo_details`, "Aurangabad"           | Two towns, in Bihar and Maharashtra                                                          |
+| 18    | `planets` once more                   | Exactly the same answer                                                                      |
+| 19    | `planets` with month 13               | Refused with 405 and a clear reason                                                          |
+
+**Changed because of it:** the divided charts are now compared with the one rule they use, instead of two possible ones. The two unknown fields they send (`seconds`, `ascendant_lord`) are dropped, as planned. A lock in the code still refuses live use.
+
+**Not learnt:** whether calls 1, 18 and 19 were charged, and whether the price includes GST. The answers do not say. Only the wallet page shows it.
+
 ## Not done
 
-- **No call to AstrologyAPI.** Wallet sign-in, real answers, real prices and real errors are not proven. The [optional live test](implementation-plan.md#14-optional-live-test-calls) costs at most ₹3.00 at list prices and needs its own approval.
+- **Real charges are not compared** with the wallet page. Real answers were seen for one made-up birth only, and most errors were not seen.
 - **No permission for commercial use.** The question to AstrologyAPI is not sent. Until there is a written answer, no report made from their data should be sold.
 - No deployment: the Functions on Appwrite do not have the calculation, and the new tables hold no operation list.
 - The report still calculates with one made-up birth. A customer's birth details, towns and old time zones are Phase 08.

@@ -73,5 +73,5 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - Money is reserved before each request, in one transaction with a usage row and a note on the job. If the result of a request is unknown, the job waits for a person. It is never sent again by itself.
 - Limits are ₹3 for a report, ₹50 for a day and ₹500 for a month. Settings can lower them or switch an operation off, never the other way round.
 - Answers are encrypted, used again only inside the same order, and emptied together with the birth details.
-- The connection that can really send is a separate entry, `@arthaveda/astrology/live`. Only the operator's live test uses it, and that test has not been run. The product has no setting for live use.
+- The connection that can really send is a separate entry, `@arthaveda/astrology/live`. Only the operator's live test uses it. It ran once, on 25 December 2026. The product has no setting for live use.
 - It calculates with a made-up birth. Reading a customer's birth profile and finding the right town are Phase 08. See the [plan](phase-07/implementation-plan.md), [coverage](phase-07/coverage.md), [verification](phase-07/verification.md) and [security review](phase-07/security-review.md).

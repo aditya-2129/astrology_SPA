@@ -16,7 +16,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 04    | Admin sign-in, roles, audit log and dashboard   | Done, checked on the development project ¹                   |
 | 05    | Guest checkout and private order pages          | Done with made-up data, checked on the development project ² |
 | 06    | Customer sign-in with a WhatsApp message        | Done with made-up messages. Real WhatsApp is not tested ³    |
-| 07    | AstrologyAPI connection, budgets, saved answers | Built with simulated answers. No real call was made ⁴        |
+| 07    | AstrologyAPI connection, budgets, saved answers | Built with simulated answers, checked once with real ones ⁴  |
 | 08–21 | Calculations, reports, website, delivery        | Not started. Each needs approval                             |
 | 22    | Payments                                        | Locked                                                       |
 
@@ -38,7 +38,7 @@ The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidenc
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
 - **Database definitions** for all 33 planned tables. Migrations `0001` to `0010` create the 21 needed so far.
-- **Calculation groundwork**: 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default.
+- **Calculation groundwork**: 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
 - **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
 
 The home page is a placeholder. Orders are recorded, but no report is made yet. No astrology, AI, WhatsApp, email or payment service is connected.

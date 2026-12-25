@@ -13,6 +13,8 @@ import {
   sunDegree,
   ascendantDegree,
   degreesApart,
+  SIGNS,
+  dividedSign,
   type BirthInput,
   type OperationInput,
   type OperationKey,
@@ -366,6 +368,35 @@ describe("words in an answer", () => {
       "<b>x</b>",
     ]) {
       expect(place(name), name).toBe(1);
+    }
+  });
+});
+
+describe("divided charts", () => {
+  it("follow the textbook, whatever the simulator does", () => {
+    for (const [key, degree, sign] of [
+      // Odd signs begin with the Sun's half, even signs with the Moon's.
+      ["horo_chart_d2", 1, "Leo"],
+      ["horo_chart_d2", 16, "Cancer"],
+      ["horo_chart_d2", 31, "Cancer"],
+      ["horo_chart_d2", 59, "Leo"],
+      // The sign itself, then the fourth, seventh and tenth from it.
+      ["horo_chart_d4", 1, "Aries"],
+      ["horo_chart_d4", 8, "Cancer"],
+      ["horo_chart_d4", 359, "Sagittarius"],
+      // Fire signs begin with Aries, earth signs with Capricorn, air with Libra, water with Cancer.
+      ["horo_chart_d9", 0, "Aries"],
+      ["horo_chart_d9", 30, "Capricorn"],
+      ["horo_chart_d9", 60, "Libra"],
+      ["horo_chart_d9", 90, "Cancer"],
+      ["horo_chart_d9", 359, "Pisces"],
+      // Odd signs begin with themselves, even signs with the ninth from them.
+      ["horo_chart_d10", 0, "Aries"],
+      ["horo_chart_d10", 30, "Capricorn"],
+      ["horo_chart_d10", 34, "Aquarius"],
+      ["horo_chart_d10", 29, "Capricorn"],
+    ] as const) {
+      expect(SIGNS[dividedSign(key, degree)], `${key} ${degree}`).toBe(sign);
     }
   });
 });

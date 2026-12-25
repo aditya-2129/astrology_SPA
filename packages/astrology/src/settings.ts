@@ -64,6 +64,13 @@ export function costOf(key: OperationKey, settings: OperationSettings = {}): num
   return Math.max(OPERATIONS[key].costMicros, settings[key]?.costMicros ?? 0);
 }
 
+/**
+ * The live test proved the form of the answers. Selling reports made from them needs a written
+ * answer from AstrologyAPI, and live use needs its own approval by the owner. Until both exist,
+ * this stays false.
+ */
+const LIVE_USE_APPROVED: boolean = false;
+
 /** Refuses before anything is reserved or sent. */
 export function assertCallable(
   key: string,
@@ -73,6 +80,9 @@ export function assertCallable(
   const operation = getOperation(key);
   if (settings[key as OperationKey]?.isEnabled === false) {
     throw new AstrologyError("operation_disabled", "switched_off");
+  }
+  if (mode === "live" && !LIVE_USE_APPROVED) {
+    throw new AstrologyError("operation_disabled", "live_not_approved");
   }
   const proven =
     mode === "live" ? operation.verification === "live" : operation.verification !== "documented";
