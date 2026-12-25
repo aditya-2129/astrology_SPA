@@ -111,6 +111,23 @@ describe("the clock (T)", () => {
     expect((await at(newYork, "1987-10-25", "01:30", "third")).code).toBe("invalid_request");
   });
 
+  it("under Portugal or France, a person looks at the clock first", async () => {
+    const { birth, places } = await shop();
+    for (const [query, birthDate] of [
+      ["Panaji", "1950-06-01"],
+      ["Puducherry", "1949-06-01"],
+      ["Mahe, Kerala", "1949-06-01"],
+      ["Yanam", "1949-06-01"],
+      ["Chandannagar", "1950-06-01"],
+      ["Abbaspur, Jammu", "1990-06-01"],
+    ] as const) {
+      const placeId = (await places(query)).data.towns[0].id;
+      expect((await birth({ placeId, birthDate })).data.needsCheck, query).toBe(true);
+    }
+    const placeId = (await places("Panaji")).data.towns[0].id;
+    expect((await birth({ placeId, birthDate: "1990-06-01" })).data.needsCheck).toBe(false);
+  });
+
   it("a day that never was, a child, and values that contradict each other", async () => {
     const { birth } = await shop();
     expect((await birth({ birthDate: "1987-02-29" })).body.fields).toHaveProperty("birthDate");

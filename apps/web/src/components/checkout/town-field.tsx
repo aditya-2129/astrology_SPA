@@ -113,6 +113,7 @@ export function TownField({
               type="radio"
               name="town"
               label={match.label}
+              disabled={!ready}
               checked={town?.id === match.id}
               onChange={() => onChoose(match)}
             />

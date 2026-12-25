@@ -322,7 +322,24 @@ test("keeps the details and one order when the connection fails (G-02)", async (
   await button(page, "Review order").click();
   await expect(page.getByRole("alert").getByText("You are offline")).toBeVisible();
   await context.setOffline(false);
-  await review(page);
+  // While the answer is on its way, nothing can be changed any more.
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/checkout/birth", async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  const press = button(page, "Review order");
+  await press.click();
+  const waitingButton = page.getByRole("button", { name: "One moment…" });
+  await expect(waitingButton).toBeFocused();
+  for (const town of await page.locator('input[name="town"]').all()) {
+    await expect(town).toBeDisabled();
+  }
+  await expect(page.getByLabel("Your name")).not.toBeEditable();
+  answer();
+  await title(page, "Check your order");
+  await page.unroute("**/api/checkout/birth");
 
   // The browser's own Back keeps everything.
   await page.goBack();

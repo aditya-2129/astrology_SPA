@@ -79,6 +79,7 @@ export function placeAt(
   const result = settleOffset({
     zone: town.zone,
     country: town.country,
+    townId: town.townId,
     state: town.state,
     latitude: town.latitude,
     longitude: town.longitude,

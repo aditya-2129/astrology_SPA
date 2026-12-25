@@ -640,7 +640,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
               onChange={(e) => set("website", e.target.value)}
             />
           </div>
-          <Button type="submit" kind="main" disabled={!isOpen} busy={busy} busyText="One moment…">
+          <Button type="submit" kind="main" disabled={!ready} busy={busy} busyText="One moment…">
             Review order
           </Button>
         </form>

@@ -27,7 +27,7 @@ import {
   type OperationKey,
   type Positions,
 } from "@arthaveda/astrology";
-import { birthMs, possibleRisingSigns, type PlacedMoment } from "@arthaveda/core";
+import { birthMs, possibleRisingSigns, risingDegrees, type PlacedMoment } from "@arthaveda/core";
 import { getTown, townLabel } from "@arthaveda/places";
 import { describe, expect, it } from "vitest";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
@@ -142,6 +142,24 @@ describe("what a rough time leaves certain (M)", () => {
 
 /** Paid answers of the approved test. They exist on the owner's computer only, never in Git. */
 const SAVED = resolve(import.meta.dirname, "../../dist/astrology-live-answers.jsonl");
+describe("far north", () => {
+  it("a sign is certain only when both ways to measure latitude give it", () => {
+    let differing = 0;
+    for (let hour = 0; hour < 24; hour += 1) {
+      for (let minute = 0; minute < 60; minute += 5) {
+        const birth: PlacedMoment = {
+          ...{ year: 1990, month: 5, day: 10, hour, minute },
+          ...{ latitude: 65.8, longitude: 24.1, timezone: 3 },
+        };
+        const both = new Set(risingDegrees(birth).map(signIndex));
+        if (both.size > 1) differing += 1;
+        for (const sign of both) expect(possibleRisingSigns(birth, 0)).toContain(sign);
+      }
+    }
+    expect(differing).toBeGreaterThan(0);
+  });
+});
+
 describe.runIf(existsSync(SAVED))("the saved real answers", () => {
   const birth = {
     ...{ year: 1990, month: 5, day: 10, hour: 19, minute: 55 },

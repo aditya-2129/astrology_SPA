@@ -14,6 +14,8 @@ import {
   recording,
   type CheckoutFixture,
 } from "./checkout-fixture.ts";
+import { parseSubmission } from "../../packages/checkout/src/input.ts";
+import { whatWasChosen } from "../../packages/checkout/src/services/place-order.ts";
 import { publish, reviewed } from "./config-fixture.ts";
 
 const ORDER_TABLES = ["orders", "jobs", "access_tokens", ...PERSONAL_TABLES];
@@ -405,6 +407,21 @@ describe("one checkout, one order (F)", () => {
     });
     expect(same.status).toBe(200);
     expect(f.store.snapshot()).toEqual(before);
+  });
+
+  it("a repeat still fits after our town list or clock data changed", () => {
+    const { details: chosen } = parseSubmission(
+      { ref: "0".repeat(32), ...details(family) },
+      Date.parse("2026-12-24T12:00:00.000Z"),
+    );
+    const { subject } = chosen;
+    const later = (place: object) =>
+      whatWasChosen({ ...chosen, subject: { ...subject, place: { ...subject.place, ...place } } });
+    const before = whatWasChosen(chosen);
+    const versions = { townsVersion: "later", clockVersion: "later", latitude: 1, name: "Other" };
+    expect(later(versions)).toEqual(before);
+    expect(later({ townId: "1" })).not.toEqual(before);
+    expect(later({ clock: "second" })).not.toEqual(before);
   });
 
   it("offers a recent order from this browser only (F-04)", async () => {

@@ -166,12 +166,20 @@ describe("never more certain than it is", () => {
 
   it("a house is not certain while a planet in it, or next door, stands on a border", async () => {
     let open = 0;
+    let strengths = 0;
     for (let n = 0; n < 40; n += 1) {
       const day = String(1 + (n % 28)).padStart(2, "0");
       const { result } = await at(
         `19${70 + (n % 30)}-0${1 + (n % 9)}-${day}`,
         `${10 + (n % 13)}:07`,
       );
+      const found = Object.entries(result.findings);
+      // The strengths are made of the signs of all planets.
+      if (found.some(([id, f]) => /^d1\.planet/.test(id) && f.certainty === "near_border")) {
+        strengths += 1;
+        const sure = found.filter(([id, f]) => /^strength/.test(id) && f.certainty === "certain");
+        expect(sure).toEqual([]);
+      }
       for (const chart of ["d1", "d2", "d4", "d9", "d10"]) {
         for (let house = 1; house <= 12; house += 1) {
           const found = result.findings[`${chart}.house.${house}`]!;
@@ -186,6 +194,7 @@ describe("never more certain than it is", () => {
       }
     }
     expect(open).toBeGreaterThan(5);
+    expect(strengths).toBeGreaterThan(0);
   });
 
   it("a planet that turns around within the time has no direction", async () => {

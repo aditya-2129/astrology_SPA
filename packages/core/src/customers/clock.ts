@@ -96,6 +96,7 @@ export interface OffsetQuestion {
   readonly zone: string;
   /** As in the town list. */
   readonly country?: string;
+  readonly townId?: string;
   readonly state?: string;
   readonly latitude: number;
   readonly longitude: number;
@@ -121,6 +122,8 @@ const FOREIGN_RULE: Readonly<Record<string, string>> = {
   "Dadra and Nagar Haveli and Daman and Diu": "1962-01-01",
   Puducherry: "1955-01-01",
 };
+/** Mahe, Yanam and Chandannagar: also French, now in other states. By number in the town list. */
+const FRENCH_TOWNS: readonly string[] = ["1264403", "1252795", "1274784"];
 
 function doubtAbout(q: OffsetQuestion): OffsetDoubt | null {
   // Two towns that the list files under India with another country's clock.
@@ -128,7 +131,9 @@ function doubtAbout(q: OffsetQuestion): OffsetDoubt | null {
   if (q.date >= "1970-01-01") return null;
   if (q.zone !== INDIA_ZONE) return "before_1970";
   if (q.date < "1906-01-02") return "before_1906";
-  if (q.country === "IN" && q.date < (FOREIGN_RULE[q.state ?? ""] ?? "")) return "foreign_rule";
+  const isFrench = FRENCH_TOWNS.includes(q.townId ?? "");
+  const foreignUntil = FOREIGN_RULE[isFrench ? "Puducherry" : (q.state ?? "")];
+  if (q.country === "IN" && foreignUntil && q.date < foreignUntil) return "foreign_rule";
   const day = Date.parse(q.date);
   if (WAR_CHANGES.some((change) => Math.abs(day - Date.parse(change)) <= 7 * DAY_MS)) {
     return "war_change";
