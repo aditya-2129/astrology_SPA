@@ -49,8 +49,8 @@ Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
 **W2** · The lord of your ascendant is in the ascendant itself, and the planets that a classical text names for this case join it or look at it. The text links this pattern with wealth.
 आपके लग्न का स्वामी लग्न में ही है, और एक शास्त्रीय ग्रंथ इस स्थिति के लिए जिन ग्रहों को बताता है, वे उसके साथ हैं या उस पर दृष्टि डालते हैं। ग्रंथ इस स्थिति को धन से जोड़ता है।
 
-**W3** · The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. More than half of all charts have this, so read it as a good base, not as something special.
-आपके दूसरे भाव यानी संचित धन के भाव का स्वामी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।
+**W3** · The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. To see how common this is, we made charts for 10,000 invented births in India. More than half of them had it too, so read it as a good base, not as something special.
+आपके दूसरे भाव यानी संचित धन के भाव का स्वामी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है। यह स्थिति कितनी आम है, यह जानने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं। उनमें से आधी से अधिक में भी यह स्थिति थी, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।
 
 **W4** · Jupiter rules your second house and stands there or together with Mars. A classical text names exactly this as a sign of wealth.
 गुरु आपके दूसरे भाव का स्वामी है और उसी भाव में या मंगल के साथ है। एक शास्त्रीय ग्रंथ ठीक इसी स्थिति को धन का संकेत बताता है।
@@ -64,8 +64,8 @@ Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
 **W7** · The lords of your second and eleventh houses have changed places, so savings and gains are linked in both directions. A classical text connects this exchange with good fortune. The verse also names a time, which we leave out. Few charts have it.
 आपके दूसरे और ग्यारहवें भाव के स्वामी एक-दूसरे के भाव में हैं, इसलिए संचित धन और लाभ दोनों ओर से जुड़े हैं। एक शास्त्रीय ग्रंथ भावों के स्वामियों की इस अदला-बदली को सौभाग्य से जोड़ता है। श्लोक एक समय भी बताता है, जिसे हम छोड़ देते हैं। यह कम कुंडलियों में मिलता है।
 
-**W8** · The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. About half of all charts have this, so it is a helpful sign, not a rare one.
-आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह लगभग आधी कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।
+**W8** · The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. To see how common this is, we made charts for 10,000 invented births in India. About half of them had it too, so it is a helpful sign, not a rare one.
+आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह स्थिति कितनी आम है, यह जानने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं। उनमें से लगभग आधी में भी यह स्थिति थी, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।
 
 **W9** · The lords of your second and ninth houses have changed places, and the lord of your ascendant is well placed. A classical text calls this the Khadga combination and links it with wealth, good fortune and skill.
 आपके दूसरे और नौवें भाव के स्वामी एक-दूसरे के भाव में हैं, और लग्न का स्वामी अच्छी स्थिति में है। एक शास्त्रीय ग्रंथ इसे खड्ग योग कहता है और धन, सौभाग्य तथा कुशलता से जोड़ता है।
