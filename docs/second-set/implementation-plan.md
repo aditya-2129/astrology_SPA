@@ -2,7 +2,7 @@
 
 A step of its own between Phase 10 and Phase 11. Written 25 December 2026.
 
-**Status: approved by the owner on 25 December 2026 as recommended, with up to 40 free Groq requests, and built.** The new texts are not approved and nothing is published. Results: [verification](verification.md), [rules and verses](rules.md), [security review](security-review.md). What came out differently is in [section 16](#16-what-was-built-differently).
+**Status: approved by the owner on 25 December 2026 as recommended, with up to 40 free Groq requests, and built.** The new texts were approved later that day on the word of AI, and nothing is published. Results: [verification](verification.md), [rules and verses](rules.md), [security review](security-review.md). What came out differently is in [section 16](#16-what-was-built-differently).
 
 **One approval covers:** building this on the computer with made-up births and simulated answers, the Appwrite development steps in [section 10](#10-appwrite-steps), up to 40 free Groq requests in [section 11](#11-free-ai-requests), and the merge once GitHub's checks pass and the security review has no open high or medium finding. **It does not cover** approving or publishing texts, paid calls, accepting terms, deployment, or Phase 11.
 
