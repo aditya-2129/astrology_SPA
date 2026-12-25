@@ -142,6 +142,7 @@ describe("what a rough time leaves certain (M)", () => {
 
 /** Paid answers of the approved test. They exist on the owner's computer only, never in Git. */
 const SAVED = resolve(import.meta.dirname, "../../dist/astrology-live-answers.jsonl");
+const MORE = resolve(import.meta.dirname, "../../dist/astrology-live-more-answers.jsonl");
 describe("far north", () => {
   it("a sign is certain only when both ways to measure latitude give it", () => {
     let differing = 0;
@@ -157,6 +158,79 @@ describe("far north", () => {
       }
     }
     expect(differing).toBeGreaterThan(0);
+  });
+});
+
+describe.runIf(existsSync(MORE))("the real answers of the second live test", () => {
+  const at = ([year, month, day, hour, minute, latitude, longitude, timezone]: number[]) =>
+    ({ year, month, day, hour, minute, latitude, longitude, timezone }) as PlacedMoment;
+  /** R5, R2, R4, R9, R10 and R12, as asked in requests 1 to 6. All made up. */
+  const births = [
+    [1943, 7, 1, 8, 30, 21.15, 79.08, 6.5],
+    [1985, 8, 15, 0, 0, 28.65, 77.23, 5.5],
+    [1988, 2, 29, 6, 10, 22.56, 88.36, 5.5],
+    [1982, 7, 4, 9, 15, 40.71, -74.01, -4],
+    [1970, 1, 15, 7, 40, 51.51, -0.13, 1],
+    [1995, 12, 21, 22, 45, -33.87, 151.21, 11],
+  ].map(at);
+  const wartime = births[0]!;
+  const rows = () =>
+    readFileSync(MORE, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { no: number; status: number; body: string });
+  const read = (no: number, key: OperationKey, question: object) => {
+    const row = rows().find((r) => r.no === no && r.status === 200)!;
+    return OPERATIONS[key].check(JSON.parse(row.body), new AnswerReader(), question as never);
+  };
+  const birthOf = (birth: PlacedMoment) => ({ kind: "birth", birth });
+
+  it("six charts, with wartime, midnight, a leap day and three births abroad, fit our own sky", () => {
+    births.forEach((birth, at) => {
+      const planets = read(at + 1, "planets", birthOf(birth)) as Positions;
+      expect(() => mustFit("planets", planets, { birth })).not.toThrow();
+      const sky = skyAt(birthMs(birth));
+      const apart = planets.planets.map((p) => degreesApart(p.degree, sky[p.planet].degree));
+      // Only the verdict, never a paid value, may appear in a message.
+      expect(apart.every((a) => a < 0.002)).toBe(true);
+      expect(degreesApart(planets.ascendant.degree, ascendantDegree(birth)) < 0.005).toBe(true);
+    });
+  });
+
+  it("the wartime report becomes the common format, with nothing left over", () => {
+    const numbers: Partial<Record<OperationKey, number>> = {
+      ...{ planets: 1, birth_details: 11, astro_details: 12 },
+      ...{ horo_chart_d2: 13, horo_chart_d4: 14, horo_chart_d9: 15, horo_chart_d10: 16 },
+      ...{ shadbala: 17, bhavabala: 18, sarvashtak: 19, major_vdasha: 20 },
+    };
+    const answers = new Map<string, SavedAnswer>();
+    const add = (slot: string, key: OperationKey, value: unknown) =>
+      answers.set(slot, { value, calculatedAt: "madeup", sourceVersion: sourceVersion(key) });
+    for (const { slot, operation } of DHAN_YOG_PLAN.slots) {
+      if (operation !== "sub_vdasha")
+        add(slot, operation, read(numbers[operation]!, operation, birthOf(wartime)));
+    }
+    const main = answers.get("major_vdasha")!.value as readonly DashaPeriod[];
+    const periods = outlookPeriods(main, "2026-12-25T05:20:03.911Z");
+    // The five years touch one main period only, so one list was asked.
+    expect(periods).toHaveLength(1);
+    add(
+      "sub_vdasha.1",
+      "sub_vdasha",
+      read(21, "sub_vdasha", { kind: "period", birth: wartime, period: periods[0] }),
+    );
+    let verdict = "good";
+    try {
+      const window = windowOf(wartime, 0);
+      const more = {
+        ...{ isExact: true, offsetConfirmed: false, coversOutlook: true },
+        mode: "live",
+      } as const;
+      buildResult({ answers, window, ...more, birthMs: birthMs(wartime) });
+    } catch (error) {
+      verdict = String((error as AstrologyError).detail);
+    }
+    expect(verdict).toBe("good");
   });
 });
 

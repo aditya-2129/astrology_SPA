@@ -29,7 +29,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁴ AstrologyAPI's terms do not clearly allow our own branded reports, so a written answer is needed before any sale. See [what is not done](docs/phase-07/verification.md#not-done).
 
-⁵ Only one made-up birth was ever compared with real answers. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
+⁵ Seven made-up births were compared with real answers in two small paid tests, and all fit. Real calls stay locked in the product. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 

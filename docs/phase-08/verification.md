@@ -2,11 +2,11 @@
 
 **Status, 25 December 2026: built and checked with made-up births and simulated answers, on this computer and on `arthaveda-dev`. The town choice, the time offset, the handling of rough times, the common result format and corrections work. No AstrologyAPI call was made and nothing was paid. The product makes no real calls, the calculation is off by default and nothing is deployed.**
 
-**Still open:** real answers for any birth other than the one of the Phase 07 live test. The other eleven reference cases prove our own code and the sky, not AstrologyAPI. A second live test is [planned](implementation-plan.md#16-optional-live-test-calls) but not approved.
+**Second live test, 25 December 2026, approved by the owner up to ₹3.00:** 23 requests, at most ₹2.30 at list prices without GST. Seven made-up births now have real answers, and all of them fit ([details](#second-live-test)). **Still open:** real answers for R3, R6 to R8 and R11, and what the wallet shows for this test.
 
 ## Final local run
 
-`npm.cmd run check` on Windows, Node 24.15.0: exit 0, on the final code. Afterwards only the documents changed, and their formatting was checked again.
+`npm.cmd run check` on Windows, Node 24.15.0: exit 0, on the final code. Afterwards only the documents and the test of the real answers changed. Unit and integration tests, types and formatting were run again: 1,257 passed, two more than before, because the private file of the second live test is on this computer.
 
 | Part                                                                   | Result                                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ The lockfile gained the new workspace `packages/places` and one outside package,
 | Transits                        | Checked: their answers are not proven to be Vedic. The product has no transit and no substitute. Every result says `not_verified`                                                                                                                                     |
 | Source, date, version, checks   | Every finding names its operation, version, calculation date, mode and how it was checked. Missing, additional or contradicting parts hold the order                                                                                                                  |
 | Reuse                           | Only inside the same order and the same revision of the details. A correction empties the old answers in the same step                                                                                                                                                |
-| **Exit check**                  | Twelve reference cases against NASA, and the list of what is left out, both below. **With simulated answers**, except R1, whose real answers from Phase 07 were read again on this computer                                                                           |
+| **Exit check**                  | Twelve reference cases against NASA, and the list of what is left out, both below. **With simulated answers**, except R1, R2, R4, R5, R9, R10 and R12, whose real answers were compared on this computer                                                              |
 
 ## Compared with NASA
 
@@ -53,7 +53,7 @@ Our own astronomy (`astronomy-engine`) against [JPL Horizons](https://ssd.jpl.na
 
 **R1, the real answers we already had:** all planets are within 0.001 degrees of our own sky, and points, strengths, periods and divided charts fit. They fill the common format completely. This test is skipped where the private file is missing, so GitHub does not run it.
 
-What NASA does not cover: Rahu and Ketu (mean node, by formula), the Lahiri value, the ascendant and everything derived from them. Those follow from published formulas and were compared with real answers for R1 only.
+What NASA does not cover: Rahu and Ketu (mean node, by formula), the Lahiri value, the ascendant and everything derived from them. Those follow from published formulas. Their ascendants were compared with real answers for seven births, and the rest for R1 and R5.
 
 ## What is left out
 
@@ -102,6 +102,22 @@ Dates of Dasha periods are given as earliest, expected and latest day, also for 
 | Incomplete and wrong answers | Missing parts, the Moon moved by a tenth of a degree, points, strengths, periods and charts of another person: held                                                |
 | Two workers                  | Two runs at the same moment, correction against worker, against correction, against cancellation and against the clean-up                                          |
 
+## Second live test
+
+25 December 2026, 05:20 UTC (10:50 in India), approved by the owner in this chat up to ₹3.00. `scripts/astrology-live-more.ts` ran once, with the made-up births of [the plan](implementation-plan.md#16-optional-live-test-calls). It cannot run again on this computer. **23 requests, at most ₹2.30** at list prices without GST, under the planned ₹2.40, because the five years of R5 touch one main period only. Every request was answered with 200. The raw answers stay on this computer, outside Git.
+
+| No.   | Asked                                                                            | Result                                                                                                                            |
+| ----- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `planets` for R5, Nagpur 1943 in wartime                                         | Fits our own sky, at the moment that our wartime offset of +6:30 gives                                                            |
+| 2-6   | `planets` for R2, R4, R9, R10, R12                                               | All fit: midnight, a leap day, New York in summer time, London 1970 and Sydney                                                    |
+| 7-10  | `timezone_with_dst` for Kolkata 1942, New York 1982, London 1970, Kathmandu 1985 | +5.5, -4, +1 and +5.5, the same as ours                                                                                           |
+| 11-21 | The other calls of a full report for R5                                          | Points, divided charts, strengths, periods and sub-periods fit each other and our own sky. They fill the common format completely |
+| 22-23 | `planet_panchang` for 1 January 2027 and 2030                                    | Answered. The positions are sidereal (Vedic), within 0.003 degrees of our own sky, also for a date in the future                  |
+
+**How close:** in all six charts every planet is within 0.002 degrees of our own sky, and the ascendant within 0.005. A test (`astrology-sky.test.ts`) checks this and the complete R5 report again whenever the private file is on the computer. GitHub does not have it and skips it.
+
+**What it means:** our offsets, our astronomy and their service agree for old dates, the war years and four countries. Transits stay `not_verified` in the product: `planet_panchang` looks usable for them, but using it needs its own check and a decision. The wallet's own figure for this test was not read.
+
 ## Appwrite results
 
 `arthaveda-dev`, steps A1 to A5 of [the plan](implementation-plan.md), on 25 December 2026 from 04:31 UTC. With the `dev` key, whose value was not shown, made-up reports dated 2090, throwaway encryption keys and simulated answers. No migration was needed, and 321 parts match. Without a key, reading and listing were refused on `birth_profiles`, `customers` and `calculation_cache`.
@@ -135,7 +151,7 @@ Dates of Dasha periods are given as earliest, expected and latest day, also for 
 
 ## Not done
 
-- **No live call.** `scripts/astrology-live-more.ts` is ready for the [second live test](implementation-plan.md#16-optional-live-test-calls): at most 24 requests and ₹3.00, once. It was tested with a stand-in for the network and never started with a key.
+- **The second live test ran once**, see [above](#second-live-test). Five reference cases (R3, R6 to R8, R11) and orders of real customers have never been compared with real answers. Live use in the product stays locked.
 - Correcting details and confirming an offset has no screen. Until Phase 18 a developer has to do it.
 - The deployed Functions do not have this version, and none of the lasting keys exists. Whether Appwrite's Node has the same time zone data is unknown. The engine refuses to calculate if not.
 - Historical clocks can be wrong in the time zone data itself. Only a birth paper or a newspaper of that day proves them.

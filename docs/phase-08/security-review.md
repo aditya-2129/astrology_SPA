@@ -37,7 +37,7 @@
 
 | ID  | Risk                                                                                                                                                                               | Before               |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| O1  | Real answers were compared for one made-up birth only. For others, a difference holds the order and does not make a wrong report                                                   | Live use             |
+| O1  | Real answers were compared for seven made-up births. For others, a difference holds the order and does not make a wrong report                                                     | Live use             |
 | O2  | Old clocks can be wrong in the public time zone data. Known weak places and years wait for a person. Others may exist                                                              | Known limit          |
 | O3  | Correcting details and confirming offsets has no screen and no second pair of eyes                                                                                                 | Phase 18             |
 | O4  | The town search and the birth check have no limit on the number of requests                                                                                                        | Real customers       |
