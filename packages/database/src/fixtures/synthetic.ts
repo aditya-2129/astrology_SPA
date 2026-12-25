@@ -1,4 +1,16 @@
-import { canonicalJson, digestCanonical, rowIdFrom } from "@arthaveda/core";
+import {
+  canonicalJson,
+  digestCanonical,
+  placeAt,
+  rowIdFrom,
+  type BirthPlace,
+  type BirthTown,
+  type ClockChoice,
+  type TimeMargin,
+  type TimePrecision,
+} from "@arthaveda/core";
+import type { PersonalKeys } from "../repositories/birth-details.ts";
+import { buildGuestRows, guestRowIds } from "../repositories/customers.ts";
 import type { CreateOrderWithJobInput } from "../repositories/orders.ts";
 import type { RowData } from "../store/port.ts";
 
@@ -88,4 +100,61 @@ export function buildSyntheticOrderInput(
     isSynthetic: true,
     ...overrides,
   };
+}
+
+/** Made up. It belongs to nobody. */
+export interface MadeUpBirth {
+  readonly birthDate: string;
+  readonly birthTime: string | null;
+  readonly precision?: TimePrecision;
+  readonly marginMinutes?: TimeMargin;
+  readonly town: BirthTown;
+  readonly clock?: ClockChoice;
+  /** For tests of damaged and older details. */
+  readonly place?: Partial<BirthPlace>;
+}
+
+/** The same order with sealed details, as the website saves them. */
+export function buildSyntheticBirthOrderInput(
+  keys: PersonalKeys,
+  idempotencyKey: string,
+  birth: MadeUpBirth,
+): CreateOrderWithJobInput {
+  const { birthDate, birthTime, marginMinutes, clock, town } = birth;
+  const found = placeAt(town, {
+    birthDate,
+    birthTime,
+    marginMinutes: marginMinutes ?? null,
+    ...(clock ? { clock } : {}),
+  });
+  if (found.kind !== "found") throw new Error("This made-up time needs a choice");
+  const { customerId, birthProfileId } = guestRowIds(idempotencyKey);
+  return buildSyntheticOrderInput(idempotencyKey, {
+    related: {
+      customerId,
+      birthProfileId,
+      rows: (placedAt) =>
+        buildGuestRows({
+          orderKey: idempotencyKey,
+          details: {
+            buyer: { name: SYNTHETIC_SUBJECT_NAME, phone: "+919000000001" },
+            subject: {
+              relation: "self",
+              name: SYNTHETIC_SUBJECT_NAME,
+              birthDate,
+              timePrecision: birth.precision ?? (birthTime === null ? "unknown" : "exact"),
+              ...(birthTime === null ? {} : { birthTime }),
+              ...(marginMinutes ? { marginMinutes } : {}),
+              place: { ...found.place, ...birth.place },
+            },
+            choices: { data_processing: true },
+          },
+          languageCode: "en",
+          noticeVersion: "order-notice.v1",
+          noticeLanguage: "en",
+          placedAt,
+          keys,
+        }),
+    },
+  });
 }

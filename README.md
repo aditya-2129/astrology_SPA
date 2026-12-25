@@ -4,7 +4,7 @@
 
 ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
 
-**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in and the tested groundwork for astrology calculations.
+**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in and a calculation engine that runs on simulated answers.
 
 ## Status
 
@@ -17,7 +17,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 05    | Guest checkout and private order pages          | Done with made-up data, checked on the development project ² |
 | 06    | Customer sign-in with a WhatsApp message        | Done with made-up messages. Real WhatsApp is not tested ³    |
 | 07    | AstrologyAPI connection, budgets, saved answers | Built with simulated answers, checked once with real ones ⁴  |
-| 08–21 | Calculations, reports, website, delivery        | Not started. Each needs approval                             |
+| 08    | Birth towns, clock history, calculation engine  | Done with simulated answers, checked on the project ⁵        |
+| 09–21 | Meanings, reports, website, delivery            | Not started. Each needs approval                             |
 | 22    | Payments                                        | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
@@ -28,6 +29,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁴ AstrologyAPI's terms do not clearly allow our own branded reports, so a written answer is needed before any sale. See [what is not done](docs/phase-07/verification.md#not-done).
 
+⁵ Seven made-up births were compared with real answers in two small paid tests, and all fit. Real calls stay locked in the product. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
+
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
 ### What works today
@@ -37,8 +40,9 @@ The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidenc
 - **Guest checkout**: a person orders for themselves or for family without an account, code or required email. A private page shows the order in the same browser, where they can cancel it and delete their details. It is off by default.
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
+- **Birth town and time**: the customer chooses the town from a list with district and state. We work out the clock time of that day ourselves, including India's wartime clocks. A rough time keeps only what is certain, and without a time no report is offered.
 - **Database definitions** for all 33 planned tables. Migrations `0001` to `0010` create the 21 needed so far.
-- **Calculation groundwork**: 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
+- **Calculation engine**: opens the encrypted birth details of an order, compares every answer with our own astronomy, and turns it into one common format with a list of what is left out. It uses 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
 - **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
 
 The home page is a placeholder. Orders are recorded, but no report is made yet. No astrology, AI, WhatsApp, email or payment service is connected.
@@ -170,7 +174,7 @@ It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, Typ
 
 Found a security problem? Do not put the details in a public issue. Contact the repository owner privately.
 
-Known risks are in the security reviews for the [admin area](docs/phase-04/security-review.md), [guest checkout](docs/phase-05/security-review.md#open), [customer sign-in](docs/phase-06/security-review.md#open) and [calculations](docs/phase-07/security-review.md#open).
+Known risks are in the security reviews for the [admin area](docs/phase-04/security-review.md), [guest checkout](docs/phase-05/security-review.md#open), [customer sign-in](docs/phase-06/security-review.md#open), [calculation calls](docs/phase-07/security-review.md#open) and the [calculation engine](docs/phase-08/security-review.md#open).
 
 ## Hosted project
 
@@ -180,20 +184,21 @@ Admin sign-in is switched off there while it is not in use. The [hosted plan](do
 
 ## Documents
 
-| To                                 | Read                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| See the plan and the evidence      | [Roadmap](ROADMAP.md)                                                                                                           |
-| Continue the work in a new session | [Handoff](HANDOFF.md) and [working rules](AGENTS.md)                                                                            |
-| See what the owner has to do       | [Owner actions](docs/owner-actions.md)                                                                                          |
-| Develop, test and configure        | [Development](docs/development.md), [testing](docs/testing.md), [environment](docs/environment.md)                              |
-| Understand the design              | [Architecture](docs/architecture.md), [folders](docs/folder-structure.md)                                                       |
-| Work on the database               | [Schema](docs/phase-02/database-schema.md), [permissions](docs/phase-02/permissions.md)                                         |
-| Work on configuration              | [Design](docs/phase-03/design.md), [verification](docs/phase-03/verification.md)                                                |
-| Work on the admin area             | [API](docs/phase-04/admin-api.md), [screens](docs/phase-04/design.md), [results](docs/phase-04/verification.md)                 |
-| Work on guest checkout             | [Plan](docs/phase-05/implementation-plan.md), [wording](docs/phase-05/design.md), [results](docs/phase-05/verification.md)      |
-| Work on customer sign-in           | [Plan](docs/phase-06/implementation-plan.md), [wording](docs/phase-06/design.md), [results](docs/phase-06/verification.md)      |
-| Work on calculations               | [Plan](docs/phase-07/implementation-plan.md), [operations](docs/phase-07/coverage.md), [results](docs/phase-07/verification.md) |
-| Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                                     |
+| To                                 | Read                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| See the plan and the evidence      | [Roadmap](ROADMAP.md)                                                                                                                |
+| Continue the work in a new session | [Handoff](HANDOFF.md) and [working rules](AGENTS.md)                                                                                 |
+| See what the owner has to do       | [Owner actions](docs/owner-actions.md)                                                                                               |
+| Develop, test and configure        | [Development](docs/development.md), [testing](docs/testing.md), [environment](docs/environment.md)                                   |
+| Understand the design              | [Architecture](docs/architecture.md), [folders](docs/folder-structure.md)                                                            |
+| Work on the database               | [Schema](docs/phase-02/database-schema.md), [permissions](docs/phase-02/permissions.md)                                              |
+| Work on configuration              | [Design](docs/phase-03/design.md), [verification](docs/phase-03/verification.md)                                                     |
+| Work on the admin area             | [API](docs/phase-04/admin-api.md), [screens](docs/phase-04/design.md), [results](docs/phase-04/verification.md)                      |
+| Work on guest checkout             | [Plan](docs/phase-05/implementation-plan.md), [wording](docs/phase-05/design.md), [results](docs/phase-05/verification.md)           |
+| Work on customer sign-in           | [Plan](docs/phase-06/implementation-plan.md), [wording](docs/phase-06/design.md), [results](docs/phase-06/verification.md)           |
+| Work on calculations               | [Plan](docs/phase-07/implementation-plan.md), [operations](docs/phase-07/coverage.md), [results](docs/phase-07/verification.md)      |
+| Work on towns, clocks and results  | [Plan](docs/phase-08/implementation-plan.md), [results](docs/phase-08/verification.md), [security](docs/phase-08/security-review.md) |
+| Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                                          |
 
 ## Contributing
 
@@ -201,4 +206,4 @@ Work follows the roadmap one phase at a time, and each phase needs the owner's a
 
 ## Licence
 
-No licence has been chosen, so no permission to reuse this code is given. The bundled Noto Sans font has [its own licence](apps/web/public/licenses/noto-sans.txt).
+No licence has been chosen, so no permission to reuse this code is given. The bundled Noto Sans font has [its own licence](apps/web/public/licenses/noto-sans.txt). The town list in `packages/places` is a shortened copy of data from [GeoNames](https://www.geonames.org/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reference positions in the tests come from [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).

@@ -15,6 +15,9 @@ export const PRODUCT = "syn-dhan-yog";
 export const KNOWN_NUMBER = "9000000001";
 export const OTHER_NUMBER = "9000000002";
 
+/** From the town list. The person is made up. */
+export const MUMBAI = "1275339";
+
 export const PERSONAL_TABLES = ["customers", "birth_profiles", "consents"] as const;
 
 /** Writes down every database step, without values that differ by chance. */
@@ -91,7 +94,7 @@ export const details = (over: Partial<SubmitBody> = {}): Omit<SubmitBody, "ref">
     birthDate: "1990-01-02",
     timePrecision: "exact",
     birthTime: "03:04",
-    place: "Madeup Town",
+    placeId: MUMBAI,
   },
   choices: { data_processing: true, delivery_whatsapp: false, profile_saving: false },
   ...over,

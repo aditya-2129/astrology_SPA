@@ -5,15 +5,16 @@
  */
 import {
   AppError,
-  canonicalJson,
   keyedDigest,
   latestEndDate,
   rowIdFrom,
-  type FieldCipher,
+  type BirthPlace,
   type Relation,
+  type TimeMargin,
   type TimePrecision,
 } from "@arthaveda/core";
 import type { RowOperation } from "../store/port.ts";
+import { sealedBirth, type PersonalKeys } from "./birth-details.ts";
 
 export const GUEST_CHOICES = [
   "data_processing",
@@ -32,16 +33,13 @@ export interface GuestDetails {
     readonly birthDate: string;
     readonly timePrecision: TimePrecision;
     readonly birthTime?: string;
-    readonly place: string;
+    /** Only for a rough time. */
+    readonly marginMinutes?: TimeMargin;
+    /** A town from our list, with the time offset we worked out. */
+    readonly place: BirthPlace;
   };
   /** Only choices that were offered. A missing one was not asked. */
   readonly choices: Readonly<Partial<Record<GuestChoice, boolean>>>;
-}
-
-export interface PersonalKeys {
-  readonly cipher: FieldCipher;
-  /** For digests of numbers and birth details. Never the encryption key. */
-  readonly lookupKey: Buffer;
 }
 
 /** Fixed by the order's own key, so a repeated submission names the same rows. */
@@ -76,14 +74,19 @@ export function buildGuestRows(input: {
     throw new AppError("invalid", "Birth time and precision do not match");
   }
   const { orderId, customerId, birthProfileId } = guestRowIds(input.orderKey);
-  const { cipher, lookupKey } = keys;
+  const { cipher } = keys;
   const seal = (table: string, rowId: string, column: string, text: string) =>
     cipher.seal({ table, rowId, column }, text);
-  const birth = canonicalJson({
-    name: subject.name,
-    birthDate: subject.birthDate,
-    birthTime: subject.birthTime ?? null,
-  });
+  const birth = {
+    subject: {
+      name: subject.name,
+      birthDate: subject.birthDate,
+      birthTime: subject.birthTime ?? null,
+      marginMinutes: subject.marginMinutes ?? null,
+    },
+    place: subject.place,
+    precision: subject.timePrecision,
+  };
   const retainUntil = latestEndDate(placedAt);
 
   return [
@@ -114,15 +117,7 @@ export function buildGuestRows(input: {
         profileGroupId: birthProfileId,
         revision: 1,
         relation: subject.relation,
-        subjectSealed: seal("birth_profiles", birthProfileId, "subjectSealed", birth),
-        placeSealed: seal("birth_profiles", birthProfileId, "placeSealed", subject.place),
-        timePrecision: subject.timePrecision,
-        // With the customer ID, equal birth details in two orders do not look equal.
-        inputHash: keyedDigest(
-          lookupKey,
-          "birth",
-          canonicalJson([customerId, birth, subject.place, subject.timePrecision]),
-        ),
+        ...sealedBirth(keys, birthProfileId, customerId, birth),
         // Saving has no effect until the number is verified (Phase 06).
         isSaved: false,
         isActive: true,

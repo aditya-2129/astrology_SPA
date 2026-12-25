@@ -3,6 +3,8 @@
 /** Form and review in one page, so what was typed stays in memory only. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type {
+  BirthCheck,
+  ClockChoiceName,
   DetailField,
   DetailProblems,
   Offer,
@@ -22,14 +24,28 @@ import {
 } from "@/components/admin/ui";
 import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
 import {
+  birthBody,
   birthDate,
   checkForm,
   emptyForm,
+  lacksTime,
   toBody,
   type OrderForm as Form,
 } from "@/lib/checkout-form";
-import { PRECISIONS, RELATIONS, fieldText, longDate, problemText } from "@/lib/checkout-text";
+import {
+  CLOCKS,
+  LEFT_OUT,
+  MARGINS,
+  PRECISIONS,
+  RELATIONS,
+  TIME_NEEDED,
+  clockText,
+  fieldText,
+  longDate,
+  problemText,
+} from "@/lib/checkout-text";
 import { OrderFrame, StepTitle } from "./frame";
+import { TownField } from "./town-field";
 
 const id = (field: DetailField) => `order-${field}`;
 const ORDER: DetailField[] = [
@@ -40,11 +56,15 @@ const ORDER: DetailField[] = [
   "birthDate",
   "timePrecision",
   "birthTime",
+  "timeMargin",
   "place",
+  "clock",
   "language",
   "email",
   "agreement",
 ];
+
+const MARGIN_ORDER = ["5", "15", "30", "60", "more"] as const;
 
 function Group({
   field,
@@ -98,11 +118,16 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const [step, setStep] = useState<"form" | "review">("form");
   const [moved, setMoved] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  /** Set once the server said that the clocks showed this time twice. */
+  const [asksClock, setAsksClock] = useState(false);
+  const [birth, setBirth] = useState<BirthCheck | null>(null);
   const [checkout, setCheckout] = useState<StartResult | null>(null);
   const [problems, setProblems] = useState<DetailProblems>({});
   const [problem, setProblem] = useState<OrderProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  /** Closed while we wait, so what is reviewed is what was checked. */
+  const isOpen = ready && !busy;
   const summary = useRef<HTMLDivElement>(null);
   /** The checkout that was sent. It may be saved, so only the server can say that it has ended. */
   const sent = useRef<string | null>(null);
@@ -128,9 +153,15 @@ export function OrderForm({ offer }: { offer: Offer }) {
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((old) => ({ ...old, [key]: value }));
+  /** Another date, time or place is another question, so an earlier answer about it is dropped. */
+  const setMoment = (change: Partial<Form>) => {
+    setForm((old) => ({ ...old, ...change, clock: "" }));
+    setAsksClock(false);
+  };
   const errorOf = (field: DetailField) =>
     problems[field] ? fieldText(field, problems[field]) : undefined;
   const refused = (fields: DetailProblems) => {
+    if (fields.clock) setAsksClock(true);
     setProblems(fields);
     setProblem({ code: "invalid_details", fields });
   };
@@ -157,6 +188,15 @@ export function OrderForm({ offer }: { offer: Offer }) {
     if (Object.keys(found).length > 0) return refused(found);
     setProblems({});
     setBusy(true);
+    const checked = await orderFetch<BirthCheck>("checkout/birth", birthBody(form));
+    if (!checked.ok) {
+      setBusy(false);
+      if (checked.fields) return refused(checked.fields);
+      // Nothing was saved, so a lost answer is no different from a failed one.
+      setProblem(checked.code === "unknown_outcome" ? { code: "unavailable" } : checked);
+      return;
+    }
+    setBirth(checked.data);
     const started = await begin();
     setBusy(false);
     if (!started) return;
@@ -305,11 +345,12 @@ export function OrderForm({ offer }: { offer: Offer }) {
             ["Date of birth", longDate(date)],
             [
               "Time of birth",
-              form.precision === "unknown"
-                ? "Not known"
-                : `${form.birthTime}${form.precision === "approximate" ? " (roughly)" : ""}`,
+              form.precision === "approximate" && form.margin
+                ? `${form.birthTime}, ${MARGINS[form.margin].toLowerCase()}`
+                : form.birthTime,
             ],
-            ["Place of birth", form.place.trim()],
+            ["Place of birth", birth?.place ?? ""],
+            ["Clock time then", birth ? clockText(birth.offsetSeconds) : ""],
             ["WhatsApp", form.whatsapp ? "Yes" : "No"],
             ...(offer.emailOffered
               ? ([["Email copy", form.emailCopy ? form.email.trim() : "No"]] as const)
@@ -317,6 +358,21 @@ export function OrderForm({ offer }: { offer: Offer }) {
             ["Keep birth details for a future account", form.keep ? "Yes" : "No"],
           ]}
         />
+        {birth && birth.leftOut.length > 0 ? (
+          <Notice title="Because the time is rough, your report leaves out:">
+            <ul className="list-disc pl-5">
+              {birth.leftOut.map((part) => (
+                <li key={part}>{LEFT_OUT[part]}</li>
+              ))}
+            </ul>
+          </Notice>
+        ) : null}
+        {birth?.needsCheck ? (
+          <Notice title="We check the clock time first">
+            The records about clocks at that time and place are not certain. A person looks at them
+            before your report is prepared, so it can take longer.
+          </Notice>
+        ) : null}
         <Button className="self-start" onClick={() => history.back()}>
           Edit details
         </Button>
@@ -362,7 +418,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
     label,
     hint,
     error: errorOf(field),
-    readOnly: !ready,
+    readOnly: !isOpen,
     value: form[key] as string,
     onChange: (e: { target: { value: string } }) => set(key, e.target.value as never),
   });
@@ -371,15 +427,16 @@ export function OrderForm({ offer }: { offer: Offer }) {
     options: Record<T, string>,
     value: T | "",
     choose: (value: T) => void,
+    order: readonly T[] = Object.keys(options) as T[],
   ) =>
-    (Object.entries(options) as [T, string][]).map(([key, label]) => (
+    order.map((key) => (
       <Check
         key={key}
         type="radio"
         name={name}
-        label={label}
+        label={options[key]}
         checked={value === key}
-        disabled={!ready}
+        disabled={!isOpen}
         onChange={() => choose(key)}
       />
     ));
@@ -429,7 +486,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
-                readOnly={!ready}
+                readOnly={!isOpen}
                 value={form.phone}
                 aria-invalid={problems.phone ? true : undefined}
                 aria-describedby={`${id("phone")}-hint${problems.phone ? ` ${id("phone")}-error` : ""}`}
@@ -464,10 +521,10 @@ export function OrderForm({ offer }: { offer: Offer }) {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={max}
-                    readOnly={!ready}
+                    readOnly={!isOpen}
                     value={form[key]}
                     aria-invalid={problems.birthDate ? true : undefined}
-                    onChange={(e) => set(key, e.target.value)}
+                    onChange={(e) => setMoment({ [key]: e.target.value })}
                   />
                 </div>
               ))}
@@ -479,11 +536,11 @@ export function OrderForm({ offer }: { offer: Offer }) {
             error={errorOf("timePrecision")}
           >
             {radios<TimePrecisionName>("precision", PRECISIONS, form.precision, (precision) =>
-              setForm((old) => ({
-                ...old,
+              setMoment({
                 precision,
-                birthTime: precision === "unknown" ? "" : old.birthTime,
-              })),
+                ...(precision === "unknown" ? { birthTime: "" } : {}),
+                ...(precision === "approximate" ? {} : { margin: "" as const }),
+              }),
             )}
           </Group>
           {form.precision && form.precision !== "unknown" ? (
@@ -495,12 +552,46 @@ export function OrderForm({ offer }: { offer: Offer }) {
                 "As written on birth papers, if you have them.",
               )}
               type="time"
+              onChange={(e) => setMoment({ birthTime: e.target.value })}
             />
           ) : null}
-          <Field
-            {...text("place", "place", "Place of birth", "Town or city, state and country.")}
-            autoComplete="off"
+          {form.precision === "approximate" ? (
+            <Group
+              field="timeMargin"
+              legend="How close is this time?"
+              error={errorOf("timeMargin")}
+            >
+              {radios(
+                "margin",
+                MARGINS,
+                form.margin,
+                (margin) => setMoment({ margin }),
+                MARGIN_ORDER,
+              )}
+            </Group>
+          ) : null}
+          {lacksTime(form) && !problems.timePrecision && !problems.timeMargin ? (
+            <Notice type="warning" role="status" title={TIME_NEEDED.title}>
+              {TIME_NEEDED.text}
+            </Notice>
+          ) : null}
+          <TownField
+            id={id("place")}
+            town={form.town}
+            ready={isOpen}
+            error={errorOf("place")}
+            onChoose={(town) => setMoment({ town })}
           />
+          {asksClock ? (
+            <Group
+              field="clock"
+              legend="Which one was it?"
+              hint="The clocks were set back that night, so this time came twice."
+              error={errorOf("clock")}
+            >
+              {radios<ClockChoiceName>("clock", CLOCKS, form.clock, (clock) => set("clock", clock))}
+            </Group>
+          ) : null}
           {only ? null : (
             <Group field="language" legend="Report language" error={errorOf("language")}>
               {radios(
@@ -517,14 +608,14 @@ export function OrderForm({ offer }: { offer: Offer }) {
               label="Send it to me on WhatsApp"
               hint="WhatsApp delivery is not running yet. We only note your choice."
               checked={form.whatsapp}
-              disabled={!ready}
+              disabled={!isOpen}
               onChange={(e) => set("whatsapp", e.target.checked)}
             />
             {offer.emailOffered ? (
               <Check
                 label="Also send a copy by email"
                 checked={form.emailCopy}
-                disabled={!ready}
+                disabled={!isOpen}
                 onChange={(e) => set("emailCopy", e.target.checked)}
               />
             ) : null}
@@ -535,7 +626,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
               label="Keep these birth details for my future account"
               hint="This works only once you have an account and have confirmed your number. Until then the details are deleted on the normal date."
               checked={form.keep}
-              disabled={!ready}
+              disabled={!isOpen}
               onChange={(e) => set("keep", e.target.checked)}
             />
           </fieldset>

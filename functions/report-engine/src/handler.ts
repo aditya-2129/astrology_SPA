@@ -1,5 +1,6 @@
 import {
   addSecondsIso,
+  assertClockData,
   classifyFailure,
   computeBackoffSeconds,
   createLogger,
@@ -14,13 +15,12 @@ import {
   type Logger,
   type RawRequestLike,
 } from "@arthaveda/core";
-import { runCalculation, type CalculationDeps } from "@arthaveda/astrology";
 import {
-  createJobsRepository,
-  scopedStore,
-  type JobRecord,
-  type RowStore,
-} from "@arthaveda/database";
+  runCalculation,
+  type CalculationDeps,
+  type CalculationSummary,
+} from "@arthaveda/astrology";
+import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
 
 export const REPORT_FUNCTION_ID = "report-engine";
 export const REPORT_TIMEOUT_SECONDS = 900;
@@ -63,10 +63,7 @@ export interface ReportHandlerDeps {
   readonly calculation?: Pick<
     CalculationDeps,
     "sender" | "keys" | "limits" | "timeoutMs" | "sleep"
-  > & {
-    /** Made-up births only in this phase. */
-    readonly birthFor: (job: JobRecord) => unknown;
-  };
+  >;
   readonly wakeDeliveryEngine?: () => Promise<void>;
   readonly scheduleRetry?: (scheduledAtIso: string) => Promise<void>;
 }
@@ -102,17 +99,21 @@ function parseRequest(req: FunctionRequest): { version: 1; action: "drain"; limi
   return { version: 1, action: "drain", limit };
 }
 
-function readCompletedStages(checkpointJson: string | undefined): Set<string> {
-  if (!checkpointJson) return new Set();
+/** What was done already, and the counts of the calculation if there was one. */
+function readCheckpoint(checkpointJson: string | undefined) {
+  const nothing = { done: new Set<string>(), summary: undefined };
+  if (!checkpointJson) return nothing;
   try {
-    const parsed = JSON.parse(checkpointJson) as { completed?: unknown };
-    if (Array.isArray(parsed.completed)) {
-      return new Set(parsed.completed.filter((s): s is string => typeof s === "string"));
-    }
+    const { completed, calculation } = JSON.parse(checkpointJson) as {
+      completed?: unknown;
+      calculation?: CalculationSummary;
+    };
+    if (!Array.isArray(completed)) return nothing;
+    const done = new Set(completed.filter((s): s is string => typeof s === "string"));
+    return { done, summary: calculation };
   } catch {
-    return new Set();
+    return nothing;
   }
-  return new Set();
 }
 
 export async function handleReportRequest(
@@ -161,6 +162,8 @@ export async function handleReportRequest(
     const scoped = scopedStore(deps.store, "report_engine");
     const jobs = createJobsRepository({ store: scoped, clock });
     const { calculation } = deps;
+    // Before any order is taken: with other data, every old birth would get another hour.
+    if (calculation) assertClockData();
     const stages = calculation ? CALCULATED_STAGES : REPORT_STAGES;
     const outOfTime = () => timeoutMs - (clock.nowMs() - startMs) < marginMs;
     const wakeAt = async (nextActionAt: string, jobId: string) => {
@@ -208,7 +211,14 @@ export async function handleReportRequest(
       }
 
       let current = claim.job;
-      const done = readCompletedStages(current.checkpointJson);
+      const { done, summary: before } = readCheckpoint(current.checkpointJson);
+      let summary = before;
+      const notes = () =>
+        JSON.stringify({
+          completed: [...done],
+          synthetic: true,
+          ...(summary ? { calculation: summary } : {}),
+        });
       let yielded = false;
       let ended = false;
       let stopRun = false;
@@ -232,7 +242,6 @@ export async function handleReportRequest(
               {
                 job: current,
                 leaseOwner,
-                birth: calculation.birthFor(current),
                 hasTime: () => !outOfTime(),
                 onJob: (next) => {
                   current = next;
@@ -254,6 +263,7 @@ export async function handleReportRequest(
             );
             current = outcome.job;
             interrupted = outcome.status === "out_of_time";
+            if (outcome.status === "done") summary = outcome.summary;
             if (outcome.status === "held" || outcome.status === "waiting") {
               if (outcome.status === "held") {
                 counts.held += 1;
@@ -284,7 +294,7 @@ export async function handleReportRequest(
               job: current,
               leaseOwner,
               stage: current.stage,
-              checkpointJson: JSON.stringify({ completed: [...done], synthetic: true }),
+              checkpointJson: notes(),
               nextActionAt: clock.nowIso(),
             });
             logger.write({
@@ -303,7 +313,7 @@ export async function handleReportRequest(
             break;
           }
           done.add(stage);
-          const checkpointJson = JSON.stringify({ completed: [...done], synthetic: true });
+          const checkpointJson = notes();
           if (stage !== "finalise") {
             current = await jobs.checkpoint({
               job: current,

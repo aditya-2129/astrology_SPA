@@ -26,6 +26,7 @@ import {
   type RowStore,
   type TableId,
 } from "../store/port.ts";
+import { emptiedBirth } from "./birth-details.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
 import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
@@ -67,21 +68,7 @@ function emptyOps(customer: Row, profileIds: readonly string[], nowIso: string):
       preferredLanguage: null,
       retainUntil: null,
     }),
-    ...profileIds.map((id) =>
-      update("birth_profiles", id, {
-        // Required columns, so they get a value that says nothing.
-        relation: "other",
-        timePrecision: "unknown",
-        subjectSealed: null,
-        placeSealed: null,
-        inputHash: null,
-        timezoneId: null,
-        utcOffsetMinutes: null,
-        isActive: false,
-        retainUntil: null,
-        erasedAt: nowIso,
-      }),
-    ),
+    ...profileIds.map((id) => update("birth_profiles", id, emptiedBirth(nowIso))),
   ];
 }
 

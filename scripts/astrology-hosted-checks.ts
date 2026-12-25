@@ -6,16 +6,18 @@
  * Function picks up their jobs. Results hold codes and counts only.
  */
 import { randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { createFieldCipher, createFixedClock, createLogger, latestEndDate } from "@arthaveda/core";
 import { HIGHEST_LIMITS, createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
-  buildSyntheticOrderInput,
+  buildSyntheticBirthOrderInput,
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
   releaseHeldCalculation,
   runRetention,
   scopedStore,
+  type MadeUpBirth,
   type Row,
   type RowData,
   type TableId,
@@ -44,18 +46,24 @@ export const isCalculationTable = (resourceKey: string) =>
   );
 
 /** Belongs to nobody. */
-const BIRTH = {
-  year: 1990,
-  month: 5,
-  day: 10,
-  hour: 19,
-  minute: 55,
-  latitude: 19.07,
-  longitude: 72.88,
-  timezone: 5.5,
+export const BIRTH: MadeUpBirth = {
+  birthDate: "1990-05-10",
+  birthTime: "19:55",
+  town: {
+    townId: "1275339",
+    name: "Mumbai",
+    district: "",
+    state: "Maharashtra",
+    country: "IN",
+    near: "",
+    latitude: 19.07,
+    longitude: 72.88,
+    zone: "Asia/Kolkata",
+    townsVersion: "check",
+  },
 };
-const DAY = 86_400;
-const LEASE = 1_080;
+export const DAY = 86_400;
+export const LEASE = 1_080;
 const CALL = {
   slot: "planets",
   providerKey: "astrologyapi",
@@ -99,25 +107,41 @@ function worldFor(input: CheckInput, tag: string, month: number) {
   let count = 0;
   const orders = createOrdersRepository({ store, clock });
   const jobs = createJobsRepository({ store, clock });
+  /** Looks of this tool, not of the product. A lost connection must not fail a check. */
+  const lostReads: string[] = [];
+  const look = async (table: TableId, id: string) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await input.rows.get(table, id);
+      } catch (error) {
+        lostReads.push(reasonOf(error));
+        if (attempt === 4) throw error;
+        await delay(attempt * 500);
+      }
+    }
+  };
   const rowsOf = async (table: TableId) => {
     const found: Row[] = [];
     const ids = seen.idsOf(table);
     for (let at = 0; at < ids.length; at += 10) {
-      const some = ids.slice(at, at + 10).map((id) => input.rows.get(table, id));
+      const some = ids.slice(at, at + 10).map((id) => look(table, id));
       found.push(...(await Promise.all(some)).filter((row): row is Row => row !== null));
     }
     return found;
   };
   return {
     ...seen,
+    lostReads,
     store,
     clock,
+    keys,
     logs,
     jobs,
     rowsOf,
-    async order() {
+    async order(birth: MadeUpBirth = BIRTH) {
       count += 1;
-      return orders.createWithJob(buildSyntheticOrderInput(`syn-hosted-${tag}-${month}-${count}`));
+      const key = `syn-hosted-${tag}-${month}-${count}`;
+      return orders.createWithJob(buildSyntheticBirthOrderInput(keys, key, birth));
     },
     async run(sender: SimulatedSender, over: Partial<Calculation> = {}) {
       const response = await handleReportRequest(
@@ -126,7 +150,7 @@ function worldFor(input: CheckInput, tag: string, month: number) {
           store,
           clock,
           logger: createLogger((line) => void logs.push(line)),
-          calculation: { sender, keys, birthFor: () => BIRTH, ...over },
+          calculation: { sender, keys, ...over },
         },
       );
       expect(response.status === 200, `run:${response.body.code}`);
@@ -158,12 +182,15 @@ function worldFor(input: CheckInput, tag: string, month: number) {
     },
   };
 }
-type World = ReturnType<typeof worldFor>;
+export type World = ReturnType<typeof worldFor>;
 
-const askedTwice = (sender: SimulatedSender) =>
+export const askedTwice = (sender: SimulatedSender) =>
   new Set(sender.requests).size !== sender.requests.length;
 
-export async function runCalculationChecks(input: Omit<CheckInput, "site" | "headStartMs">) {
+export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs">;
+
+/** Gives each check a world of its own and runs them. */
+export function checksOn(input: CalculationCheckInput) {
   const tag = randomBytes(4).toString("hex");
   const measured: Record<string, number> = {};
   let months = 0;
@@ -186,10 +213,28 @@ export async function runCalculationChecks(input: Omit<CheckInput, "site" | "hea
     } finally {
       measured.reads = (measured.reads ?? 0) + world.use.reads;
       measured.writes = (measured.writes ?? 0) + world.use.writes;
+      measured.ownReadsRepeated = (measured.ownReadsRepeated ?? 0) + world.lostReads.length;
+      measured.productErrors = (measured.productErrors ?? 0) + world.errors.length;
     }
   }
 
-  const checks = [
+  /** Three at a time: quick, and without adding much load of its own. */
+  async function runAll(checks: readonly (() => Promise<CheckResult>)[]) {
+    const results: CheckResult[] = [];
+    const waiting = [...checks];
+    const worker = async () => {
+      for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await next());
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    results.sort((a, b) => a.id.localeCompare(b.id));
+    return { results, measured };
+  }
+  return { tag, measured, check, runAll };
+}
+
+export async function runCalculationChecks(input: CalculationCheckInput) {
+  const { tag, measured, check, runAll } = checksOn(input);
+  return runAll([
     () =>
       check("G1", "A whole report: every call once, saved, encrypted, counted", async (w) => {
         const { order } = await w.order();
@@ -210,13 +255,14 @@ export async function runCalculationChecks(input: Omit<CheckInput, "site" | "hea
           usage.every((u) => u.status === "confirmed"),
           "usage",
         );
+        // Random IDs and digests can hold any four digits, such as 1990, by chance.
         const text = JSON.stringify([
           answers,
           usage,
           await w.rowsOf("jobs"),
           await w.rowsOf("orders"),
           w.logs,
-        ]);
+        ]).replace(/[0-9a-f]{16,}/gi, "#");
         for (const [n, value] of ["1990", "19.07", "72.88", "Ascendant"].entries()) {
           expect(!text.includes(value), `readable:${n}`);
         }
@@ -364,15 +410,5 @@ export async function runCalculationChecks(input: Omit<CheckInput, "site" | "hea
         expect(counts.held === 1 && sender.requests.length === 0, "sent_although_off");
         expect((await w.rowsOf("provider_usage")).length === 0, "reserved");
       }),
-  ];
-
-  // Three at a time: quick, and without adding much load of its own.
-  const results: CheckResult[] = [];
-  const waiting = [...checks];
-  const worker = async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await next());
-  };
-  await Promise.all([worker(), worker(), worker()]);
-  results.sort((a, b) => a.id.localeCompare(b.id));
-  return { results, measured };
+  ]);
 }

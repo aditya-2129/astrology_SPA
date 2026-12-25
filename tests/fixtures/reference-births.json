@@ -1,0 +1,248 @@
+{
+  "note": "Made-up births. They belong to nobody.",
+  "source": "NASA/JPL Horizons, https://ssd.jpl.nasa.gov/horizons/, observer table, quantity 31, centre 500@399",
+  "read": "2026-12-25",
+  "meaning": "Apparent tropical longitude in degrees, true ecliptic and equinox of the day",
+  "births": [
+    {
+      "id": "R1",
+      "date": "1990-05-10",
+      "time": "19:55",
+      "townId": "1275339",
+      "place": "Mumbai, Maharashtra, India",
+      "latitude": 19.07283,
+      "longitude": 72.88261,
+      "offsetSeconds": 19800,
+      "utc": "1990-05-10T14:25:00.000Z",
+      "longitudes": {
+        "Sun": 49.6676473,
+        "Moon": 238.2597253,
+        "Mars": 344.6908305,
+        "Mercury": 39.4523242,
+        "Jupiter": 98.6302669,
+        "Venus": 7.2503556,
+        "Saturn": 295.3131084
+      }
+    },
+    {
+      "id": "R2",
+      "date": "1985-08-15",
+      "time": "00:00",
+      "townId": "1273294",
+      "place": "Delhi, India",
+      "latitude": 28.65195,
+      "longitude": 77.23149,
+      "offsetSeconds": 19800,
+      "utc": "1985-08-14T18:30:00.000Z",
+      "longitudes": {
+        "Sun": 141.895094,
+        "Moon": 120.8662491,
+        "Mars": 133.2500799,
+        "Mercury": 135.3584798,
+        "Jupiter": 310.7097085,
+        "Venus": 104.2831735,
+        "Saturn": 231.788829
+      }
+    },
+    {
+      "id": "R3",
+      "date": "1999-12-31",
+      "time": "23:59",
+      "townId": "1264527",
+      "place": "Chennai, Chennai district, Tamil Nadu, India",
+      "latitude": 13.08784,
+      "longitude": 80.27847,
+      "offsetSeconds": 19800,
+      "utc": "1999-12-31T18:29:00.000Z",
+      "longitudes": {
+        "Sun": 279.6248914,
+        "Moon": 214.5064008,
+        "Mars": 327.3971667,
+        "Mercury": 270.7548171,
+        "Jupiter": 25.2242155,
+        "Venus": 240.6836531,
+        "Saturn": 40.4106801
+      }
+    },
+    {
+      "id": "R4",
+      "date": "1988-02-29",
+      "time": "06:10",
+      "townId": "1275004",
+      "place": "Kolkata, Kolkata district, West Bengal, India",
+      "latitude": 22.56263,
+      "longitude": 88.36304,
+      "offsetSeconds": 19800,
+      "utc": "1988-02-29T00:40:00.000Z",
+      "longitudes": {
+        "Sun": 339.6488321,
+        "Moon": 120.2299311,
+        "Mars": 274.4483242,
+        "Mercury": 314.11039,
+        "Jupiter": 28.2514695,
+        "Venus": 22.7440316,
+        "Saturn": 271.1302571
+      }
+    },
+    {
+      "id": "R5",
+      "date": "1943-07-01",
+      "time": "08:30",
+      "townId": "1262180",
+      "place": "Nagpur, Nagpur Division, Maharashtra, India",
+      "latitude": 21.14631,
+      "longitude": 79.08491,
+      "offsetSeconds": 23400,
+      "utc": "1943-07-01T02:00:00.000Z",
+      "longitudes": {
+        "Sun": 98.3776075,
+        "Moon": 82.3255188,
+        "Mars": 25.1892524,
+        "Mercury": 80.3528367,
+        "Jupiter": 120.0377678,
+        "Venus": 143.7590575,
+        "Saturn": 79.0096264
+      }
+    },
+    {
+      "id": "R6",
+      "date": "1945-10-14",
+      "time": "23:30",
+      "townId": "1264733",
+      "place": "Lucknow, Lucknow district, Uttar Pradesh, India",
+      "latitude": 26.83928,
+      "longitude": 80.92313,
+      "offsetSeconds": 23400,
+      "utc": "1945-10-14T17:00:00.000Z",
+      "longitudes": {
+        "Sun": 200.9870792,
+        "Moon": 294.5840033,
+        "Mars": 109.6065208,
+        "Mercury": 209.5169831,
+        "Jupiter": 190.7240842,
+        "Venus": 174.4919726,
+        "Saturn": 114.4189751
+      }
+    },
+    {
+      "id": "R7",
+      "date": "1978-03-20",
+      "time": "12:20",
+      "townId": "1278148",
+      "place": "Aurangabad, Aurangabad district, Bihar, India",
+      "latitude": 24.75204,
+      "longitude": 84.3742,
+      "offsetSeconds": 19800,
+      "utc": "1978-03-20T06:50:00.000Z",
+      "longitudes": {
+        "Sun": 359.3078911,
+        "Moon": 127.8780879,
+        "Mars": 114.0850944,
+        "Mercury": 16.904035,
+        "Jupiter": 87.3507976,
+        "Venus": 13.1737353,
+        "Saturn": 144.7735289
+      }
+    },
+    {
+      "id": "R8",
+      "date": "1978-03-20",
+      "time": "12:20",
+      "townId": "1278149",
+      "place": "Aurangabad, Aurangabad district, Maharashtra, India",
+      "latitude": 19.87757,
+      "longitude": 75.34226,
+      "offsetSeconds": 19800,
+      "utc": "1978-03-20T06:50:00.000Z",
+      "longitudes": {
+        "Sun": 359.3078911,
+        "Moon": 127.8780879,
+        "Mars": 114.0850944,
+        "Mercury": 16.904035,
+        "Jupiter": 87.3507976,
+        "Venus": 13.1737353,
+        "Saturn": 144.7735289
+      }
+    },
+    {
+      "id": "R9",
+      "date": "1982-07-04",
+      "time": "09:15",
+      "townId": "5128581",
+      "place": "New York City, New York, United States",
+      "latitude": 40.71427,
+      "longitude": -74.00597,
+      "offsetSeconds": -14400,
+      "utc": "1982-07-04T13:15:00.000Z",
+      "longitudes": {
+        "Sun": 102.2337637,
+        "Moon": 263.1192046,
+        "Mars": 194.5486336,
+        "Mercury": 82.1346613,
+        "Jupiter": 210.5056123,
+        "Venus": 70.7197119,
+        "Saturn": 195.7136574
+      }
+    },
+    {
+      "id": "R10",
+      "date": "1970-01-15",
+      "time": "07:40",
+      "townId": "2643743",
+      "place": "London, Greater London, England, United Kingdom",
+      "latitude": 51.50853,
+      "longitude": -0.12574,
+      "offsetSeconds": 3600,
+      "utc": "1970-01-15T06:40:00.000Z",
+      "longitudes": {
+        "Sun": 294.7097615,
+        "Moon": 33.4234665,
+        "Mars": 352.8704049,
+        "Mercury": 290.3014515,
+        "Jupiter": 214.0494907,
+        "Venus": 292.4169701,
+        "Saturn": 32.1765436
+      }
+    },
+    {
+      "id": "R11",
+      "date": "1985-06-01",
+      "time": "17:05",
+      "townId": "1283240",
+      "place": "Kathmandu, Kathmandu district, Bagmati Province, Nepal",
+      "latitude": 27.70169,
+      "longitude": 85.3206,
+      "offsetSeconds": 19800,
+      "utc": "1985-06-01T11:35:00.000Z",
+      "longitudes": {
+        "Sun": 70.9149513,
+        "Moon": 227.6118672,
+        "Mars": 84.6700622,
+        "Mercury": 63.4848395,
+        "Jupiter": 316.9449957,
+        "Venus": 25.6829595,
+        "Saturn": 233.6074645
+      }
+    },
+    {
+      "id": "R12",
+      "date": "1995-12-21",
+      "time": "22:45",
+      "townId": "2147714",
+      "place": "Sydney, New South Wales, Australia",
+      "latitude": -33.86785,
+      "longitude": 151.20732,
+      "offsetSeconds": 39600,
+      "utc": "1995-12-21T11:45:00.000Z",
+      "longitudes": {
+        "Sun": 269.1283756,
+        "Moon": 260.4254565,
+        "Mars": 286.0060641,
+        "Mercury": 284.4825486,
+        "Jupiter": 267.0854487,
+        "Venus": 299.658535,
+        "Saturn": 348.769887
+      }
+    }
+  ]
+}

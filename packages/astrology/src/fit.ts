@@ -2,8 +2,8 @@
  * Do the answers belong together? Each one is checked alone in `answers.ts`, and a perfect answer
  * about somebody else passes there. Here it is compared with the birth and the earlier answers.
  *
- * What stays possible: `shadbala` and `sarvashtak` repeat nothing that could be compared, and
- * somebody born at almost the same moment, where the same sign was rising, has the same chart.
+ * What stays possible: of the strengths only the sums, the exaltation part and the fixed part can be
+ * compared, and somebody born in the same minute at almost the same place has the same chart.
  */
 import {
   chartsAgree,
@@ -11,21 +11,34 @@ import {
   type AstroFacts,
   type DivisionalChart,
   type HouseStrength,
+  type PlanetStrength,
   type PlanetPosition,
   type Positions,
+  type SignPoints,
 } from "./answers.ts";
+import { birthMs } from "@arthaveda/core";
 import type { OperationKey } from "./catalogue.ts";
 import { dateText, type BirthInput, type DashaPeriod } from "./input.ts";
 import { must, mustAgree } from "./reading.ts";
 import {
-  DASHA_YEARS,
-  DASHA_YEAR_DAYS,
-  NAKSHATRA_DEGREES,
+  DAY_MS,
+  ashtakavargaOf,
+  dividedSign,
+  exaltationStrength,
+  isDivided,
+  naturalStrength,
+  periodStartMs,
+  type DividedChart,
+} from "./rules.ts";
+import { STANDING, skyAt } from "./sky.ts";
+import { SKY_TOLERANCE } from "./window.ts";
+import {
+  ASHTAKVARGA_TOTALS,
   SIGNS,
-  ascendantDegree,
+  VISIBLE_PLANETS,
+  risingDegrees,
   degreesApart,
   nakshatraLordOf,
-  sunDegree,
   type Sign,
 } from "./zodiac.ts";
 
@@ -35,32 +48,8 @@ export interface EarlierAnswers {
   readonly planets?: Positions | undefined;
 }
 
-type Division = (sign: number, part: number) => number;
-/** Aries is 0 and counts as an odd sign. */
-const isOdd = (sign: number) => sign % 2 === 0;
-const LEO = 4;
-const CANCER = 3;
-
-/** The usual rules of Parashara. In the live test they explained all ten points of each chart. */
-export const DIVISIONS = {
-  horo_chart_d2: [2, (sign, part) => (isOdd(sign) === (part === 0) ? LEO : CANCER)],
-  horo_chart_d4: [4, (sign, part) => sign + part * 3],
-  // Counts on through the zodiac without a break.
-  horo_chart_d9: [9, (sign, part) => sign * 9 + part],
-  horo_chart_d10: [10, (sign, part) => sign + part + (isOdd(sign) ? 0 : 8)],
-} as const satisfies Partial<Record<OperationKey, readonly [number, Division]>>;
-type DividedChart = keyof typeof DIVISIONS;
-const isDivided = (key: OperationKey): key is DividedChart => Object.hasOwn(DIVISIONS, key);
-
-/** The sign a degree falls into in a divided chart. Aries is 0. */
-export function dividedSign(key: DividedChart, degree: number): number {
-  const [parts, rule] = DIVISIONS[key];
-  const whole = Math.floor(degree / 30);
-  return rule(whole, Math.floor(((degree - whole * 30) * parts) / 30)) % 12;
-}
 /** On a border, rounding may put a point on either side. */
 const BORDER = 0.001;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function chartFits(chart: DivisionalChart, from: Positions, key: DividedChart): boolean {
   const points: readonly (readonly [number, Sign])[] = [
@@ -80,18 +69,44 @@ function chartFits(chart: DivisionalChart, from: Positions, key: DividedChart): 
 function periodsFit(periods: readonly DashaPeriod[], moon: PlanetPosition, birth: BirthInput) {
   const first = periods[0]!;
   must(first.planet === moon.nakshatraLord, "period_moon");
-  const years = DASHA_YEARS.find(([planet]) => planet === first.planet)![1];
   // On a border, rounding may have put the Moon on the other side. `answers.ts` allows the same.
   const degree =
     [moon.degree, moon.degree + 1e-6, moon.degree - 1e-6]
       .map((near) => (near + 360) % 360)
       .find((near) => nakshatraLordOf(near) === first.planet) ?? moon.degree;
-  const passed = (degree % NAKSHATRA_DEGREES) / NAKSHATRA_DEGREES;
   const born =
     Date.parse(`${dateText(birth.year, birth.month, birth.day)}T00:00:00.000Z`) +
     (birth.hour * 60 + birth.minute) * 60_000;
-  const start = born - passed * years * DASHA_YEAR_DAYS * DAY_MS;
+  const start = periodStartMs(born, degree, first.planet);
   mustAgree(momentMs(first.start) / DAY_MS, start / DAY_MS, 5, "period_moon");
+}
+
+/** The ascendant moves this far in 24 seconds. */
+const RISING_LIMIT = 0.1;
+
+/** The signs of the seven planets and the ascendant, as numbers. */
+const giversOf = (from: Positions) =>
+  [
+    ...VISIBLE_PLANETS.map((planet) => from.planets.find((p) => p.planet === planet)!.sign),
+    from.ascendant.sign,
+  ].map((sign) => SIGNS.indexOf(sign));
+
+function pointsFit(points: readonly SignPoints[], from: Positions): void {
+  const own = ashtakavargaOf(giversOf(from));
+  const givers = Object.keys(ASHTAKVARGA_TOTALS) as (keyof typeof ASHTAKVARGA_TOTALS)[];
+  must(
+    points.every((row, sign) => givers.every((g) => row.points[g] === own[g][sign])),
+    "points_differ",
+  );
+}
+
+function strengthsFit(strengths: readonly PlanetStrength[], from: Positions): void {
+  for (const { planet, exaltation, parts } of strengths) {
+    const { degree } = from.planets.find((p) => p.planet === planet)!;
+    mustAgree(exaltation, exaltationStrength(planet, degree), 0.01, "strength_differs");
+    // They print two decimals.
+    mustAgree(parts.naisargika, naturalStrength(planet), 0.02, "strength_differs");
+  }
 }
 
 /** Throws `answer_invalid` when a checked answer does not fit. What is missing is not compared. */
@@ -99,20 +114,30 @@ export function mustFit(key: OperationKey, value: unknown, earlier: EarlierAnswe
   const { birth, astro, planets } = earlier;
   if (key === "planets") {
     const positions = value as Positions;
-    const sun = positions.planets.find((p) => p.planet === "Sun")!;
-    // We can work out these two ourselves. They tie the whole chart to the date, time and place.
-    must(degreesApart(sun.degree, sunDegree(birth)) <= 0.1, "sun_differs");
-    // Far north and south, two usual ways to measure latitude give different answers.
-    if (Math.abs(birth.latitude) < 60) {
-      const rising = ascendantDegree(birth);
-      must(degreesApart(positions.ascendant.degree, rising) <= 1, "ascendant_differs");
+    // We can work all of these out ourselves. They tie the whole chart to the moment and place.
+    const sky = skyAt(birthMs(birth));
+    for (const { planet, degree, retrograde } of positions.planets) {
+      const own = sky[planet];
+      must(degreesApart(degree, own.degree) <= SKY_TOLERANCE, "planet_differs");
+      // While it turns around, a planet stands almost still.
+      must(Math.abs(own.speed) < STANDING || retrograde === own.speed < 0, "direction_differs");
     }
+    must(
+      risingDegrees(birth).some(
+        (rising) => degreesApart(positions.ascendant.degree, rising) <= RISING_LIMIT,
+      ),
+      "ascendant_differs",
+    );
     if (astro) chartsAgree(astro, positions);
     return;
   }
   if (!planets) return;
   if (isDivided(key)) {
     must(chartFits(value as DivisionalChart, planets, key), "chart_differs");
+  } else if (key === "sarvashtak") {
+    pointsFit(value as readonly SignPoints[], planets);
+  } else if (key === "shadbala") {
+    strengthsFit(value as readonly PlanetStrength[], planets);
   } else if (key === "bhavabala") {
     // Whole signs: their sample has every house in the middle of its sign.
     const [first] = value as readonly HouseStrength[];

@@ -16,7 +16,9 @@ export type ServiceIdentity =
   | "account_signin"
   | "account_service"
   | "calculation"
-  | "calculation_review";
+  | "calculation_review"
+  | "birth_reader"
+  | "birth_correction";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -218,6 +220,20 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     write: ["orders", "jobs", "provider_usage", "calculation_cache", "audit_logs"],
     changeOnly: ["orders", "jobs", "provider_usage", "calculation_cache"],
     byIdOnly: ["orders", "jobs", "provider_usage"],
+    listBy: { calculation_cache: "scopeId" },
+  },
+  // The engine opening the birth details of the order it works on. Nothing else, and no search.
+  birth_reader: {
+    read: ["birth_profiles"],
+    write: [],
+    byIdOnly: ["birth_profiles"],
+  },
+  // A person correcting the birth details of one waiting order. It never sees a customer.
+  birth_correction: {
+    read: ["orders", "jobs", "birth_profiles", "calculation_cache"],
+    write: ["orders", "jobs", "birth_profiles", "calculation_cache", "audit_logs"],
+    changeOnly: ["orders", "jobs", "calculation_cache"],
+    byIdOnly: ["orders", "jobs", "birth_profiles"],
     listBy: { calculation_cache: "scopeId" },
   },
 };

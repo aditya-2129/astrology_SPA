@@ -1,6 +1,12 @@
 /** The whole calculation in the report engine: groups R, E and L. No network. */
 import { describe, expect, it } from "vitest";
-import { ALLOWED_LOG_KEYS, StoreError, createLogger, createSeededIdSource } from "@arthaveda/core";
+import {
+  ALLOWED_LOG_KEYS,
+  StoreError,
+  createFieldCipher,
+  createLogger,
+  createSeededIdSource,
+} from "@arthaveda/core";
 import {
   DHAN_YOG_PLAN,
   createSimulatedSender,
@@ -10,30 +16,28 @@ import {
 } from "@arthaveda/astrology";
 import { aroundSimulated } from "@arthaveda/astrology/testing";
 import {
+  buildSyntheticBirthOrderInput,
   buildSyntheticOrderInput,
   releaseHeldCalculation,
   scopedStore,
   type CommitFault,
+  type MadeUpBirth,
   type RowData,
 } from "@arthaveda/database";
 import {
   handleReportRequest,
   type ReportHandlerDeps,
 } from "../../functions/report-engine/src/handler.ts";
-import { LEASE, astrologyFixture, type AstrologyFixture } from "./astrology-fixture.ts";
+import {
+  BIRTH,
+  LEASE,
+  TOWN,
+  astrologyFixture,
+  type AstrologyFixture,
+} from "./astrology-fixture.ts";
 
-const BIRTH = {
-  year: 1987,
-  month: 11,
-  day: 23,
-  hour: 4,
-  minute: 47,
-  latitude: 21.17,
-  longitude: 72.83,
-  timezone: 5.5,
-};
 /** None of these may appear outside the encrypted answers. */
-const PRIVATE = ["1987", "21.17", "72.83", '"hour"', "latitude"];
+const PRIVATE = ["1987", "04:47", "21.17", "72.83", '"hour"', "latitude", "Madeup Town"];
 
 type Calculation = NonNullable<ReportHandlerDeps["calculation"]>;
 
@@ -42,10 +46,10 @@ function world(options: { faults?: CommitFault[]; now?: string } = {}) {
   const logs: string[] = [];
   let orders = 0;
   let runs = 0;
-  const order = async () => {
+  const order = async (birth: MadeUpBirth = BIRTH) => {
     orders += 1;
     const key = `syn-runner-key-${String(orders).padStart(5, "0")}`;
-    return f.orders.createWithJob(buildSyntheticOrderInput(key));
+    return f.orders.createWithJob(buildSyntheticBirthOrderInput(f.keys, key, birth));
   };
   const run = async (
     sender: Calculation["sender"],
@@ -63,7 +67,6 @@ function world(options: { faults?: CommitFault[]; now?: string } = {}) {
         calculation: {
           sender,
           keys: f.keys,
-          birthFor: () => BIRTH,
           timeoutMs: 40,
           sleep: async () => undefined,
           ...over,
@@ -109,7 +112,10 @@ function expectSound(w: World, sender: SimulatedSender) {
         w.rows(t as "jobs"),
       ),
     ),
-  ].join("\n");
+  ]
+    .join("\n")
+    // Any four digits stand in some random ID by chance.
+    .replace(/[0-9a-f]{16,}/g, "(id)");
   for (const value of PRIVATE) expect(text).not.toContain(value);
 }
 
@@ -151,21 +157,17 @@ describe("a report with calculations", () => {
       leaseSeconds: LEASE,
       clock: w.clock,
     };
-    const first = await runCalculation(deps, { ...c, birth: BIRTH });
+    const first = await runCalculation(deps, c);
     if (first.status !== "done") throw new Error(first.status);
     const asked = sender.requests.length;
-    const second = await runCalculation(deps, { ...c, job: first.job, birth: BIRTH });
+    const second = await runCalculation(deps, { ...c, job: first.job });
     if (second.status !== "done") throw new Error(second.status);
     expect(sender.requests).toHaveLength(asked);
     expect(second.estimate).toEqual({ calls: 0, micros: 0 });
     // The same values, whether they came from the call or from the database.
     expect([...second.answers].sort()).toEqual([...first.answers].sort());
-
-    // A corrected birth detail never finds an old answer.
-    const corrected = { ...BIRTH, minute: BIRTH.minute + 1 };
-    const third = await runCalculation(deps, { ...c, job: second.job, birth: corrected });
-    expect(third.status).toBe("done");
-    expect(sender.requests.length).toBeGreaterThanOrEqual(asked + 12);
+    expect(second.result).toEqual(first.result);
+    expect(second.summary).toEqual(first.summary);
   });
 
   it("leaves jobs without a calculation as they were", async () => {
@@ -415,8 +417,13 @@ describe("saved answers that cannot be found or read", () => {
 });
 
 describe("nothing is sent", () => {
-  const expectNothing = async (w: World, over: Partial<Calculation>, code: string) => {
-    const { jobId } = await w.order();
+  const expectNothing = async (
+    w: World,
+    over: Partial<Calculation>,
+    code: string,
+    birth?: MadeUpBirth,
+  ) => {
+    const { jobId } = await w.order(birth);
     const sender = createSimulatedSender();
     await w.run(sender, over);
     expect(sender.requests).toEqual([]);
@@ -453,17 +460,69 @@ describe("nothing is sent", () => {
     timeSensitivity: "static",
   };
 
-  it("without a birth time, for a wrong date or an additional field", async () => {
-    const wrong = [
-      { ...BIRTH, hour: null },
-      { ...BIRTH, month: 13 },
-      { ...BIRTH, name: "x" },
-      null,
-    ];
-    for (const birth of wrong) {
-      const job = await expectNothing(world(), { birthFor: () => birth }, "input_invalid");
-      expect(job.status).toBe("review_hold");
-    }
+  it.each<[string, Partial<MadeUpBirth>]>([
+    ["birth_time_needed", { birthTime: null }],
+    // Rough, and nobody said how rough: an order from before Phase 08.
+    ["birth_time_needed", { precision: "approximate" }],
+    // Two signs may have been rising.
+    ["birth_time_needed", { precision: "approximate", marginMinutes: 60 }],
+    // Mumbai kept its own time until 1955.
+    ["offset_unsure", { birthDate: "1950-03-04", town: { ...TOWN, latitude: 18.98 } }],
+    ["offset_differs", { place: { offsetSeconds: 23_400 } }],
+    ["offset_differs", { place: { zone: "Asia/Kathmandu" }, birthDate: "1987-11-23" }],
+    ["input_invalid", { birthDate: "1899-05-06", place: { offsetStatus: "confirmed" } }],
+  ])("%s: %o", async (code, over) => {
+    const job = await expectNothing(world(), {}, code, { ...BIRTH, ...over });
+    expect(job.status).toBe("review_hold");
+  });
+
+  it("for details that are missing, damaged, somebody else's or typed as free text", async () => {
+    const change = async (data: (w: World) => RowData, code: string) => {
+      const w = world();
+      const { jobId } = await w.order();
+      await w.order();
+      const [row] = w.rows("birth_profiles");
+      await w.store.commit([
+        { kind: "update", table: "birth_profiles", rowId: row!.$id, data: data(w) },
+      ]);
+      const sender = createSimulatedSender();
+      await w.run(sender);
+      expect(await w.job(jobId)).toMatchObject({ status: "review_hold", lastErrorCode: code });
+      // The other order is not affected.
+      expect(sender.requests.filter((r) => r === "birth_details")).toHaveLength(1);
+      expect(w.rows("provider_usage").every((u) => u.jobId !== jobId)).toBe(true);
+    };
+    const [other] = await (async () => {
+      const w = world();
+      await w.order();
+      return w.rows("birth_profiles");
+    })();
+    const sealed = (w: World, column: string, text: string) =>
+      w.keys.cipher.seal(
+        { table: "birth_profiles", rowId: w.rows("birth_profiles")[0]!.$id, column },
+        text,
+      );
+    await change(() => ({ erasedAt: "2026-12-24T12:00:00.000Z" }), "details_missing");
+    await change(() => ({ subjectSealed: null }), "details_missing");
+    await change(() => ({ customerId: "cus_other" }), "details_unreadable");
+    // Copied from another row, also with the right key.
+    await change(() => ({ subjectSealed: other!.subjectSealed! }), "details_unreadable");
+    await change((w) => ({ placeSealed: sealed(w, "placeSealed", "{}") }), "details_unreadable");
+    await change((w) => ({ placeSealed: sealed(w, "placeSealed", "Nashik") }), "place_missing");
+  });
+
+  it("with another encryption key", async () => {
+    const cipher = createFieldCipher(new Map([[1, Buffer.alloc(32, 9)]]));
+    const w = world();
+    const job = await expectNothing(w, { keys: { ...w.keys, cipher } }, "details_unreadable");
+    expect(job.status).toBe("review_hold");
+  });
+
+  it("for an order without any details", async () => {
+    const w = world();
+    const { jobId } = await w.orders.createWithJob(buildSyntheticOrderInput());
+    await w.run(createSimulatedSender());
+    expect((await w.job(jobId)).lastErrorCode).toBe("details_missing");
   });
 
   it("when one operation or the plan is switched off", async () => {

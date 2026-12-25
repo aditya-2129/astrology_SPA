@@ -11,7 +11,8 @@ const STAGES: Record<OrderStatus, OrderStage> = {
   validated: "received",
   queued: "received",
   processing: "preparing",
-  review_hold: "preparing",
+  // A person looks at it. The page does not say why.
+  review_hold: "checking",
   report_ready: "almost_done",
   delivery_pending: "almost_done",
   completed: "finished",

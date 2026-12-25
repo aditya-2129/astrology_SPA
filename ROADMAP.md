@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phases 07–21 remain planned. Phase 22 is locked until explicit approval.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phases 07–21 remain planned. Phase 22 is locked until explicit approval. Phase 08 built and checked with simulated answers, locally and on `arthaveda-dev`, on 25 December 2026. The second live test (at most ₹2.30) fit for all seven births.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -178,15 +178,17 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 08 — Calculation engine
 
-- [ ] Resolve ambiguous birthplaces through explicit selection. Preserve coordinates, historical timezone offset and local birth date and time.
-- [ ] Define exact, approximate and unknown time paths. Omit unsupported calculations or pause for review instead of inventing a time.
-- [ ] Normalise provider chart IDs, house systems, ayanamsha, node conventions, planetary positions, signs and Nakshatras.
-- [ ] Map verified divisional charts, Dasha periods, strengths, Ashtakavarga, annual results, Doshas and remedies where supported.
-- [ ] Verify Vedic transit coverage separately. Do not substitute annual charts or tropical results for missing Vedic transit calculations.
-- [ ] Attach source identifiers, calculation date and adapter version to each finding. Validate ranges, chronology and completeness.
-- [ ] Reuse only compatible cached results. Invalidate on corrected inputs, settings, provider revisions or time-window expiry.
+- [x] Resolve ambiguous birthplaces through explicit selection. Preserve coordinates, historical timezone offset and local birth date and time.
+- [x] Define exact, approximate and unknown time paths. Omit unsupported calculations or pause for review instead of inventing a time.
+- [x] Normalise provider chart IDs, house systems, ayanamsha, node conventions, planetary positions, signs and Nakshatras.
+- [x] Map verified divisional charts, Dasha periods, strengths, Ashtakavarga, annual results, Doshas and remedies where supported.
+- [x] Verify Vedic transit coverage separately. Do not substitute annual charts or tropical results for missing Vedic transit calculations.
+- [x] Attach source identifiers, calculation date and adapter version to each finding. Validate ranges, chronology and completeness.
+- [x] Reuse only compatible cached results. Invalidate on corrected inputs, settings, provider revisions or time-window expiry.
 
-- [ ] **Exit check** Compare synthetic fixtures and approved reference cases covering midnight, boundary dates, historical offsets, ambiguous towns and missing time. Show exactly which outputs are omitted.
+- [x] **Exit check** Compare synthetic fixtures and approved reference cases covering midnight, boundary dates, historical offsets, ambiguous towns and missing time. Show exactly which outputs are omitted.
+
+**Status, 25 December 2026:** built and checked with simulated answers, on this computer and on `arthaveda-dev` ([results](docs/phase-08/verification.md)). Not supported, and named as left out in every result: annual charts, Doshas, remedies and transits. The approved [second live test](docs/phase-08/verification.md#second-live-test) (23 requests, at most ₹2.30) compared real answers for seven made-up births, including wartime, a leap day and three births abroad. All fit, within 0.002 degrees. **Live use stays locked:** five reference cases and real customers' births were never compared. Correcting an order needs a developer until Phase 18.
 
 ## Phase 09 — Interpretation and knowledge engine
 
@@ -382,6 +384,8 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 06 | 2026-12-24 | [Final local run and Appwrite checks](docs/phase-06/verification.md): `packages/accounts`, sign-in and account screens, migration `0009`, `scripts/accounts-hosted.ts`. | 914 unit and integration tests, 60 browser tests and 11 of 11 Appwrite checks passed. The first Appwrite run stopped after its checks without printing results; the second counts. Independent review: ten findings, nine fixed, one accepted. Test rows removed. Open: real WhatsApp messages. Not deployed. | See `git log` |
 | 07 | 2026-12-25 | [Final local run and Appwrite checks](docs/phase-07/verification.md): `packages/astrology`, provider repositories, migration `0010`, the calculation stage, `scripts/astrology-hosted.ts`. [Independent review](docs/phase-07/security-review.md). | Simulated answers only: 1,111 unit and integration, 60 production and 54 development browser tests, and 6 of 6 Appwrite checks passed. Twenty review findings fixed, none high. Test rows removed. **Open at that time:** no call to AstrologyAPI was made, its terms need a written answer, not deployed. | See `git log` |
 | 07 | 2026-12-25 | [Live test](docs/phase-07/verification.md#live-test) of AstrologyAPI, approved up to ₹3.00: `scripts/astrology-live-check.ts`, once, one made-up birth. | 19 requests, at most ₹1.86 at list prices. All 14 operations passed our checks. Chart rules fixed to the one they use. The cost page shows ₹1.26. **Open:** written answer about selling reports, other births. | See `git log` |
+| 08 | 2026-12-25 | [Final local run, reference cases and Appwrite checks](docs/phase-08/verification.md): `packages/places`, `packages/astrology`, `packages/core/src/customers`, corrections in `packages/database`, the order form, `scripts/birth-hosted.ts`. [Independent review](docs/phase-08/security-review.md). | Simulated answers only: 1,255 unit and integration, 62 production and 56 development browser tests, and 9 of 9 Appwrite checks passed. At most 6.1 arcseconds from NASA. Eleven review findings fixed, none high. Test rows removed. **Open:** real answers for other births, AstrologyAPI's written answer, not deployed. | See `git log` |
+| 08 | 2026-12-25 | [Second live test](docs/phase-08/verification.md#second-live-test) of AstrologyAPI, approved up to ₹3.00: `scripts/astrology-live-more.ts`, once, seven made-up births. | 23 requests, at most ₹2.30 at list prices. All answers passed our checks: planets within 0.002 degrees of our sky, offsets the same, the full R5 report in the common format. **Open:** the wallet's figure, other births, written answer about selling reports. | See `git log` |
 
 ### Phase 01 verification notes
 

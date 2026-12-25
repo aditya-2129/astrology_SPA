@@ -8,18 +8,6 @@ import {
 import { validateReportEnvironment } from "./environment.ts";
 import { handleReportRequest, REPORT_FUNCTION_ID, type FunctionRequest } from "./handler.ts";
 
-/** Belongs to nobody. Reading a customer's birth profile is Phase 08. */
-const MADE_UP_BIRTH = {
-  year: 1990,
-  month: 5,
-  day: 10,
-  hour: 19,
-  minute: 55,
-  latitude: 19.07,
-  longitude: 72.88,
-  timezone: 5.5,
-};
-
 export interface AppwriteFunctionContext {
   readonly req: FunctionRequest;
   readonly res: {
@@ -82,7 +70,6 @@ export async function runReportEngine(context: AppwriteFunctionContext) {
                 cipher: createFieldCipher(env.calculation.dataKeys),
                 lookupKey: env.calculation.lookupKey,
               },
-              birthFor: () => MADE_UP_BIRTH,
             },
           }
         : {}),

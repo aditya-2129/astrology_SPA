@@ -6,6 +6,7 @@
     "packages/core",
     "packages/database",
     "packages/admin",
+    "packages/places",
     "packages/checkout",
     "packages/accounts",
     "packages/astrology",

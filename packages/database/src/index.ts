@@ -38,6 +38,7 @@ export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-me
 export * from "./repositories/configuration-admin.ts";
 export * from "./repositories/attempts.ts";
 export * from "./repositories/customers.ts";
+export * from "./repositories/birth-details.ts";
 export * from "./repositories/retention.ts";
 export * from "./repositories/row-ops.ts";
 export * from "./repositories/accounts.ts";

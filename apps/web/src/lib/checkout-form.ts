@@ -1,8 +1,12 @@
 /** What the order form holds, and quick checks before sending. The server checks everything again. */
 import type {
+  BirthBody,
+  ClockChoiceName,
   DetailProblems,
   RelationName,
   SubmitBody,
+  TimeMarginName,
+  TownMatch,
   TimePrecisionName,
 } from "@arthaveda/checkout/contract";
 
@@ -16,7 +20,11 @@ export interface OrderForm {
   readonly year: string;
   readonly precision: TimePrecisionName | "";
   readonly birthTime: string;
-  readonly place: string;
+  /** `more`: less sure than an hour, which is the same as not knowing the time. */
+  readonly margin: `${TimeMarginName}` | "more" | "";
+  /** Asked only when the clocks showed this time twice. */
+  readonly clock: ClockChoiceName | "";
+  readonly town: TownMatch | null;
   readonly language: string;
   readonly whatsapp: boolean;
   readonly emailCopy: boolean;
@@ -35,7 +43,9 @@ export const emptyForm = (language: string): OrderForm => ({
   year: "",
   precision: "",
   birthTime: "",
-  place: "",
+  margin: "",
+  clock: "",
+  town: null,
   language,
   whatsapp: false,
   emailCopy: false,
@@ -43,6 +53,10 @@ export const emptyForm = (language: string): OrderForm => ({
   keep: false,
   website: "",
 });
+
+/** This report cannot be made. The server decides about the time and place together. */
+export const lacksTime = (form: OrderForm) =>
+  form.precision === "unknown" || (form.precision === "approximate" && form.margin === "more");
 
 const digits = (value: string) => value.normalize("NFKC").trim();
 
@@ -81,12 +95,29 @@ export function checkForm(form: OrderForm, now = new Date()): DetailProblems {
   const date = dateProblem(form, now);
   if (date) problems.birthDate = date;
   if (!form.precision) problems.timePrecision = "missing";
-  else if (form.precision !== "unknown" && !form.birthTime) problems.birthTime = "missing";
-  if (form.place.trim().length < 2) problems.place = "missing";
+  else if (form.precision === "unknown") problems.timePrecision = "time_needed";
+  else if (!form.birthTime) problems.birthTime = "missing";
+  if (form.precision === "approximate") {
+    if (!form.margin) problems.timeMargin = "missing";
+    if (form.margin === "more") problems.timeMargin = "time_needed";
+  }
+  if (!form.town) problems.place = "missing";
   if (!form.language) problems.language = "missing";
   if (form.emailCopy && !/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = "missing";
   return problems;
 }
+
+/** Only complete forms are sent, so nothing here is missing. */
+export const birthBody = (form: OrderForm): BirthBody => ({
+  birthDate: birthDate(form),
+  timePrecision: form.precision as TimePrecisionName,
+  birthTime: form.birthTime,
+  ...(form.precision === "approximate"
+    ? { marginMinutes: Number(form.margin) as TimeMarginName }
+    : {}),
+  placeId: form.town?.id ?? "",
+  ...(form.clock ? { clock: form.clock } : {}),
+});
 
 export function toBody(
   form: OrderForm,
@@ -104,10 +135,7 @@ export function toBody(
     subject: {
       relation: form.relation as RelationName,
       ...(form.relation === "self" ? {} : { name: form.subjectName }),
-      birthDate: birthDate(form),
-      timePrecision: form.precision as TimePrecisionName,
-      ...(form.precision === "unknown" ? {} : { birthTime: form.birthTime }),
-      place: form.place,
+      ...birthBody(form),
     },
     choices: {
       data_processing: input.agreed,

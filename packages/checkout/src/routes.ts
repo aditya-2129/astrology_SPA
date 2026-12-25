@@ -1,4 +1,11 @@
-import { parseConfirm, parseEmpty, parseStart, parseSubmission } from "./input.ts";
+import {
+  parseConfirm,
+  parseEmpty,
+  parseStart,
+  parseSubmission,
+  previewBirth,
+  searchPlaces,
+} from "./input.ts";
 import type { CheckoutRuntime } from "./runtime.ts";
 import { cancelOrder } from "./services/cancel-order.ts";
 import { placeOrder } from "./services/place-order.ts";
@@ -19,6 +26,8 @@ export interface RouteContext {
 export const CHECKOUT_ROUTES = {
   "POST checkout/start": (c: RouteContext) =>
     startCheckout(c.runtime, c.headers, parseStart(c.body), c.setCookie),
+  "POST checkout/places": async (c: RouteContext) => searchPlaces(c.body),
+  "POST checkout/birth": async (c: RouteContext) => previewBirth(c.body, c.runtime.clock.nowMs()),
   "POST checkout/submit": (c: RouteContext) =>
     placeOrder(c.runtime, c.headers, parseSubmission(c.body, c.runtime.clock.nowMs())),
   "GET orders/[ref]": (c: RouteContext) => viewOrder(c.runtime, c.headers, c.ref),

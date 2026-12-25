@@ -13,6 +13,7 @@ import {
   isStoreError,
   keyedDigest,
   latestEndDate,
+  normalizeInstantIso,
   rowIdFrom,
   todayInIndia,
   type Clock,
@@ -107,7 +108,15 @@ export interface AnswerToSave {
   /** What must be the same for the answer to be used again. */
   readonly match: string;
   readonly sourceVersion: string;
+  readonly calculatedAt: string;
   readonly value: unknown;
+}
+
+/** The date and version stay those of the call, however often it is read. */
+export interface FoundAnswer {
+  readonly value: unknown;
+  readonly sourceVersion: string;
+  readonly calculatedAt: string;
 }
 
 export interface ProviderCallsDeps {
@@ -345,7 +354,7 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
               // Of the encrypted text: a digest of the answer itself could be guessed.
               resultChecksum: digest(resultSealed),
               sourceVersion: answer.sourceVersion,
-              calculatedAt: clock.nowIso(),
+              calculatedAt: answer.calculatedAt,
               expiresAt: latestEndDate(order.placedAt),
             },
           },
@@ -421,7 +430,7 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
       }
     };
     return {
-      find(match: string): { readonly value: unknown } | null {
+      find(match: string): FoundAnswer | null {
         const cacheHash = matchHash(match);
         const row = kept.find((r) => r.cacheHash === cacheHash);
         if (!row) {
@@ -431,10 +440,14 @@ export function createProviderCallsRepository(deps: ProviderCallsDeps) {
           return null;
         }
         if (row.mode !== mode || row.status !== "fresh") throw damaged();
-        const opened = open(row) as { match?: unknown; value?: unknown };
+        const opened: { match?: unknown; value?: unknown } = open(row);
         // The question is sealed in as well, so two saved answers cannot be exchanged.
         if (opened.match !== match) throw damaged();
-        return { value: opened.value };
+        return {
+          value: opened.value,
+          sourceVersion: String(row.sourceVersion),
+          calculatedAt: String(normalizeInstantIso(row.calculatedAt)),
+        };
       },
     };
   }

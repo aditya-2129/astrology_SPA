@@ -1,9 +1,14 @@
 /** A store with made-up orders, budgets and keys for the calculation tests. No network. */
 import { randomBytes } from "node:crypto";
-import { createFieldCipher, createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import {
+  createFieldCipher,
+  createFixedClock,
+  createSeededIdSource,
+  type BirthTown,
+} from "@arthaveda/core";
 import {
   MemoryRowStore,
-  buildSyntheticOrderInput,
+  buildSyntheticBirthOrderInput,
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
@@ -11,6 +16,7 @@ import {
   type CallLimits,
   type CommitFault,
   type JobRecord,
+  type MadeUpBirth,
   type Row,
   type RowStore,
   type TableId,
@@ -27,6 +33,22 @@ export const CALL = {
   currency: "INR",
 };
 
+/** A made-up town with real-looking numbers. */
+export const TOWN: BirthTown = {
+  townId: "0",
+  name: "Madeup Town",
+  district: "Madeup District",
+  state: "Madeup State",
+  country: "IN",
+  near: "",
+  latitude: 21.17,
+  longitude: 72.83,
+  zone: "Asia/Kolkata",
+  townsVersion: "test",
+};
+/** It belongs to nobody. */
+export const BIRTH: MadeUpBirth = { birthDate: "1987-11-23", birthTime: "04:47", town: TOWN };
+
 export function astrologyFixture(options: { faults?: CommitFault[]; now?: string } = {}) {
   const clock = createFixedClock(options.now ?? NOW);
   const store = new MemoryRowStore({
@@ -42,10 +64,14 @@ export function astrologyFixture(options: { faults?: CommitFault[]; now?: string
   let count = 0;
 
   /** A new made-up order, and its job held by a worker. */
-  async function claimed(leaseOwner = `w${count + 1}`) {
+  async function claimed(leaseOwner = `w${count + 1}`, birth: MadeUpBirth = BIRTH) {
     count += 1;
     const { order, jobId } = await orders.createWithJob(
-      buildSyntheticOrderInput(`syn-astrology-key-${String(count).padStart(4, "0")}`),
+      buildSyntheticBirthOrderInput(
+        keys,
+        `syn-astrology-key-${String(count).padStart(4, "0")}`,
+        birth,
+      ),
     );
     const claim = await jobs.tryClaimJob((await jobs.getById(jobId))!, {
       leaseOwner,

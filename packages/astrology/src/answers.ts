@@ -88,6 +88,8 @@ export interface PlanetStrength {
   readonly required: number;
   readonly percent: number;
   readonly strong: boolean;
+  /** A part of `sthana` that follows from the degree alone. */
+  readonly exaltation: number;
   readonly parts: Readonly<
     Record<"sthana" | "dig" | "kala" | "cheshta" | "naisargika" | "drik", number>
   >;
@@ -333,6 +335,8 @@ export function checkShadbala(raw: unknown, r: AnswerReader): readonly PlanetStr
       naisargika: size(c.naisargika_bala),
       drik: size(c.drik_bala),
     };
+    // `group` has checked that it is there.
+    const exaltation = size((c.sthana_bala as Record<string, unknown>).uccha);
     const virupa = size(row.total_shadbala_virupa);
     mustAgree(sum(Object.values(parts)), virupa, SUM_TOLERANCE, "sum");
     mustAgree(size(row.total_shadbala_rupa) * 60, virupa, 0.001, "shadbala_rupa");
@@ -341,7 +345,7 @@ export function checkShadbala(raw: unknown, r: AnswerReader): readonly PlanetStr
     mustAgree(percent, (virupa / required) * 100, 0.001, "shadbala_percent");
     const strong = r.flag(row.is_strong, "shadbala_flag");
     must(strong === percent >= 100 || Math.abs(percent - 100) < 0.001, "shadbala_flag");
-    return { planet, virupa, required, percent, strong, parts };
+    return { planet, virupa, required, percent, strong, exaltation, parts };
   });
 }
 

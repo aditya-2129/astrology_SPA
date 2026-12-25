@@ -125,6 +125,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/admin/")) return "admin";
         if (p.startsWith("packages/checkout/")) return "checkout";
         if (p.startsWith("packages/accounts/")) return "accounts";
+        if (p.startsWith("packages/places/")) return "places";
         if (p.startsWith("packages/astrology/")) return "astrology";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
@@ -184,6 +185,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/infrastructure" ||
         spec === "@arthaveda/report-engine" ||
         spec === "@arthaveda/delivery-engine" ||
+        spec === "@arthaveda/places" ||
         spec.startsWith("@arthaveda/astrology");
       if (forbidden) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
@@ -206,10 +208,18 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         isNode ||
         spec === "@arthaveda/core" ||
         spec === "@arthaveda/database" ||
-        spec === "@arthaveda/database/appwrite";
+        spec === "@arthaveda/database/appwrite" ||
+        (spec === "@arthaveda/places" && norm.startsWith("packages/checkout/"));
       if (!allowed) errors.push(`${norm}: forbidden import in a server package "${spec}"`);
+    } else if (norm.startsWith("packages/places/")) {
+      if (spec !== "@arthaveda/core") errors.push(`${norm}: forbidden import in places "${spec}"`);
     } else if (norm.startsWith("packages/astrology/")) {
-      const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/database";
+      const allowed =
+        isNode ||
+        spec === "@arthaveda/core" ||
+        spec === "@arthaveda/database" ||
+        // Our second opinion about the sky. Only one file needs it.
+        (spec === "astronomy-engine" && norm === "packages/astrology/src/sky.ts");
       if (!allowed) errors.push(`${norm}: forbidden import in astrology "${spec}"`);
     } else if (norm.startsWith("packages/accounts/")) {
       // Accounts build on checkout, never the other way round, and know nothing about admin.
@@ -241,6 +251,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/checkout/src",
       "packages/accounts/src",
       "packages/astrology/src",
+      "packages/places/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -335,6 +346,11 @@ describe("workspace boundaries (T-A1)", () => {
       ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
       ["infrastructure/appwrite/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
       ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
+      ["packages/astrology/src/runner.ts", `import { x } from "astronomy-engine";`],
+      ["packages/places/src/bad.ts", `import { x } from "@arthaveda/database";`],
+      ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/places";`],
+      ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/places";`],
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/places";`],
       ["packages/astrology/src/index.ts", `export * from "./senders/live.ts";`],
       ["packages/astrology/src/senders/simulated.ts", `import { x } from "./live.ts";`],
       ["packages/astrology/src/runner.ts", `import { x } from "./testing.ts";`],
@@ -413,6 +429,16 @@ describe("approved dependencies (T-A2)", () => {
       "node-appwrite": "33.1.0",
     });
 
+    const astrologyPkg = JSON.parse(
+      readFileSync(join(ROOT, "packages/astrology/package.json"), "utf8"),
+    ) as { dependencies: Record<string, string> };
+    // The owner approved it on 25 December 2026. MIT licence, and it needs nothing else.
+    expect(astrologyPkg.dependencies).toEqual({
+      "@arthaveda/core": "0.0.0",
+      "@arthaveda/database": "0.0.0",
+      "astronomy-engine": "2.1.19",
+    });
+
     const corePkg = JSON.parse(readFileSync(join(ROOT, "packages/core/package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
     };
@@ -428,6 +454,7 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/admin/src/index.ts",
       "packages/checkout/src/index.ts",
       "packages/accounts/src/index.ts",
+      "packages/places/src/index.ts",
       "packages/astrology/src/index.ts",
       "packages/astrology/src/senders/live.ts",
       "infrastructure/appwrite/src/index.ts",

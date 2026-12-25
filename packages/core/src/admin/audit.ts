@@ -72,6 +72,8 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "order.cancelled_by_guest",
     // A person let a held calculation continue.
     "order.calculation_released",
+    // A person corrected birth details or confirmed a time offset.
+    "order.birth_corrected",
     "customer.erased",
     "retention.run",
   ],
@@ -127,6 +129,8 @@ export const AUDIT_DETAIL_KEYS = [
   "accounts",
   // Saved calculation answers emptied when their time ended.
   "answers",
+  // Which correction of the birth details of an order it was.
+  "revision",
 ] as const;
 
 export type AuditDetailKey = (typeof AUDIT_DETAIL_KEYS)[number];

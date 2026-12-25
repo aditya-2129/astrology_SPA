@@ -6,10 +6,12 @@
 import {
   AppError,
   addSecondsIso,
+  birthMs,
   canonicalJson,
   computeBackoffSeconds,
   defaultClock,
   isAppError,
+  keyedDigest,
   jitterUnitFrom,
   defaultIdSource,
   latestEndDate,
@@ -19,10 +21,18 @@ import {
   type IdSource,
 } from "@arthaveda/core";
 import {
+  MAPPING_VERSION,
+  buildResult,
+  type CalculationResult,
+  type SavedAnswer,
+} from "./findings.ts";
+import { settleBirth } from "./birth.ts";
+import {
   MAX_QUERY_LIMIT,
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
+  readBirthOf,
   scopedStore,
   type BudgetFull,
   type JobRecord,
@@ -33,11 +43,12 @@ import { CURRENCY, PROVIDER_KEY, sourceVersion, type AnswerOf } from "./catalogu
 import { prepareCall, sendCall, type Sender } from "./connection.ts";
 import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.ts";
 import { mustFit } from "./fit.ts";
-import { parseBirthInput, type DashaPeriod, type OperationInput } from "./input.ts";
+import { type DashaPeriod, type OperationInput } from "./input.ts";
 import {
-  DHAN_YOG_PLAN,
   estimatePlan,
+  outlookIsCovered,
   outlookPeriods,
+  planFor,
   type Estimate,
   type PlanSlot,
 } from "./plan.ts";
@@ -73,7 +84,6 @@ export interface CalculationDeps {
 export interface CalculationInput {
   readonly job: JobRecord;
   readonly leaseOwner: string;
-  readonly birth: unknown;
   /** False when the run must end. Asked before every call. */
   readonly hasTime?: () => boolean;
   /** The newest state of the job, so a caller can still end it after an error. */
@@ -86,13 +96,25 @@ export interface CalculationInput {
   }) => void;
 }
 
-export type Answers = ReadonlyMap<string, unknown>;
+export type Answers = ReadonlyMap<string, SavedAnswer>;
+
+/** For the notes of the job. Nothing about the person, and a digest nobody can guess at. */
+export interface CalculationSummary {
+  readonly plan: string;
+  readonly mapping: number;
+  readonly findings: number;
+  readonly omitted: number;
+  readonly digest: string;
+}
 
 export type CalculationOutcome =
   | {
       readonly status: "done";
       readonly job: JobRecord;
       readonly answers: Answers;
+      /** Everything a report may use. It is not saved, because the answers give it again. */
+      readonly result: CalculationResult;
+      readonly summary: CalculationSummary;
       /** What was still to be paid when this run began. */
       readonly estimate: Estimate;
     }
@@ -207,7 +229,6 @@ async function calculate(
   const idSource = deps.idSource ?? defaultIdSource;
   const store = scopedStore(deps.store, "calculation");
   const jobs = createJobsRepository({ store, clock });
-  const plan = DHAN_YOG_PLAN;
   let job = input.job;
   const move = (next: JobRecord) => {
     job = next;
@@ -229,6 +250,21 @@ async function calculate(
   if (CLOSED.has(order.status) || nowMs >= Date.parse(latestEndDate(order.placedAt))) {
     return hold("order_ended", "validation");
   }
+
+  // The birth details of this order, and only what a calculation needs of them.
+  let ready;
+  try {
+    const reader = { store: scopedStore(deps.store, "birth_reader"), cipher: keys.cipher };
+    ready = settleBirth(await readBirthOf(reader, order), nowMs);
+  } catch (error) {
+    if (isAstrologyError(error)) return hold(error.code, "validation");
+    const code = isAppError(error) ? error.detailCode : undefined;
+    if (code !== "details_missing" && code !== "details_unreadable") throw error;
+    return hold(code, "validation");
+  }
+  if (ready.kind === "hold") return hold(ready.code, "validation");
+  const { birth, window, isExact, offsetConfirmed } = ready;
+  const plan = planFor(window, isExact);
 
   // Everything that can be refused without money.
   const settings: { -readonly [K in keyof OperationSettings]: OperationSettings[K] } = {};
@@ -252,16 +288,14 @@ async function calculate(
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
   });
 
-  const answers = new Map<string, unknown>();
-  const answerOf = <T>(slot: string) => answers.get(slot) as T;
-  let birth;
+  const answers = new Map<string, SavedAnswer>();
+  const answerOf = <T>(slot: string) => answers.get(slot)?.value as T;
   let saved: Awaited<ReturnType<typeof calls.savedAnswers>>;
   try {
     if (planRow && planRow.status !== "published") {
       throw new AstrologyError("operation_disabled", "switched_off");
     }
     for (const { operation } of plan.slots) assertCallable(operation, mode, settings);
-    birth = parseBirthInput(input.birth, nowMs);
     saved = await calls.savedAnswers(order.$id);
   } catch (error) {
     if (!isAstrologyError(error)) throw error;
@@ -292,7 +326,7 @@ async function calculate(
       if (slot.periodIndex !== undefined && !answers.has("major_vdasha")) continue;
       const question = questionFor(slot);
       const found = question && saved.find(matchOf(slot, question));
-      if (found) answers.set(slot.slot, found.value);
+      if (found) answers.set(slot.slot, found);
     }
   } catch (error) {
     if (!isAppError(error) || error.detailCode !== "answer_damaged") throw error;
@@ -398,6 +432,11 @@ async function calculate(
         ? { status: "waiting", job, code, nextActionAt }
         : { status: "held", job, code, stopRun: code === "provider_refused" };
     }
+    const answer: SavedAnswer = {
+      value,
+      calculatedAt: clock.nowIso(),
+      sourceVersion: sourceVersion(slot.operation),
+    };
     move(
       await calls.saveAnswer({
         job,
@@ -405,14 +444,29 @@ async function calculate(
         leaseSeconds,
         order,
         reservation,
-        answer: {
-          match: matchOf(slot, question),
-          sourceVersion: sourceVersion(slot.operation),
-          value,
-        },
+        answer: { match: matchOf(slot, question), ...answer },
       }),
     );
-    answers.set(slot.slot, value);
+    answers.set(slot.slot, answer);
   }
-  return { status: "done", job, answers, estimate };
+  let result: CalculationResult;
+  try {
+    const at = birthMs(birth);
+    const main = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
+    const coversOutlook = !main || outlookIsCovered(main, order.placedAt);
+    const about = { window, isExact, offsetConfirmed, coversOutlook };
+    result = buildResult({ answers, ...about, mode, birthMs: at });
+  } catch (error) {
+    if (!isAstrologyError(error)) throw error;
+    // Each answer was good alone. Together they are not, so nothing is made of them.
+    return hold(error.code, "validation");
+  }
+  const summary: CalculationSummary = {
+    plan: `${result.plan.key}.v${result.plan.version}`,
+    mapping: MAPPING_VERSION,
+    findings: Object.keys(result.findings).length,
+    omitted: Object.keys(result.omitted).length,
+    digest: keyedDigest(keys.lookupKey, "calculation-result", canonicalJson(result)),
+  };
+  return { status: "done", job, answers, result, summary, estimate };
 }

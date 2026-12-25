@@ -64,6 +64,12 @@ function readOnce(reader: ConfigurationReader): ConfigurationReader {
   return { ...reader, forNewOrder: (input) => (answer ??= reader.forNewOrder(input)) };
 }
 
+/** Without what we made of the choice, which can change with a new version of our data. */
+export function whatWasChosen({ subject, ...details }: Submission["details"]) {
+  const { townId, clock } = subject.place;
+  return { ...details, subject: { ...subject, place: { townId, clock } } };
+}
+
 export async function placeOrder(
   runtime: CheckoutRuntime,
   headers: Headers,
@@ -91,7 +97,11 @@ export async function placeOrder(
     requestDigest: keyedDigest(
       secrets.requestKey,
       "request",
-      canonicalJson({ productId: cookie.productId, language, ...details }),
+      canonicalJson({
+        productId: cookie.productId,
+        language,
+        ...whatWasChosen(details),
+      }),
     ),
   };
   const answer = (order: OrderRecord): SubmitResult => ({

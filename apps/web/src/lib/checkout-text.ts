@@ -1,9 +1,12 @@
 /** Words for the order screens. See docs/phase-05/design.md. No screen shows a code name. */
 import type {
+  BirthCheck,
+  ClockChoiceName,
   DetailField,
   DetailProblem,
   OrderStage,
   RelationName,
+  TimeMarginName,
   TimePrecisionName,
 } from "@arthaveda/checkout/contract";
 import type { OrderProblem } from "./checkout-client";
@@ -23,6 +26,48 @@ export const PRECISIONS: Record<TimePrecisionName, string> = {
   unknown: "I don't know it",
 };
 
+export const MARGINS: Record<`${TimeMarginName}` | "more", string> = {
+  5: "Within 5 minutes",
+  15: "Within 15 minutes",
+  30: "Within half an hour",
+  60: "Within an hour",
+  more: "Less sure",
+};
+
+export const CLOCKS: Record<ClockChoiceName, string> = {
+  first: "The first",
+  second: "The second",
+  unknown: "I don't know",
+};
+
+export const TIME_NEEDED = {
+  title: "This report needs a birth time",
+  text: "Without it we can't work out the houses and periods it is about, and we never guess. A birth certificate, hospital record or older relative may help.",
+};
+
+/** What a report for a rough time cannot hold. */
+export const LEFT_OUT: Record<BirthCheck["leftOut"][number], string> = {
+  strengths: "strengths of planets and houses",
+  day_parts: "details of the day itself, such as Tithi and Yoga",
+  changing: "anything else that would change within that time",
+};
+
+/** 19800 becomes "5 hours 30 minutes ahead of UTC". */
+export function clockText(offsetSeconds: number): string {
+  const abs = Math.abs(offsetSeconds);
+  const parts = [
+    [Math.floor(abs / 3600), "hour"],
+    [Math.floor(abs / 60) % 60, "minute"],
+    [abs % 60, "second"],
+  ] as const;
+  const text = parts
+    .filter(([count]) => count > 0)
+    .map(([count, unit]) => `${count} ${unit}${count === 1 ? "" : "s"}`)
+    .join(" ");
+  if (!text) return "The same as UTC";
+  return `${text} ${offsetSeconds < 0 ? "behind" : "ahead of"} UTC`;
+}
+
 const MISSING: Record<DetailField, string> = {
   relation: "Choose who the report is for.",
   buyerName: "Enter your name, using letters.",
@@ -32,7 +77,9 @@ const MISSING: Record<DetailField, string> = {
   birthDate: "Enter the full date of birth.",
   timePrecision: "Choose whether you know the birth time.",
   birthTime: "Enter the time of birth.",
-  place: "Enter a town or city.",
+  timeMargin: "Choose how close the time is.",
+  clock: "Choose which of the two times it was.",
+  place: "Find the town and choose it from the list.",
   language: "Choose a language that is available.",
   agreement: "Tick the box to agree. We can't take the order without it.",
 };
@@ -42,6 +89,13 @@ const PROBLEMS: Partial<Record<DetailProblem, string>> = {
   phone_country: "Indian mobile numbers only for now.",
   date_invalid: "Enter a real date, such as 5 11 1990.",
   under_age: "The person must be 18 or older. We can't prepare reports about children.",
+  time_needed: `${TIME_NEEDED.title}. ${TIME_NEEDED.text}`,
+  margin_too_wide:
+    "With this margin we can't tell which sign was rising, and this report depends on it. If you can find a closer time, we can prepare it.",
+  clock_twice:
+    "The clocks were set back that night, so this time came twice. Choose which one it was.",
+  clock_never:
+    "The clocks were set forward that night, so this time did not exist. Please check it.",
 };
 
 export const fieldText = (field: DetailField, problem: DetailProblem) =>
@@ -115,6 +169,10 @@ export function problemText({ code, retryAfter }: OrderProblem): readonly [strin
 export const STAGES: Record<OrderStage, readonly [string, string]> = {
   received: ["Order received", "We have your order. Work on it has not started yet."],
   preparing: ["Being prepared", "Work on your order has started."],
+  checking: [
+    "Being checked",
+    "We are checking your order. It takes longer than usual. You don't need to do anything now.",
+  ],
   almost_done: ["Almost done", "The last steps are running."],
   finished: ["Finished", "This order is complete."],
   problem: ["There was a problem", "This order could not be completed."],

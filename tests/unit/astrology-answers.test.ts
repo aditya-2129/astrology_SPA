@@ -1,5 +1,6 @@
 /** Every documented sample passes its check, and every kind of damage is refused (group V). */
 import { describe, expect, it } from "vitest";
+import { birthMs, type BirthMoment } from "@arthaveda/core";
 import {
   AnswerReader,
   AstrologyError,
@@ -10,7 +11,7 @@ import {
   checkPlanets,
   normaliseInput,
   parseBirthInput,
-  sunDegree,
+  skyAt,
   ascendantDegree,
   degreesApart,
   SIGNS,
@@ -61,6 +62,7 @@ const CASES: readonly [OperationKey, Sample, OperationInput][] = [
   ],
 ];
 
+const sunDegree = (birth: BirthMoment) => skyAt(birthMs(birth)).Sun.degree;
 const check = (key: OperationKey, raw: unknown, input: OperationInput) => {
   const reader = new AnswerReader();
   const value: unknown = OPERATIONS[key].check(raw, reader, input as never);
