@@ -1,0 +1,13 @@
+{
+  "name": "@arthaveda/interpretation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arthaveda/astrology": "0.0.0",
+    "@arthaveda/core": "0.0.0"
+  }
+}

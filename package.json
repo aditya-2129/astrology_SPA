@@ -10,6 +10,7 @@
     "packages/checkout",
     "packages/accounts",
     "packages/astrology",
+    "packages/interpretation",
     "infrastructure/appwrite",
     "functions/report-engine",
     "functions/delivery-engine"

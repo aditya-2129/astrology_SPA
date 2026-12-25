@@ -78,3 +78,8 @@ export * from "./customers/holds.ts";
 export * from "./customers/retention.ts";
 export * from "./customers/limits.ts";
 export * from "./customers/accounts.ts";
+export * from "./content/rules.ts";
+export * from "./content/blocked.ts";
+export * from "./content/texts.ts";
+export * from "./content/release.ts";
+export * from "./content/describe.ts";
