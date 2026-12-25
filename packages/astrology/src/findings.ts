@@ -13,7 +13,7 @@ import type {
   Positions,
   SignPoints,
 } from "./answers.ts";
-import { momentMs } from "./answers.ts";
+import { dayOf, momentMs } from "./answers.ts";
 import type { CallMode, OperationKey } from "./catalogue.ts";
 import type { DashaPeriod } from "./input.ts";
 import {
@@ -333,15 +333,13 @@ export function buildResult(input: ResultInput): CalculationResult {
 
   // Dasha periods.
   const main = valueOf<readonly DashaPeriod[] | undefined>("major_vdasha");
-  const day = (text: string, days = 0) =>
-    new Date(momentMs(text) + days * DAY_MS).toISOString().slice(0, 10);
   const periods = (slot: string, prefix: string) => {
     const source = sourceOf(slot, "recalculated");
     const { earlier, later } = window.reachOfPeriods;
     const when = (text: string) => ({
-      date: day(text),
-      earliest: day(text, -earlier),
-      latest: day(text, later),
+      date: dayOf(text),
+      earliest: dayOf(text, -earlier),
+      latest: dayOf(text, later),
     });
     valueOf<readonly DashaPeriod[]>(slot).forEach(({ planet, start, end }, at) => {
       const value = { planet: low(planet), start: when(start), end: when(end) };

@@ -172,7 +172,6 @@ export async function signOut(
   input: { readonly scope: "here" | "everywhere"; readonly forget: boolean },
 ): Promise<Done> {
   const { runtime, headers, setCookie } = context;
-  if (input.forget) await forgetThis(context);
   try {
     const everywhere = input.scope === "everywhere";
     await change(
@@ -190,6 +189,8 @@ export async function signOut(
     if (!(error instanceof AccountError) || error.code !== "signed_out") throw error;
   }
   if (readSecret(runtime, headers, "account")) setCookie(clearCookie(runtime, "account"));
+  // Last, so that a browser that cannot be forgotten right now is signed out all the same.
+  if (input.forget) await forgetThis(context);
   return {};
 }
 
@@ -207,6 +208,8 @@ async function forgetThis({ runtime, headers, setCookie }: Context): Promise<voi
         unchanged("customers", browser.account),
         endAccessOp(browser.access, nowIso(runtime)),
       ]);
+      setCookie(clearCookie(runtime, "browser"));
+      return;
     } catch (error) {
       if (!lostRace(error)) throw error;
     }

@@ -9,6 +9,7 @@ import { Button, Compare, Notice, Time, buttonClass } from "./ui";
 
 interface Overview {
   readonly recoveryCodesMissing: boolean;
+  readonly recoveryCodesOld: boolean | null;
   readonly configuration?: {
     readonly releaseNumber: number | null;
     readonly publishedAt: string | null;
@@ -117,6 +118,15 @@ export function OverviewScreen() {
                   action={open("/admin/account#authenticator", "Create recovery codes")}
                 >
                   If you lose your phone, you could be locked out.
+                </Notice>
+              ) : null}
+              {data.recoveryCodesOld ? (
+                <Notice
+                  type="warning"
+                  title="Replace your recovery codes"
+                  action={open("/admin/account#authenticator", "Replace recovery codes")}
+                >
+                  You set up a new authenticator app, but the codes from before may still work.
                 </Notice>
               ) : null}
 

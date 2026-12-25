@@ -35,10 +35,11 @@ import {
   type TextDefinition,
   type Topic,
 } from "@arthaveda/core";
-import { SIGNS, SIGN_LORDS, type Sign } from "@arthaveda/astrology";
+import { SIGNS, SIGN_LORDS, mayTouch, type Sign } from "@arthaveda/astrology";
 import { ChartReader, type Steps } from "./evaluate.ts";
 
-export const INTERPRETATION_VERSION = 2;
+/** 3: periods at the edge of the five years count when they may touch them. */
+export const INTERPRETATION_VERSION = 3;
 export const MAX_STATEMENTS = 8;
 const MAX_SUMMARY = 5;
 
@@ -182,7 +183,7 @@ interface Period {
   readonly end: When;
 }
 
-/** The known periods that touch the five years. */
+/** The known periods that may touch the five years, by the same rule as the lists we asked for. */
 function periodsIn(result: CalculationResult, outlook: InterpretInput["outlook"]): Period[] {
   const found: Period[] = [];
   for (const [finding, { value, certainty }] of Object.entries(result.findings)) {
@@ -190,7 +191,7 @@ function periodsIn(result: CalculationResult, outlook: InterpretInput["outlook"]
     // On a border nobody can say where a period ends.
     if (!level || certainty !== "range") continue;
     const { planet, start, end } = value as unknown as Omit<Period, "finding" | "level">;
-    if (end.date > outlook.from && start.date < outlook.until) {
+    if (mayTouch(outlook, start.earliest, end.latest)) {
       found.push({ finding, planet, level, start, end });
     }
   }

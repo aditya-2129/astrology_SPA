@@ -153,8 +153,9 @@ export function RecoveryCodes() {
       {state === "failed" ? (
         <>
           <Notice type="error" role="alert" title="The recovery codes could not be created">
-            Your sign-in is set up, but the recovery codes could not be created. Try again now, or
-            later on My account.
+            Your sign-in is set up, but the recovery codes could not be created. If you had codes
+            before, they may still work until you create new ones. Try again now, or later on My
+            account.
           </Notice>
           <Button kind="main" onClick={() => void create()}>
             Try again

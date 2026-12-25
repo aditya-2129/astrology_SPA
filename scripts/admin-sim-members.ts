@@ -53,5 +53,15 @@ export async function recordSimulatedMember(
       resourceType: "user",
       resourceId: userId,
     },
+    also: [
+      {
+        ...base,
+        actorType: "admin",
+        actorId: userId,
+        actionCode: "mfa.recovery_codes_created",
+        resourceType: "user",
+        resourceId: userId,
+      },
+    ],
   });
 }

@@ -454,9 +454,14 @@ describe("overview and activity", () => {
       "configuration",
       "hasLaterTools",
       "recoveryCodesMissing",
+      "recoveryCodesOld",
     ]);
     const analyst = (await (await signedIn(f, "analyst")).call("GET overview")).data;
-    expect(analyst).toEqual({ recoveryCodesMissing: false, hasLaterTools: true });
+    expect(analyst).toEqual({
+      recoveryCodesMissing: false,
+      recoveryCodesOld: false,
+      hasLaterTools: true,
+    });
   });
 
   it("pages and filters the audit log without request hashes", async () => {

@@ -140,7 +140,9 @@ export async function runLiveChecks(input: LiveInput) {
     for (const key of ["shadbala", "bhavabala", "sarvashtak"] as const) await ask(key, birth);
 
     const major = await ask("major_vdasha", birth);
-    for (const period of major ? outlookPeriods(major, input.nowIso) : []) {
+    for (const period of major
+      ? outlookPeriods(major, input.nowIso, { earlier: 0, later: 0 })
+      : []) {
       await ask("sub_vdasha", { kind: "period", birth: LIVE_BIRTH, period });
     }
 

@@ -254,7 +254,11 @@ describe.runIf(existsSync(MORE))("the real answers of the second live test", () 
         add(slot, operation, read(numbers[operation]!, operation, birthOf(wartime)));
     }
     const main = answers.get("major_vdasha")!.value as readonly DashaPeriod[];
-    const periods = outlookPeriods(main, "2026-12-25T05:20:03.911Z");
+    const periods = outlookPeriods(
+      main,
+      "2026-12-25T05:20:03.911Z",
+      windowOf(wartime, 0).reachOfPeriods,
+    );
     // The five years touch one main period only, so one list was asked.
     expect(periods).toHaveLength(1);
     add(
@@ -314,14 +318,16 @@ describe.runIf(existsSync(SAVED))("the saved real answers", () => {
       add(slot, operation, read(OPERATIONS[operation].path, operation));
     }
     const main = answers.get("major_vdasha")!.value as readonly DashaPeriod[];
-    outlookPeriods(main, "2026-12-24T12:00:00.000Z").forEach((period, at) => {
-      const path = `sub_vdasha/${period.planet.toLowerCase()}`;
-      add(
-        `sub_vdasha.${at + 1}`,
-        "sub_vdasha",
-        read(path, "sub_vdasha", { kind: "period", birth, period }),
-      );
-    });
+    outlookPeriods(main, "2026-12-24T12:00:00.000Z", windowOf(birth, 0).reachOfPeriods).forEach(
+      (period, at) => {
+        const path = `sub_vdasha/${period.planet.toLowerCase()}`;
+        add(
+          `sub_vdasha.${at + 1}`,
+          "sub_vdasha",
+          read(path, "sub_vdasha", { kind: "period", birth, period }),
+        );
+      },
+    );
     let verdict = "good";
     try {
       const window = windowOf(birth, 0);

@@ -241,7 +241,7 @@ describe("recovery codes (A-06)", () => {
 
   it("lets the person replace the authenticator, keeping them out until it is proven", async () => {
     const f = await adminFixture();
-    const [code] = simulatedRecoveryCodes(SEED, "sim-owner");
+    const [code, second, third] = simulatedRecoveryCodes(SEED, "sim-owner");
     const browser = new Browser(f);
     const other = await signedIn(f, "owner");
     await browser.password("owner");
@@ -265,6 +265,19 @@ describe("recovery codes (A-06)", () => {
     f.clock.advanceSeconds(30);
     expect((await browser.verify(totpCode(setupKey, f.clock.nowMs()))).ok).toBe(true);
     expect((await browser.call("GET me")).ok).toBe(true);
+    // The page now replaces the codes. Until that worked, the old ones open the door, and we say so.
+    const isOld = async () => (await browser.call("GET overview")).data.recoveryCodesOld;
+    const withOld = async (old: string) => {
+      const someone = new Browser(f);
+      await someone.password("owner");
+      return (await someone.verify(old, "recovery")).ok;
+    };
+    expect(await isOld()).toBe(true);
+    expect(await withOld(second!)).toBe(true);
+    f.clock.advanceSeconds(1);
+    expect((await browser.call("POST recovery-codes")).ok).toBe(true);
+    expect(await isOld()).toBe(false);
+    expect(await withOld(third!)).toBe(false);
   });
 });
 

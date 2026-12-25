@@ -467,6 +467,26 @@ describe("missing and uncertain findings", () => {
     const wide = set("2028-09-02");
     expect(JSON.stringify(wide)).not.toContain("लगभग मार्च 2028");
   });
+
+  it("keeps a period that may touch the five years, and only that (audit 6)", () => {
+    const rowsAfter = (which: "start" | "end", date: string, moved: Record<string, string>) => {
+      const period = { planet: "sun", start: "2021-01-05", end: "2030-01-05", [which]: date };
+      const chart = aries({ sun: 5 }, { periods: [period as never] });
+      const result = structuredClone(resultOf(chart)) as {
+        findings: Record<string, { value: Record<string, object> }>;
+      };
+      Object.assign(result.findings["dasha.main.1"]!.value[which]!, moved);
+      const interpretation = read(chart, { result: result as never });
+      return chapter(interpretation, "outlook").periods?.length ?? 0;
+    };
+    // By its middle date it was over before the order.
+    expect(rowsAfter("end", "2026-12-10", { latest: "2026-12-31" })).toBe(0);
+    expect(rowsAfter("end", "2026-12-10", { latest: OUTLOOK.from })).toBe(1);
+    // By its middle date it begins after the five years.
+    const later = { start: "2032-02-01", earliest: "2032-01-02" };
+    expect(rowsAfter("start", later.start, { earliest: later.earliest })).toBe(0);
+    expect(rowsAfter("start", later.start, { earliest: OUTLOOK.until })).toBe(1);
+  });
 });
 
 describe("rules that disagree", () => {

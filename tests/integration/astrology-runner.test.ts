@@ -10,6 +10,7 @@ import {
 import {
   DHAN_YOG_PLAN,
   createSimulatedSender,
+  rebuildResult,
   runCalculation,
   type SimulatedFault,
   type SimulatedSender,
@@ -145,6 +146,34 @@ describe("a report with calculations", () => {
     }
     // The free plan counts writes: about 150 for a report.
     expect(w.store.writeCount).toBeLessThan(170);
+  });
+
+  it("asks for the list of a period that may still have been running (audit 6)", async () => {
+    const rough: MadeUpBirth = { ...BIRTH, precision: "approximate", marginMinutes: 5 };
+    const mainsAt = async (now?: string) => {
+      const w = world(now ? { now } : {});
+      const { order } = await w.order(rough);
+      const sender = createSimulatedSender();
+      expect(await w.run(sender)).toMatchObject({ succeeded: 1 });
+      const rebuilt = await rebuildResult(w, order);
+      if (rebuilt.status !== "done") throw new Error(rebuilt.code);
+      const main = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+        (at) =>
+          rebuilt.result.findings[`dasha.main.${at}`]!.value as unknown as {
+            planet: string;
+            end: { date: string; latest: string };
+          },
+      );
+      return { main, lists: sender.requests.filter((path) => path.startsWith("sub_vdasha")) };
+    };
+    const { main } = await mainsAt();
+    const over = main.find(({ end }) => end.date > "2026-12-24")!;
+    // Ten days after its middle date, and before its latest one.
+    const now = new Date(Date.parse(over.end.date) + 10 * 864e5).toISOString();
+    expect(over.end.latest > now.slice(0, 10)).toBe(true);
+    const { lists } = await mainsAt(now);
+    expect(lists).toHaveLength(2);
+    expect(lists[0]!.toLowerCase()).toContain(over.planet);
   });
 
   it("uses saved answers in a second run of the same order, and pays nothing", async () => {

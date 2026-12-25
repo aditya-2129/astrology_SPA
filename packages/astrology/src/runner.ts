@@ -227,11 +227,13 @@ function workOf(
 ) {
   const answers = new Map<string, SavedAnswer>();
   const answerOf = <T>(slot: string) => answers.get(slot)?.value as T;
+  const comingPeriods = (periods: readonly DashaPeriod[]) =>
+    outlookPeriods(periods, order.placedAt, window.reachOfPeriods);
   /** Null: the plan needs no call here, because the years touch one main period only. */
   const questionFor = (slot: PlanSlot): OperationInput | null => {
     if (slot.periodIndex === undefined) return { kind: "birth", birth };
     const periods = answerOf<readonly DashaPeriod[]>("major_vdasha");
-    const period = outlookPeriods(periods, order.placedAt)[slot.periodIndex];
+    const period = comingPeriods(periods)[slot.periodIndex];
     return period ? { kind: "period", birth, period } : null;
   };
   const matchOf = (slot: PlanSlot, question: OperationInput) =>
@@ -268,7 +270,7 @@ function workOf(
     const about = { window, isExact, offsetConfirmed, coversOutlook };
     return buildResult({ answers, ...about, mode, birthMs: at });
   };
-  return { plan, answers, answerOf, questionFor, matchOf, takeSaved, finish };
+  return { plan, answers, answerOf, comingPeriods, questionFor, matchOf, takeSaved, finish };
 }
 
 export type RebuiltResult =
@@ -417,7 +419,7 @@ async function calculate(
   const major = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
   const estimate = estimatePlan(plan, new Set(answers.keys()), {
     settings,
-    ...(major ? { subPeriods: outlookPeriods(major, order.placedAt).length } : {}),
+    ...(major ? { subPeriods: work.comingPeriods(major).length } : {}),
   });
 
   /** Waits for a new day or month. What could never fit goes to a person. */

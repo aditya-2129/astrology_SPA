@@ -3,6 +3,7 @@ import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
 import {
   DHAN_YOG_PLAN,
+  MAX_SUB_PERIOD_SHIFT_DAYS,
   HIGHEST_LIMITS,
   MAX_ANSWER_BYTES,
   OPERATIONS,
@@ -15,6 +16,7 @@ import {
   isAstrologyError,
   lowerLimits,
   momentMs,
+  outlookDays,
   outlookPeriods,
   prepareCall,
   readAstrologyMode,
@@ -90,7 +92,34 @@ describe("call plan", () => {
     expect(HIGHEST_LIMITS.reportMicros).toBeGreaterThan(2 * 1_300_000);
   });
 
+  it("estimates every call when the years touch no main period (audit 4)", () => {
+    expect(estimatePlan(DHAN_YOG_PLAN, new Set(), { subPeriods: 0 }).calls).toBe(11);
+  });
+
+  it("counts a period that may touch the years, on any clock (audit 5 and 6)", () => {
+    const placedAt = "2026-12-25T20:00:00.000Z";
+    const periods = [
+      { planet: "Mars", start: "2019-12-20T10:00", end: "2026-12-24T23:30" },
+      { planet: "Rahu", start: "2026-12-24T23:30", end: "2031-12-26T09:00" },
+      { planet: "Jupiter", start: "2031-12-26T09:00", end: "2047-12-26T09:00" },
+    ] as unknown as readonly DashaPeriod[];
+    const chosen = (list: typeof periods, earlier: number, later: number) =>
+      outlookPeriods(list, placedAt, { earlier, later }).map((p) => p.planet);
+    // It is still 24 December in Honolulu, and already 26 December in Kolkata.
+    expect(chosen(periods.slice(0, 2), 0, 0)).toEqual(["Mars", "Rahu"]);
+    expect(chosen(periods.slice(1), 0, 0)).toEqual(["Rahu", "Jupiter"]);
+    // Its middle date lies 25 days before the order. Born a little later, it was still running.
+    const early = [{ planet: "Mars", start: "2019-11-30T10:00", end: "2026-11-30T10:00" }];
+    const list = early as unknown as typeof periods;
+    expect(chosen(list, 0, 0)).toEqual([]);
+    expect(chosen(list, 23, 23)).toEqual([]);
+    expect(chosen(list, 24, 24)).toEqual(["Mars"]);
+    expect(outlookDays(placedAt)).toEqual({ from: "2026-12-24", until: "2031-12-26" });
+  });
+
   it("never needs more than two main periods", async () => {
+    // Shorter periods are asked for when the dates move by a month at most.
+    const MONTH = { earlier: MAX_SUB_PERIOD_SHIFT_DAYS, later: MAX_SUB_PERIOD_SHIFT_DAYS };
     const sender = createSimulatedSender();
     const seen = new Set<number>();
     for (let day = 1; day <= 28; day += 1) {
@@ -101,11 +130,13 @@ describe("call plan", () => {
       );
       const { value } = await sendCall(call, sender, 1000);
       for (let year = 2026; year < 2060; year += 1) {
-        const periods = outlookPeriods(value, `${year}-12-24T12:00:00.000Z`);
+        const periods = outlookPeriods(value, `${year}-12-24T12:00:00.000Z`, MONTH);
         seen.add(periods.length);
         const until = Date.parse(`${year + 5}-12-24T12:00:00.000Z`);
         const touching = (value as readonly DashaPeriod[]).filter(
-          (p) => momentMs(p.start) < until && momentMs(p.end) > until - 5 * 365.25 * 864e5,
+          (p) =>
+            momentMs(p.start) < until + 32 * 864e5 &&
+            momentMs(p.end) > until - (5 * 365.25 + 32) * 864e5,
         );
         expect(touching.length).toBeLessThanOrEqual(2);
       }
