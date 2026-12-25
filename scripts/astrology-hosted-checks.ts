@@ -255,13 +255,14 @@ export async function runCalculationChecks(input: CalculationCheckInput) {
           usage.every((u) => u.status === "confirmed"),
           "usage",
         );
+        // Random IDs and digests can hold any four digits, such as 1990, by chance.
         const text = JSON.stringify([
           answers,
           usage,
           await w.rowsOf("jobs"),
           await w.rowsOf("orders"),
           w.logs,
-        ]);
+        ]).replace(/[0-9a-f]{16,}/gi, "#");
         for (const [n, value] of ["1990", "19.07", "72.88", "Ascendant"].entries()) {
           expect(!text.includes(value), `readable:${n}`);
         }

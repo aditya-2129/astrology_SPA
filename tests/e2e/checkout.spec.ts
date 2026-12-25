@@ -462,5 +462,7 @@ test("refuses an unknown report", async () => {
 test("sent nothing elsewhere and put nothing personal in an address", () => {
   expect(offOrigin).toEqual([]);
   expect(pageErrors).toEqual([]);
-  expect(addresses.join("\n")).not.toMatch(/Madeup|90000|1970|Aurangabad|Kashmere|1275339/i);
+  // Random IDs can hold any four digits, such as 1970, by chance.
+  const readable = addresses.join("\n").replace(/[0-9a-f]{16,}/gi, "#");
+  expect(readable).not.toMatch(/Madeup|90000|1970|Aurangabad|Kashmere|1275339/i);
 });
