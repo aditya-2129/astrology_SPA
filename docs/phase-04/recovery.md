@@ -29,7 +29,7 @@ Do step 3 within 10 minutes of step 2.
 2. Choose **Use a recovery code instead** and enter one.
 3. **My account** → **Replace authenticator app** → **Remove and set up again**. You are signed out everywhere.
 4. Sign in again with email and password, set up the new phone, then enter the next code. You have 60 minutes for this step.
-5. **My account** → **Replace recovery codes**. Store both copies again.
+5. New recovery codes appear after the set-up. Store both copies again. If they could not be created, the overview says **Replace your recovery codes**: do that, because until then the old codes may still work.
 
 If the 10 minutes pass before step 3, sign out, sign in with another recovery code and continue. If the phone was stolen, also change your password.
 

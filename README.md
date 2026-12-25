@@ -205,6 +205,7 @@ Admin sign-in is switched off there while it is not in use. The [hosted plan](do
 | Work on customer sign-in           | [Plan](docs/phase-06/implementation-plan.md), [wording](docs/phase-06/design.md), [results](docs/phase-06/verification.md)           |
 | Work on calculations               | [Plan](docs/phase-07/implementation-plan.md), [operations](docs/phase-07/coverage.md), [results](docs/phase-07/verification.md)      |
 | Work on towns, clocks and results  | [Plan](docs/phase-08/implementation-plan.md), [results](docs/phase-08/verification.md), [security](docs/phase-08/security-review.md) |
+| See what the audit found           | [Audit of 25 December 2026](docs/audit-2026-12-25.md)                                                                                |
 | Recover admin access               | [Recovery guide](docs/phase-04/recovery.md)                                                                                          |
 
 ## Contributing

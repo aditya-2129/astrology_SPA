@@ -130,7 +130,9 @@ export async function runMoreLiveChecks(input: Omit<LiveInput, "wrongToken">) {
       await ask(key, birth, known);
     }
     const major = await ask("major_vdasha", birth, known);
-    for (const period of major ? outlookPeriods(major, input.nowIso) : []) {
+    for (const period of major
+      ? outlookPeriods(major, input.nowIso, { earlier: 0, later: 0 })
+      : []) {
       await ask("sub_vdasha", { kind: "period", birth: WARTIME, period }, null);
     }
 

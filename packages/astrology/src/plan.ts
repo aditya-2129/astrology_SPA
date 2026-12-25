@@ -3,9 +3,10 @@
  * called a slot. Its name says nothing about the person, so it may appear in usage rows and logs.
  */
 import type { DashaPeriod } from "./input.ts";
-import { momentMs } from "./answers.ts";
+import { dayOf } from "./answers.ts";
 import type { OperationKey } from "./catalogue.ts";
 import type { BirthWindow } from "./window.ts";
+import { DAY_MS } from "./rules.ts";
 import { costOf, type OperationSettings } from "./settings.ts";
 
 export interface PlanSlot {
@@ -22,7 +23,8 @@ export const OUTLOOK_YEARS = 5;
 export const DHAN_YOG_PLAN = Object.freeze({
   key: "dhan_yog",
   // 2: a rough birth time leaves calls out, and the towns and time offsets are our own.
-  version: 2,
+  // 3: a period that may touch the coming years counts, not only one whose middle date does.
+  version: 3,
   slots: Object.freeze([
     // First, because it shows for one call whether our input and the Ayanamsha are understood.
     one("birth_details"),
@@ -72,28 +74,47 @@ function outlookEnd(fromIso: string): number {
   return until.setUTCFullYear(until.getUTCFullYear() + OUTLOOK_YEARS);
 }
 
-/** The years a report looks at, as days. */
-export const outlookDays = (fromIso: string) => ({
-  from: new Date(fromIso).toISOString().slice(0, 10),
-  until: new Date(outlookEnd(fromIso)).toISOString().slice(0, 10),
-});
+export interface Outlook {
+  readonly from: string;
+  readonly until: string;
+}
+
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * The main periods that the years after `from` touch. The shortest main period is six years, so
- * five years never touch more than two. `from` is the order date, so a later retry asks the same.
+ * The first and the last day a report looks at. One day more on each side, because the dates of
+ * periods follow the clock of the birthplace, which can be up to 14 hours away from ours.
+ */
+export const outlookDays = (fromIso: string): Outlook => ({
+  from: utcDay(Date.parse(fromIso) - DAY_MS),
+  until: utcDay(outlookEnd(fromIso) + DAY_MS),
+});
+
+/** Whether a period can touch the years, at its latest end and its earliest start. */
+export const mayTouch = (outlook: Outlook, earliestStart: string, latestEnd: string) =>
+  latestEnd >= outlook.from && earliestStart <= outlook.until;
+
+/**
+ * The main periods that the years after `from` may touch, when each date can be that many days
+ * earlier or later. The shortest main period is six years. Shorter periods are only asked for when
+ * the dates move by a month at most, so five years then never touch more than two. `from` is the order date, so a later retry asks the same.
  */
 export function outlookPeriods(
   periods: readonly DashaPeriod[],
   fromIso: string,
+  reach: BirthWindow["reachOfPeriods"],
 ): readonly DashaPeriod[] {
-  const from = Date.parse(fromIso);
-  const until = outlookEnd(fromIso);
-  return periods.filter((p) => momentMs(p.end) > from && momentMs(p.start) < until).slice(0, 2);
+  const outlook = outlookDays(fromIso);
+  return periods
+    .filter(({ start, end }) =>
+      mayTouch(outlook, dayOf(start, -reach.earlier), dayOf(end, reach.later)),
+    )
+    .slice(0, 2);
 }
 
 /** The nine periods last 120 years at most, so for a very old person they may end too early. */
 export const outlookIsCovered = (periods: readonly DashaPeriod[], fromIso: string) =>
-  momentMs(periods.at(-1)!.end) >= outlookEnd(fromIso);
+  dayOf(periods.at(-1)!.end) >= outlookDays(fromIso).until;
 
 export interface Estimate {
   readonly calls: number;
@@ -107,7 +128,9 @@ export function estimatePlan(
   options: { readonly settings?: OperationSettings; readonly subPeriods?: number } = {},
 ): Estimate {
   const open = plan.slots.filter(
-    (s) => !saved.has(s.slot) && (s.periodIndex ?? 0) < (options.subPeriods ?? 2),
+    (s) =>
+      !saved.has(s.slot) &&
+      (s.periodIndex === undefined || s.periodIndex < (options.subPeriods ?? 2)),
   );
   return {
     calls: open.length,

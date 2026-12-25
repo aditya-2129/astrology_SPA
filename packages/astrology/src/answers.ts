@@ -464,6 +464,9 @@ function readMoment(value: unknown): string {
 }
 
 export const momentMs = (text: string) => Date.parse(`${text}:00.000Z`);
+/** The day of a moment, or of one some days earlier or later. */
+export const dayOf = (text: string, days = 0) =>
+  new Date(momentMs(text) + days * DAY_MS).toISOString().slice(0, 10);
 
 function readPeriods(raw: unknown, r: AnswerReader): readonly DashaPeriod[] {
   const periods = r.list(raw, 9, "period_count").map((entry) => {

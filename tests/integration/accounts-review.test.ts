@@ -1,7 +1,7 @@
 /** What the security review of Phase 06 found, so that it stays fixed. */
 import { describe, expect, it } from "vitest";
 import { messageCall } from "@arthaveda/accounts/simulated-whatsapp";
-import type { RowStore } from "@arthaveda/database";
+import { StoreError, type RowStore } from "@arthaveda/database";
 import {
   ACCOUNT_COOKIE,
   BROWSER_COOKIE,
@@ -149,6 +149,48 @@ describe("access that ends during a request (M1, L1)", () => {
           },
         };
       });
+    }
+  });
+});
+
+describe("signing out while others save (audit 1)", () => {
+  it("ends the session even when this browser cannot be forgotten", async () => {
+    for (const [conflicts, status] of [
+      [4, 200],
+      [6, 503],
+    ] as const) {
+      const { f, c } = await seed();
+      await c.remember();
+      let left = 0;
+      const store = new Proxy(f.store as RowStore, {
+        get(target, name) {
+          const own = Reflect.get(target, name) as unknown;
+          if (typeof own !== "function") return own;
+          return async (...args: unknown[]) => {
+            const forgets =
+              name === "commit" &&
+              (args[0] as { table: string; rowId: string }[]).some(
+                (op) => op.table === "customer_access" && op.rowId.startsWith(BROWSER_ROW),
+              );
+            if (forgets && left > 0) {
+              left -= 1;
+              throw new StoreError("conflict", "made up");
+            }
+            return (await Reflect.apply(own, target, args)) as unknown;
+          };
+        },
+      });
+      const BROWSER_ROW = f.rows("customer_access").find((r) => r.kind === "browser")!
+        .$id as string;
+      left = conflicts;
+      const copy = new Map(c.cookies);
+      c.accounts = f.accountsFor({ store });
+      const answer = await c.on("POST account/sign-out", { scope: "here", forget: true });
+      expect(answer.status).toBe(status);
+      expect(c.cookies.has(ACCOUNT_COOKIE)).toBe(false);
+      c.accounts = f.accounts;
+      for (const [name, value] of copy) c.cookies.set(name, value);
+      expect((await c.account()).code).toBe("signed_out");
     }
   });
 });

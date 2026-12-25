@@ -2,9 +2,14 @@
 import { LATER_CAPABILITIES } from "@arthaveda/core";
 import { listControls, listRevisions } from "@arthaveda/database";
 import type { AdminActor, AdminRequest } from "../guard.ts";
-import { configStore } from "../runtime.ts";
+import { auditOf, configStore } from "../runtime.ts";
 import { isRecoveryHold, releaseHistory } from "./configuration.ts";
 import { memberState } from "./members.ts";
+
+const NEW_CODES: ReadonlySet<string> = new Set([
+  "mfa.recovery_codes_created",
+  "mfa.recovery_codes_replaced",
+]);
 
 export async function overview(request: AdminRequest, actor: AdminActor) {
   const { runtime } = request;
@@ -52,11 +57,25 @@ export async function overview(request: AdminRequest, actor: AdminActor) {
     };
   };
 
+  /**
+   * Codes from before the newest authenticator app may still work. Setting it up replaces them, but
+   * that last step can fail, so this is said until it was done.
+   */
+  const codesAreOld = async () => {
+    if (!factors.recoveryCode) return false;
+    const { records } = await auditOf(runtime).list({ actorId: actor.userId, group: "mfa" });
+    const app = records.find(({ actionCode }) => actionCode === "mfa.enrolled");
+    const codes = records.find(({ actionCode }) => NEW_CODES.has(actionCode));
+    // Entries of the same moment have no order. Codes are only ever made after the app.
+    return app !== undefined && (codes === undefined || codes.occurredAt < app.occurredAt);
+  };
+
   /** A part that cannot be read is null, never a zero. The other parts stay. */
   const part = <T>(run: () => Promise<T>) => run().catch(() => null);
 
   return {
     recoveryCodesMissing: !factors.recoveryCode,
+    recoveryCodesOld: await part(codesAreOld),
     hasLaterTools: later.length > 0,
     ...(actor.capabilities.has("config.read") ? { configuration: await part(configuration) } : {}),
     ...(actor.capabilities.has("members.read") ? { members: await part(members) } : {}),

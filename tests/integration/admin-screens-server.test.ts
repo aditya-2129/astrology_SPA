@@ -104,10 +104,12 @@ describe("every dashboard page on disk calls the guard itself (B-01)", () => {
 describe("audit rows for account changes and signing a member out (E-01)", () => {
   it("records who, what and the result", async () => {
     const f = await adminFixture();
+    // Entries that were there before the test.
+    const SEEDED = new Set(["cli_test", "cli_simulated"]);
     const rows = (action: string) =>
       f
         .auditRows()
-        .filter((r) => r.actionCode === action && r.requestId !== "cli_test")
+        .filter((r) => r.actionCode === action && !SEEDED.has(r.requestId as string))
         .map((r) => [r.actorId, r.resourceType, r.resourceId, r.outcome]);
     const own = [["sim-owner", "user", "sim-owner", "success"]];
 
