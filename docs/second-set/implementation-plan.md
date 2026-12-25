@@ -118,7 +118,7 @@ An older release still gives the same statements as before, except where that ve
 
 ## 6. A correction to an approved text
 
-**While reading I found a gap in the first set.** The text on the main period of the 2nd lord (`period.second`) names only the pleasant verse, Phaladeepika 20.3. BPHS 48.2 speaks of hardship in the same period ✓. It also names fear of death, which we leave out and say so. The check in Phase 09 did not find this. The new version says that the texts differ, like the one for the 11th lord already does, and that one gets BPHS 48.7 as a further source. Both need your approval again.
+**While reading I found a gap in the first set.** The text on the main period of the 2nd lord (`period.second`) names only the pleasant verse, Phaladeepika 20.3. BPHS 48.2 speaks of hardship in the same period ✓. It also names fear of death, which we leave out. (The first new words hinted at that and could frighten a reader. Since the [audit](../audit-2026-12-25.md) they say only that this text sees a difficult time.) The check in Phase 09 did not find this. The new version says that the texts differ, like the one for the 11th lord already does, and that one gets BPHS 48.7 as a further source. Both need your approval again.
 
 The first set is also checked against every verse read now. Anything else I find is listed for you.
 
