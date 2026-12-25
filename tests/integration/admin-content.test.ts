@@ -41,11 +41,16 @@ const itemsOf = (card: ContentCard) => approvalOf([card], 45).items;
 
 async function approveAll(browser: Browser) {
   for (const chapter of (await list(browser)).chapters) {
-    const { items } = approvalOf(waitingCards(chapter.cards), 45);
-    expect((await approve(browser, items)).data).toEqual({
-      approved: items.length,
-      replayed: false,
-    });
+    // A chapter with more than 45 rows takes more than one approval, as on the screen.
+    for (let waiting = waitingCards(chapter.cards); waiting.length > 0;) {
+      const { cards: taken, items } = approvalOf(waiting, 45);
+      expect(taken).toBeGreaterThan(0);
+      expect((await approve(browser, items)).data).toEqual({
+        approved: items.length,
+        replayed: false,
+      });
+      waiting = waiting.slice(taken);
+    }
   }
 }
 const preview = async (browser: Browser, body = {}) =>
@@ -122,8 +127,12 @@ describe("reading and approving", () => {
     // Everything else under the checksum that is approved.
     expect(rule.facts.join(" ")).toMatch(/good sign for wealth.*border.*Place in its chapter/);
     expect(cardOf(data, "words.names").en[0]!.words).toMatchObject({ "sign.aries": "Aries" });
-    // Every chapter fits into one approval.
-    for (const c of data.chapters) expect(approvalOf(c.cards, 45).cards).toBe(c.cards.length);
+    // One approval takes 45 rows, a whole card or none of it. The rest waits for the next one.
+    for (const c of data.chapters) {
+      const { cards: taken, items } = approvalOf(c.cards, 45);
+      expect(taken).toBeGreaterThan(Math.min(c.cards.length, 15) - 1);
+      expect(items.length).toBeLessThanOrEqual(45);
+    }
   });
 
   it("approves a rule with its texts once, whatever is repeated", async () => {
@@ -177,7 +186,7 @@ describe("publishing", () => {
     expect((await owner.call("POST content/preview")).code).toBe("config_invalid");
     await approveAll(owner);
     const first = await preview(owner);
-    expect(first).toMatchObject({ rules: 31, changed: [], removed: [], waiting: [] });
+    expect(first).toMatchObject({ rules: 167, changed: [], removed: [], waiting: [] });
     expect((await publish(owner)).data).toEqual({ activation: 1, releaseNumber: 1 });
     const live = cardOf(await list(owner), "dhan.sunapha");
     expect([live.rule[0], live.en[0], live.hi[0]].every((v) => v!.isLive)).toBe(true);
@@ -206,11 +215,12 @@ describe("publishing", () => {
     const cardsNow = (await list(owner)).chapters;
     const late = cardOf(await list(owner), "dhan.sunapha");
     for (const chapter of cardsNow) {
-      const { items } = approvalOf(
-        chapter.cards.filter((c) => c.key !== late.key),
-        45,
-      );
-      await approve(owner, items);
+      let rest = chapter.cards.filter((c) => c.key !== late.key);
+      while (rest.length > 0) {
+        const { cards: taken, items } = approvalOf(rest, 45);
+        await approve(owner, items);
+        rest = rest.slice(taken);
+      }
     }
     await publish(owner);
     await approve(owner, itemsOf(late));

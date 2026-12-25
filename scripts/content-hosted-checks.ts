@@ -268,3 +268,73 @@ export async function runContentChecks(
       }),
   ]);
 }
+
+/**
+ * The second set at its full size: import, approve by a made-up person, publish twice, read back,
+ * go back. No orders and no jobs. All rows carry a made-up set name.
+ */
+export async function runFullSizeChecks(
+  input: Pick<CalculationCheckInput, "rows" | "outsider" | "onRow"> & {
+    readonly content: readonly ContentImport[];
+  },
+) {
+  const { store, use, idsOf } = observed(input.rows, input.onRow);
+  const set = `test-${randomBytes(4).toString("hex")}-second`;
+  const { importer, owner, reader, approveAll, approval } = contentIn(store, set);
+  const results: { id: string; what: string; ok: boolean; reason?: string }[] = [];
+  const step = async (id: string, what: string, run: () => Promise<void>) => {
+    // Each step needs the one before.
+    if (results.some((r) => !r.ok)) return;
+    try {
+      await run();
+      results.push({ id, what, ok: true });
+    } catch (error) {
+      const reason = isAppError(error) ? error.code : error instanceof Error ? error.name : "?";
+      results.push({ id, what, ok: false, reason });
+    }
+  };
+  const mustBe = (isTrue: boolean, reason: string) => {
+    if (!isTrue) throw Object.assign(new Error(reason), { name: reason });
+  };
+  const readBack = async (release: number) => {
+    const pin = (await activeContentPin(reader, set))!;
+    mustBe(pin.release === release, `release_${pin.release}`);
+    const content = await loadContentRelease(reader, pin);
+    const total = content.rules.length + content.texts.length;
+    mustBe(content.mark === "test" && total === input.content.length, `total_${total}`);
+  };
+  await step("L1", "Import everything, then again without a change", async () => {
+    const { added } = await importer.importItems(input.content);
+    mustBe(added.length === input.content.length, `added_${added.length}`);
+    const again = await importer.importItems(input.content);
+    mustBe(again.added.length === 0, `added_again_${again.added.length}`);
+  });
+  await step("L2", "Approve by a made-up person and publish", async () => {
+    mustBe((await codeOf(owner.preview())) === "invalid", "unapproved_was_usable");
+    await approveAll();
+    await owner.publish(await approval());
+  });
+  await step("L3", "Read the release back: every word, both languages", () => readBack(1));
+  await step("L4", "Strangers cannot read or list it", async () => {
+    for (const table of CLOSED_TABLES) {
+      const read = await outcomeOf(() => input.outsider.getRow(table, idsOf(table)[0]!));
+      mustBe(read === "refused" || read === "hidden", `read_${table}_${read}`);
+      const list = await outcomeOf(() => input.outsider.listRows(table));
+      mustBe(list === "refused", `list_${table}_${list}`);
+    }
+  });
+  await step("L5", "Publish a second release and go back to the first", async () => {
+    await owner.publish(await approval());
+    await readBack(2);
+    const back = await owner.previewRollback(1);
+    await owner.rollback({
+      toRelease: 1,
+      approvedChecksum: back.checksum,
+      expectedActivation: back.expectedActivation,
+      idempotencyKey: `hosted-back-${randomBytes(8).toString("hex")}`,
+      actorId: ACTOR,
+    });
+    await readBack(1);
+  });
+  return { results, measured: { ...use } };
+}

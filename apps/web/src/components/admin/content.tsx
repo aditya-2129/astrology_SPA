@@ -207,7 +207,7 @@ function Chapter({
             : "Nothing to read in this chapter."}
         </p>
         <CheckedByAi />
-        {chapter.key === "dasha_periods" ? (
+        {chapter.key === "dasha_periods" || chapter.key === "outlook" ? (
           <p>Words in [brackets] are filled in for each customer.</p>
         ) : null}
       </div>
