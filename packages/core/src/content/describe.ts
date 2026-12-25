@@ -43,7 +43,7 @@ function describeTest(test: RuleTest): string {
     case "is_combust":
       return `${planet(test.who)} is too close to the Sun`;
     case "period_of":
-      return `a period of ${planet(test.who)} falls in the five years`;
+      return `a main period of ${planet(test.who)} falls in the five years`;
   }
 }
 

@@ -39,7 +39,7 @@ const EXALTED: Readonly<Partial<Record<ContentPlanet, number>>> = {
   venus: 11,
   saturn: 6,
 };
-/** Brihat Jataka 2.15-16. The Moon has none. */
+/** Brihat Jataka 2.16-17. The Moon has none. */
 const NATURAL_ENEMIES: Readonly<Partial<Record<ContentPlanet, readonly ContentPlanet[]>>> = {
   sun: ["venus", "saturn"],
   moon: [],

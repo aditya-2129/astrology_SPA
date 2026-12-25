@@ -1447,6 +1447,11 @@
         "work": "bphs",
         "edition": "els-97",
         "verses": ["41.16"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
       }
     ],
     "sourcesDiffer": false,
@@ -1495,6 +1500,11 @@
         "work": "phaladeepika",
         "edition": "bengali-web",
         "verses": ["20.12", "20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
       }
     ],
     "sourcesDiffer": false,
@@ -1543,6 +1553,11 @@
         "work": "phaladeepika",
         "edition": "bengali-web",
         "verses": ["20.3", "20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
       }
     ],
     "sourcesDiffer": false,
@@ -1596,6 +1611,11 @@
         "work": "phaladeepika",
         "edition": "bengali-web",
         "verses": ["20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
       }
     ],
     "sourcesDiffer": false,

@@ -309,7 +309,7 @@ describe("missing and uncertain findings", () => {
     const text = statementsOf(read(chart)).find((s) => s.rule.key === "period.fortune")!;
     // The Sun is never combust.
     expect(text.text.text).toMatch(
-      /^From about February 2026 to June 2029 you are in the main period of the Sun/,
+      /^From about February 2026 to June 2029 runs the main period of the Sun/,
     );
     expect(text.text.text).not.toMatch(/[{}]/);
     const saturn = aries(

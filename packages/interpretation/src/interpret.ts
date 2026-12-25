@@ -232,13 +232,13 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   const strict = new ChartReader(result, true, steps);
   const leaning = new ChartReader(result, false, steps);
   const periods = periodsIn(result, outlook);
-  /** Some shorter periods are missing, or a period stands on a border. */
+  /** No main period is missing or stands on a border. */
   const allPeriodsKnown =
     !Object.entries(result.omitted).some(
-      ([id, reason]) => id.startsWith("dasha.") && reason !== "periods_ended",
+      ([id, reason]) => id.startsWith("dasha.main.") && reason !== "periods_ended",
     ) &&
     !Object.entries(result.findings).some(
-      ([id, { certainty }]) => id.startsWith("dasha.") && certainty !== "range",
+      ([id, { certainty }]) => id.startsWith("dasha.main.") && certainty !== "range",
     );
   const leftOut: LeftOut[] = [];
   const skip = (rule: ReleasedRule, reason: LeftOutReason, missing: readonly string[] = []) =>
@@ -301,9 +301,9 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       hits.push({ rule, isCertain, statements: [make(rule.key, {}, found.findings)] });
       continue;
     }
-    // 2. One statement for each period of that planet.
+    // 2. One statement for each main period of that planet. The verses speak of no shorter ones.
     const { planet } = strict.planetOf(whose);
-    const own = periods.filter((period) => period.planet === planet);
+    const own = periods.filter((period) => period.level === "main" && period.planet === planet);
     const nextMonth = (day: string) => {
       const [year, at] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
       return year * 12 + at;

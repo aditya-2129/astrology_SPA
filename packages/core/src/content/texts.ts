@@ -150,6 +150,10 @@ export function checkWording(
   }
   if (language === "hi") {
     if (!/[\u0900-\u097f]/u.test(letters)) return invalid(path, "no Hindi letters");
+    // One spelling everywhere: the dot stays only where it is a letter of its own, as in बड़ा.
+    if (/[कखगजफ]\u093c/u.test(text.normalize("NFD"))) {
+      return invalid(path, "write क, ख, ग, ज and फ without a dot");
+    }
     for (const [refused, use] of REFUSED_HINDI) {
       const found = new RegExp(`(?<![\\u0900-\\u097f])${refused.normalize("NFC")}`, "u");
       if (found.test(text)) return invalid(path, `use the agreed spelling "${use}"`);

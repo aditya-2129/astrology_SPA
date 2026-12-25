@@ -21,13 +21,13 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your ninth house, the house of fortune, is in a central house and in its own or its highest sign, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text defines this name differently."
+    "text": "The lord of your ninth house, the house of fortune, is in a central house (the first, fourth, seventh or tenth) and in its own or its highest sign, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text defines this name differently."
   },
   "dhan.vasumat": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "Mercury, Jupiter and Venus all stand in houses that are said to grow with time. Two classical texts link this with considerable wealth, and one of them calls it the Vasumat combination."
+    "text": "Counted from your ascendant or from your Moon, Mercury, Jupiter and Venus all stand in houses that are said to grow with time. Two classical texts link this with considerable wealth, and one of them calls it the Vasumat combination."
   },
   "dhan.second_eleventh_swap": {
     "schema": 1,
@@ -63,13 +63,13 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "Planets from Mars to Saturn stand on both sides of your Moon. Classical texts call this Durudhura and link it with comfort, wealth and generosity."
+    "text": "At least one of Mars, Mercury, Jupiter, Venus and Saturn stands on each side of your Moon, in the sign before it and in the sign after it. Classical texts call this Durudhura and link it with comfort, wealth and generosity."
   },
   "dhan.sunapha": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "One or more of the planets from Mars to Saturn stand in the sign after your Moon, and none of them in the sign before it. Classical texts call this Sunapha and link it with wealth earned by one's own effort, and with good judgement."
+    "text": "One or more of Mars, Mercury, Jupiter, Venus and Saturn stand in the sign after your Moon, and none of them in the sign before it. Classical texts call this Sunapha and link it with wealth earned by one's own effort, and with good judgement."
   },
   "dhan.eleventh_lord_placed": {
     "schema": 1,
@@ -93,7 +93,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your second house, the house of savings, stands in a place that a classical text connects with loss of savings. In this tradition it is a hint to look after savings with care."
+    "text": "The lord of your second house, the house of savings, stands in a place that a classical text connects with loss of savings. We do not read it as a verdict, only as a reminder to look after savings with care."
   },
   "care.second_lord_eighth": {
     "schema": 1,
@@ -105,7 +105,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "Mars and Saturn stand together in your second house. A classical text sees this as a strain on savings. In this tradition it speaks for simple habits and a steady hand with money."
+    "text": "Mars and Saturn stand together in your second house, the house of savings. A classical text sees this as a strain on savings. We do not read it as a verdict, only as a reminder to keep a steady hand with money."
   },
   "keep.good_spending": {
     "schema": 1,
@@ -123,7 +123,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your twelfth house, the house of spending, stands in the house of gains. A classical text says that part of what comes in tends to go out again."
+    "text": "The lord of your twelfth house, the house of spending, stands in the house of gains. A classical text links this with some loss in what one gains. It is a hint, not a verdict."
   },
   "keep.twelfth_in_twelfth": {
     "schema": 1,
@@ -165,43 +165,43 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} you are in the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period."
   },
   "period.eleventh": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} you are in the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones."
   },
   "period.second": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} you are in the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words."
   },
   "period.fortune": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} you are in the {period} of {planet}, which rules a house of good fortune in your chart. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event."
   },
   "frame.about": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "Astrology is a traditional belief system, not a proven science. This report tells you what classical texts say about patterns in your chart. It does not promise money or any other result, and it is not financial, medical or legal advice."
+    "text": "Astrology is a traditional belief system, not a proven science. This report tells you what classical texts say about patterns in your chart. It does not promise money or any other result, and it is not financial, medical or legal advice. Three words come up often. A house is one of twelve areas of life. The lord of a house is the planet that rules its sign. The ascendant is the sign that was rising in the east at your birth."
   },
   "frame.made_by": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "This report is prepared by software. Its wording was written and checked with AI. No astrologer has reviewed it."
+    "text": "This report is prepared by software. Its wording was written by AI and checked by AI. No astrologer has reviewed it."
   },
   "frame.both_signs": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "Your chart has signs of both kinds. A classical text leaves the weighing to careful judgement. This report does not weigh them against each other. Read them side by side."
+    "text": "Your chart has both helpful and difficult signs. A classical text leaves the weighing to careful judgement. This report does not weigh them against each other. Read them side by side."
   },
   "frame.none_found": {
     "schema": 1,
@@ -213,25 +213,25 @@
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "This point is close to a change: a birth one minute earlier or later could alter it. Read it with some caution."
+    "text": "This point is close to a change: a very small difference in the birth time or in the calculation could alter it. Read it with some caution."
   },
   "frame.rough_time": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "Your birth time is approximate, so we left out everything that the exact time could change."
+    "text": "Your birth time is approximate, so we left out the statements that the exact time could change. Any dates of planetary periods are approximate too."
   },
   "frame.no_period": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "For this time we make no statement about money, because none of our rules could be applied with confidence."
+    "text": "We make no statement about money for your planetary periods in the next five years, because none of our rules clearly applies to them."
   },
   "frame.practices": {
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "These practices are optional. They are the same for everyone, and nothing bad is implied if you skip them. None of them brings money by itself, and none needs a purchase."
+    "text": "These practices are optional. They are the same for everyone, and it is perfectly fine to skip them. We do not claim that they bring money or change anything in your chart, and none needs a purchase."
   },
   "frame.not_all_checked": {
     "schema": 1,
@@ -285,7 +285,7 @@
     "schema": 1,
     "kind": "frame",
     "language": "en",
-    "text": "Your periods"
+    "text": "Your planetary periods"
   },
   "title.outlook": {
     "schema": 1,
@@ -323,10 +323,10 @@
       {
         "work": "yajnavalkya",
         "edition": "gretil",
-        "verses": ["1.295"]
+        "verses": ["1.295", "1.298"]
       }
     ],
-    "changed": "The verse also names cloth, food offerings and incense. We left them out."
+    "changed": "The verses describe offerings to the planets. Sitting quietly is our own change. We left out cloth, scent, food offerings and incense."
   },
   "practice.share_food": {
     "schema": 1,
