@@ -26,7 +26,7 @@ import {
   type CalculationResult,
   type SavedAnswer,
 } from "./findings.ts";
-import { settleBirth } from "./birth.ts";
+import { settleBirth, type SettledBirth } from "./birth.ts";
 import {
   MAX_QUERY_LIMIT,
   createJobsRepository,
@@ -36,10 +36,17 @@ import {
   scopedStore,
   type BudgetFull,
   type JobRecord,
+  type OrderRecord,
   type Row,
   type RowStore,
 } from "@arthaveda/database";
-import { CURRENCY, PROVIDER_KEY, sourceVersion, type AnswerOf } from "./catalogue.ts";
+import {
+  CURRENCY,
+  PROVIDER_KEY,
+  sourceVersion,
+  type AnswerOf,
+  type CallMode,
+} from "./catalogue.ts";
 import { prepareCall, sendCall, type Sender } from "./connection.ts";
 import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.ts";
 import { mustFit } from "./fit.ts";
@@ -190,6 +197,118 @@ async function allRows(
   }
 }
 
+/** The birth details of an order, ready to calculate with, or the code of what is wrong. */
+async function openOrder(
+  deps: Pick<CalculationDeps, "store" | "keys">,
+  order: OrderRecord,
+  nowMs: number,
+): Promise<SettledBirth | { readonly kind: "hold"; readonly code: string }> {
+  if (CLOSED.has(order.status) || nowMs >= Date.parse(latestEndDate(order.placedAt))) {
+    return { kind: "hold", code: "order_ended" };
+  }
+  try {
+    const reader = { store: scopedStore(deps.store, "birth_reader"), cipher: deps.keys.cipher };
+    return settleBirth(await readBirthOf(reader, order), nowMs);
+  } catch (error) {
+    if (isAstrologyError(error)) return { kind: "hold", code: error.code };
+    const code = isAppError(error) ? error.detailCode : undefined;
+    if (code !== "details_missing" && code !== "details_unreadable") throw error;
+    return { kind: "hold", code };
+  }
+}
+
+type ReadyBirth = Extract<SettledBirth, { kind: "ready" }>;
+
+/** What is asked for an order, how a saved answer is recognised, and what all of them give. */
+function workOf(
+  order: OrderRecord,
+  { birth, window, isExact, offsetConfirmed }: ReadyBirth,
+  mode: CallMode,
+) {
+  const answers = new Map<string, SavedAnswer>();
+  const answerOf = <T>(slot: string) => answers.get(slot)?.value as T;
+  /** Null: the plan needs no call here, because the years touch one main period only. */
+  const questionFor = (slot: PlanSlot): OperationInput | null => {
+    if (slot.periodIndex === undefined) return { kind: "birth", birth };
+    const periods = answerOf<readonly DashaPeriod[]>("major_vdasha");
+    const period = outlookPeriods(periods, order.placedAt)[slot.periodIndex];
+    return period ? { kind: "period", birth, period } : null;
+  };
+  const matchOf = (slot: PlanSlot, question: OperationInput) =>
+    canonicalJson({
+      orderId: order.$id,
+      birthProfileId: order.birthProfileId ?? null,
+      operation: slot.operation,
+      sourceVersion: sourceVersion(slot.operation),
+      question,
+      language: "en",
+      mode,
+    });
+  const plan = planFor(window, isExact);
+  /** Takes over what was saved. The slots that still have no answer are returned. */
+  const takeSaved = (find: (match: string) => SavedAnswer | null): readonly PlanSlot[] => {
+    for (const slot of plan.slots) {
+      if (slot.periodIndex !== undefined && !answers.has("major_vdasha")) continue;
+      const question = questionFor(slot);
+      const found = question && find(matchOf(slot, question));
+      if (found) answers.set(slot.slot, found);
+    }
+    return plan.slots.filter(
+      (slot) =>
+        !answers.has(slot.slot) &&
+        (slot.periodIndex === undefined ||
+          !answers.has("major_vdasha") ||
+          questionFor(slot) !== null),
+    );
+  };
+  const finish = (): CalculationResult => {
+    const at = birthMs(birth);
+    const main = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
+    const coversOutlook = !main || outlookIsCovered(main, order.placedAt);
+    const about = { window, isExact, offsetConfirmed, coversOutlook };
+    return buildResult({ answers, ...about, mode, birthMs: at });
+  };
+  return { plan, answers, answerOf, questionFor, matchOf, takeSaved, finish };
+}
+
+export type RebuiltResult =
+  | { readonly status: "done"; readonly result: CalculationResult }
+  | { readonly status: "hold"; readonly code: string };
+
+/**
+ * The result of an order again, from its saved answers. It has no sender, so it can never pay: an
+ * answer that is missing holds the order.
+ */
+export async function rebuildResult(
+  deps: Pick<CalculationDeps, "store" | "keys" | "clock">,
+  order: OrderRecord,
+): Promise<RebuiltResult> {
+  const clock = deps.clock ?? defaultClock;
+  const ready = await openOrder(deps, order, clock.nowMs());
+  if (ready.kind === "hold") return { status: "hold", code: ready.code };
+  // No other kind of answer exists in this phase.
+  const mode = "simulated";
+  const work = workOf(order, ready, mode);
+  const calls = createProviderCallsRepository({
+    store: scopedStore(deps.store, "calculation"),
+    clock,
+    ...deps.keys,
+    mode,
+    limits: HIGHEST_LIMITS,
+    highest: HIGHEST_LIMITS,
+  });
+  try {
+    const missing = work.takeSaved((await calls.savedAnswers(order.$id)).find);
+    if (missing.length > 0) return { status: "hold", code: "answer_missing" };
+    return { status: "done", result: work.finish() };
+  } catch (error) {
+    if (isAstrologyError(error)) return { status: "hold", code: error.code };
+    const code = isAppError(error) ? error.detailCode : undefined;
+    if (code !== "answer_damaged" && code !== "too_many_rows") throw error;
+    return { status: "hold", code };
+  }
+}
+
 export async function runCalculation(
   deps: CalculationDeps,
   input: CalculationInput,
@@ -246,25 +365,12 @@ async function calculate(
 
   const order = await createOrdersRepository({ store, clock }).getById(job.orderId);
   if (!order) throw new AppError("not_found", "Order missing");
-  const nowMs = clock.nowMs();
-  if (CLOSED.has(order.status) || nowMs >= Date.parse(latestEndDate(order.placedAt))) {
-    return hold("order_ended", "validation");
-  }
-
   // The birth details of this order, and only what a calculation needs of them.
-  let ready;
-  try {
-    const reader = { store: scopedStore(deps.store, "birth_reader"), cipher: keys.cipher };
-    ready = settleBirth(await readBirthOf(reader, order), nowMs);
-  } catch (error) {
-    if (isAstrologyError(error)) return hold(error.code, "validation");
-    const code = isAppError(error) ? error.detailCode : undefined;
-    if (code !== "details_missing" && code !== "details_unreadable") throw error;
-    return hold(code, "validation");
-  }
+  const ready = await openOrder(deps, order, clock.nowMs());
   if (ready.kind === "hold") return hold(ready.code, "validation");
-  const { birth, window, isExact, offsetConfirmed } = ready;
-  const plan = planFor(window, isExact);
+  const { birth } = ready;
+  const work = workOf(order, ready, mode);
+  const { plan, answers, answerOf, questionFor, matchOf } = work;
 
   // Everything that can be refused without money.
   const settings: { -readonly [K in keyof OperationSettings]: OperationSettings[K] } = {};
@@ -288,8 +394,6 @@ async function calculate(
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
   });
 
-  const answers = new Map<string, SavedAnswer>();
-  const answerOf = <T>(slot: string) => answers.get(slot)?.value as T;
   let saved: Awaited<ReturnType<typeof calls.savedAnswers>>;
   try {
     if (planRow && planRow.status !== "published") {
@@ -302,32 +406,9 @@ async function calculate(
     return hold(error.code, "validation");
   }
 
-  /** Null: the plan needs no call here, because the years touch one main period only. */
-  const questionFor = (slot: PlanSlot): OperationInput | null => {
-    if (slot.periodIndex === undefined) return { kind: "birth", birth };
-    const periods = answerOf<readonly DashaPeriod[]>("major_vdasha");
-    const period = outlookPeriods(periods, order.placedAt)[slot.periodIndex];
-    return period ? { kind: "period", birth, period } : null;
-  };
-  const matchOf = (slot: PlanSlot, question: OperationInput) =>
-    canonicalJson({
-      orderId: order.$id,
-      birthProfileId: order.birthProfileId ?? null,
-      operation: slot.operation,
-      sourceVersion: sourceVersion(slot.operation),
-      question,
-      language: "en",
-      mode,
-    });
-
   // Saved answers, up to a first look at what is still to be paid.
   try {
-    for (const slot of plan.slots) {
-      if (slot.periodIndex !== undefined && !answers.has("major_vdasha")) continue;
-      const question = questionFor(slot);
-      const found = question && saved.find(matchOf(slot, question));
-      if (found) answers.set(slot.slot, found);
-    }
+    work.takeSaved(saved.find);
   } catch (error) {
     if (!isAppError(error) || error.detailCode !== "answer_damaged") throw error;
     // Never paid again by itself: a wrong key looks the same for every order.
@@ -451,11 +532,7 @@ async function calculate(
   }
   let result: CalculationResult;
   try {
-    const at = birthMs(birth);
-    const main = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
-    const coversOutlook = !main || outlookIsCovered(main, order.placedAt);
-    const about = { window, isExact, offsetConfirmed, coversOutlook };
-    result = buildResult({ answers, ...about, mode, birthMs: at });
+    result = work.finish();
   } catch (error) {
     if (!isAstrologyError(error)) throw error;
     // Each answer was good alone. Together they are not, so nothing is made of them.

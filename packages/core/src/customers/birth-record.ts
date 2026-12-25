@@ -119,6 +119,9 @@ export function placedMoment(
   };
 }
 
+/** A time that is known exactly is still only a whole minute. */
+export const EXACT_MARGIN_MINUTES = 1;
+
 /** Whether only one sign can have been rising. This report depends on it. */
 export const isRisingCertain = (moment: PlacedMoment, marginMinutes: number) =>
   possibleRisingSigns(moment, marginMinutes).length === 1;

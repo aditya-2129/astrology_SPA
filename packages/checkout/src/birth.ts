@@ -4,6 +4,7 @@
  * See docs/phase-08/implementation-plan.md sections 3, 4 and 11.
  */
 import {
+  EXACT_MARGIN_MINUTES,
   TIME_PRECISIONS,
   assertClockData,
   checkBirthDate,
@@ -76,11 +77,12 @@ export function checkBirth(input: Record<string, unknown>, nowMs: number): Birth
   if (found.kind === "twice") return { ok: false, problems: { clock: "clock_twice" } };
   if (found.kind === "never") return { ok: false, problems: { birthTime: "clock_never" } };
   const { place } = found;
-  if (given.marginMinutes !== null) {
-    const moment = placedMoment(given, { ...place, offsetSeconds: place.offsetSeconds! });
-    if (!isRisingCertain(moment, given.marginMinutes)) {
-      return { ok: false, problems: { timeMargin: "margin_too_wide" } };
-    }
+  const moment = placedMoment(given, { ...place, offsetSeconds: place.offsetSeconds! });
+  // An exact time is still only a whole minute. Better no order than one we cannot make.
+  if (!isRisingCertain(moment, given.marginMinutes ?? EXACT_MARGIN_MINUTES)) {
+    return given.marginMinutes === null
+      ? { ok: false, problems: { birthTime: "rising_on_border" } }
+      : { ok: false, problems: { timeMargin: "margin_too_wide" } };
   }
   return { ok: true, birth: { ...given, precision: precision!, place, town: town! } };
 }

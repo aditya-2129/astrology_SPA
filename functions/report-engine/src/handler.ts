@@ -16,11 +16,19 @@ import {
   type RawRequestLike,
 } from "@arthaveda/core";
 import {
+  rebuildResult,
   runCalculation,
   type CalculationDeps,
+  type CalculationResult,
   type CalculationSummary,
 } from "@arthaveda/astrology";
 import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
+import {
+  contentFor,
+  interpretOrder,
+  type InterpretationSummary,
+  type OrderContent,
+} from "./interpretation.ts";
 
 export const REPORT_FUNCTION_ID = "report-engine";
 export const REPORT_TIMEOUT_SECONDS = 900;
@@ -29,7 +37,13 @@ export const BUDGET_MARGIN_SECONDS = 60;
 export const SCHEDULED_RUN_LIMIT = 10;
 export const REPORT_STAGES = ["prepare", "compose", "finalise"] as const;
 /** With a calculation. Without one, jobs run as they did before Phase 07. */
-export const CALCULATED_STAGES = ["prepare", "calculate", "compose", "finalise"] as const;
+export const CALCULATED_STAGES = [
+  "prepare",
+  "calculate",
+  "interpret",
+  "compose",
+  "finalise",
+] as const;
 
 export type FunctionRequest = RawRequestLike;
 
@@ -99,18 +113,19 @@ function parseRequest(req: FunctionRequest): { version: 1; action: "drain"; limi
   return { version: 1, action: "drain", limit };
 }
 
-/** What was done already, and the counts of the calculation if there was one. */
+/** What was done already, and the counts of each part if there was one. */
 function readCheckpoint(checkpointJson: string | undefined) {
-  const nothing = { done: new Set<string>(), summary: undefined };
+  const nothing = { done: new Set<string>(), summary: undefined, told: undefined };
   if (!checkpointJson) return nothing;
   try {
-    const { completed, calculation } = JSON.parse(checkpointJson) as {
+    const { completed, calculation, interpretation } = JSON.parse(checkpointJson) as {
       completed?: unknown;
       calculation?: CalculationSummary;
+      interpretation?: InterpretationSummary;
     };
     if (!Array.isArray(completed)) return nothing;
     const done = new Set(completed.filter((s): s is string => typeof s === "string"));
-    return { done, summary: calculation };
+    return { done, summary: calculation, told: interpretation };
   } catch {
     return nothing;
   }
@@ -211,14 +226,38 @@ export async function handleReportRequest(
       }
 
       let current = claim.job;
-      const { done, summary: before } = readCheckpoint(current.checkpointJson);
-      let summary = before;
+      const before = readCheckpoint(current.checkpointJson);
+      const { done } = before;
+      let { summary, told } = before;
+      let result: CalculationResult | undefined;
       const notes = () =>
         JSON.stringify({
           completed: [...done],
           synthetic: true,
           ...(summary ? { calculation: summary } : {}),
+          ...(told ? { interpretation: told } : {}),
         });
+      /** Nothing was paid here, and a person has to look. */
+      const holdFor = async (code: string, stage: string) => {
+        current = await jobs.hold({
+          job: current,
+          leaseOwner,
+          errorCode: code,
+          failureClass: "validation",
+        });
+        counts.held += 1;
+        logger.write({
+          time: clock.nowIso(),
+          level: "warn",
+          event: "job.held",
+          requestId,
+          functionId: REPORT_FUNCTION_ID,
+          jobId: current.$id,
+          stage,
+          attempt: current.attempt,
+          code,
+        });
+      };
       let yielded = false;
       let ended = false;
       let stopRun = false;
@@ -226,6 +265,35 @@ export async function handleReportRequest(
         for (const stage of stages) {
           if (done.has(stage)) continue;
           let interrupted = outOfTime();
+          let content: OrderContent | undefined;
+          if (!interrupted && calculation && (stage === "calculate" || stage === "interpret")) {
+            // Before the first paid call, and once more just before it is used.
+            content = await contentFor(deps.store, current);
+            if (content.status === "hold") {
+              await holdFor(content.code, stage);
+              ended = true;
+              break;
+            }
+          }
+          if (!interrupted && stage === "interpret" && content?.status === "ready") {
+            const { keys } = calculation!;
+            if (!result) {
+              const again = await rebuildResult({ store: deps.store, keys, clock }, content.order);
+              if (again.status === "hold") {
+                await holdFor(again.code, stage);
+                ended = true;
+                break;
+              }
+              result = again.result;
+            }
+            const outcome = interpretOrder(content, result, keys.lookupKey);
+            if (outcome.status === "hold") {
+              await holdFor(outcome.code, stage);
+              ended = true;
+              break;
+            }
+            told = outcome.summary;
+          }
           if (!interrupted && stage === "calculate" && calculation) {
             const outcome = await runCalculation(
               {
@@ -263,7 +331,7 @@ export async function handleReportRequest(
             );
             current = outcome.job;
             interrupted = outcome.status === "out_of_time";
-            if (outcome.status === "done") summary = outcome.summary;
+            if (outcome.status === "done") ({ summary, result } = outcome);
             if (outcome.status === "held" || outcome.status === "waiting") {
               if (outcome.status === "held") {
                 counts.held += 1;
@@ -346,7 +414,12 @@ export async function handleReportRequest(
             jobId: current.$id,
             stage,
             attempt: current.attempt,
-            code: current.status === "failed" ? (current.lastErrorCode ?? "failed") : "ok",
+            code:
+              current.status === "failed"
+                ? (current.lastErrorCode ?? "failed")
+                : stage === "interpret" && !told
+                  ? "content_none"
+                  : "ok",
           });
         }
         if (yielded || stopRun) break;

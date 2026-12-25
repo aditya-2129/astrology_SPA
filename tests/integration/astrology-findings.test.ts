@@ -219,7 +219,7 @@ describe("never more certain than it is", () => {
 
   it("far north, the ascendant is compared too", async () => {
     const town = { ...TOWN, latitude: 60.17, longitude: 24.94, zone: "Europe/Helsinki" };
-    const { input } = await at("1987-11-23", "04:47", { town });
+    const { input } = await at("1987-11-23", "06:47", { town });
     const { birth } = settledOf(input);
     const planets = input.answers.get("planets")!.value as Positions;
     const fits = (degree: number) =>

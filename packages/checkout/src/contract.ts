@@ -48,6 +48,8 @@ export type DetailProblem =
   | "time_needed"
   /** More than one sign may have been rising. */
   | "margin_too_wide"
+  /** One minute decides which sign was rising. */
+  | "rising_on_border"
   /** The clocks went back, so the time came twice. */
   | "clock_twice"
   /** The clocks went forward, so there was no such time. */

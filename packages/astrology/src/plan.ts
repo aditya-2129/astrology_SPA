@@ -72,6 +72,12 @@ function outlookEnd(fromIso: string): number {
   return until.setUTCFullYear(until.getUTCFullYear() + OUTLOOK_YEARS);
 }
 
+/** The years a report looks at, as days. */
+export const outlookDays = (fromIso: string) => ({
+  from: new Date(fromIso).toISOString().slice(0, 10),
+  until: new Date(outlookEnd(fromIso)).toISOString().slice(0, 10),
+});
+
 /**
  * The main periods that the years after `from` touch. The shortest main period is six years, so
  * five years never touch more than two. `from` is the order date, so a later retry asks the same.

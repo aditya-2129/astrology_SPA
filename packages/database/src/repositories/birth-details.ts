@@ -5,6 +5,9 @@
  */
 import {
   AppError,
+  EXACT_MARGIN_MINUTES,
+  isRisingCertain,
+  placedMoment,
   MAX_OFFSET_SECONDS,
   TERMINAL_JOB_STATUSES,
   TIME_PRECISIONS,
@@ -155,6 +158,17 @@ export interface BirthChange {
   readonly offsetSeconds?: number;
 }
 
+/** Saving it with another rising sign one minute away would only hold the order again. */
+function mustHaveOneRisingSign(subject: BirthSubject, place: BirthPlace): void {
+  const { birthDate, birthTime, marginMinutes } = subject;
+  const { latitude, longitude, offsetSeconds } = place;
+  if (birthTime === null || offsetSeconds === null) return;
+  const moment = placedMoment({ birthDate, birthTime }, { latitude, longitude, offsetSeconds });
+  if (isRisingCertain(moment, marginMinutes ?? EXACT_MARGIN_MINUTES)) return;
+  const detail = marginMinutes === null ? "rising_sign_on_border" : "birth_time_needed";
+  throw new AppError("invalid", "The correction is refused", detail);
+}
+
 function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
   const refuse = (detail: string) => new AppError("invalid", "The correction is refused", detail);
   const precision = change.precision ?? old.precision;
@@ -193,11 +207,13 @@ function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
     );
     if (!isNear) throw refuse("offset_far");
     const place = { ...base.place, offsetSeconds, offsetStatus: "confirmed" as const };
+    mustHaveOneRisingSign(subject as BirthSubject, place);
     return { subject: subject as BirthSubject, place, precision };
   }
   if (found.kind !== "found") throw refuse(found.kind === "twice" ? "clock_twice" : "clock_never");
   // Saving it like this would only hold the order again.
   if (found.place.offsetStatus !== "sure") throw refuse("offset_unsure");
+  mustHaveOneRisingSign(subject as BirthSubject, found.place);
   return { subject: subject as BirthSubject, place: found.place, precision };
 }
 
