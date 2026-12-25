@@ -72,6 +72,8 @@ export async function releaseHeldCalculation(
         leaseOwner: null,
         attempt: 0,
         nextActionAt: nowIso,
+        // Without its answers the calculation is not done any more.
+        ...(input.discardAnswers ? { checkpointJson: null } : {}),
       }),
       unchanged("orders", orderRow),
       update("orders", order.$id, { status: "queued", failureCode: null }),

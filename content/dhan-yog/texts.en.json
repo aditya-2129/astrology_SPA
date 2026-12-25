@@ -1,0 +1,411 @@
+{
+  "dhan.five_eleven": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "A classical text names this pattern among its wealth combinations: the lord of your fifth house is in its own house, and the eleventh house, the house of gains, holds the planets the text asks for. It is rare. It describes a tradition, not a promise."
+  },
+  "dhan.own_ascendant": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your ascendant is in the ascendant itself, and the planets that a classical text names for this case join it or look at it. The text links this pattern with wealth."
+  },
+  "dhan.khadga": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lords of your second and ninth houses have changed places, and the lord of your ascendant is well placed. A classical text calls this the Khadga combination and links it with wealth, good fortune and skill."
+  },
+  "dhan.lakshmi": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your ninth house, the house of fortune, is in a central house (the first, fourth, seventh or tenth) and in its own or its highest sign, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text defines this name differently."
+  },
+  "dhan.vasumat": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Counted from your ascendant or from your Moon, Mercury, Jupiter and Venus all stand in houses that are said to grow with time. Two classical texts link this with considerable wealth, and one of them calls it the Vasumat combination."
+  },
+  "dhan.second_eleventh_swap": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lords of your second and eleventh houses have changed places, so savings and gains are linked in both directions. A classical text connects this exchange with good fortune. The verse also names a time, which we leave out. Few charts have it."
+  },
+  "dhan.jupiter_second_lord": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Jupiter rules your second house and stands there or together with Mars. A classical text names exactly this as a sign of wealth."
+  },
+  "dhan.second_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in the eleventh house, the house of gains. A classical text links this with gains of many kinds and with steady effort."
+  },
+  "dhan.eleventh_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your eleventh house, the house of gains, stands in the second house, the house of savings. A classical text links this with wealth and with a giving nature."
+  },
+  "dhan.ninth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your ninth house, the house of fortune, stands in the eleventh house, the house of gains. A classical text links this with regular gains and with respect for elders."
+  },
+  "dhan.durudhura": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "At least one of Mars, Mercury, Jupiter, Venus and Saturn stands on each side of your Moon, in the sign before it and in the sign after it. Classical texts call this Durudhura and link it with comfort, wealth and generosity."
+  },
+  "dhan.sunapha": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "One or more of Mars, Mercury, Jupiter, Venus and Saturn stand in the sign after your Moon, and none of them in the sign before it. Classical texts call this Sunapha and link it with wealth earned by one's own effort, and with good judgement."
+  },
+  "dhan.eleventh_lord_placed": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. More than half of all charts have this, so it is a helpful sign, not a rare one."
+  },
+  "dhan.second_lord_placed": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. More than half of all charts have this, so read it as a good base, not as something special."
+  },
+  "care.eleventh_lord_weak": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your eleventh house, the house of gains, is in a weak position. A classical text sees this as a difficult sign for gains, even with much effort. We do not read it as a verdict. It is a reason for patience, not for worry."
+  },
+  "care.second_lord_away": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house, the house of savings, stands in a place that a classical text connects with loss of savings. We do not read it as a verdict, only as a reminder to look after savings with care."
+  },
+  "care.second_lord_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your second house stands in the eighth house. Here the classical text does not agree with itself: one verse speaks of losses, another of land and wealth. So we draw no conclusion from it."
+  },
+  "care.mars_saturn_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Mars and Saturn stand together in your second house, the house of savings. A classical text sees this as a strain on savings. We do not read it as a verdict, only as a reminder to keep a steady hand with money."
+  },
+  "keep.good_spending": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your house of spending is supported by helpful planets. A classical text says that money then tends to be spent on good purposes."
+  },
+  "keep.points": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "In the traditional point count (Ashtakavarga) your house of gains has more points than your houses of work and of spending, and your ascendant has more than your house of spending. Two classical texts link this pattern with enjoying what one earns."
+  },
+  "keep.twelfth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in the house of gains. A classical text links this with some loss in what one gains. It is a hint, not a verdict."
+  },
+  "keep.twelfth_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house, the house of spending, stands in its own house. A classical text links this with high spending. A simple plan for expenses fits well here."
+  },
+  "keep.twelfth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your twelfth house stands in the house of savings. A classical text links this with spending on good causes and with kind speech."
+  },
+  "home.fourth_supported": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "Your fourth house, the house of home, is well supported. A classical text links this with comfort at home."
+  },
+  "home.fourth_lord_dignity": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your fourth house, the house of home, is at ease, by its sign in the birth chart or in the finer D9 chart. A classical text links this with the comfort of land, a home and vehicles. It does not say when, and it is no advice to buy."
+  },
+  "work.tenth_lord_strong": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your tenth house, the house of work, is strong, and at ease by its sign in the birth chart or in the finer D9 chart. A classical text links this with good work and a good name."
+  },
+  "work.tenth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "The lord of your tenth house, the house of work, stands in the house of gains. A classical text links this with wealth, honesty and contentment."
+  },
+  "period.ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period."
+  },
+  "period.eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones."
+  },
+  "period.second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words."
+  },
+  "period.fortune": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "en",
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your fifth house, one of the favourable houses. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event."
+  },
+  "frame.about": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Astrology is a traditional belief system, not a proven science. This report tells you what classical texts say about patterns in your chart. It does not promise money or any other result, and it is not financial, medical or legal advice. Three words come up often. A house is one of twelve areas of life. The lord of a house is the planet that rules its sign. The ascendant is the sign that was rising in the east at your birth."
+  },
+  "frame.made_by": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "This report is prepared by software. Its wording was written by AI and checked by AI. No astrologer has reviewed it."
+  },
+  "frame.both_signs": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Your chart has both helpful and difficult signs. A classical text leaves the weighing to careful judgement. This report does not weigh them against each other. Read them side by side."
+  },
+  "frame.none_found": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "We checked your chart for the wealth combinations in our list and could confirm none. This happens in some charts, and it does not mean that you will lack money. The other chapters show what your chart does have."
+  },
+  "frame.border": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "This point is close to a change: a very small difference in the birth time or in the calculation could alter it. Read it with some caution."
+  },
+  "frame.rough_time": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Your birth time is approximate, so we left out the statements that the exact time could change. Any dates of planetary periods are approximate too."
+  },
+  "frame.no_period": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "We make no statement about money for your planetary periods in the next five years, because none of our rules clearly applies to them."
+  },
+  "frame.practices": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "These practices are optional. They are the same for everyone, and it is perfectly fine to skip them. We do not claim that they bring money or change anything in your chart, and none needs a purchase."
+  },
+  "frame.not_all_checked": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "A few points could not be checked with confidence, so this chapter may be incomplete."
+  },
+  "title.introduction": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Before you read"
+  },
+  "title.chart_overview": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Your chart at a glance"
+  },
+  "title.wealth_combinations": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Wealth combinations"
+  },
+  "title.strengths_weaknesses": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Where care is needed"
+  },
+  "title.keeping_money": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Keeping money"
+  },
+  "title.income_career": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Work and income"
+  },
+  "title.property_vehicles": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Home and vehicles"
+  },
+  "title.dasha_periods": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Your planetary periods"
+  },
+  "title.outlook": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "The next five years"
+  },
+  "title.practices": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "Traditional practices"
+  },
+  "title.summary": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "en",
+    "text": "In short"
+  },
+  "practice.quiet_lamp": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "en",
+    "text": "If you like, sit quietly for a few minutes with a flower, or a lamp if you already have one. Never leave a flame unattended.",
+    "isOptional": true,
+    "cost": "free",
+    "purchase": "none",
+    "safety": "A flame can start a fire, so the text says never to leave it alone.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.15"]
+      },
+      {
+        "work": "yajnavalkya",
+        "edition": "gretil",
+        "verses": ["1.295", "1.298"]
+      }
+    ],
+    "changed": "The verses describe offerings to the planets. Sitting quietly is our own change. We left out cloth, scent, food offerings and incense."
+  },
+  "practice.share_food": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "en",
+    "text": "If you can, share a little food with someone who needs it. Give only what fits your means, and never borrow for it.",
+    "isOptional": true,
+    "cost": "low",
+    "purchase": "none",
+    "safety": "People could give more than they can afford, so the text says to stay within their means.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.24"]
+      }
+    ],
+    "changed": "The verse names Brahmins. We say someone who needs it, which is our own change."
+  },
+  "practice.short_prayer": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "en",
+    "text": "If prayer is part of your life, say a short one in your own words or your own tradition. No number and no fixed day is needed.",
+    "isOptional": true,
+    "cost": "free",
+    "purchase": "none",
+    "safety": "None known. It is only words.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.16-20"]
+      }
+    ],
+    "changed": "Freely adapted. The verses name thousands of recitations. We left the numbers out."
+  },
+  "words.names": {
+    "schema": 1,
+    "kind": "glossary",
+    "language": "en",
+    "words": {
+      "planet.sun": "the Sun",
+      "planet.moon": "the Moon",
+      "planet.mars": "Mars",
+      "planet.mercury": "Mercury",
+      "planet.jupiter": "Jupiter",
+      "planet.venus": "Venus",
+      "planet.saturn": "Saturn",
+      "planet.rahu": "Rahu",
+      "planet.ketu": "Ketu",
+      "sign.aries": "Aries",
+      "sign.taurus": "Taurus",
+      "sign.gemini": "Gemini",
+      "sign.cancer": "Cancer",
+      "sign.leo": "Leo",
+      "sign.virgo": "Virgo",
+      "sign.libra": "Libra",
+      "sign.scorpio": "Scorpio",
+      "sign.sagittarius": "Sagittarius",
+      "sign.capricorn": "Capricorn",
+      "sign.aquarius": "Aquarius",
+      "sign.pisces": "Pisces",
+      "month.1": "January",
+      "month.2": "February",
+      "month.3": "March",
+      "month.4": "April",
+      "month.5": "May",
+      "month.6": "June",
+      "month.7": "July",
+      "month.8": "August",
+      "month.9": "September",
+      "month.10": "October",
+      "month.11": "November",
+      "month.12": "December",
+      "period.main": "main period",
+      "period.sub": "shorter period",
+      "word.or": "or",
+      "word.ascendant": "ascendant"
+    }
+  }
+}

@@ -111,7 +111,9 @@ describe("roles against every route (B-03)", () => {
         // A body nothing accepts, so an allowed request changes nothing.
         const answer = await browser.call(name, { path: pathOf(name), body: { unused: 1 } });
         if (capabilitiesFor([role]).has(route.capability)) {
-          expect([200, 400], `${role} ${name} ${answer.code}`).toContain(answer.status);
+          // The made-up ID of a read does not exist.
+          const fine = name.startsWith("GET") && name.includes("[id]") ? [404] : [200, 400];
+          expect(fine, `${role} ${name} ${answer.code}`).toContain(answer.status);
         } else {
           expect(answer.code, `${role} ${name}`).toBe("forbidden");
         }

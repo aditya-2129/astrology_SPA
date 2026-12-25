@@ -18,7 +18,7 @@ describe("sign-in (A-01, A-02)", () => {
     expect(first.data).toEqual({ next: "verify" });
     expect((await browser.call("GET me")).code).toBe("mfa_required");
     expect((await browser.verify(f.nextCode("owner"))).data).toEqual({ next: "home" });
-    for (const route of adminRoutes.filter((r) => r.startsWith("GET "))) {
+    for (const route of adminRoutes.filter((r) => r.startsWith("GET ") && !r.includes("[id]"))) {
       expect((await browser.call(route)).status, route).toBe(200);
     }
     const me = (await browser.call("GET me")).data;

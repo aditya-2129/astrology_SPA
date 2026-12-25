@@ -22,6 +22,8 @@ export const CAPABILITIES = [
   "config.draft",
   "config.publish",
   "controls.write",
+  "content.approve",
+  "content.publish",
   "audit.read",
   "members.read",
   "members.manage",
@@ -62,6 +64,9 @@ const ROLE_CAPABILITIES: Readonly<Record<AdminRole, readonly Capability[]>> = Ob
   owner: [
     ...EVERYONE,
     ...CONFIGURATION,
+    // Rules and texts of the report. Nobody else approves or publishes them.
+    "content.approve",
+    "content.publish",
     "audit.read",
     "members.read",
     "members.manage",

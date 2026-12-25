@@ -18,7 +18,11 @@ export type ServiceIdentity =
   | "calculation"
   | "calculation_review"
   | "birth_reader"
-  | "birth_correction";
+  | "birth_correction"
+  | "content_import"
+  | "content_admin"
+  | "content_reader"
+  | "content_impact";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -236,7 +240,68 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     byIdOnly: ["orders", "jobs", "birth_profiles"],
     listBy: { calculation_cache: "scopeId" },
   },
+  // Adds versions of rules and texts, as a draft or as checked by AI. It can never approve.
+  content_import: {
+    read: ["interpretation_rules", "knowledge_library"],
+    write: ["interpretation_rules", "knowledge_library"],
+    createOnly: ["interpretation_rules", "knowledge_library"],
+  },
+  // The owner approving, publishing and withdrawing. It can never change a word.
+  content_admin: {
+    read: ["interpretation_rules", "knowledge_library", "settings", "audit_logs"],
+    write: ["interpretation_rules", "knowledge_library", "settings", "audit_logs"],
+    changeOnly: ["interpretation_rules", "knowledge_library"],
+  },
+  // The engine reading a release and what was withdrawn.
+  content_reader: {
+    read: ["interpretation_rules", "knowledge_library", "settings"],
+    write: [],
+  },
+  // Counting the orders that wait with a rule or text. Only the number leaves the repository.
+  content_impact: {
+    read: ["orders"],
+    write: [],
+    listBy: { orders: "status" },
+  },
 };
+
+/** Rows in `settings` that say which rules and texts are published. */
+const isContentRow = (rowId: string) => rowId.startsWith("cnt_");
+const CONTENT_IDENTITIES: readonly ServiceIdentity[] = ["content_admin", "content_reader"];
+const CONTENT_TABLES: readonly TableId[] = ["interpretation_rules", "knowledge_library"];
+/** What a decision about content may change, and what an import may already say. */
+const DECISION_FIELDS: readonly string[] = [
+  "status",
+  "approvedBy",
+  "approvedAt",
+  "ownerNote",
+  "withdrawnBy",
+  "withdrawnAt",
+  "withdrawReason",
+  "rev",
+];
+const DECIDED: readonly unknown[] = ["approved", "withdrawn", undefined];
+const IMPORTED: readonly unknown[] = ["draft", "ai_checked"];
+
+/** The words and the decision about them are never in one hand. */
+function mayWriteContent(identity: ServiceIdentity, op: RowOperation): boolean {
+  if (op.kind === "create") {
+    const { status, checkJson } = op.data;
+    const decided = DECISION_FIELDS.filter((field) => field !== "status" && field !== "rev");
+    return (
+      identity === "content_import" &&
+      IMPORTED.includes(status) &&
+      (status === "ai_checked") === (typeof checkJson === "string") &&
+      decided.every((field) => (op.data[field] ?? null) === null)
+    );
+  }
+  return (
+    identity === "content_admin" &&
+    op.kind === "update" &&
+    DECIDED.includes(op.data.status) &&
+    Object.keys(op.data).every((field) => DECISION_FIELDS.includes(field))
+  );
+}
 
 /** Rows in `settings` that say who has admin access. */
 const isMemberStateRow = (rowId: string) => rowId.startsWith("adm_");
@@ -271,12 +336,16 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
   const refuse = (what: string): never => {
     throw new AppError("forbidden_table", `Identity "${identity}" cannot ${what}`);
   };
-  const seesMembers = identity !== "guest_checkout";
+  const seesOnlyContent = CONTENT_IDENTITIES.includes(identity);
+  const maySee = (rowId: string) =>
+    seesOnlyContent
+      ? isContentRow(rowId)
+      : identity !== "guest_checkout" || !isMemberStateRow(rowId);
 
   return {
     async get(table: TableId, rowId: string): Promise<Row | null> {
       assertRead(table);
-      if (!seesMembers && table === "settings" && isMemberStateRow(rowId)) {
+      if (table === "settings" && !maySee(rowId)) {
         return refuse("read this row");
       }
       return store.get(table, rowId);
@@ -290,9 +359,7 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
       );
       if (field && !exact) return refuse(`list table "${table}" without "${field}"`);
       const rows = await store.list(table, query);
-      return !seesMembers && table === "settings"
-        ? rows.filter((row) => !isMemberStateRow(row.$id))
-        : rows;
+      return table === "settings" ? rows.filter((row) => maySee(row.$id)) : rows;
     },
     async commit(operations: readonly RowOperation[]): Promise<void> {
       for (const op of operations) {
@@ -310,9 +377,17 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
         // Configuration code cannot change who has access, and member code cannot change settings.
         if (
           op.table === "settings" &&
-          isMemberStateRow(op.rowId) !== (identity === "admin_members")
+          (isMemberStateRow(op.rowId) !== (identity === "admin_members") ||
+            isContentRow(op.rowId) !== (identity === "content_admin"))
         ) {
           throw new AppError("forbidden_table", `Identity "${identity}" cannot write this row`);
+        }
+        // A release, an activation and a guard are written once.
+        if (op.table === "settings" && isContentRow(op.rowId) && op.kind !== "create") {
+          refuse("change this row");
+        }
+        if (CONTENT_TABLES.includes(op.table) && !mayWriteContent(identity, op)) {
+          refuse(`write this into "${op.table}"`);
         }
       }
       return store.commit(operations);

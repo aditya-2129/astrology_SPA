@@ -1,0 +1,411 @@
+{
+  "dhan.five_eleven": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "एक शास्त्रीय ग्रंथ इस स्थिति को धन के योगों में गिनता है: आपके पाँचवें भाव का स्वामी अपने ही भाव में है, और लाभ के ग्यारहवें भाव में वे ग्रह हैं जिन्हें ग्रंथ बताता है। यह योग बहुत कम मिलता है। यह परंपरा की बात है, कोई वादा नहीं।"
+  },
+  "dhan.own_ascendant": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके लग्न का स्वामी लग्न में ही है, और एक शास्त्रीय ग्रंथ इस स्थिति के लिए जिन ग्रहों को बताता है, वे उसके साथ हैं या उस पर दृष्टि डालते हैं। ग्रंथ इस स्थिति को धन से जोड़ता है।"
+  },
+  "dhan.khadga": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे और नौवें भाव के स्वामी एक-दूसरे के भाव में हैं, और लग्न का स्वामी अच्छी स्थिति में है। एक शास्त्रीय ग्रंथ इसे खड्ग योग कहता है और धन, सौभाग्य तथा कुशलता से जोड़ता है।"
+  },
+  "dhan.lakshmi": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके नौवें भाव यानी भाग्य के भाव का स्वामी केंद्र (पहले, चौथे, सातवें या दसवें भाव) में स्वराशि या उच्च राशि में है, और लग्न का स्वामी बलवान है। एक शास्त्रीय ग्रंथ इसे लक्ष्मी योग कहता है और धन तथा सदाचार से जोड़ता है। एक दूसरे ग्रंथ में इसी नाम की परिभाषा अलग है।"
+  },
+  "dhan.vasumat": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके लग्न से या आपके चंद्र से गिनने पर बुध, गुरु और शुक्र तीनों ऐसे भावों में हैं जिन्हें समय के साथ बढ़ने वाला माना जाता है। दो शास्त्रीय ग्रंथ इसे काफी धन से जोड़ते हैं, और उनमें से एक इसे वसुमत् योग कहता है।"
+  },
+  "dhan.second_eleventh_swap": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे और ग्यारहवें भाव के स्वामी एक-दूसरे के भाव में हैं, इसलिए संचित धन और लाभ दोनों ओर से जुड़े हैं। एक शास्त्रीय ग्रंथ भावों के स्वामियों की इस अदला-बदली को सौभाग्य से जोड़ता है। श्लोक एक समय भी बताता है, जिसे हम छोड़ देते हैं। यह कम कुंडलियों में मिलता है।"
+  },
+  "dhan.jupiter_second_lord": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "गुरु आपके दूसरे भाव का स्वामी है और उसी भाव में या मंगल के साथ है। एक शास्त्रीय ग्रंथ ठीक इसी स्थिति को धन का संकेत बताता है।"
+  },
+  "dhan.second_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे भाव यानी संचित धन के भाव का स्वामी लाभ के ग्यारहवें भाव में है। एक शास्त्रीय ग्रंथ इसे कई प्रकार के लाभ और निरंतर परिश्रम से जोड़ता है।"
+  },
+  "dhan.eleventh_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी संचित धन के दूसरे भाव में है। एक शास्त्रीय ग्रंथ इसे धन और दानशील स्वभाव से जोड़ता है।"
+  },
+  "dhan.ninth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके नौवें भाव यानी भाग्य के भाव का स्वामी लाभ के ग्यारहवें भाव में है। एक शास्त्रीय ग्रंथ इसे नियमित लाभ और बड़ों के प्रति सम्मान से जोड़ता है।"
+  },
+  "dhan.durudhura": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके चंद्र से पिछली राशि में और अगली राशि में, दोनों ओर, मंगल, बुध, गुरु, शुक्र और शनि में से कम से कम एक ग्रह है। शास्त्रीय ग्रंथ इसे दुरुधरा योग कहते हैं और सुख, धन तथा उदारता से जोड़ते हैं।"
+  },
+  "dhan.sunapha": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "मंगल, बुध, गुरु, शुक्र और शनि में से एक या अधिक ग्रह आपके चंद्र से अगली राशि में हैं, और पिछली राशि में इनमें से कोई नहीं। शास्त्रीय ग्रंथ इसे सुनफा योग कहते हैं और अपने परिश्रम से कमाए धन तथा अच्छी समझ से जोड़ते हैं।"
+  },
+  "dhan.eleventh_lord_placed": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।"
+  },
+  "dhan.second_lord_placed": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे भाव यानी संचित धन के भाव का स्वामी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।"
+  },
+  "care.eleventh_lord_weak": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी कमजोर स्थिति में है। एक शास्त्रीय ग्रंथ इसे बहुत परिश्रम के बाद भी लाभ के लिए कठिन संकेत मानता है। हम इसे अंतिम निर्णय नहीं मानते। यह धैर्य रखने की बात है, चिंता की नहीं।"
+  },
+  "care.second_lord_away": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे भाव यानी संचित धन के भाव का स्वामी ऐसे स्थान पर है जिसे एक शास्त्रीय ग्रंथ संचित धन की हानि से जोड़ता है। हम इसे अंतिम निर्णय नहीं मानते। यह केवल बचत पर ध्यान देने की याद दिलाता है।"
+  },
+  "care.second_lord_eighth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे भाव का स्वामी आठवें भाव में है। यहाँ शास्त्रीय ग्रंथ के दो श्लोक आपस में मेल नहीं खाते: एक हानि की बात करता है, दूसरा भूमि और धन की। इसलिए हम इससे कोई निष्कर्ष नहीं निकालते।"
+  },
+  "care.mars_saturn_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दूसरे भाव यानी संचित धन के भाव में मंगल और शनि साथ हैं। एक शास्त्रीय ग्रंथ इसे बचत पर दबाव मानता है। हम इसे अंतिम निर्णय नहीं मानते। यह केवल धन के मामले में संयम रखने की याद दिलाता है।"
+  },
+  "keep.good_spending": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके व्यय के भाव को शुभ ग्रहों का सहारा मिला है। एक शास्त्रीय ग्रंथ के अनुसार ऐसे में धन अक्सर अच्छे कामों पर खर्च होता है।"
+  },
+  "keep.points": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "पारंपरिक अंक गणना (अष्टकवर्ग) में आपके लाभ के भाव को कर्म और व्यय के भावों से अधिक अंक मिले हैं, और लग्न को व्यय के भाव से अधिक। दो शास्त्रीय ग्रंथ इस स्थिति को अपनी कमाई का सुख पाने से जोड़ते हैं।"
+  },
+  "keep.twelfth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके बारहवें भाव यानी व्यय के भाव का स्वामी लाभ के भाव में है। एक शास्त्रीय ग्रंथ इसे लाभ में कुछ हानि से जोड़ता है। यह एक संकेत है, अंतिम निर्णय नहीं।"
+  },
+  "keep.twelfth_in_twelfth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके बारहवें भाव यानी व्यय के भाव का स्वामी अपने ही भाव में है। एक शास्त्रीय ग्रंथ इसे अधिक खर्च से जोड़ता है। खर्च की एक सरल योजना यहाँ उपयोगी है।"
+  },
+  "keep.twelfth_in_second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके बारहवें भाव का स्वामी संचित धन के भाव में है। एक शास्त्रीय ग्रंथ इसे अच्छे कामों पर खर्च और मधुर वाणी से जोड़ता है।"
+  },
+  "home.fourth_supported": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके चौथे भाव यानी घर के भाव को अच्छा सहारा मिला है। एक शास्त्रीय ग्रंथ इसे घर के सुख से जोड़ता है।"
+  },
+  "home.fourth_lord_dignity": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके चौथे भाव यानी घर के भाव का स्वामी जन्म कुंडली या नवांश की राशि के अनुसार अनुकूल स्थिति में है। एक शास्त्रीय ग्रंथ इसे भूमि, घर और वाहन के सुख से जोड़ता है। ग्रंथ कोई समय नहीं बताता, और यह खरीदने की सलाह नहीं है।"
+  },
+  "work.tenth_lord_strong": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दसवें भाव यानी कर्म के भाव का स्वामी बलवान है और जन्म कुंडली या नवांश की राशि के अनुसार अनुकूल स्थिति में है। एक शास्त्रीय ग्रंथ इसे अच्छे काम और सम्मान से जोड़ता है।"
+  },
+  "work.tenth_in_eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "आपके दसवें भाव यानी कर्म के भाव का स्वामी लाभ के भाव में है। एक शास्त्रीय ग्रंथ इसे धन, सच्चाई और संतोष से जोड़ता है।"
+  },
+  "period.ninth": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके भाग्य के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को सौभाग्य और अच्छे कामों से जोड़ता है। दूसरे ग्रंथ के अनुसार यह ग्रह अपनी दशा में धन को सहारा देता है।"
+  },
+  "period.eleventh": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके लाभ के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को समृद्धि से और मित्रों तथा प्रियजनों से मिलने-जुलने से जोड़ता है।"
+  },
+  "period.second": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके संचित धन के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को परिवार, अच्छी वाणी और वाणी से होने वाली कमाई से जोड़ता है।"
+  },
+  "period.fortune": {
+    "schema": 1,
+    "kind": "interpretation",
+    "language": "hi",
+    "text": "लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके पाँचवें भाव का स्वामी है, जो शुभ भावों में से एक है। एक शास्त्रीय ग्रंथ के अनुसार ऐसे ग्रह अपनी दशा में धन को सहारा देते हैं। यह केवल एक विषय की ओर संकेत है, किसी घटना की ओर नहीं।"
+  },
+  "frame.about": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "ज्योतिष एक पारंपरिक मान्यता है, प्रमाणित विज्ञान नहीं। यह रिपोर्ट बताती है कि शास्त्रीय ग्रंथ आपकी कुंडली की स्थितियों के बारे में क्या कहते हैं। यह धन या किसी अन्य परिणाम का वादा नहीं करती, और यह वित्तीय, चिकित्सीय या कानूनी सलाह नहीं है। तीन शब्द बार-बार आएँगे। भाव जीवन के बारह क्षेत्रों में से एक है। भाव का स्वामी वह ग्रह है जो उस भाव की राशि का स्वामी है। लग्न वह राशि है जो आपके जन्म के समय पूर्व दिशा में उदय हो रही थी।"
+  },
+  "frame.made_by": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "यह रिपोर्ट सॉफ्टवेयर से तैयार की गई है। इसके वाक्य AI ने लिखे हैं और AI ने ही जाँचे हैं। किसी ज्योतिषी ने इसकी समीक्षा नहीं की है।"
+  },
+  "frame.both_signs": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "आपकी कुंडली में सहायक और कठिन, दोनों प्रकार के संकेत हैं। एक शास्त्रीय ग्रंथ इन्हें तौलना विवेक पर छोड़ता है। यह रिपोर्ट इन्हें एक-दूसरे से नहीं तौलती। दोनों को साथ रखकर पढ़ें।"
+  },
+  "frame.none_found": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "हमने आपकी कुंडली में अपनी सूची के धन योग जाँचे, पर किसी की पुष्टि नहीं हो सकी। कुछ कुंडलियों में ऐसा होता है, और इसका अर्थ यह नहीं है कि आपको धन की कमी होगी। आपकी कुंडली में जो है, वह बाकी अध्याय बताते हैं।"
+  },
+  "frame.border": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "यह बात बदलाव की सीमा के पास है: जन्म समय या गणना में बहुत छोटे अंतर से भी यह बदल सकती है। इसे थोड़ी सावधानी से पढ़ें।"
+  },
+  "frame.rough_time": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "आपका जन्म समय अनुमानित है, इसलिए हमने वे बातें छोड़ दी हैं जो ठीक-ठीक समय पता होने पर बदल सकती हैं। दशाओं की तारीखें हों, तो वे भी अनुमानित हैं।"
+  },
+  "frame.no_period": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "अगले पाँच वर्षों की आपकी दशाओं के लिए हम धन के बारे में कुछ नहीं कहते, क्योंकि हमारा कोई नियम उन पर स्पष्ट रूप से लागू नहीं होता।"
+  },
+  "frame.practices": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "ये उपाय आपकी इच्छा पर निर्भर हैं। ये सबके लिए एक जैसे हैं, और इन्हें न करना भी बिल्कुल ठीक है। हम यह दावा नहीं करते कि इनसे धन आता है या कुंडली में कुछ बदलता है, और किसी के लिए कुछ खरीदना आवश्यक नहीं है।"
+  },
+  "frame.not_all_checked": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "कुछ बातों की जाँच पक्के तौर पर नहीं हो सकी, इसलिए यह अध्याय अधूरा हो सकता है।"
+  },
+  "title.introduction": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "पढ़ने से पहले"
+  },
+  "title.chart_overview": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "आपकी कुंडली एक झलक में"
+  },
+  "title.wealth_combinations": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "धन के योग"
+  },
+  "title.strengths_weaknesses": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "जहाँ ध्यान देना है"
+  },
+  "title.keeping_money": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "धन की बचत"
+  },
+  "title.income_career": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "काम और आय"
+  },
+  "title.property_vehicles": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "घर और वाहन"
+  },
+  "title.dasha_periods": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "आपकी दशाएँ"
+  },
+  "title.outlook": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "अगले पाँच वर्ष"
+  },
+  "title.practices": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "पारंपरिक उपाय"
+  },
+  "title.summary": {
+    "schema": 1,
+    "kind": "frame",
+    "language": "hi",
+    "text": "संक्षेप में"
+  },
+  "practice.quiet_lamp": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "hi",
+    "text": "यदि आपकी इच्छा हो, तो एक फूल के साथ, या घर में दीपक हो तो उसके साथ, कुछ मिनट शांति से बैठें। जलते दीपक को कभी अकेला न छोड़ें।",
+    "isOptional": true,
+    "cost": "free",
+    "purchase": "none",
+    "safety": "A flame can start a fire, so the text says never to leave it alone.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.15"]
+      },
+      {
+        "work": "yajnavalkya",
+        "edition": "gretil",
+        "verses": ["1.295", "1.298"]
+      }
+    ],
+    "changed": "The verses describe offerings to the planets. Sitting quietly is our own change. We left out cloth, scent, food offerings and incense."
+  },
+  "practice.share_food": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "hi",
+    "text": "यदि संभव हो, तो किसी जरूरतमंद के साथ थोड़ा भोजन बाँटें। उतना ही दें जितना आपकी क्षमता में हो, और इसके लिए कभी उधार न लें।",
+    "isOptional": true,
+    "cost": "low",
+    "purchase": "none",
+    "safety": "People could give more than they can afford, so the text says to stay within their means.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.24"]
+      }
+    ],
+    "changed": "The verse names Brahmins. We say someone who needs it, which is our own change."
+  },
+  "practice.short_prayer": {
+    "schema": 1,
+    "kind": "remedy",
+    "language": "hi",
+    "text": "यदि प्रार्थना आपके जीवन का हिस्सा है, तो अपने शब्दों में या अपनी परंपरा के अनुसार एक छोटी प्रार्थना करें। किसी संख्या या निश्चित दिन की आवश्यकता नहीं है।",
+    "isOptional": true,
+    "cost": "free",
+    "purchase": "none",
+    "safety": "None known. It is only words.",
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["84.16-20"]
+      }
+    ],
+    "changed": "Freely adapted. The verses name thousands of recitations. We left the numbers out."
+  },
+  "words.names": {
+    "schema": 1,
+    "kind": "glossary",
+    "language": "hi",
+    "words": {
+      "planet.sun": "सूर्य",
+      "planet.moon": "चंद्र",
+      "planet.mars": "मंगल",
+      "planet.mercury": "बुध",
+      "planet.jupiter": "गुरु",
+      "planet.venus": "शुक्र",
+      "planet.saturn": "शनि",
+      "planet.rahu": "राहु",
+      "planet.ketu": "केतु",
+      "sign.aries": "मेष",
+      "sign.taurus": "वृषभ",
+      "sign.gemini": "मिथुन",
+      "sign.cancer": "कर्क",
+      "sign.leo": "सिंह",
+      "sign.virgo": "कन्या",
+      "sign.libra": "तुला",
+      "sign.scorpio": "वृश्चिक",
+      "sign.sagittarius": "धनु",
+      "sign.capricorn": "मकर",
+      "sign.aquarius": "कुंभ",
+      "sign.pisces": "मीन",
+      "month.1": "जनवरी",
+      "month.2": "फरवरी",
+      "month.3": "मार्च",
+      "month.4": "अप्रैल",
+      "month.5": "मई",
+      "month.6": "जून",
+      "month.7": "जुलाई",
+      "month.8": "अगस्त",
+      "month.9": "सितंबर",
+      "month.10": "अक्टूबर",
+      "month.11": "नवंबर",
+      "month.12": "दिसंबर",
+      "period.main": "महादशा",
+      "period.sub": "अंतर्दशा",
+      "word.or": "या",
+      "word.ascendant": "लग्न"
+    }
+  }
+}

@@ -92,6 +92,8 @@ const PROBLEMS: Partial<Record<DetailProblem, string>> = {
   time_needed: `${TIME_NEEDED.title}. ${TIME_NEEDED.text}`,
   margin_too_wide:
     "With this margin we can't tell which sign was rising, and this report depends on it. If you can find a closer time, we can prepare it.",
+  rising_on_border:
+    "At this minute the rising sign is just changing, so we can't make a reliable report. Please check the time on the birth record.",
   clock_twice:
     "The clocks were set back that night, so this time came twice. Choose which one it was.",
   clock_never:

@@ -115,6 +115,12 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
         getTableDefinition("provider_usage"),
       ],
     },
+    {
+      id: "0011-content",
+      order: earlier.length + 6,
+      requires: ["0001-bootstrap", "0006-configuration"],
+      tables: [getTableDefinition("interpretation_rules"), getTableDefinition("knowledge_library")],
+    },
   ];
 }
 

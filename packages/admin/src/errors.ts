@@ -89,7 +89,9 @@ export function toAdminError(error: unknown): AdminError {
           );
         }
         return new AdminError(
-          error.detailCode === "config_corrupt" ? "unavailable" : "invalid_request",
+          ["config_corrupt", "content_corrupt"].includes(error.detailCode ?? "")
+            ? "unavailable"
+            : "invalid_request",
         );
       }
       default:

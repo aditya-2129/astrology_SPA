@@ -300,6 +300,11 @@ const ATTEMPTS: Record<string, string> = {
   "flag.changed": "change a feature control",
   "language.changed": "change a language",
   "provider.changed": "change a provider",
+  "content.approved": "approve report texts",
+  "content.sent_back": "send a report text back",
+  "content.published": "publish report texts",
+  "content.rolled_back": "go back to earlier report texts",
+  "content.withdrawn": "withdraw a report text",
   "member.role_changed": "change a role",
   "member.removed": "remove a member",
   "member.signed_out": "sign a member out",
@@ -334,6 +339,10 @@ const REASONS: Record<string, string> = {
   unknown_outcome: "The sign-in service did not answer",
   owner_replaced: "The owner was replaced after losing access",
   limit: "Too long or too many",
+  wrong: "It was wrong",
+  unclear: "It was unclear",
+  unsafe: "It could harm someone",
+  no_longer_wanted: "No longer wanted",
 };
 
 export function activityText(record: ActivityRecord): string {
@@ -412,6 +421,16 @@ export function activityText(record: ActivityRecord): string {
         return changed("Language changed", record.targetName);
       case "provider.changed":
         return changed("Provider changed", record.targetName && providerName(record.targetName));
+      case "content.approved":
+        return `${plural(Number(d.items ?? 0), "rule or text", "rules and texts")} approved`;
+      case "content.sent_back":
+        return "Report text sent back with a note";
+      case "content.published":
+        return `Report texts published, release ${String(d.releaseNumber ?? "")}`;
+      case "content.rolled_back":
+        return `Went back to report texts of release ${String(d.releaseNumber ?? "")}`;
+      case "content.withdrawn":
+        return "Report text withdrawn";
       case "order.cancelled_by_guest":
         return "Order cancelled by the guest";
       case "customer.erased":
@@ -455,6 +474,8 @@ export function activityPerson(record: ActivityRecord): string {
 
 const DETAIL_NAMES: Record<string, string> = {
   settingKey: "Setting",
+  contentKey: "Rule or text",
+  language: "Language",
   scope: "Where",
   version: "Version",
   releaseNumber: "Release",

@@ -2,10 +2,10 @@
 
 ## Outstanding: Phase 04
 
-| #   | What                                                                                                                                                                                                                                                                                                                         | Why                                         |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 1   | On or after 25 December 2026, look at the Appwrite Console billing page once more (C15). On 24 December: Free plan, no invoice, no payment method, about 1% of the highest limit used. The Phase 07 checks ran on 25 December from 00:35 to 00:39 in India, with about 920 reads and 750 writes, so they are in that reading | The last open hosted check                  |
-| 2   | Optional: limit or replace the `dev` key ([your choice](phase-04/hosted-verification-plan.md#the-dev-key-your-choice))                                                                                                                                                                                                       | It can do almost anything and never expires |
+| #   | What                                                                                                                                                                                                                                                                                                                                                                                                     | Why                                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 1   | By 29 December 2026, look at the Appwrite Console billing page once more (C15). On 24 December: Free plan, no invoice, no payment method, about 1% of the highest limit used. The Phase 07 checks ran on 25 December from 00:35 to 00:39 in India, with about 920 reads and 750 writes, so they are in that reading. The Phase 09 checks of the same day, about 12:45 to 13:20, used a few thousand more | The last open hosted check                  |
+| 2   | Optional: limit or replace the `dev` key ([your choice](phase-04/hosted-verification-plan.md#the-dev-key-your-choice))                                                                                                                                                                                                                                                                                   | It can do almost anything and never expires |
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
@@ -30,6 +30,13 @@ Open risks: [security review](phase-07/security-review.md#open).
 ## Later: Phase 08
 
 Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/verification.md#second-live-test) of 25 December 2026, about 10:50 in India. We counted at most ₹2.30 at list prices without GST. Nothing else is needed now. Open risks: [security review](phase-08/security-review.md#open).
+
+## Later: Phase 09
+
+1. Read the 141 rules and texts and approve them, or send them back with a note. Ask the assistant to start the local admin page, then open Content. AI wrote and checked them, nobody else has.
+2. Before real customers: have a person you trust read the Hindi.
+
+Nothing happens to customers when you approve or publish: every release is a test. Open risks: [security review](phase-09/security-review.md#open).
 
 Never send a password, key, code or secret to anyone, including the team.
 

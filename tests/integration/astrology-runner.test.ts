@@ -135,6 +135,7 @@ describe("a report with calculations", () => {
     expect(JSON.parse((await w.job(jobId)).checkpointJson!).completed).toEqual([
       "prepare",
       "calculate",
+      "interpret",
       "compose",
       "finalise",
     ]);
@@ -466,6 +467,8 @@ describe("nothing is sent", () => {
     ["birth_time_needed", { precision: "approximate" }],
     // Two signs may have been rising.
     ["birth_time_needed", { precision: "approximate", marginMinutes: 60 }],
+    // An exact time, and one minute decides which sign was rising.
+    ["rising_sign_on_border", { birthTime: "06:28" }],
     // Mumbai kept its own time until 1955.
     ["offset_unsure", { birthDate: "1950-03-04", town: { ...TOWN, latitude: 18.98 } }],
     ["offset_differs", { place: { offsetSeconds: 23_400 } }],

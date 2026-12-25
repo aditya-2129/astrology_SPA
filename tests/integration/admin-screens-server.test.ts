@@ -89,6 +89,7 @@ describe("every dashboard page on disk calls the guard itself (B-01)", () => {
       "[...missing]": "account.self",
       account: "account.self",
       activity: "audit.read",
+      content: "config.read",
       flags: "config.read",
       languages: "config.read",
       members: "members.read",

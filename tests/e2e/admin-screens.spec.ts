@@ -429,6 +429,106 @@ test("first sign-in sets up an authenticator app", async ({}, info) => {
   await setUp(page, info.project.name, "first");
 });
 
+test("the owner reads, approves, publishes and withdraws report texts", async ({}, info) => {
+  test.setTimeout(120_000);
+  const { page, secret } = owner;
+  const project = info.project.name;
+  const codeLabel = "6-digit code from your authenticator app";
+  /** The code is asked for only when the last one is too old. */
+  const confirm = async (button: string) => {
+    const dialog = page.getByRole("dialog");
+    if (await dialog.getByLabel(codeLabel).isVisible()) {
+      await enterCode(page, secret, codeLabel, button);
+    } else {
+      await dialog.getByRole("button", { name: button, exact: true }).click();
+    }
+  };
+  await go(page, "Content");
+  await expect(
+    page.getByRole("link", { name: /^Wealth combinations 14 of 14 to read$/ }),
+  ).toBeVisible();
+  await shot(page, project, "content");
+  await page.getByRole("link", { name: "Start reading" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Wealth combinations" })).toBeVisible();
+  await expect(page.getByText("No astrologer or translator has read these texts.")).toBeVisible();
+  const hindi = page.locator('[lang="hi"]').first();
+  await expect(hindi).toContainText("शास्त्रीय ग्रंथ");
+  // Folded on a phone, open on a computer.
+  const details = page.locator("article details").first();
+  expect(await details.evaluate((d: HTMLDetailsElement) => d.open)).toBe(project === "desktop");
+  await shot(page, project, "content-chapter");
+
+  await page.getByRole("button", { name: "Send back 1 of 14" }).click();
+  await page.getByRole("radio", { name: "The Hindi text" }).check();
+  await page.getByLabel("Your note").fill("Please use shorter made-up sentences.");
+  await page.getByRole("button", { name: "Send back", exact: true }).click();
+  await expect(page.getByText("Your note: Please use shorter")).toBeVisible();
+
+  // One is taken out, the other twelve are approved together.
+  await page.getByRole("checkbox", { name: "Approve with the others" }).first().uncheck();
+  await page.getByRole("button", { name: "Approve 12 of 13" }).click();
+  await shot(page, project, "content-approve");
+  await confirm("Approve 12");
+  await expect(page.getByText("12 approved. 8 chapters left.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve 0 of 1" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Approve with the others" }).check();
+  await page.getByRole("button", { name: "Approve all 1 in this chapter" }).click();
+  await confirm("Approve 1");
+
+  // It goes on to the next chapter by itself.
+  for (const [name, count] of [
+    ["Where care is needed", 4],
+    ["Keeping money", 5],
+    ["Work and income", 2],
+    ["Home and vehicles", 2],
+    ["Planetary periods", 4],
+    ["Traditional practices", 3],
+    ["Titles and texts around the statements", 21],
+  ] as const) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    await page.getByRole("button", { name: `Approve all ${count} in this chapter` }).click();
+    await confirm(`Approve ${count}`);
+  }
+  await expect(page.getByText("Everything is read.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: "Check the next release" }).click();
+  await expect(page.getByText("30 rules and", { exact: false })).toBeVisible();
+  await shot(page, project, "content-release");
+  await page.getByRole("button", { name: "Publish release 1" }).click();
+  await expect(
+    page.getByRole("dialog").getByText("Real customers cannot get it yet."),
+  ).toBeVisible();
+  await confirm("Publish release 1");
+  await expect(page.getByRole("heading", { name: "Release 1 is in use" })).toBeVisible();
+
+  await page.goto("/admin/content?chapter=strengths_weaknesses");
+  if (project === "mobile") await page.getByText("Details", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Withdraw Rule 1, 1 of 4" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("This cannot be undone.", { exact: false })).toBeVisible();
+  await dialog.getByLabel("Why?").selectOption("unclear");
+  await shot(page, project, "content-withdraw");
+  await confirm("Withdraw");
+  await expect(page.getByText("Withdrawn", { exact: true }).first()).toBeVisible();
+
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 700 });
+  await noSidewaysScroll(page);
+  await page.goto("/admin/content?chapter=around");
+  await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.setViewportSize(size);
+
+  // An editor may read, but has nothing to press.
+  await go(content.page, "Content");
+  await content.page.getByRole("link", { name: /^Planetary periods/ }).click();
+  await expect(content.page.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(
+    content.page.getByRole("button", { name: /Approve|Send back|Withdraw/ }),
+  ).toHaveCount(0);
+});
+
 test("sign-out leaves nothing behind", async ({}, info) => {
   const { page } = owner;
   await page.goto("/admin/members");

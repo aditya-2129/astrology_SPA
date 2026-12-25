@@ -72,3 +72,83 @@ export interface ReleaseDifference {
   readonly before: unknown;
   readonly after: unknown;
 }
+
+export type ContentStatusName = "draft" | "ai_checked" | "approved" | "withdrawn";
+
+/** One version of a rule or of a text in one language. Its words never change. */
+export interface ContentVersion {
+  readonly id: string;
+  readonly version: number;
+  readonly status: ContentStatusName;
+  readonly rev: number;
+  readonly checksum: string;
+  /** Part of the active release. */
+  readonly isLive: boolean;
+  /** The sentence, or for a rule when it is shown, one line for each step. */
+  readonly lines: readonly { readonly level: number; readonly text: string }[];
+  /** For a rule: everything else that the approval covers, in plain words. */
+  readonly facts: readonly string[];
+  /** False: today's checks refuse it. It can only be withdrawn. */
+  readonly isUsable: boolean;
+  /** Only for the list of names. */
+  readonly words: Readonly<Record<string, string>> | null;
+  readonly sources: readonly {
+    readonly work: string;
+    readonly verses: readonly string[];
+  }[];
+  readonly sourcesDiffer: boolean;
+  /** For a practice: what was changed against the source, and why it is safe. */
+  readonly changed: string | null;
+  readonly safety: string | null;
+  readonly check: {
+    readonly checkedOn: string;
+    readonly note: string;
+    readonly share: number | null;
+  } | null;
+  readonly ownerNote: string | null;
+  readonly withdrawReason: string | null;
+}
+
+/** What is read together. Every list is newest first. */
+export interface ContentCard {
+  readonly key: string;
+  readonly rule: readonly ContentVersion[];
+  readonly en: readonly ContentVersion[];
+  readonly hi: readonly ContentVersion[];
+}
+
+export interface ContentOverview {
+  readonly activation: number;
+  readonly releaseNumber: number | null;
+  readonly publishedAt: string | null;
+  readonly publishedByName: string | null;
+  /** The release in use cannot be read, or no longer passes today's checks. Orders wait. */
+  readonly isLiveBroken: boolean;
+  readonly chapters: readonly {
+    readonly key: string;
+    readonly cards: readonly ContentCard[];
+  }[];
+}
+
+export interface ContentPreview {
+  readonly checksum: string;
+  readonly expectedActivation: number;
+  readonly rules: number;
+  readonly texts: number;
+  readonly added: readonly string[];
+  readonly changed: readonly string[];
+  readonly removed: readonly string[];
+  /** Approved, but something that belongs to it is missing. */
+  readonly waiting: readonly string[];
+}
+
+export interface ContentReleaseEntry {
+  readonly activation: number;
+  readonly kind: "publish" | "rollback";
+  readonly releaseNumber: number;
+  readonly actorName: string | null;
+  readonly at: string;
+}
+
+/** The most rules and texts one approval may hold. */
+export const MAX_APPROVALS = 45;

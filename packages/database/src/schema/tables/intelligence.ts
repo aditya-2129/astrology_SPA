@@ -1,4 +1,4 @@
-import { dt, enumCol, index, int, str, unique, versionedColumns } from "../columns.ts";
+import { contentColumns, enumCol, index, int, str, unique, versionedColumns } from "../columns.ts";
 import type { TableDefinition } from "../types.ts";
 
 export const intelligenceTables: readonly TableDefinition[] = [
@@ -25,9 +25,9 @@ export const intelligenceTables: readonly TableDefinition[] = [
     sensitivity: "P1",
     permissions: [],
     rowSecurity: false,
-    columns: [...versionedColumns(), str("ruleSetKey", 64), int("priority", { min: 0, max: 9999 })],
+    columns: [...contentColumns(), int("priority", { min: 0, max: 9999 })],
     indexes: [
-      unique("uq_key_version", ["defKey", "version"]),
+      unique("uq_set_key_version", ["ruleSetKey", "defKey", "version"]),
       index("ix_set_status_priority", ["ruleSetKey", "status", "priority"]),
     ],
     dependsOn: ["settings"],
@@ -41,15 +41,13 @@ export const intelligenceTables: readonly TableDefinition[] = [
     permissions: [],
     rowSecurity: false,
     columns: [
-      ...versionedColumns(),
+      ...contentColumns(),
       str("languageCode", 12),
-      enumCol("kind", ["interpretation", "remedy", "glossary", "disclaimer"]),
-      str("reviewedBy", 36, { required: false }),
-      dt("reviewedAt", { required: false }),
+      enumCol("kind", ["interpretation", "remedy", "glossary", "disclaimer", "frame"]),
     ],
     indexes: [
-      unique("uq_key_lang_version", ["defKey", "languageCode", "version"]),
-      index("ix_kind_lang_status", ["kind", "languageCode", "status"]),
+      unique("uq_set_key_lang_version", ["ruleSetKey", "defKey", "languageCode", "version"]),
+      index("ix_set_status_kind", ["ruleSetKey", "status", "kind"]),
     ],
     dependsOn: ["languages"],
   },

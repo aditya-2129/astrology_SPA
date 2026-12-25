@@ -1,0 +1,1624 @@
+{
+  "dhan.five_eleven": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "combination",
+    "priority": 100,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:5",
+          "houses": [5]
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["venus"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "mars",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["mercury"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "moon",
+                  "houses": [11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "mars",
+                  "houses": [11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "jupiter",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["sun"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "saturn",
+                  "houses": [11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "moon",
+                  "houses": [11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "jupiter",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["saturn"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "sun",
+                  "houses": [11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "moon",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["jupiter"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "mercury",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["mars"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "venus",
+                  "houses": [11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:5",
+                  "is": ["moon"]
+                },
+                {
+                  "test": "in_house",
+                  "who": "saturn",
+                  "houses": [11]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["41.2-8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.five_eleven"
+  },
+  "dhan.own_ascendant": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 110,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:1",
+          "houses": [1]
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["sun"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mars"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mars"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "jupiter"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "jupiter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["moon"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mercury"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mercury"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "jupiter"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "jupiter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["mars"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mercury"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mercury"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "venus"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "venus"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "saturn"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "saturn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["mercury"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "saturn"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "saturn"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "jupiter"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "jupiter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["jupiter"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mercury"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mercury"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mars"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mars"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["venus"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "saturn"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "saturn"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mercury"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mercury"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "is_planet",
+                  "who": "lord:1",
+                  "is": ["saturn"]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "mars"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "mars"
+                    }
+                  ]
+                },
+                {
+                  "any": [
+                    {
+                      "test": "with",
+                      "who": "lord:1",
+                      "other": "jupiter"
+                    },
+                    {
+                      "test": "aspected_by",
+                      "who": "lord:1",
+                      "by": "jupiter"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["41.9-15"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.own_ascendant"
+  },
+  "dhan.khadga": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "combination",
+    "priority": 120,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:2",
+          "houses": [9]
+        },
+        {
+          "test": "in_house",
+          "who": "lord:9",
+          "houses": [2]
+        },
+        {
+          "test": "in_house",
+          "who": "lord:1",
+          "houses": [1, 4, 5, 7, 9, 10]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["36.25-26"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.khadga"
+  },
+  "dhan.lakshmi": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 130,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:9",
+          "houses": [1, 4, 7, 10]
+        },
+        {
+          "test": "dignity",
+          "who": "lord:9",
+          "in": ["own", "exalted"]
+        },
+        {
+          "test": "strong",
+          "who": "lord:1"
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["36.27-28"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["6.21"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "dhan.lakshmi"
+  },
+  "dhan.vasumat": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "combination",
+    "priority": 140,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "mercury",
+                  "houses": [3, 6, 10, 11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "jupiter",
+                  "houses": [3, 6, 10, 11]
+                },
+                {
+                  "test": "in_house",
+                  "who": "venus",
+                  "houses": [3, 6, 10, 11]
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house_from",
+                  "who": "mercury",
+                  "from": "moon",
+                  "houses": [3, 6, 10, 11]
+                },
+                {
+                  "test": "in_house_from",
+                  "who": "jupiter",
+                  "from": "moon",
+                  "houses": [3, 6, 10, 11]
+                },
+                {
+                  "test": "in_house_from",
+                  "who": "venus",
+                  "from": "moon",
+                  "houses": [3, 6, 10, 11]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "test": "with",
+            "who": "mercury",
+            "other": "malefic"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["13.9"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["6.19-20"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.vasumat"
+  },
+  "dhan.second_eleventh_swap": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "combination",
+    "priority": 150,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:2",
+          "houses": [11]
+        },
+        {
+          "test": "in_house",
+          "who": "lord:11",
+          "houses": [2]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_in_eleventh", "dhan.eleventh_in_second"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["22.9"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.second_eleventh_swap"
+  },
+  "dhan.jupiter_second_lord": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:2",
+    "priority": 160,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "is_planet",
+          "who": "lord:2",
+          "is": ["jupiter"]
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "jupiter",
+              "houses": [2]
+            },
+            {
+              "test": "with",
+              "who": "jupiter",
+              "other": "mars"
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.second_lord_away"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["13.3"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.jupiter_second_lord"
+  },
+  "dhan.second_in_eleventh": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:2",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.second_lord_away"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.23", "13.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.second_in_eleventh"
+  },
+  "dhan.eleventh_in_second": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:11",
+    "priority": 210,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.122", "13.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.eleventh_in_second"
+  },
+  "dhan.ninth_in_eleventh": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 220,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.107"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.ninth_in_eleventh"
+  },
+  "dhan.durudhura": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "moon",
+    "priority": 300,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house_from",
+          "who": "star_planet",
+          "from": "moon",
+          "houses": [2]
+        },
+        {
+          "test": "in_house_from",
+          "who": "star_planet",
+          "from": "moon",
+          "houses": [12]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["13.3", "13.6"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["6.5", "6.7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.durudhura"
+  },
+  "dhan.sunapha": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "moon",
+    "priority": 310,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "test": "in_house_from",
+          "who": "star_planet",
+          "from": "moon",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "in_house_from",
+            "who": "star_planet",
+            "from": "moon",
+            "houses": [12]
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["13.3", "13.5"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["6.5-6"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.sunapha"
+  },
+  "dhan.eleventh_lord_placed": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:11",
+    "priority": 400,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "lord:11",
+              "houses": [1, 4, 5, 7, 9, 10, 11]
+            },
+            {
+              "test": "dignity",
+              "who": "lord:11",
+              "in": ["exalted"]
+            }
+          ]
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "test": "dignity",
+                "who": "lord:11",
+                "in": ["debilitated"]
+              },
+              {
+                "all": [
+                  {
+                    "test": "in_house",
+                    "who": "lord:11",
+                    "houses": [6, 8, 12]
+                  },
+                  {
+                    "test": "with",
+                    "who": "lord:11",
+                    "other": "malefic"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["22.2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.eleventh_lord_placed"
+  },
+  "dhan.second_lord_placed": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:2",
+    "priority": 410,
+    "stance": "helps",
+    "chapter": "wealth_combinations",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [1, 2, 4, 5, 7, 9, 10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.second_lord_away"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["13.1-2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "dhan.second_lord_placed"
+  },
+  "care.eleventh_lord_weak": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:11",
+    "priority": 100,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "any": [
+        {
+          "test": "dignity",
+          "who": "lord:11",
+          "in": ["debilitated"]
+        },
+        {
+          "all": [
+            {
+              "test": "in_house",
+              "who": "lord:11",
+              "houses": [6, 8, 12]
+            },
+            {
+              "test": "with",
+              "who": "lord:11",
+              "other": "malefic"
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["22.11"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "care.eleventh_lord_weak"
+  },
+  "care.second_lord_away": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:2",
+    "priority": 110,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "any": [
+        {
+          "test": "in_house",
+          "who": "lord:2",
+          "houses": [12]
+        },
+        {
+          "all": [
+            {
+              "test": "in_house",
+              "who": "lord:2",
+              "houses": [6]
+            },
+            {
+              "not": {
+                "test": "with",
+                "who": "lord:2",
+                "other": "benefic"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["13.2", "24.18", "24.24"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "care.second_lord_away"
+  },
+  "care.second_lord_eighth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:2",
+    "priority": 120,
+    "stance": "neutral",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["13.2", "24.20"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "care.second_lord_eighth"
+  },
+  "care.mars_saturn_second": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "second_house",
+    "priority": 130,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mars",
+          "houses": [2]
+        },
+        {
+          "test": "in_house",
+          "who": "saturn",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "aspected_by",
+            "who": "mars",
+            "by": "mercury"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["42.16-17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "care.mars_saturn_second"
+  },
+  "keep.good_spending": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 100,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "test": "with",
+              "who": "lord:12",
+              "other": "benefic"
+            },
+            {
+              "test": "dignity",
+              "who": "lord:12",
+              "in": ["own", "exalted"]
+            }
+          ]
+        },
+        {
+          "test": "in_house",
+          "who": "benefic",
+          "houses": [12]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": ["keep.twelfth_in_twelfth"],
+    "together": ["keep.twelfth_in_eleventh"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["23.1-2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.good_spending"
+  },
+  "keep.points": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "points",
+    "priority": 110,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "test": "points_compare",
+          "more": 11,
+          "than": 10
+        },
+        {
+          "test": "points_compare",
+          "more": 11,
+          "than": 12
+        },
+        {
+          "test": "points_compare",
+          "more": 1,
+          "than": 12
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["24.38"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.7-8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.points"
+  },
+  "keep.twelfth_in_eleventh": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 120,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.143"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.twelfth_in_eleventh"
+  },
+  "keep.twelfth_in_twelfth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 130,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [12]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.144"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.twelfth_in_twelfth"
+  },
+  "keep.twelfth_in_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 140,
+    "stance": "neutral",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.134"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.twelfth_in_second"
+  },
+  "home.fourth_supported": {
+    "schema": 1,
+    "topic": "home",
+    "about": "fourth_house",
+    "priority": 100,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "any": [
+        {
+          "all": [
+            {
+              "test": "in_house",
+              "who": "lord:4",
+              "houses": [4]
+            },
+            {
+              "test": "aspected_by",
+              "who": "lord:4",
+              "by": "benefic"
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "test": "in_house",
+              "who": "lord:1",
+              "houses": [4]
+            },
+            {
+              "test": "aspected_by",
+              "who": "lord:1",
+              "by": "benefic"
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["15.2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "home.fourth_supported"
+  },
+  "home.fourth_lord_dignity": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 110,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "dignity",
+      "who": "lord:4",
+      "in": ["own", "exalted", "own_d9"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["15.3"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "home.fourth_lord_dignity"
+  },
+  "work.tenth_lord_strong": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 100,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "strong",
+          "who": "lord:10"
+        },
+        {
+          "test": "dignity",
+          "who": "lord:10",
+          "in": ["own", "exalted", "own_d9"]
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["21.2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "work.tenth_lord_strong"
+  },
+  "work.tenth_in_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 110,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.119"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "work.tenth_in_eleventh"
+  },
+  "period.ninth": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:9",
+    "priority": 100,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:9"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:9",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "in_house",
+            "who": "lord:9",
+            "houses": [6, 8, 12]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:9"
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.10", "20.14"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["41.16"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.ninth"
+  },
+  "period.eleventh": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:11",
+    "priority": 110,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:11"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:11",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "in_house",
+            "who": "lord:11",
+            "houses": [6, 8, 12]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:11"
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.12", "20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.eleventh"
+  },
+  "period.second": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:2",
+    "priority": 120,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:2"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:2",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "in_house",
+            "who": "lord:2",
+            "houses": [6, 8, 12]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:2"
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": ["care.second_lord_away"],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.3", "20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.second"
+  },
+  "period.fortune": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:5",
+    "priority": 130,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:5"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:5",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "in_house",
+            "who": "lord:5",
+            "houses": [6, 8, 12]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:5"
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["41.16"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.14"]
+      },
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["2.16", "2.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.fortune"
+  }
+}

@@ -140,7 +140,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
 
   async function getRevision(id: string): Promise<SettingRevision> {
     const row = await store.get("settings", id);
-    if (!row || row.scope === "system" || String(row.settingKey).startsWith("config.")) {
+    if (!row || row.scope === "system" || /^(config|content)\./.test(String(row.settingKey))) {
       throw new AppError("not_found", "Setting revision does not exist");
     }
     return rowToRevision(row);

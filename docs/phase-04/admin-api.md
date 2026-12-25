@@ -112,3 +112,21 @@ Accounts: `owner`, `administrator`, `content`, `support`, `reviewer`, `analyst`,
 - "Where it applies" is plain text; the server lists no products. A product's value opens with `?scope=&id=` in the address.
 - "Owner" is not offered in Change role, because the server refuses to grant it there.
 - The browser Back button inside the app does not ask "Leave without saving?"; links, sign-out, reload and closing do.
+
+## Rules and texts of the report (Phase 09)
+
+Reading needs `config.read`. `content.approve` and `content.publish` belong to the owner alone.
+
+| Method and path                     | Capability               | Body → data                                                                                                            |
+| ----------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| GET `content`                       | `config.read`            | → `ContentOverview` in the contract: chapters, cards, every version                                                    |
+| GET `content/releases`              | `config.read`            | → `{releases[]}`, the newest 25                                                                                        |
+| POST `content/approve`              | `content.approve`, fresh | `{items: [{id, expectedRev, checksum}], idempotencyKey}` → `{approved, replayed}`. At most 45, all or none             |
+| POST `content/items/[id]/send-back` | `content.approve`        | `{expectedRev, note, idempotencyKey}` → `{replayed}`. `config_invalid`: the note holds a date, a long number or a link |
+| GET `content/items/[id]/use`        | `content.publish`        | → `{orders, stopsOrders}`: how many unfinished orders keep a release with it, and whether every report needs it        |
+| POST `content/items/[id]/withdraw`  | `content.publish`, fresh | `{expectedRev, reason, idempotencyKey}` → `{replayed}`. Cannot be undone                                               |
+| POST `content/preview`              | `content.publish`        | `{}` or `{toRelease}` → `ContentPreview`                                                                               |
+| POST `content/publish`              | `content.publish`, fresh | `{approvedChecksum, expectedActivation, idempotencyKey}` → `{activation, releaseNumber}`                               |
+| POST `content/rollback`             | `content.publish`, fresh | `{toRelease, approvedChecksum, expectedActivation, idempotencyKey}` → the same                                         |
+
+Every release is marked `test`. No other mark exists yet, so nothing here can reach a real customer.

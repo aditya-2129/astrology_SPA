@@ -1,0 +1,260 @@
+{
+  "id": "0011-content",
+  "order": 11,
+  "requires": ["0001-bootstrap", "0006-configuration"],
+  "tables": [
+    {
+      "id": "interpretation_rules",
+      "name": "interpretation_rules",
+      "phase": 9,
+      "group": "intelligence",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "ruleSetKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "ai_checked", "approved", "withdrawn"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "checkJson",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "checkedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "approvedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "approvedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "ownerNote",
+          "type": "varchar",
+          "size": 500,
+          "required": false
+        },
+        {
+          "key": "withdrawnBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "withdrawnAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "withdrawReason",
+          "type": "varchar",
+          "size": 32,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "priority",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 9999
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_set_key_version",
+          "type": "unique",
+          "columns": ["ruleSetKey", "defKey", "version"]
+        },
+        {
+          "key": "ix_set_status_priority",
+          "type": "key",
+          "columns": ["ruleSetKey", "status", "priority"]
+        }
+      ],
+      "dependsOn": ["settings"]
+    },
+    {
+      "id": "knowledge_library",
+      "name": "knowledge_library",
+      "phase": 9,
+      "group": "intelligence",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "ruleSetKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "ai_checked", "approved", "withdrawn"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "checkJson",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "checkedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "approvedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "approvedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "ownerNote",
+          "type": "varchar",
+          "size": 500,
+          "required": false
+        },
+        {
+          "key": "withdrawnBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "withdrawnAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "withdrawReason",
+          "type": "varchar",
+          "size": 32,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "languageCode",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "kind",
+          "type": "enum",
+          "elements": ["interpretation", "remedy", "glossary", "disclaimer", "frame"],
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_set_key_lang_version",
+          "type": "unique",
+          "columns": ["ruleSetKey", "defKey", "languageCode", "version"]
+        },
+        {
+          "key": "ix_set_status_kind",
+          "type": "key",
+          "columns": ["ruleSetKey", "status", "kind"]
+        }
+      ],
+      "dependsOn": ["languages"]
+    }
+  ]
+}

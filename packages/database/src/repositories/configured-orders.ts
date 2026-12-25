@@ -9,6 +9,7 @@ import {
   type IdSource,
 } from "@arthaveda/core";
 import type { RowStore } from "../store/port.ts";
+import { DHAN_YOG_CONTENT, contentForNewOrder, type ContentPin } from "./content.ts";
 import {
   createConfigurationReader,
   type ConfigurationPins,
@@ -20,6 +21,22 @@ import {
   type OrderRecord,
   type RelatedRecords,
 } from "./orders.ts";
+
+/** The content release an order was placed with. Null: there was none. */
+export function contentPinOf(
+  order: Pick<OrderRecord, "snapshotJson" | "snapshotChecksum">,
+): ContentPin | null {
+  if (digest(order.snapshotJson) !== order.snapshotChecksum) {
+    throw new AppError("invalid", "Order snapshot checksum mismatch", "snapshot_corrupt");
+  }
+  const { content } = JSON.parse(order.snapshotJson) as { content?: Partial<ContentPin> };
+  if (content === undefined) return null;
+  const { set, release, checksum } = content;
+  if (typeof set !== "string" || !Number.isSafeInteger(release) || typeof checksum !== "string") {
+    throw new AppError("invalid", "The order's content release is not readable", "content_corrupt");
+  }
+  return { set, release: release!, checksum };
+}
 
 export interface ConfiguredOrderInput {
   readonly idempotencyKey: string;
@@ -33,6 +50,8 @@ export interface ConfiguredOrderInput {
 
 export function createConfiguredOrders(deps: {
   store: RowStore;
+  /** Reads the published rules and texts. The store of a guest cannot. */
+  content?: RowStore;
   reader?: ConfigurationReader;
   clock?: Clock;
   idSource?: IdSource;
@@ -87,6 +106,11 @@ export function createConfiguredOrders(deps: {
 
     try {
       const { version, values, pins } = await reader.forNewOrder(input);
+      const content = await contentForNewOrder(
+        deps.content ?? deps.store,
+        DHAN_YOG_CONTENT,
+        input.languageCode,
+      );
       return await orders.createWithJob({
         idempotencyKey: input.idempotencyKey,
         productId: input.productId,
@@ -99,6 +123,8 @@ export function createConfiguredOrders(deps: {
           productVersionId: version.id,
           request: { digest: requestDigest },
           configuration: pins,
+          // The rules and texts it keeps until it is finished. Nothing yet: nothing is published.
+          ...(content ? { content } : {}),
         },
         jobKind: "synthetic_report",
         maxAttempts: (values["retry.jobs"] as { maxAttempts: number }).maxAttempts,

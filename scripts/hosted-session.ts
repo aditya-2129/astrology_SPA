@@ -94,9 +94,9 @@ export async function openHostedSession(rowsFile: string, alsoCounted: readonly 
   const rows = createAppwriteRowStore(clients.tablesDb, DATABASE_ID);
 
   /** Counts and one digest, so the result shows a change without naming anyone. */
-  const look = async () => {
+  const look = async (more: readonly TableId[] = []) => {
     const counts = await Promise.all(
-      [...COUNTED, ...alsoCounted].map(async (tableId) => {
+      [...COUNTED, ...alsoCounted, ...more].map(async (tableId) => {
         const { total } = await patiently(() =>
           clients.tablesDb.listRows({ databaseId: DATABASE_ID, tableId, total: true }),
         );

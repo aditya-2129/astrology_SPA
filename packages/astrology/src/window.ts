@@ -3,7 +3,13 @@
  * One rule for every result: only what does not change is certain.
  * See docs/phase-08/implementation-plan.md section 4.
  */
-import { ascendantDegree, birthMs, risingDegrees, type PlacedMoment } from "@arthaveda/core";
+import {
+  EXACT_MARGIN_MINUTES,
+  ascendantDegree,
+  birthMs,
+  risingDegrees,
+  type PlacedMoment,
+} from "@arthaveda/core";
 import { DIVISIONS, dividedSign, signIndex, type DividedChart } from "./rules.ts";
 import { STANDING, skyAt, wayTo, type Sky } from "./sky.ts";
 import {
@@ -16,7 +22,7 @@ import {
 } from "./zodiac.ts";
 
 /** An exact time is still only a whole minute. */
-export const EXACT_MARGIN = 1;
+export const EXACT_MARGIN = EXACT_MARGIN_MINUTES;
 /** How far our own sky and a paid answer may be apart. On a border nothing is certain. */
 export const SKY_TOLERANCE = 0.05;
 /** Sub-periods whose dates may move further than this say too little about a year. */

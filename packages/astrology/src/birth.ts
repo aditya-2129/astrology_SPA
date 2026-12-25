@@ -56,6 +56,7 @@ export function settleBirth(saved: SavedBirth, nowMs: number): SettledBirth {
   const moment = placedMoment({ birthDate, birthTime }, { latitude, longitude, offsetSeconds });
   const birth = parseBirthInput(moment, nowMs);
   const window = windowOf(birth, isExact ? 0 : marginMinutes!);
-  if (!isExact && !window.sign.Ascendant) return hold("birth_time_needed");
+  // The houses depend on it, so without one certain rising sign nothing is calculated.
+  if (!window.sign.Ascendant) return hold(isExact ? "rising_sign_on_border" : "birth_time_needed");
   return { kind: "ready", birth, window, isExact, offsetConfirmed };
 }

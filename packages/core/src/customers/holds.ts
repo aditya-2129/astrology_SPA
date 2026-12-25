@@ -14,6 +14,12 @@ export const BIRTH_HOLDS = {
     next: "Ask the customer for a closer time, then correct the details.",
     isPaidFor: false,
   },
+  rising_sign_on_border: {
+    meaning:
+      "One minute more or less decides which sign was rising, so the houses are not certain.",
+    next: "Ask for the time on the birth record. If it is right, close the order: it cannot be made.",
+    isPaidFor: false,
+  },
   offset_unsure: {
     meaning: "The records about the clocks of that time and place are weak.",
     next: "Look up the clock time and confirm the time offset.",
@@ -42,8 +48,61 @@ export const BIRTH_HOLDS = {
 } as const satisfies Record<string, HoldReason>;
 export type BirthHoldCode = keyof typeof BIRTH_HOLDS;
 
+/**
+ * The rules and texts of a report. The first five are looked for before anything
+ * is paid and once more afterwards, so calls may have been made.
+ */
+export const CONTENT_HOLDS = {
+  content_missing: {
+    meaning: "The order has no published rules and texts, or they cannot be read.",
+    next: "Have a developer look at the release of the order.",
+    isPaidFor: true,
+  },
+  content_changed: {
+    meaning: "The rules and texts are not the ones that were approved.",
+    next: "Have a developer find out who changed them. Do not let the order continue before.",
+    isPaidFor: true,
+  },
+  content_refused: {
+    meaning: "The release of the order no longer passes today's checks of rules and wording.",
+    next: "This order cannot be finished with it. Close it, or have a developer look first.",
+    isPaidFor: true,
+  },
+  language_missing: {
+    meaning: "A text is missing in the language of the order. Another language is never used.",
+    next: "Close this order, or have a developer look at the release.",
+    isPaidFor: true,
+  },
+  content_withdrawn: {
+    meaning: "A text that every report needs was withdrawn after the order.",
+    next: "This order keeps its release, so it cannot be finished. Close it. A new order is possible once a corrected text is published.",
+    isPaidFor: true,
+  },
+  statements_conflict: {
+    meaning: "Two statements for this birth say opposite things.",
+    next: "Withdraw the rule that is wrong, then let the order continue.",
+    isPaidFor: true,
+  },
+  blocked_statement: {
+    meaning: "A finished statement contains something that a report must not say.",
+    next: "Withdraw that text, then let the order continue.",
+    isPaidFor: true,
+  },
+  too_little_to_say: {
+    meaning: "Not one statement fits this birth, so there would be nothing to read.",
+    next: "Close the order. Nobody should pay for an empty report.",
+    isPaidFor: true,
+  },
+  answer_missing: {
+    meaning: "The calculation was finished, but one of its saved answers is not there.",
+    next: "Calculate again, which costs money.",
+    isPaidFor: true,
+  },
+} as const satisfies Record<string, HoldReason>;
+
 export const HOLD_REASONS: Readonly<Record<string, HoldReason>> = {
   ...BIRTH_HOLDS,
+  ...CONTENT_HOLDS,
   answer_invalid: {
     meaning: "AstrologyAPI answered, but the answer does not fit this birth or itself.",
     next: "Have a developer look at the check that failed. Do not simply repeat it.",

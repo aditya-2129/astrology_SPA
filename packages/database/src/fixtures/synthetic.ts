@@ -12,6 +12,7 @@ import {
 import type { PersonalKeys } from "../repositories/birth-details.ts";
 import { buildGuestRows, guestRowIds } from "../repositories/customers.ts";
 import type { CreateOrderWithJobInput } from "../repositories/orders.ts";
+import type { ContentPin } from "../repositories/content.ts";
 import type { RowData } from "../store/port.ts";
 
 export const SYNTHETIC_SUBJECT_NAME = "Synthetic Subject";
@@ -119,6 +120,8 @@ export function buildSyntheticBirthOrderInput(
   keys: PersonalKeys,
   idempotencyKey: string,
   birth: MadeUpBirth,
+  /** The release of rules and texts, as a real order would keep it. */
+  more: { readonly content?: ContentPin; readonly languageCode?: string } = {},
 ): CreateOrderWithJobInput {
   const { birthDate, birthTime, marginMinutes, clock, town } = birth;
   const found = placeAt(town, {
@@ -129,7 +132,11 @@ export function buildSyntheticBirthOrderInput(
   });
   if (found.kind !== "found") throw new Error("This made-up time needs a choice");
   const { customerId, birthProfileId } = guestRowIds(idempotencyKey);
+  const { content, languageCode = "en" } = more;
+  const plain = buildSyntheticOrderInput(idempotencyKey);
   return buildSyntheticOrderInput(idempotencyKey, {
+    languageCode,
+    ...(content ? { snapshot: { ...plain.snapshot, content } } : {}),
     related: {
       customerId,
       birthProfileId,

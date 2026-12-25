@@ -127,6 +127,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/accounts/")) return "accounts";
         if (p.startsWith("packages/places/")) return "places";
         if (p.startsWith("packages/astrology/")) return "astrology";
+        if (p.startsWith("packages/interpretation/")) return "interpretation";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -174,7 +175,8 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/database/appwrite" ||
         // The report engine calculates. The entry that can really send is for operators only.
-        (spec === "@arthaveda/astrology" && norm.startsWith("functions/report-engine/"));
+        ((spec === "@arthaveda/astrology" || spec === "@arthaveda/interpretation") &&
+          norm.startsWith("functions/report-engine/"));
       if (!allowed) {
         errors.push(`${norm}: forbidden import in function "${spec}"`);
       }
@@ -186,6 +188,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/report-engine" ||
         spec === "@arthaveda/delivery-engine" ||
         spec === "@arthaveda/places" ||
+        spec.startsWith("@arthaveda/interpretation") ||
         spec.startsWith("@arthaveda/astrology");
       if (forbidden) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
@@ -221,6 +224,10 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         // Our second opinion about the sky. Only one file needs it.
         (spec === "astronomy-engine" && norm === "packages/astrology/src/sky.ts");
       if (!allowed) errors.push(`${norm}: forbidden import in astrology "${spec}"`);
+    } else if (norm.startsWith("packages/interpretation/")) {
+      // It reads findings and content. It saves nothing, so it cannot reach the database.
+      const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/astrology";
+      if (!allowed) errors.push(`${norm}: forbidden import in interpretation "${spec}"`);
     } else if (norm.startsWith("packages/accounts/")) {
       // Accounts build on checkout, never the other way round, and know nothing about admin.
       const allowed =
@@ -252,6 +259,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/accounts/src",
       "packages/astrology/src",
       "packages/places/src",
+      "packages/interpretation/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -346,6 +354,11 @@ describe("workspace boundaries (T-A1)", () => {
       ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
       ["infrastructure/appwrite/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
       ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
+      ["packages/interpretation/src/bad.ts", `import { x } from "@arthaveda/database";`],
+      ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
+      ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
+      ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
       ["packages/astrology/src/runner.ts", `import { x } from "astronomy-engine";`],
       ["packages/places/src/bad.ts", `import { x } from "@arthaveda/database";`],
       ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/places";`],
@@ -456,6 +469,7 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/accounts/src/index.ts",
       "packages/places/src/index.ts",
       "packages/astrology/src/index.ts",
+      "packages/interpretation/src/index.ts",
       "packages/astrology/src/senders/live.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",

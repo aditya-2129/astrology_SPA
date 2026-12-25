@@ -80,7 +80,7 @@ describe("the clock (T)", () => {
   it.each([
     ["midnight", "1985-08-15", "00:00", 19_800],
     ["the last minute of a year", "1999-12-31", "23:59", 19_800],
-    ["a leap day", "1988-02-29", "06:10", 19_800],
+    ["a leap day", "1988-02-29", "06:40", 19_800],
   ])("%s", async (_name, birthDate, birthTime, offsetSeconds) => {
     const { birth } = await shop();
     expect((await birth({ birthDate, birthTime })).data).toEqual({
@@ -111,6 +111,18 @@ describe("the clock (T)", () => {
     expect((await at(newYork, "1987-10-25", "01:30", "third")).code).toBe("invalid_request");
   });
 
+  it("one minute from another rising sign, it says so and takes no order", async () => {
+    const { birth, shopper, f } = await shop();
+    // At 06:10 the sign changes in Mumbai. Twenty minutes later it is certain.
+    const onBorder = { birthDate: "1988-02-29", birthTime: "06:10" };
+    expect((await birth(onBorder)).body.fields).toEqual({ birthTime: "rising_on_border" });
+    expect((await birth({ ...onBorder, birthTime: "06:30" })).body.ok).toBe(true);
+    const { ref } = (await shopper.start()).data as { ref: string };
+    const given = { ...details().subject, ...onBorder } as never;
+    expect((await shopper.submit(ref, { subject: given })).code).toBe("invalid_details");
+    expect(f.rows("orders")).toEqual([]);
+  });
+
   it("under Portugal or France, a person looks at the clock first", async () => {
     const { birth, places } = await shop();
     for (const [query, birthDate] of [
@@ -122,10 +134,13 @@ describe("the clock (T)", () => {
       ["Abbaspur, Jammu", "1990-06-01"],
     ] as const) {
       const placeId = (await places(query)).data.towns[0].id;
-      expect((await birth({ placeId, birthDate })).data.needsCheck, query).toBe(true);
+      const answer = await birth({ placeId, birthDate, birthTime: "12:20" });
+      expect(answer.data?.needsCheck, query).toBe(true);
     }
     const placeId = (await places("Panaji")).data.towns[0].id;
-    expect((await birth({ placeId, birthDate: "1990-06-01" })).data.needsCheck).toBe(false);
+    expect(
+      (await birth({ placeId, birthDate: "1990-06-01", birthTime: "12:20" })).data.needsCheck,
+    ).toBe(false);
   });
 
   it("a day that never was, a child, and values that contradict each other", async () => {

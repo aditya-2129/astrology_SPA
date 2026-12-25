@@ -8,7 +8,13 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { ADMIN_TEAM_ID, type AdminMembership } from "@arthaveda/core";
-import { MemoryRowStore } from "@arthaveda/database";
+import {
+  DHAN_YOG_CONTENT,
+  MemoryRowStore,
+  createContentRepository,
+  scopedStore,
+} from "@arthaveda/database";
+import { readContentFiles } from "@arthaveda/infrastructure";
 import { SIMULATED_ACCOUNTS } from "@arthaveda/admin/simulated-accounts";
 import { recordSimulatedMember } from "./admin-sim-members.ts";
 
@@ -54,6 +60,12 @@ for (const account of SIMULATED_ACCOUNTS) {
   });
   await recordSimulatedMember(rows, account, now);
 }
+
+// The first rules and texts, checked by AI and waiting for the owner. None is approved.
+await createContentRepository({
+  store: scopedStore(rows, "content_import"),
+  set: DHAN_YOG_CONTENT,
+}).importItems(readContentFiles());
 
 writeFileSync(file, `${JSON.stringify({ ...state, rows: rows.snapshot(), members }, null, 2)}\n`);
 console.log(JSON.stringify({ ok: true, members: members.length }));
