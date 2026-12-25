@@ -22,6 +22,8 @@ const serverOnly = [
   "@example.test",
   "node-appwrite",
 ];
+// Without this path Node runs nothing, reports success, and an old build would be checked.
+if (!process.env.npm_execpath) throw new Error("Start this through npm, so that it really builds.");
 const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "build"], {
   stdio: "inherit",
   env: {

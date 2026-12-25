@@ -2,7 +2,7 @@
 
 Free AI writing. Written 25 December 2026.
 
-**Status: waiting for the owner's approval. Nothing is built, and no request was sent to an AI provider.**
+**Status: approved by the owner on 25 December 2026 as recommended, and built. Results are in the [verification](verification.md). What came out differently is listed in [section 22](#22-changes-while-building).**
 
 **One approval covers:** building this on the computer with made-up births and simulated answers, the Appwrite steps in [section 17](#17-appwrite-steps), the free test requests in [section 18](#18-free-test-requests) up to their maximum, and the merge once GitHub's checks pass and the security review has no open high or medium finding. **It does not cover** paid calls, accepting terms, approving or publishing texts, AI writing for real orders, or deployment.
 
@@ -385,3 +385,17 @@ It reads a little smoother and says nothing more: 128 English words instead of 1
 | 1   | How may AI be used?                                                         | Reports from approved texts only. Free AI only helps us to check general texts before you approve them | **AI for each order:** I would first change this plan: consent, a contract with the provider, Groq only, a new stage in the engine. **No AI at all:** I close Phase 10 with documents only, without samples and second reading |
 | 2   | May I send up to 55 free requests, after both accounts are seen to be free? | Yes                                                                                                    | The tool is built and tested with simulated answers. The exit check stays open                                                                                                                                                 |
 | 3   | When does the second set of rules come?                                     | Right after this phase, as a step of its own before Phase 11, with its own plan and approval           | Inside Phase 11: later, and its chapters are planned twice                                                                                                                                                                     |
+
+## 22. Changes while building
+
+The text above is the plan as approved, except for one added sentence about a provider that is down in [section 9](#9-when-something-goes-wrong). None of these changes raises the maximum of 55 requests, or of 22, 11 and 22 for each model.
+
+| Point              | Plan                                         | Built                                                                                                                              |
+| ------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Pace at Google     | At most 5 a minute                           | 4 a minute. The account page shows a free limit of 5 a minute and **20 a day** for Gemini 3.8 Flash                                |
+| Proof at Groq      | A limit of 100 a day in the answer as a sign | It proves nothing: Groq lists the same limit for a paid plan. Only the account page counts. A higher number still stops everything |
+| Check of the words | No new words, no lost facts                  | Stricter after the security review: every word as often as in the statement, and the same question and quotation marks             |
+| Two runs at once   | A lock                                       | A lock left behind by a broken run is never taken over. A person has to look and delete it                                         |
+| The first request  | Look at the account after it                 | Enforced: the other steps need a first request that was answered in an earlier run                                                 |
+| Quota used up      | Wait for the next day                        | The line gets one more place from the reserve in a later run                                                                       |
+| Provider down      | One more try, then stop                      | A later run may ask again, from the reserve only. Added after Gemini 3.8 Flash was overloaded at the first real request            |
