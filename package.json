@@ -11,6 +11,7 @@
     "packages/accounts",
     "packages/astrology",
     "packages/interpretation",
+    "packages/writing",
     "infrastructure/appwrite",
     "functions/report-engine",
     "functions/delivery-engine"

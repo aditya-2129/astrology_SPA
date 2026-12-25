@@ -270,13 +270,14 @@ describe("fresh authentication (B-08)", () => {
     const browser = await signedIn(f, "owner");
     f.clock.advanceSeconds(10 * 60);
     const current = (await browser.call("GET flags")).data.flags.find(
-      (x: { flagKey: string; scope: string }) => x.scope === "global" && x.flagKey === "ai.writing",
+      (x: { flagKey: string; scope: string }) =>
+        x.scope === "global" && x.flagKey === "delivery.email",
     );
     const put = (isEnabled: boolean, expectedRev: number | null) =>
       browser.call("PUT flags", {
         body: {
           expectedRev,
-          flagKey: "ai.writing",
+          flagKey: "delivery.email",
           scope: "global",
           scopeId: "*",
           isEnabled,

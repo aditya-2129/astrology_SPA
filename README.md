@@ -19,7 +19,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 07    | AstrologyAPI connection, budgets, saved answers  | Built with simulated answers, checked once with real ones ⁴  |
 | 08    | Birth towns, clock history, calculation engine   | Done with simulated answers, checked on the project ⁵        |
 | 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
-| 10–21 | AI writing, reports, website, delivery           | Not started. Each needs approval                             |
+| 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
+| 11–21 | Reports, website, delivery                       | Not started. Each needs approval                             |
 | 22    | Payments                                         | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
@@ -33,6 +34,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 ⁵ Seven made-up births were compared with real answers in two small paid tests, and all fit. Real calls stay locked in the product. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
 
 ⁶ The rules and texts come from classical Sanskrit verses. AI wrote them and other AI agents checked them. **No astrologer or translator has read them**, and nothing is published. The owner approved them on the word of AI, without reading them. The first set is too small for a paid report. See [what is not done](docs/phase-09/verification.md#not-done).
+
+⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was better, and one Hindi chapter was misleading. One of three models never answered. See [the results](docs/phase-10/verification.md).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 

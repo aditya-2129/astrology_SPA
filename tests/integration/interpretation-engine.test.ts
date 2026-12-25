@@ -1,10 +1,11 @@
 /** From an order to statements, inside the report engine: groups M, T and L. No network. */
 import { beforeAll, describe, expect, it } from "vitest";
-import { createLogger, createSeededIdSource, textChecksum } from "@arthaveda/core";
+import { REPORT_CHAPTERS, createLogger, createSeededIdSource, textChecksum } from "@arthaveda/core";
 import { createSimulatedSender, rebuildResult, type SimulatedSender } from "@arthaveda/astrology";
 import { aroundSimulated } from "@arthaveda/astrology/testing";
 import {
   buildSyntheticBirthOrderInput,
+  createConfigurationRepository,
   releaseHeldCalculation,
   scopedStore,
   type ContentPin,
@@ -69,7 +70,7 @@ async function world() {
       await content.owner.withdraw({ id, expectedRev: rev, reason: "wrong", actorId: OWNER });
     }
   };
-  /** Looks at the finished order again, as Phase 10 will. */
+  /** Looks at the finished order again, as Phase 11 will. */
   const read = async (jobId: string) => {
     const job = await f.job(jobId);
     const ready = await contentFor(f.store, job);
@@ -154,6 +155,71 @@ describe("statements for the twelve made-up births", () => {
       expect(text).not.toContain(word);
     }
   });
+});
+
+/** The exit check of Phase 10: nothing in a report comes from an AI provider. */
+describe("a complete report with all AI switched off", () => {
+  it.each(["en", "hi"])(
+    "is made of approved texts only, and is the same again (%s)",
+    async (languageCode) => {
+      const w = await world();
+      const config = createConfigurationRepository({ store: w.store, clock: w.clock });
+      for (const providerKey of ["gemini", "groq"]) {
+        await config.setProvider(
+          {
+            providerKey,
+            kind: "ai",
+            adapterKey: `mock-${providerKey}`,
+            mode: "disabled",
+            config: {},
+            currency: "INR",
+            spendCeilingMicros: 0,
+          },
+          { expectedRev: null },
+        );
+      }
+      await config.setFlag(
+        { flagKey: "ai.writing", scope: "global", scopeId: "*", isEnabled: false },
+        { expectedRev: null, actorId: OWNER },
+      );
+      const { jobId } = await w.order(madeUp(reference.births.find((b) => b.id === "R9")!), {
+        languageCode,
+      });
+      expect((await w.run()).succeeded).toBe(1);
+      const { out, content } = await w.read(jobId);
+      if (out.status !== "done") throw new Error(out.code);
+      const { chapters } = out.interpretation;
+      expect(chapters.map((c) => c.key)).toEqual([...REPORT_CHAPTERS]);
+      // Blanks are filled with months of the made-up birth. Around them every letter is approved.
+      const approved = content.texts.flatMap((t) =>
+        t.language === languageCode && t.definition.kind !== "glossary" ? [t.definition.text] : [],
+      );
+      const isApproved = (text: string) =>
+        approved.some((a) => {
+          const parts = a.split(/\{\w+\}/u);
+          let at = 0;
+          return (
+            text.startsWith(parts[0]!) &&
+            text.endsWith(parts.at(-1)!) &&
+            parts.every((part) => {
+              const found = text.indexOf(part, at);
+              at = found + part.length;
+              return found >= 0;
+            })
+          );
+        });
+      const said = chapters.flatMap((c) => [
+        c.title.text,
+        ...c.notes.map((n) => n.text),
+        ...c.practices.map((p) => p.text),
+        ...c.statements.flatMap((s) => [s.text.text, ...(s.note ? [s.note.text] : [])]),
+      ]);
+      expect(said.length).toBeGreaterThan(15);
+      for (const text of said) expect(isApproved(text), text).toBe(true);
+      expect((await w.read(jobId)).out).toEqual(out);
+      expect(JSON.stringify(w.rows("provider_usage"))).not.toMatch(/gemini|groq/i);
+    },
+  );
 });
 
 describe("after the answers are there", () => {

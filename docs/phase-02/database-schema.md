@@ -598,6 +598,8 @@ index ix_set_status_kind: ruleSetKey, status, kind
 
 ### 8.4 prompt_templates (Phase 10)
 
+**Not created.** Since Phase 10 the prompts are versioned files in `content/writing/prompts`, where every change is visible and tested. The design below stays as a record.
+
 Writing instructions for permitted free models. Owner: writing service.
 
 ```text

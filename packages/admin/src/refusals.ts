@@ -55,6 +55,7 @@ const DENIALS: readonly AdminErrorCode[] = [
   "forbidden",
   "fresh_auth_required",
   "locked_setting",
+  "fixed_off",
   "self_approval",
   "last_owner",
   "enrolment_closed",
@@ -63,6 +64,7 @@ const DENIALS: readonly AdminErrorCode[] = [
 const DRAFT: readonly AdminErrorCode[] = ["forbidden", "locked_setting"];
 const LIVE: readonly AdminErrorCode[] = [
   ...DRAFT,
+  "fixed_off",
   "fresh_auth_required",
   "not_found",
   "stale",

@@ -96,3 +96,14 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The engine checks the content, the language and a certain rising sign before it reserves money. The report itself is not saved: the job keeps versions, counts and a keyed digest, and the statements are worked out again when needed.
 - The admin page `/admin/content` is for reading, approving, sending back, publishing, going back and withdrawing. Only the owner decides, with a fresh authenticator code. Words are changed in the files, not in the browser.
 - Migration `0011` adds `interpretation_rules` and `knowledge_library`. See the [plan](phase-09/implementation-plan.md), [first content](phase-09/first-content.md), [verification](phase-09/verification.md) and [security review](phase-09/security-review.md).
+
+## Phase 10 AI writing (a workshop only, never for an order)
+
+- **Reports are made from approved texts only.** No AI provider takes part in an order. A test makes a complete report with all AI switched off, in both languages.
+- `packages/writing` is a workshop for our own general texts: it builds prompts, reads answers and checks them. It imports only `packages/core`. Only the operator scripts `scripts/ai-writing*.ts` may import it. Tests and the build checks keep it out of the website and the Functions.
+- A caller names texts by key and never hands in a sentence. The finished request is searched for dates, times, long numbers and contacts when it is built and again before it leaves.
+- An answer is data from a stranger. Seven checks in plain code refuse a chapter when a word of a statement is added, left out or repeated. They cannot see the same words in another order, so an AI text never goes to a customer on their word alone.
+- The connections that can really send are the separate entry `@arthaveda/writing/live`, used by `scripts/ai-writing.ts` only. The list of free models and the highest limits stand in code. `content/writing/settings.json` can only go lower.
+- The approved list has 55 numbered places in the operator's home folder. A place is taken before its request leaves. Any sign of billing stops both providers until the owner decides.
+- The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
+- No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).

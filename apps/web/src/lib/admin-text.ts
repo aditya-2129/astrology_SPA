@@ -43,6 +43,9 @@ export const CODE_TEXT: Record<AdminErrorCode | "offline", CodeText> = {
     "Nothing has been changed. Open the admin area from its normal address and try again.",
   ),
   locked_setting: text("This setting is fixed and can't be changed."),
+  fixed_off: text(
+    "AI writing can't be turned on here. It needs a change in the code that the owner approves.",
+  ),
   self_approval: text(
     "Someone else has to publish this",
     "You saved one of these changes, so you can't approve it.",
@@ -168,7 +171,8 @@ export const FLAGS: Record<string, { name: string; description: string }> = {
   },
   "ai.writing": {
     name: "AI writing",
-    description: "AI can help write report text. Simulated for now.",
+    description:
+      "Not used. Reports are made from approved texts only, and no customer details go to an AI provider.",
   },
 };
 
@@ -325,6 +329,7 @@ const REASONS: Record<string, string> = {
   last_owner: "There must always be an owner",
   self_approval: "Someone else has to approve their work",
   locked_setting: "It is fixed and can't be changed",
+  fixed_off: "It can only be turned on by a change in the code",
   reserved: "It is reserved for the system",
   fresh_auth_required: "A new 6-digit code was needed",
   enrolment_closed: "Authenticator setup was not open",

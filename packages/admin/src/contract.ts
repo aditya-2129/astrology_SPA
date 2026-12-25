@@ -14,6 +14,7 @@ export const ADMIN_ERROR_STATUS = {
   fresh_auth_required: 403,
   bad_origin: 403,
   locked_setting: 403,
+  fixed_off: 409,
   self_approval: 403,
   last_owner: 403,
   not_found: 404,

@@ -38,6 +38,12 @@ Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/v
 
 Nothing happens to customers when you approve or publish: every release is a test. Open risks: [security review](phase-09/security-review.md#open).
 
+## Later: Phase 10
+
+1. On or after 26 December 2026: one more look at Google AI Studio, page "Projects". "Monthly spend" should still be empty. Tell the assistant to look, or look yourself.
+2. Optional: in Groq under "Data Controls" you can switch on "Zero Data Retention". Then Groq keeps no copy of our general texts. Today it may keep them for up to 30 days. They hold nothing about a person.
+3. Keep both AI accounts without billing. Details: [verification](phase-10/verification.md#real-requests).
+
 Never send a password, key, code or secret to anyone, including the team.
 
 ## Done

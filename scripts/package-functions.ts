@@ -100,6 +100,7 @@ export async function packageFunction(
     if (
       mod.startsWith("apps/web/") ||
       mod.startsWith("infrastructure/") ||
+      mod.startsWith("packages/writing/") ||
       mod.startsWith(`functions/${spec.otherEngine}/`) ||
       /typst/i.test(mod) ||
       /\.(node|ttf|otf|woff|woff2)$/i.test(mod)
@@ -118,6 +119,13 @@ export async function packageFunction(
   // The connection that costs money belongs to the operator's live test only.
   if (/json\.astrologyapi\.com|x-astrologyapi-key/i.test(chunk.code)) {
     throw new Error(`Live AstrologyAPI connection bundled into ${spec.name}`);
+  }
+
+  // Nothing of an order goes to an AI provider, so no Function knows one.
+  if (
+    /generativelanguage\.googleapis|api\.groq\.com|arthaveda-simulated-writing/i.test(chunk.code)
+  ) {
+    throw new Error(`AI writing bundled into ${spec.name}`);
   }
 
   const secretMarker = process.env.ARTHAVEDA_TEST_SECRET;

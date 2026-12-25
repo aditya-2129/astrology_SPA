@@ -75,6 +75,12 @@ export function Providers() {
                       {on ? null : <StatusLabel status="disabled" />}
                     </p>
                     <p>{PROVIDERS[p.providerKey]?.kind}</p>
+                    {p.kind === "ai" ? (
+                      <p className="max-w-prose">
+                        Not used for orders. Used by hand to compare general texts, on the free
+                        plan.
+                      </p>
+                    ) : null}
                     {p.secretName ? (
                       <p className="text-sm wrap-anywhere">
                         Key name <code>{p.secretName}</code>. The value is never shown here.
@@ -187,7 +193,6 @@ function LimitsDialog({
 }) {
   const [wait, setWait] = useState(String(provider.config.timeoutMs ?? ""));
   const [repeat, setRepeat] = useState(String(provider.config.maxRetries ?? ""));
-  const [model, setModel] = useState(String(provider.config.modelLabel ?? ""));
   const whole = (v: string, min: number, max: number) =>
     /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
   const waitError = whole(wait, 100, 60_000)
@@ -207,7 +212,6 @@ function LimitsDialog({
           ...provider.config,
           timeoutMs: Number(wait),
           maxRetries: Number(repeat),
-          ...(model.trim() ? { modelLabel: model.trim() } : {}),
         }),
         keyed: true,
       }}
@@ -233,9 +237,6 @@ function LimitsDialog({
         error={repeatError}
         onChange={(e) => setRepeat(e.target.value)}
       />
-      {provider.kind === "ai" ? (
-        <Field label="Model name" value={model} onChange={(e) => setModel(e.target.value)} />
-      ) : null}
       <p className="flex flex-wrap items-center gap-2">
         Spending limit: ₹0 <StatusLabel status="fixed" />
       </p>
