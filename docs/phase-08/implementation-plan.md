@@ -2,9 +2,9 @@
 
 Calculation engine. Written 25 December 2026.
 
-**Status: waiting for the owner's approval.** Nothing is built. No AstrologyAPI call was made for this plan.
+**Status: approved by the owner on 25 December 2026 as recommended, with the downloads and Appwrite steps, without paid calls. Built.** Results and the few differences from this plan are in the [verification](verification.md). The plan below is unchanged.
 
-**Scope once approved:** local work, the downloads and outside requests of [section 14](#14-downloads-and-outside-requests), and the steps of [section 15](#15-appwrite-steps) on `arthaveda-dev`, with made-up births and simulated answers. **Paid calls are a separate, optional list in [section 16](#16-optional-live-test-calls).** Approving this plan does not approve them.
+**Scope:** local work, the downloads and outside requests of [section 14](#14-downloads-and-outside-requests), and the steps of [section 15](#15-appwrite-steps) on `arthaveda-dev`, with made-up births and simulated answers. **Paid calls are a separate, optional list in [section 16](#16-optional-live-test-calls).** Approving this plan does not approve them.
 
 ## 0. The answer in brief
 

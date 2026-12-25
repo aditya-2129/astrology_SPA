@@ -27,6 +27,10 @@ Nothing is needed for the simulated version. Before real calculations:
 
 Open risks: [security review](phase-07/security-review.md#open).
 
+## Later: Phase 08
+
+Nothing is needed now. Your choice: the [second live test](phase-08/implementation-plan.md#16-optional-live-test-calls) with made-up births, at most ₹3.00 and 24 requests. It would show whether AstrologyAPI also agrees for a wartime birth, a leap day and births abroad. Until then only one birth is compared with real answers. Open risks: [security review](phase-08/security-review.md#open).
+
 Never send a password, key, code or secret to anyone, including the team.
 
 ## Done

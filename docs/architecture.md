@@ -74,4 +74,14 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - Limits are ₹3 for a report, ₹50 for a day and ₹500 for a month. Settings can lower them or switch an operation off, never the other way round.
 - Answers are encrypted, used again only inside the same order, and emptied together with the birth details.
 - The connection that can really send is a separate entry, `@arthaveda/astrology/live`. Only the operator's live test uses it. It ran once, on 25 December 2026. The product has no setting for live use.
-- It calculates with a made-up birth. Reading a customer's birth profile and finding the right town are Phase 08. See the [plan](phase-07/implementation-plan.md), [coverage](phase-07/coverage.md), [verification](phase-07/verification.md) and [security review](phase-07/security-review.md).
+- Reading the birth details of an order came with Phase 08, below. See the [plan](phase-07/implementation-plan.md), [coverage](phase-07/coverage.md), [verification](phase-07/verification.md) and [security review](phase-07/security-review.md).
+
+## Phase 08 calculation engine (simulated answers only, not deployed)
+
+- `packages/places` holds the town list. Only checkout may import it, and it never reaches the browser. The browser sends a town ID. Place, coordinates and time offset are worked out on the server and sealed with the order.
+- `packages/core` decides about time: the offset from Node's time zone data, clocks shown twice or never, weak records, and whether a rough time leaves the rising sign certain. The website and the engine use the same rules, and the engine checks the offset again.
+- The engine opens the details through the identity `birth_reader`, which can read one birth profile by its ID and nothing else. The name is dropped at once. Without usable details the order waits for a person, and nothing is paid.
+- Our own astronomy (`astronomy-engine`, used only in `packages/astrology/src/sky.ts`) checks every answer and decides what is certain within the margin. It never replaces a missing answer.
+- The common result format is not saved. It is rebuilt from the encrypted answers. The job notes versions, counts and a keyed digest.
+- `correctBirthDetails` in `packages/database` corrects a waiting order: new revision, old details and answers emptied, all in one transaction. It has no screen yet.
+- No new table, field, migration or key. See the [plan](phase-08/implementation-plan.md), [verification](phase-08/verification.md) and [security review](phase-08/security-review.md).
