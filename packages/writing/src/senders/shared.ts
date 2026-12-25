@@ -19,6 +19,8 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 export interface LiveOptions {
   readonly key: string;
   readonly fetch?: FetchLike;
+  /** How long the words of a refusal may take. Its status alone says enough. */
+  readonly refusalMs?: number;
 }
 
 /** Far more than a good answer needs, also in Hindi with every letter escaped. */
@@ -61,8 +63,10 @@ export const count = (value: unknown): number | null =>
  * say nothing about money, so links and Google's fixed sentence are taken out before looking.
  */
 const speaksOfMoney = (body: string): boolean =>
-  /billing|prepay|prepaid|credit|payment|paid.?tier|spend/i.test(
+  /billing|prepay|prepaid|credit|payment|paid.?tier|spend(?:ing)?[ _-]?(?:cap|limit)/i.test(
     body
+      // Groq repeats what the model wrote here, and our texts speak of spending.
+      .replace(/"failed_generation"\s*:\s*"(?:[^"\\]|\\.)*"/g, " ")
       .replace(/https?:\/\/[^\s"\\]+/g, " ")
       .replace(/check your plan and billing details/gi, " "),
   );
@@ -77,6 +81,9 @@ function failureOf(status: number, body: string): AiFailure {
   if (status >= 200 && status < 300) return new AiFailure("answer_unusable", "envelope");
   return new AiFailure("bad_request");
 }
+
+const emptyAfter = (ms: number) =>
+  new Promise<string>((resolve) => void setTimeout(() => resolve(""), ms).unref());
 
 /** Null when the answer is larger than we take. */
 async function readAtMost(response: Response, limit: number): Promise<string | null> {
@@ -152,7 +159,12 @@ export function createSender(form: ProviderForm, options: LiveOptions): AiSender
     const requestsADay = form.requestsADay(response.headers);
     let answer: string | null;
     try {
-      answer = await readAtMost(response, MAX_ANSWER_BYTES);
+      const reading = readAtMost(response, MAX_ANSWER_BYTES);
+      // A refusal whose text never ends must not turn into "lost".
+      answer =
+        response.status === 200
+          ? await reading
+          : await Promise.race([reading, emptyAfter(options.refusalMs ?? 5_000)]);
     } catch {
       // A refusal stays what its status says, also when its text breaks off. A 429 must stop us.
       if (response.status !== 200) throw failureOf(response.status, "");

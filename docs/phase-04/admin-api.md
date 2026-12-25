@@ -38,22 +38,22 @@ Built in step 4. Types are in `@arthaveda/admin/contract`, the only admin import
 
 ## Overview, settings and releases
 
-| Method and path                       | Capability                         | Body or query → data                                                                                                         |
-| ------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| GET `overview`                        | `overview.read`                    | → `{recoveryCodesMissing, hasLaterTools, configuration?, members?}`. A section is null if unreadable                         |
-| GET `settings`                        | `config.read`                      | → `{activation, releaseNumber, publishedAt, publishedBy, settings[]}`                                                        |
-| POST `settings/drafts`                | by key                             | `{scope, scopeId, key, value, isPublic, key*}` → `{revision, replayed}`                                                      |
-| PATCH `settings/drafts/[id]`          | by key                             | `{expectedRev, value, isPublic, idempotencyKey}` → `{revision, replayed}`                                                    |
-| POST `settings/drafts/[id]/submit`    | by key, author only                | `{expectedRev, idempotencyKey}` → `{revision, replayed}`                                                                     |
-| POST `releases/preview`               | `config.publish`                   | `{include?, remove?}` or `{toActivation}` → `{checksum, expectedActivation, changes[], selfApproval}`                        |
-| POST `releases/publish`               | `config.publish`, fresh            | `{include?, remove?, approvedChecksum, expectedActivation, idempotencyKey}` → activation                                     |
-| POST `releases/rollback`              | `config.publish`, fresh            | `{toActivation, approvedChecksum, expectedActivation, idempotencyKey}` → activation                                          |
-| POST `settings/revisions/[id]/retire` | `config.publish`, fresh            | `{expectedRev, expectedActivation, idempotencyKey}` → activation                                                             |
-| GET `releases`                        | `config.read`                      | `?before=` → `{releases[], nextBefore}`                                                                                      |
-| GET `flags`, `languages`, `providers` | `config.read`                      | → the list. `inActiveRelease` is what customers have now. Flags have `locked` (ordering recovery)                            |
-| PUT `flags`                           | `controls.write`, fresh to turn on | `{expectedRev, flagKey, scope, scopeId, isEnabled, idempotencyKey}` → `{replayed}`                                           |
-| PUT `languages`                       | `controls.write`, fresh to turn on | `{expectedRev, code, englishName, nativeName, script, direction, fontKey, fallbackCode?, status, sortOrder, idempotencyKey}` |
-| PUT `providers`                       | `controls.write`, fresh to turn on | `{expectedRev, providerKey, kind, adapterKey, mode, config, currency, idempotencyKey}`                                       |
+| Method and path                       | Capability                         | Body or query → data                                                                                                                      |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `overview`                        | `overview.read`                    | → `{recoveryCodesMissing, hasLaterTools, configuration?, members?}`. A section is null if unreadable                                      |
+| GET `settings`                        | `config.read`                      | → `{activation, releaseNumber, publishedAt, publishedBy, settings[]}`                                                                     |
+| POST `settings/drafts`                | by key                             | `{scope, scopeId, key, value, isPublic, key*}` → `{revision, replayed}`                                                                   |
+| PATCH `settings/drafts/[id]`          | by key                             | `{expectedRev, value, isPublic, idempotencyKey}` → `{revision, replayed}`                                                                 |
+| POST `settings/drafts/[id]/submit`    | by key, author only                | `{expectedRev, idempotencyKey}` → `{revision, replayed}`                                                                                  |
+| POST `releases/preview`               | `config.publish`                   | `{include?, remove?}` or `{toActivation}` → `{checksum, expectedActivation, changes[], selfApproval}`                                     |
+| POST `releases/publish`               | `config.publish`, fresh            | `{include?, remove?, approvedChecksum, expectedActivation, idempotencyKey}` → activation                                                  |
+| POST `releases/rollback`              | `config.publish`, fresh            | `{toActivation, approvedChecksum, expectedActivation, idempotencyKey}` → activation                                                       |
+| POST `settings/revisions/[id]/retire` | `config.publish`, fresh            | `{expectedRev, expectedActivation, idempotencyKey}` → activation                                                                          |
+| GET `releases`                        | `config.read`                      | `?before=` → `{releases[], nextBefore}`                                                                                                   |
+| GET `flags`, `languages`, `providers` | `config.read`                      | → the list. `inActiveRelease` is what customers have now. Flags have `locked` (ordering recovery) and `fixedOff` (can only be turned off) |
+| PUT `flags`                           | `controls.write`, fresh to turn on | `{expectedRev, flagKey, scope, scopeId, isEnabled, idempotencyKey}` → `{replayed}`                                                        |
+| PUT `languages`                       | `controls.write`, fresh to turn on | `{expectedRev, code, englishName, nativeName, script, direction, fontKey, fallbackCode?, status, sortOrder, idempotencyKey}`              |
+| PUT `providers`                       | `controls.write`, fresh to turn on | `{expectedRev, providerKey, kind, adapterKey, mode, config, currency, idempotencyKey}`                                                    |
 
 - `key*` in the first draft row is `idempotencyKey`; `key` there is the setting key.
 - `expectedRev` is `null` to create a flag, language or provider.
@@ -77,17 +77,17 @@ Built in step 4. Types are in `@arthaveda/admin/contract`, the only admin import
 
 ## Error codes
 
-| Status | Codes                                                                                                                                 |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request`                                                                                                                     |
-| 401    | `signin_failed`, `code_invalid`, `session_required`                                                                                   |
-| 403    | `mfa_required`, `enrolment_closed`, `forbidden`, `fresh_auth_required`, `bad_origin`, `locked_setting`, `self_approval`, `last_owner` |
-| 404    | `not_found`                                                                                                                           |
-| 409    | `stale`, `idempotency_mismatch`, `invalid_transition`, `change_in_progress`, `duplicate_code` (not used yet)                          |
-| 422    | `config_invalid`, `limit`                                                                                                             |
-| 429    | `throttled`                                                                                                                           |
-| 502    | `service_refused`: Appwrite refused the request itself. Not a role problem. Nothing is claimed about what changed                     |
-| 503    | `admin_unavailable`, `unavailable`, `unknown_outcome`                                                                                 |
+| Status | Codes                                                                                                                                  |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`                                                                                                                      |
+| 401    | `signin_failed`, `code_invalid`, `session_required`                                                                                    |
+| 403    | `mfa_required`, `enrolment_closed`, `forbidden`, `fresh_auth_required`, `bad_origin`, `locked_setting`, `self_approval`, `last_owner`  |
+| 404    | `not_found`                                                                                                                            |
+| 409    | `stale`, `idempotency_mismatch`, `invalid_transition`, `change_in_progress`, `fixed_off` (AI writing), `duplicate_code` (not used yet) |
+| 422    | `config_invalid`, `limit`                                                                                                              |
+| 429    | `throttled`                                                                                                                            |
+| 502    | `service_refused`: Appwrite refused the request itself. Not a role problem. Nothing is claimed about what changed                      |
+| 503    | `admin_unavailable`, `unavailable`, `unknown_outcome`                                                                                  |
 
 ## Trying it by hand (simulated, made-up accounts)
 

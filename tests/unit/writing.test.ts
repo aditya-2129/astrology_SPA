@@ -344,6 +344,8 @@ describe("the seven checks", () => {
       ["en", "care.eleventh_lord_weak", swap("difficult sign", "sign")],
       ["hi", "care.eleventh_lord_weak", swap("कठिन ", "")],
       ["en", "care.eleventh_lord_weak", (all) => all.slice(0, 1).concat(all.slice(2))],
+      ["en", "keep.twelfth_in_eleventh", swap("one gains.", "one gains?")],
+      ["en", "keep.twelfth_in_eleventh", swap("a verdict", '"a verdict"')],
     ] as [Language, string, (all: string[]) => string[]][]) {
       expect(
         run(language, key, (all) => all),
@@ -351,6 +353,26 @@ describe("the seven checks", () => {
       ).toEqual([]);
       expect(run(language, key, change), `${language} ${key}`).toContain("words");
     }
+  });
+
+  it("6 small words: refuse a lost also, and more of them than sentences", () => {
+    const text = library.texts["care.eleventh_lord_weak"]!.hi;
+    const given = [{ id: "S1", text }];
+    const run = (changed: string) =>
+      hits(
+        checkChapter(
+          answer(
+            "hi",
+            changed.split(/(?<=[।]) /u).map((s) => ["S1", s] as const),
+          ),
+          given,
+          "hi",
+          library.words,
+        ),
+      );
+    expect(run(text)).toEqual([]);
+    expect(run(text.replace("के बाद भी", "के बाद"))).toContain("small_words");
+    expect(run(text.replace("के बाद भी", "के बाद भी भी भी भी भी भी"))).toContain("small_words");
   });
 
   it("6 small words: refuse a lost not, another amount, and an or that becomes and", () => {

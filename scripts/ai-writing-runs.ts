@@ -132,6 +132,7 @@ export async function runList(input: RunInput): Promise<RunEnd> {
   let isPartly = false;
   /** In memory too, so that a file that cannot be written stops us as well. */
   let isBroken = false;
+  let isStopSaved = false;
   let isStopped = existsSync(stopFile) || [...known.values()].some((p) => p.outcome === "billing");
 
   /** False when somebody else took it. Written before the request leaves. */
@@ -191,16 +192,26 @@ export async function runList(input: RunInput): Promise<RunEnd> {
     } catch (error) {
       if (!(error instanceof AiFailure)) throw error;
       outcome = error.code;
-      if (error.code === "billing") isStopped = true;
+      if (error.code === "billing") {
+        isStopped = true;
+        isStopSaved = false;
+      }
       say(`  ${error.code}${error.detail ? ` (${error.detail})` : ""}`);
+    }
+    if (outcome === "billing") {
+      // First and on its own, so that no other file error can lose the stop.
+      try {
+        const note = `${startedAt} place ${no}, ${line.provider}: a sign of billing\n`;
+        writeFileSync(stopFile, note);
+        isStopSaved = true;
+      } catch {
+        say("  the stop could not be written down");
+      }
     }
     const place: Place = { no, line: line.id, startedAt, outcome };
     writeFileSync(join(places, name(no)), JSON.stringify(place));
+    if (outcome === "billing") isStopSaved = true;
     known.set(no, place);
-    // After the outcome, so that it is known also when one of these files cannot be written.
-    if (outcome === "billing") {
-      writeFileSync(stopFile, `${startedAt} place ${no}, ${line.provider}: a sign of billing\n`);
-    }
     if (outcome === "quota") {
       const until = new Date(nextDay(now())).toISOString();
       writeFileSync(join(places, `paused-${line.provider}.txt`), until);
@@ -260,7 +271,10 @@ export async function runList(input: RunInput): Promise<RunEnd> {
   }
 
   try {
-    if (isStopped) return "stopped";
+    if (isStopped) {
+      isStopSaved = true;
+      return "stopped";
+    }
     // Whatever breaks in one stops the other, and the lock stays until both have ended.
     const ends = await Promise.allSettled(
       AI_PROVIDERS.map((provider) =>
@@ -274,6 +288,7 @@ export async function runList(input: RunInput): Promise<RunEnd> {
     for (const end of ends) if (end.status === "rejected") throw end.reason;
     return isPartly ? "partly" : "complete";
   } finally {
-    unlock();
+    // A stop that stands in no file is kept by the lock: no later run gets past it.
+    if (!isStopped || isStopSaved) unlock();
   }
 }

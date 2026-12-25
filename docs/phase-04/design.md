@@ -379,12 +379,12 @@ Success: "Went back to release 3".
 
 Under the title: "Turning something off works straight away. Turning something on reaches customers with the next published release that has it on."
 
-| Key                 | Name                | Description                                           |
-| ------------------- | ------------------- | ----------------------------------------------------- |
-| `ordering.enabled`  | "Taking orders"     | "Customers can place new orders."                     |
-| `delivery.whatsapp` | "WhatsApp delivery" | "Reports can be sent on WhatsApp. Simulated for now." |
-| `delivery.email`    | "Email delivery"    | "Reports can be sent by email. Simulated for now."    |
-| `ai.writing`        | "AI writing"        | "AI can help write report text. Simulated for now."   |
+| Key                 | Name                | Description                                                                                     |
+| ------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `ordering.enabled`  | "Taking orders"     | "Customers can place new orders."                                                               |
+| `delivery.whatsapp` | "WhatsApp delivery" | "Reports can be sent on WhatsApp. Simulated for now."                                           |
+| `delivery.email`    | "Email delivery"    | "Reports can be sent by email. Simulated for now."                                              |
+| `ai.writing`        | "AI writing"        | See the [Phase 10 plan](../phase-10/implementation-plan.md#13-what-you-see-as-admin). Fixed off |
 
 Row: name, description, switch with "On" or "Off". A second line appears when the switch and the active release disagree: "On here, but off in release {n}. Customers see it after the next publish." Values for one product or language are extra rows beneath: "Only for {name}". Rows are not created here.
 

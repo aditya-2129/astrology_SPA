@@ -258,6 +258,22 @@ describe("what comes back", () => {
     expect(await groq(hanging)).toBe("billing:payment_required");
   });
 
+  it("knows every other refusal although its words never end", async () => {
+    const fetch = async () => new Response(new ReadableStream({}), { status: 429 });
+    const sender = createGroqSender({ key: KEY, fetch, refusalMs: 5 });
+    expect(await outcome(sender, GROQ)).toBe("quota");
+  });
+
+  it("does not take our own house of spending for a sign of cost", async () => {
+    const error = {
+      message: "Failed to generate JSON.",
+      failed_generation: 'the house of \\"spending\\", billing, credit',
+    };
+    expect(await groq(() => json({ error }, 400))).toBe("bad_request");
+    const quoted = { message: "Failed near: the lord of the house of spending stands" };
+    expect(await groq(() => json({ error: quoted }, 400))).toBe("bad_request");
+  });
+
   it("sends nothing that looks personal, whoever built the request", async () => {
     const { sender, calls } = setup("groq", async () => json(groqGood));
     const personal = { ...GROQ, input: '{"born":"10 May 1990"}' };

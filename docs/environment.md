@@ -77,3 +77,7 @@ Read by the report Function only ([loader](../functions/report-engine/src/enviro
 | `ARTHAVEDA_ASTROLOGY`                           | `off` (default) or `simulated`. Any other value stops the Function. There is no value for live use                                                                                                                                       |
 | `ARTHAVEDA_DATA_KEY_V1`, `ARTHAVEDA_LOOKUP_KEY` | Needed for `simulated`, to open the birth details of an order, and to encrypt and find saved answers. They must be the same two values as for checkout, or every order is held as `details_unreadable`. They must differ from each other |
 | `ASTROLOGY_API_KEY`                             | Read only by the operator's live test (`scripts/astrology-live-check.ts`, and `astrology-live-more.ts`, which has not run), which needs the owner's separate approval for each run. The product and the Functions never read it          |
+
+## Phase 10 AI keys
+
+`GEMINI_API_KEY` and `GROQ_API_KEY` are read only by the operator's command `scripts/ai-writing.ts --live`, which needs a look at both accounts before it sends anything. The website and the Functions never read them. `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` in `.env.local` are not used: the models stand in code and in `content/writing/settings.json`. Both accounts must stay without billing.

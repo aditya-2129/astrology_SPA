@@ -132,6 +132,10 @@ const tally = (text: string, language: ContentLanguage) =>
     .filter((word) => !JOINING[language].includes(word))
     .sort()
     .join(" ");
+const joiningIn = (text: string, language: ContentLanguage) =>
+  wordsOf(text).filter((word) => JOINING[language].includes(word)).length;
+/** Question marks, quotation marks and the like can turn a sentence round. Commas may change. */
+const signsIn = (text: string) => (text.match(/[^\p{L}\p{M}\p{N}\s,.।]/gu) ?? []).sort().join("");
 const equal = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((entry) => b.has(entry));
 
@@ -181,7 +185,11 @@ export function checkSentences(
     const all = bareSentences.join(" ");
     if (!equal(factsIn(all, language, glossary), factsIn(text, language, glossary)))
       add("facts", id);
-    if (tally(all, language) !== tally(text, language)) add("words", id);
+    if (tally(all, language) !== tally(text, language) || signsIn(all) !== signsIn(text)) {
+      add("words", id);
+    }
+    const more = joiningIn(all, language) - joiningIn(text, language);
+    if (more < 0 || more > bareSentences.length) add("small_words", id);
     if (smallIn(all, language) !== smallIn(text, language)) add("small_words", id);
     const said = bareSentences.map(same);
     const cautions = sentencesOf(text).filter((s) => CAUTIONS[language].test(s));

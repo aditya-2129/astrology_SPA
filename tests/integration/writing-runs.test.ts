@@ -244,6 +244,23 @@ describe("when something goes wrong", () => {
     expect(sent).toHaveLength(after);
   });
 
+  it("a stop that cannot be written anywhere keeps the lock", async () => {
+    await run({ steps: ["L1"] });
+    const fault: Fault = (r) => {
+      if (r.model !== "gemini-3.8-flash") return undefined;
+      mkdirSync(join(places(), "stopped.txt"));
+      rmSync(join(places(), "02.json"));
+      mkdirSync(join(places(), "02.json"));
+      return "billing";
+    };
+    expect(await run({ fault })).toBe("stopped");
+    const after = sent.length;
+    rmSync(join(places(), "stopped.txt"), { recursive: true });
+    rmSync(join(places(), "02.json"), { recursive: true });
+    await expect(run()).rejects.toThrow("Refused");
+    expect(sent).toHaveLength(after);
+  });
+
   it("a file error in one provider stops the other before the lock is gone", async () => {
     await run({ steps: ["L1"] });
     const fault: Fault = (r) => {
