@@ -127,10 +127,12 @@ Dates of Dasha periods are given as earliest, expected and latest day, also for 
 - **The birth details, the answers and the report are only on the owner's computer,** outside Git. Never write them into the repository. The tool was not kept in it.
 - **Not read:** the wallet's figure.
 
-It showed two gaps. Both are **open**:
+It showed two gaps. Both were **fixed the same day**:
 
-1. **Simulated answers never call a planet combust,** meaning too close to the Sun. Real answers do. So a report from simulated answers can show a statement that a real one holds back. The counts of the [second set](../second-set/verification.md#how-long-a-report-is-now) used charts of their own with combustion and are not affected.
-2. **The town search misses some common spellings,** for example a "w" where our list has a "v". A customer may not find their town.
+1. **Simulated answers never called a planet combust,** meaning too close to the Sun. Real answers do, so a report from simulated answers could show a statement that a real one holds back. They now use the usual limits (`isCombust` in `packages/astrology/src/rules.ts`). In all seven saved real charts these limits name the same planets as AstrologyAPI. It does not publish its own limits, so a real answer is still taken as it is. The counts of the [second set](../second-set/verification.md#how-long-a-report-is-now) used charts of their own with combustion and were never affected.
+2. **The town search missed common spellings,** for example "Kolhapoor", "Banglore", "Vijaywada", or a "w" where our list has a "v". It now also offers towns that sound alike, and, when there are none, names with one letter wrong. A small mistake in the state after the comma is accepted too. Exact names still come first, and a town typed correctly gets no guesses with one wrong letter. The customer always chooses, nothing is corrected for them. A name without a comma before its district ("Kolhapur Maharashtra") is still not understood.
+
+**Checks after the fixes,** on this computer: lint, types, 1,589 tests in 113 files, infrastructure plan, Function packaging, build, and 66 browser tests of the built app passed. One browser test had expected that "Aurangabadd" finds nothing. It now checks that the town is offered and not chosen by itself. GitHub runs the browser tests in development mode. Nothing was changed on Appwrite, and no request was sent to AstrologyAPI for them.
 
 ## Appwrite results
 
@@ -165,7 +167,7 @@ It showed two gaps. Both are **open**:
 
 ## Not done
 
-- **The second live test ran once**, see [above](#second-live-test), and so did [one real report for the owner](#one-real-report-for-the-owner), which showed two open gaps. Five reference cases (R3, R6 to R8, R11) and orders of real customers have never been compared with real answers. Live use in the product stays locked.
+- **The second live test ran once**, see [above](#second-live-test), and so did [one real report for the owner](#one-real-report-for-the-owner), which showed two gaps, now fixed. Five reference cases (R3, R6 to R8, R11) and orders of real customers have never been compared with real answers. Live use in the product stays locked.
 - Correcting details and confirming an offset has no screen. Until Phase 18 a developer has to do it.
 - The deployed Functions do not have this version, and none of the lasting keys exists. Whether Appwrite's Node has the same time zone data is unknown. The engine refuses to calculate if not.
 - Historical clocks can be wrong in the time zone data itself. Only a birth paper or a newspaper of that day proves them.
