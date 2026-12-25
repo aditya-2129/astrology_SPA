@@ -118,6 +118,20 @@ Dates of Dasha periods are given as earliest, expected and latest day, also for 
 
 **What it means:** our offsets, our astronomy and their service agree for old dates, the war years and four countries. Transits stay `not_verified` in the product: `planet_panchang` looks usable for them, but using it needs its own check and a decision. The wallet's own figure for this test was not read.
 
+## One real report for the owner
+
+25 December 2026, 14:26 UTC (19:56 in India). The owner asked in the chat for a real report with their own birth details and accepted the cost. A tool written for this one run asked for the 12 calls of one report: **at most ₹1.20** at list prices without GST. Its own limit was 13 calls and ₹1.30, without repeats. Every request was answered with 200 and passed our checks. AstrologyAPI received the date, time, coordinates and time zone, and no name or number.
+
+- **It was not an order.** The tool used the same call plan, checks, common format, 167 rules and texts as the engine. It did not use the order system, the encrypted details or Appwrite. The lock in the product did not change.
+- **Compared with our own calculation:** every planet and the ascendant within 0.004 degrees, points and divided charts the same, periods at most a day apart. The strengths came only from AstrologyAPI and added one statement: 16 instead of 15.
+- **The birth details, the answers and the report are only on the owner's computer,** outside Git. Never write them into the repository. The tool was not kept in it.
+- **Not read:** the wallet's figure.
+
+It showed two gaps. Both are **open**:
+
+1. **Simulated answers never call a planet combust,** meaning too close to the Sun. Real answers do. So a report from simulated answers can show a statement that a real one holds back. The counts of the [second set](../second-set/verification.md#how-long-a-report-is-now) used charts of their own with combustion and are not affected.
+2. **The town search misses some common spellings,** for example a "w" where our list has a "v". A customer may not find their town.
+
 ## Appwrite results
 
 `arthaveda-dev`, steps A1 to A5 of [the plan](implementation-plan.md), on 25 December 2026 from 04:31 UTC. With the `dev` key, whose value was not shown, made-up reports dated 2090, throwaway encryption keys and simulated answers. No migration was needed, and 321 parts match. Without a key, reading and listing were refused on `birth_profiles`, `customers` and `calculation_cache`.
@@ -151,7 +165,7 @@ Dates of Dasha periods are given as earliest, expected and latest day, also for 
 
 ## Not done
 
-- **The second live test ran once**, see [above](#second-live-test). Five reference cases (R3, R6 to R8, R11) and orders of real customers have never been compared with real answers. Live use in the product stays locked.
+- **The second live test ran once**, see [above](#second-live-test), and so did [one real report for the owner](#one-real-report-for-the-owner), which showed two open gaps. Five reference cases (R3, R6 to R8, R11) and orders of real customers have never been compared with real answers. Live use in the product stays locked.
 - Correcting details and confirming an offset has no screen. Until Phase 18 a developer has to do it.
 - The deployed Functions do not have this version, and none of the lasting keys exists. Whether Appwrite's Node has the same time zone data is unknown. The engine refuses to calculate if not.
 - Historical clocks can be wrong in the time zone data itself. Only a birth paper or a newspaper of that day proves them.

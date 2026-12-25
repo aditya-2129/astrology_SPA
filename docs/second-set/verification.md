@@ -102,4 +102,4 @@ There are now 171 rows with rules and 412 with texts. No customer, order or sett
 - That the interpretations are true, or that customers like them.
 - That the Hindi sounds natural to everybody. A person you trust should read it before real customers do.
 - Reports with approximate birth times were not measured in number.
-- Nothing was tried with a real order or with real answers of AstrologyAPI.
+- Nothing was tried with a real order. After this record, the rules and texts were used once with real answers of AstrologyAPI, for [one report of the owner](../phase-08/verification.md#one-real-report-for-the-owner).
