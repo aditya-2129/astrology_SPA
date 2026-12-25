@@ -539,7 +539,7 @@ describe("the settings file", () => {
     expect(parseSettings(lower)).toEqual(lower);
     for (const bad of [
       { ...settings, extra: 1 },
-      { ...settings, waitSeconds: 61 },
+      { ...settings, waitSeconds: 181 },
       { ...settings, requestsAMinute: { gemini: 6, groq: 1 } },
       { ...settings, requestsAMinute: { gemini: 0, groq: 1 } },
       { ...settings, requestsAtMost: { ...MOST_REQUESTS, "gemini-helium": 23 } },

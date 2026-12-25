@@ -15,7 +15,8 @@ export const MOST_REQUESTS: Readonly<Record<FreeModel, number>> = {
 };
 export const MOST_REQUESTS_IN_ALL = 55;
 const MOST_A_MINUTE: Readonly<Record<AiProvider, number>> = { gemini: 5, groq: 1 };
-const MOST_WAIT_SECONDS = 60;
+/** Free requests to Helium wait in a queue: even a greeting took 34 seconds. */
+const MOST_WAIT_SECONDS = 180;
 const MOST_VERSIONS = 99;
 
 export interface WritingSettings {
