@@ -1,6 +1,6 @@
 # Local development
 
-Use the private npm workspaces declared in the root `package.json` (`apps/web`, `packages/core`, `packages/database`, `packages/admin`, `packages/checkout`, `packages/accounts`, `packages/astrology`, `packages/places`, `infrastructure/appwrite`, `functions/report-engine`, `functions/delivery-engine`) and commit only the root `package-lock.json`. The verified Windows toolchain is Node 24.15.0 with npm 11.12.1. Supported ranges are in the root `package.json`. Follow the [setup steps](../README.md) after checkout. Installation needs public package and browser downloads.
+Use the private npm workspaces declared in the root `package.json` (`apps/web`, `packages/core`, `packages/database`, `packages/admin`, `packages/checkout`, `packages/accounts`, `packages/astrology`, `packages/interpretation`, `packages/places`, `infrastructure/appwrite`, `functions/report-engine`, `functions/delivery-engine`) and commit only the root `package-lock.json`. The verified Windows toolchain is Node 24.15.0 with npm 11.12.1. Supported ranges are in the root `package.json`. Follow the [setup steps](../README.md) after checkout. Installation needs public package and browser downloads.
 
 - Run `npm.cmd run dev` from the root. Both development and production bind to 127.0.0.1. Set PORT to change the default port 3000.
 - Stop the development process before `npm.cmd run build`. Use `npm.cmd run start` to inspect the resulting production build.
@@ -14,3 +14,5 @@ Tailwind v4 uses PostCSS. components.json configures shadcn/ui aliases and Lucid
 Run `npm.cmd run config:demo` to publish, change and roll back a setting on an in-memory store. `npm.cmd run infra:apply:mock`, `infra:seed:mock` and `infra:seed-config:mock` build a mock state file under dist/. Configuration workflows are library calls in `@arthaveda/database`. See [the Phase 03 design](phase-03/design.md).
 
 To try the order form with made-up details, run `node scripts/admin-sim-dev.ts` and open `/order/syn-dhan-yog`. Orders live in the server's memory and are gone when it stops. `node scripts/retention-preview.ts` shows what the clean-up would do to a local state file, and changes it only with `--apply`.
+
+To see the rules and texts, run the same server, sign in to the admin area and open `/admin/content`. The first set waits there as "checked by AI", and decisions are gone when the server stops. `node scripts/trace-statements.ts --birth R1` prints the statements of a made-up birth with their rule, verse and findings. It reads only local files.
