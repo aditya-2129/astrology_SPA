@@ -40,7 +40,7 @@ The main chat owns architectural consistency, scope, coordination, final integra
 
 ## 4. Next gate | The second set of rules needs a plan and approval
 
-The owner approved Phase 10 for local work, up to 55 free AI requests and the merge. That work is finished. The owner also agreed that a second set of rules and texts comes next, before Phase 11, with its own plan and approval. AI writing for orders, publishing, deployment, lasting keys and Phase 11 each need a new approval.
+The owner approved Phase 10 for local work, up to 55 free AI requests and the merge. That work is finished. The owner also agreed that a second set of rules and texts comes next, before Phase 11, with its own plan and approval. [That plan](docs/second-set/implementation-plan.md) was written on 25 December 2026 and waits for the owner's approval. Nothing of it is built. AI writing for orders, publishing, deployment, lasting keys and Phase 11 each need a new approval.
 
 The owner approved Phase 09 for local work, Appwrite steps A1 to A8 and a pull request, without publishing. Those steps are finished, and the approval does not cover running them again. Approving and publishing texts is the owner's own step in the admin area. A release for real customers, a second set of rules, deployment and lasting keys each need a new approval.
 
