@@ -43,14 +43,16 @@ const JOINED: Record<Language, [string, string][]> = {
       "S2",
       "In addition, the lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains.",
     ],
-    ["S2", "About half of all charts have this, so it is a helpful sign, not a rare one."],
+    ["S2", "To see how common this is, we made charts for 10,000 invented births in India."],
+    ["S2", "About half of them had it too, so it is a helpful sign, not a rare one."],
     [
       "S3",
       "The lord of your second house, the house of savings, also stands in a house that a classical text calls helpful for wealth.",
     ],
+    ["S3", "To see how common this is, we made charts for 10,000 invented births in India."],
     [
       "S3",
-      "More than half of all charts have this, so read it as a good base, not as something special.",
+      "More than half of them had it too, so read it as a good base, not as something special.",
     ],
   ],
   hi: [
@@ -64,12 +66,14 @@ const JOINED: Record<Language, [string, string][]> = {
       "इसके अलावा, आपके ग्यारहवें भाव यानी लाभ के भाव का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है।",
     ],
     ["S2", "ग्रंथ इसे अच्छे लाभ से जोड़ता है।"],
-    ["S2", "यह लगभग आधी कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।"],
+    ["S2", "यह स्थिति कितनी आम है, यह जानने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं।"],
+    ["S2", "उनमें से लगभग आधी में भी यह स्थिति थी, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।"],
     [
       "S3",
       "आपके दूसरे भाव यानी संचित धन के भाव का स्वामी भी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है।",
     ],
-    ["S3", "यह आधे से अधिक कुंडलियों में मिलता है, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।"],
+    ["S3", "यह स्थिति कितनी आम है, यह जानने के लिए हमने भारत के 10,000 काल्पनिक जन्मों की कुंडलियाँ बनाईं।"],
+    ["S3", "उनमें से आधी से अधिक में भी यह स्थिति थी, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।"],
   ],
 };
 const answer = (language: string, sentences: readonly (readonly [string, string])[], extra = {}) =>
@@ -385,7 +389,7 @@ describe("the seven checks", () => {
     }
     for (const [from, to] of [
       ["लग्न से या", "लग्न से और"],
-      ["आधे से अधिक", "आधे"],
+      ["आधी से अधिक", "आधी"],
       ["लगभग आधी", "आधी"],
       ["दुर्लभ नहीं", "दुर्लभ"],
     ] as const) {

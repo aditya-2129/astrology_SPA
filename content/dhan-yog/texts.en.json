@@ -75,13 +75,13 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. About half of all charts have this, so it is a helpful sign, not a rare one."
+    "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. To see how common this is, we made charts for 10,000 invented births in India. About half of them had it too, so it is a helpful sign, not a rare one."
   },
   "dhan.second_lord_placed": {
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. More than half of all charts have this, so read it as a good base, not as something special."
+    "text": "The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. To see how common this is, we made charts for 10,000 invented births in India. More than half of them had it too, so read it as a good base, not as something special."
   },
   "care.eleventh_lord_weak": {
     "schema": 1,
@@ -177,7 +177,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. The texts differ here. One links this time with family, good speech and earning through words. Another speaks of hardship, and of dark things that we leave out. Read it calmly, as a theme and not as a verdict."
+    "text": "From about {from} to {to} runs the {period} of {planet}, which rules your house of savings. The texts differ here. One links this time with family, good speech and earning through words. Another sees it as a difficult time. Read it calmly, as a theme and not as a verdict."
   },
   "period.fortune": {
     "schema": 1,
@@ -1020,7 +1020,7 @@
     "schema": 1,
     "kind": "interpretation",
     "language": "en",
-    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is the Sun: remedies, wool, metal and public service. This is one of several old methods, and no advice to choose or change a job."
+    "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is the Sun: pharmacy, wool, metal and public service. This is one of several old methods, and no advice to choose or change a job."
   },
   "work.kind_moon": {
     "schema": 1,

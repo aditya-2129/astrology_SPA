@@ -1969,24 +1969,24 @@
     }
   },
   "dhan.eleventh_lord_placed/en": {
-    "words": "7450d0fa69b18581879da38a5cea9dd11b8c2133d0a83c29ec4446256a6d49d3",
+    "words": "45e4ba251013cbf5338b6afa75f7dfc3ec1e85e248e827908dd94e848404d195",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Second check: the verse on weak lords also names combustion. It now holds this statement back. Checked again and passed.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
   "dhan.second_lord_placed/en": {
-    "words": "46d85f2d45a1f82bf87cb7c4f71a65b64a60aca9ca5b2955b4369bd06e66c44a",
+    "words": "102ab3aabb87b15519978f2f6be41e0d3f173ac95ee1de2ea6226f97dd19f04f",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
@@ -2156,13 +2156,13 @@
     }
   },
   "period.second/en": {
-    "words": "038d7549723865f47af158824eda7b660cd9c7b76f8dae92fdbcfdc34f5bc98d",
+    "words": "d7248d0b6c19921d7201256c92e1b487fbb3c50a35e6b660e870443b76bbc14d",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 2.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
@@ -3542,13 +3542,13 @@
     }
   },
   "work.kind_sun/en": {
-    "words": "d1a50696d89431512234639b784d4265fc245688c380ac32e513c32ebaf58e2f",
+    "words": "73d446a0a06aafd652739c53595c4e840c7829cb730aec1b944e06d15c64bdb9",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
@@ -4169,24 +4169,24 @@
     }
   },
   "dhan.eleventh_lord_placed/hi": {
-    "words": "d60ac4d506a76a17dee771bad45e4b16ff29c70a500a7df4f75064815d9fb4aa",
+    "words": "a9743471fff7eba64aa243dd377cb02573f41d456ddf9b5856a01ee6e785ffb6",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Second check: the verse on weak lords also names combustion. It now holds this statement back. Checked again and passed.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
   "dhan.second_lord_placed/hi": {
-    "words": "0b35be4265977caa48e049de6286ee5eb02fad804e10ee689354357ca76c0299",
+    "words": "9a925615a64f907a2fbe0e2e0cc716c0688b9fbeecd57bd27fb1245d333844d4",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
@@ -4356,13 +4356,13 @@
     }
   },
   "period.second/hi": {
-    "words": "2d9e875d26e45ccd52a3f40b55a6bb23b1953abd8d9a2da92e025c0b4f3fcbeb",
+    "words": "6539374a86ab999c8d3b244b6355471f587ac031fad1f20fb6cf5e2aa1bde60b",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-25",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 2.",
+      "note": "New words after the audit of the project. Read by a separate AI agent, and passed every point that applies.",
       "share": null
     }
   },
