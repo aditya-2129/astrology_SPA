@@ -69,11 +69,24 @@ Groq's free model `openai/gpt-oss-120b` compared English with Hindi. It got gene
 
 ## Tests
 
-TEST_PART
+25 December 2026, on Windows, with made-up births and simulated answers:
+
+- `npm.cmd run check` passed: lint, types, 1,578 tests in 113 files, infrastructure plan, Function packaging, build, and 66 browser tests of the built app on a phone size, a desktop size and the local hosted sign-in.
+- **Browser tests in development mode:** 62 passed and 2 failed, and 2 more did not run after these. Both failures were one test that still expected the 31 rules of the first set. It was corrected for the larger set, and it passes on the built app. GitHub then ran everything, also in development mode, for [pull request 17](https://github.com/aditya-2129/astrology_SPA/pull/17), and all passed.
+- 6,000 made-up charts with missing or uncertain findings gave no wrong certainty.
 
 ## Appwrite
 
-APPWRITE_PART
+Steps S1 to S4 of the plan ran on `arthaveda-dev` on 25 December 2026, with `scripts/second-set-hosted.ts`. It took about six minutes.
+
+| Step | Result                                                                                                                                                                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1   | 362 parts of the project as expected. The two Functions wait for a later deployment. 141 entries approved, 8 checked by AI                                                                                                                                     |
+| S2   | Under a made-up name, in full size, all passed: import and import again, approve and publish by a made-up person, read back every word in both languages, strangers cannot read or list it, publish a second release and go back. 4,654 reads and 1,741 writes |
+| S3   | All 1,174 test rows removed, none left. Every count was the same as before                                                                                                                                                                                     |
+| S4   | 434 entries added as **checked by AI**. A second import added none. Still 141 approved. **Nothing is published**                                                                                                                                               |
+
+There are now 171 rows with rules and 412 with texts. No customer, order or setting changed. To undo S4: withdraw the entries, or delete exactly these rows while no release uses them.
 
 ## Not proven
 
