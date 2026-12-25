@@ -112,7 +112,10 @@ function expectSound(w: World, sender: SimulatedSender) {
         w.rows(t as "jobs"),
       ),
     ),
-  ].join("\n");
+  ]
+    .join("\n")
+    // Any four digits stand in some random ID by chance.
+    .replace(/[0-9a-f]{16,}/g, "(id)");
   for (const value of PRIVATE) expect(text).not.toContain(value);
 }
 
