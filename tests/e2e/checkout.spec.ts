@@ -278,6 +278,11 @@ test("asks for the right town, a close time and the right clock, by keyboard (E)
   // Another text is another question.
   await place.fill("Aurangabadd");
   await expect(matches).toHaveCount(0);
+  // A small mistake still finds it, and again nothing is chosen for the customer.
+  await button(page, "Find town").click();
+  await expect(matches.getByRole("radio")).not.toHaveCount(0);
+  for (const radio of await matches.getByRole("radio").all()) await expect(radio).not.toBeChecked();
+  await place.fill("Qwrtzplk");
   await button(page, "Find town").click();
   await expect(page.getByText("We found no town with this name.")).toBeVisible();
 

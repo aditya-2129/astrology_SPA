@@ -35,17 +35,17 @@
 
 ## Open
 
-| ID  | Risk                                                                                                                                                                               | Before               |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| O1  | Real answers were compared for seven made-up births. For others, a difference holds the order and does not make a wrong report                                                     | Live use             |
-| O2  | Old clocks can be wrong in the public time zone data. Known weak places and years wait for a person. Others may exist                                                              | Known limit          |
-| O3  | Correcting details and confirming offsets has no screen and no second pair of eyes                                                                                                 | Phase 18             |
-| O4  | The town search and the birth check have no limit on the number of requests                                                                                                        | Real customers       |
-| O5  | Points and strengths have few parts that can be compared. All points are recalculated, but only two of the six parts of the strengths are                                          | Known limit          |
-| O6  | A customer can press the wrong town or call a rough time exact. The review step shows both again                                                                                   | Known limit          |
-| O9  | Around the polar circle a slightly different formula could hold an order after up to ₹0.30 was spent. It would never be delivered wrong. The list has 30 towns beyond 66.5 degrees | Known limit          |
-| O10 | The version number of our result format is still 1, although the review changed some marks. It must go up with every change once lasting orders exist                              | Live use             |
-| O7  | The data key opens names, numbers, birth details and answers alike                                                                                                                 | Known since Phase 05 |
-| O8  | Whether Appwrite's Node has the same time zone data is unknown. The engine refuses to calculate if not                                                                             | Deployment           |
+| ID  | Risk                                                                                                                                                                                             | Before               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| O1  | Real answers were compared for seven made-up births and [one real one](verification.md#one-real-report-for-the-owner). For others, a difference holds the order and does not make a wrong report | Live use             |
+| O2  | Old clocks can be wrong in the public time zone data. Known weak places and years wait for a person. Others may exist                                                                            | Known limit          |
+| O3  | Correcting details and confirming offsets has no screen and no second pair of eyes                                                                                                               | Phase 18             |
+| O4  | The town search and the birth check have no limit on the number of requests                                                                                                                      | Real customers       |
+| O5  | Points and strengths have few parts that can be compared. All points are recalculated, but only two of the six parts of the strengths are                                                        | Known limit          |
+| O6  | A customer can press the wrong town or call a rough time exact. The review step shows both again                                                                                                 | Known limit          |
+| O9  | Around the polar circle a slightly different formula could hold an order after up to ₹0.30 was spent. It would never be delivered wrong. The list has 30 towns beyond 66.5 degrees               | Known limit          |
+| O10 | The version number of our result format is still 1, although the review changed some marks. It must go up with every change once lasting orders exist                                            | Live use             |
+| O7  | The data key opens names, numbers, birth details and answers alike                                                                                                                               | Known since Phase 05 |
+| O8  | Whether Appwrite's Node has the same time zone data is unknown. The engine refuses to calculate if not                                                                                           | Deployment           |
 
 The open risks of [Phase 07](../phase-07/security-review.md#open) stay.

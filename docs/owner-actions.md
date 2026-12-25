@@ -29,7 +29,7 @@ Open risks: [security review](phase-07/security-review.md#open).
 
 ## Later: Phase 08
 
-Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/verification.md#second-live-test) of 25 December 2026, about 10:50 in India. We counted at most ₹2.30 at list prices without GST. Nothing else is needed now. Open risks: [security review](phase-08/security-review.md#open).
+Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/verification.md#second-live-test) of 25 December 2026, about 10:50 in India. We counted at most ₹2.30 at list prices without GST. The same page shows [your own real report](phase-08/verification.md#one-real-report-for-the-owner) of that day, about 19:56 in India, at most ₹1.20. That report and its saved answers are only on your computer, in `dist`: copy the report elsewhere if you want to keep it. Nothing else is needed now. Open risks: [security review](phase-08/security-review.md#open).
 
 ## Later: Phase 09
 

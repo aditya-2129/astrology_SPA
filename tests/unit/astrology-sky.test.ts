@@ -7,6 +7,9 @@ import {
   AstrologyError,
   DHAN_YOG_PLAN,
   buildResult,
+  buildRequest,
+  createSimulatedSender,
+  isCombust,
   outlookPeriods,
   sourceVersion,
   type DashaPeriod,
@@ -54,6 +57,44 @@ describe("our own sky", () => {
     const sky = skyAt(Date.parse(REFERENCE.get("R1")!.utc));
     expect(PLANETS.filter((p) => sky[p].speed < 0)).toEqual(["Mercury", "Saturn", "Rahu", "Ketu"]);
     expect(degreesApart(sky.Rahu.degree, sky.Ketu.degree)).toBeCloseTo(180, 9);
+  });
+});
+
+/** The planets that an answer calls combust, and those that our limits for made-up answers would. */
+const combustIn = ({ planets }: Positions) => {
+  const sun = planets.find((p) => p.planet === "Sun")!.degree;
+  return {
+    said: planets.filter((p) => p.combust).map((p) => p.planet),
+    ours: planets
+      .filter((p) => isCombust(p.planet, p.degree, sun, p.retrograde))
+      .map((p) => p.planet),
+  };
+};
+
+describe("planets too close to the Sun", () => {
+  it("has a limit for each planet, smaller for Mercury and Venus when they move backwards", () => {
+    expect(isCombust("Mars", 16.9, 0, false)).toBe(true);
+    expect(isCombust("Mars", 17.1, 0, false)).toBe(false);
+    expect(isCombust("Saturn", 350, 4, false)).toBe(true);
+    expect([false, true].map((back) => isCombust("Mercury", 13, 0, back))).toEqual([true, false]);
+    expect([false, true].map((back) => isCombust("Venus", 9, 0, back))).toEqual([true, false]);
+    for (const planet of ["Sun", "Rahu", "Ketu"] as const) {
+      expect(isCombust(planet, 1, 1, false)).toBe(false);
+    }
+  });
+
+  it("is said by simulated answers too, as real ones do", async () => {
+    const birth = {
+      ...{ year: 1995, month: 12, day: 21, hour: 22, minute: 45 },
+      ...{ latitude: -33.87, longitude: 151.21, timezone: 11 },
+    };
+    const question = { kind: "birth", birth } as const;
+    const { body } = await createSimulatedSender().send(
+      buildRequest("planets", question),
+      new AbortController().signal,
+    );
+    const positions = OPERATIONS.planets.check(JSON.parse(body!), new AnswerReader()) as Positions;
+    expect(combustIn(positions).said).toEqual(["Moon", "Mars", "Jupiter"]);
   });
 });
 
@@ -194,6 +235,8 @@ describe.runIf(existsSync(MORE))("the real answers of the second live test", () 
       // Only the verdict, never a paid value, may appear in a message.
       expect(apart.every((a) => a < 0.002)).toBe(true);
       expect(degreesApart(planets.ascendant.degree, ascendantDegree(birth)) < 0.005).toBe(true);
+      const { said, ours } = combustIn(planets);
+      expect(said.join() === ours.join()).toBe(true);
     });
   });
 
@@ -255,6 +298,8 @@ describe.runIf(existsSync(SAVED))("the saved real answers", () => {
     const apart = planets.planets.map((p) => degreesApart(p.degree, sky[p.planet].degree));
     // A paid value itself must never appear in a message, so only the verdict is compared.
     expect(apart.every((a) => a < 0.001)).toBe(true);
+    const { said, ours } = combustIn(planets);
+    expect(said.join() === ours.join()).toBe(true);
     for (const key of ["shadbala", "sarvashtak", "bhavabala", "major_vdasha"] as const) {
       expect(() => mustFit(key, read(key, key), { birth, planets }), key).not.toThrow();
     }

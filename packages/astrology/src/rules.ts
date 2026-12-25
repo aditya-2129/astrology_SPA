@@ -139,6 +139,24 @@ const EXALTED: Partial<Record<Planet, number>> = {
 export const exaltationStrength = (planet: Planet, degree: number) =>
   degreesApart(degree, (EXALTED[planet]! + 180) % 360) / 3;
 
+/** Closer to the Sun than this, a planet cannot be seen. The second value is for moving backwards. */
+const COMBUST_WITHIN: Readonly<Partial<Record<Planet, readonly [number, number]>>> = {
+  Moon: [12, 12],
+  Mars: [17, 17],
+  Mercury: [14, 12],
+  Jupiter: [11, 11],
+  Venus: [10, 8],
+  Saturn: [15, 15],
+};
+/**
+ * The usual limits, for simulated answers only. AstrologyAPI does not publish its own, so a real
+ * answer is taken as it is and never compared with this.
+ */
+export function isCombust(planet: Planet, degree: number, sun: number, backwards: boolean) {
+  const limits = COMBUST_WITHIN[planet];
+  return limits !== undefined && degreesApart(degree, sun) < limits[backwards ? 1 : 0];
+}
+
 const NATURAL_ORDER: readonly Planet[] = [
   "Saturn",
   "Mars",

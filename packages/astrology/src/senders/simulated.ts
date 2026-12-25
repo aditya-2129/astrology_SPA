@@ -12,6 +12,7 @@ import {
   ashtakavargaOf,
   dividedSign,
   exaltationStrength,
+  isCombust,
   naturalStrength,
   signIndex,
   type DividedChart,
@@ -282,7 +283,7 @@ function answerFor({ path, body }: ProviderRequest): unknown {
           nakshatraLord: star.lord,
           nakshatra_pad: star.pada,
           house: ((SIGNS.indexOf(sign) - SIGNS.indexOf(ascendant) + 12) % 12) + 1,
-          is_planet_set: false,
+          is_planet_set: !isPoint && isCombust(planet, degree, degrees.Sun, speeds[planet] < 0),
           planet_awastha: isPoint ? "--" : "Yuva",
         };
       });

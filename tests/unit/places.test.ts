@@ -58,6 +58,36 @@ describe("finding a birthplace (P)", () => {
     expect(findTowns("New York")[0]!.country).toBe("US");
   });
 
+  it.each([
+    ["Tiruwannamalai", "Tiruvannamalai, Tiruvannamalai district, Tamil Nadu, India"],
+    ["Kolhapoor", "Kolhapur, Kolhapur district, Maharashtra, India"],
+    ["Zansi", "Jhansi, Jhansi district, Uttar Pradesh, India"],
+    ["Lukhnow", "Lucknow, Lucknow district, Uttar Pradesh, India"],
+    ["Vijaywada", "Vijayawada, NTR, Andhra Pradesh, India"],
+    ["Banglore", "Bengaluru, Bangalore Urban, Karnataka, India"],
+    ["Kanpru", "Kanpur, Kanpur district, Uttar Pradesh, India"],
+    ["Aurangabad, Maharashta", "Aurangabad, Aurangabad district, Maharashtra, India"],
+  ])("understands the spelling %s", (typed, label) => {
+    expect(labels(typed)[0]).toBe(label);
+  });
+
+  it("offers other spellings after the exact ones, and never a second time", () => {
+    // An old name of Himatnagar, and nearly that of the much larger Ahmednagar.
+    expect(findTowns("Ahmadnagar").map((t) => t.name)).toEqual(
+      expect.arrayContaining(["Himatnagar", "Ahilyanagar"]),
+    );
+    for (const typed of ["Wardha", "Kanpur", "Nashik", "Aurangabad"]) {
+      const found = findTowns(typed);
+      expect(found[0]!.name).toBe(typed);
+      expect(new Set(found.map((t) => t.id)).size).toBe(found.length);
+    }
+    // A name that is right gets no guesses.
+    expect(labels("Kolhapur")).toEqual(["Kolhapur, Kolhapur district, Maharashtra, India"]);
+    // Neither do short words or another state.
+    expect(findTowns("Pnue")).toEqual([]);
+    expect(findTowns("Kolhapoor, Bihar")).toEqual([]);
+  });
+
   it.each(["", " ", "a", ",", "411001", "9000000001", "|", "\t", "x".repeat(81), ".*", "zzzzzz"])(
     "finds nothing for %j",
     (typed) => expect(findTowns(typed)).toEqual([]),
