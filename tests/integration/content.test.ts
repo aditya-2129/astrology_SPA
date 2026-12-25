@@ -245,6 +245,53 @@ describe("two people, and lost answers", () => {
     expect(await adminOn(store).history()).toHaveLength(1);
   });
 
+  /** Loses the answer of every commit it is told to, and writes dates as Appwrite does. */
+  const likeAppwrite = (store: RowStore, lost: (n: number) => "after" | "before" | null) => {
+    let n = 0;
+    const dated = <T extends object>(row: T): T =>
+      JSON.parse(JSON.stringify(row).replace(/(T\d\d:\d\d:\d\d\.\d{3})Z"/g, '$1+00:00"')) as T;
+    const like: RowStore = {
+      get: async (table, id) => {
+        const row = await store.get(table, id);
+        return row && dated(row);
+      },
+      list: async (table, query) => (await store.list(table, query)).map(dated),
+      async commit(operations) {
+        const when = lost((n += 1));
+        if (when !== "before") await store.commit(operations);
+        if (when) throw new StoreError("unknown_outcome", "injected");
+      },
+    };
+    return like;
+  };
+
+  it("imports and approves everything once when answers are lost", async () => {
+    for (const [saved, open] of [
+      ["after", null],
+      [null, "before"],
+    ] as const) {
+      const store = newStore();
+      const every = likeAppwrite(store, (n) => (n % 2 === 1 ? (saved ?? open) : null));
+      const { importer } = contentOf(every);
+      const items = firstContent();
+      expect((await importer.importItems(items)).added).toHaveLength(items.length);
+      expect(await importer.importItems(items)).toMatchObject({ added: [], withdrawn: [] });
+      expect(await contentOf(store).owner.listItems()).toHaveLength(items.length);
+    }
+    // An approval that was saved is not reported as unclear.
+    const store = newStore();
+    await contentOf(store).importer.importItems(firstContent());
+    const { owner } = contentOf(likeAppwrite(store, () => "after"));
+    await approveAll(owner);
+    expect((await owner.listItems()).every((item) => item.status === "approved")).toBe(true);
+    // One that was not saved is.
+    const other = newStore();
+    await contentOf(other).importer.importItems(firstContent());
+    await expect(
+      approveAll(contentOf(likeAppwrite(other, () => "before")).owner),
+    ).rejects.toMatchObject({ code: "unknown_outcome" });
+  });
+
   it("lets one of an approval and a withdrawal through", async () => {
     const store = newStore();
     await contentOf(store).importer.importItems(firstContent());

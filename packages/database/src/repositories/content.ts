@@ -158,6 +158,8 @@ function settingsRow(
 
 const textOrNull = (value: unknown) =>
   value === undefined || value === null ? null : String(value);
+/** Appwrite writes "+00:00" where we write "Z". Only one form can be compared with what was sent. */
+const dateOrNull = (value: unknown) => (value ? new Date(String(value)).toISOString() : null);
 
 /**
  * Reads one row back. A changed row throws. Words that today's checks refuse do not: otherwise a
@@ -201,11 +203,11 @@ function toItem(table: ContentTable, row: Row): ContentItem {
     status: row.status as ContentStatus,
     checksum,
     check,
-    checkedAt: textOrNull(row.checkedAt),
+    checkedAt: dateOrNull(row.checkedAt),
     approvedBy: textOrNull(row.approvedBy),
-    approvedAt: textOrNull(row.approvedAt),
+    approvedAt: dateOrNull(row.approvedAt),
     ownerNote: textOrNull(row.ownerNote),
-    withdrawnAt: textOrNull(row.withdrawnAt),
+    withdrawnAt: dateOrNull(row.withdrawnAt),
     withdrawReason: textOrNull(row.withdrawReason) as WithdrawReason | null,
     rev: Number(row.rev),
     isUsable,
@@ -438,14 +440,28 @@ export function createContentRepository(deps: {
     }
     // Several transactions, each whole. A repeated import adds only what is missing.
     for (let at = 0; at < operations.length; at += MAX_CONTENT_CHANGES) {
-      try {
-        await store.commit(operations.slice(at, at + MAX_CONTENT_CHANGES));
-      } catch (error) {
-        if (isStoreError(error) && error.code === "conflict") throw stale();
-        throw error;
-      }
+      await createAll(operations.slice(at, at + MAX_CONTENT_CHANGES));
     }
     return { added, unchanged, withdrawn };
+  }
+
+  /** One transaction. After a lost answer, one of its rows tells whether all of them are there. */
+  async function createAll(operations: readonly RowOperation[]): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await store.commit(operations);
+      } catch (error) {
+        if (!isStoreError(error)) throw error;
+        if (error.code !== "conflict" && error.code !== "unknown_outcome") throw error;
+        // A conflict on the first try is somebody else's import. Later it can be our own.
+        const [first] = operations as [RowOperation & { kind: "create" }];
+        const mine = error.code === "unknown_outcome" || attempt > 1;
+        const saved = mine ? await store.get(first.table, first.rowId) : null;
+        if (saved?.checksum === first.data.checksum) return;
+        if (error.code === "conflict") throw stale();
+        if (attempt >= MAX_ATTEMPTS) throw error;
+      }
+    }
   }
 
   async function getItem(id: string): Promise<ContentItem> {
