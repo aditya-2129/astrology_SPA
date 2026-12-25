@@ -25,7 +25,7 @@ import { Refusal } from "./admin-hosted-local-server.ts";
 import { CALCULATION_TABLES } from "./astrology-hosted-checks.ts";
 import { CONTENT_TABLES, runFullSizeChecks } from "./content-hosted-checks.ts";
 import { openHostedSession, patiently, reportFailure } from "./hosted-session.ts";
-import { readRecord, readSecondSet, unreadKeys } from "./second-set-reading.ts";
+import { readRecord, readSecondSet, unreadKeys } from "./ai-writing-second-set.ts";
 
 const DIST = resolve(import.meta.dirname, "../dist");
 const ROWS = resolve(DIST, "second-set-hosted-rows.jsonl");
@@ -35,14 +35,16 @@ async function main(): Promise<void> {
   const flags = process.argv.slice(2).join(" ");
   if (!["--look", "--hosted --from-env", "--clean-up"].includes(flags)) {
     throw new Refusal(
-      "Use exactly: node scripts/second-set-hosted.ts --look, or --hosted --from-env",
+      "Use exactly: node scripts/second-set-hosted.ts --look, --hosted --from-env, or --clean-up",
     );
   }
   const content = readContentFiles();
   mkdirSync(DIST, { recursive: true });
   const { cli, clients, rows, look, cleanUp } = await openHostedSession(ROWS, CALCULATION_TABLES);
   if (flags === "--clean-up") {
-    console.log(`Removed the noted rows: ${JSON.stringify(await cleanUp())}`);
+    const { removed, left } = await cleanUp();
+    console.log(`Noted rows removed: ${removed}, left: ${left}`);
+    if (left > 0) process.exitCode = 1;
     return;
   }
   const importer = createContentRepository({

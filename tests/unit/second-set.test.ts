@@ -37,7 +37,7 @@ import {
   readSecondSet,
   secondSetList,
   unreadKeys,
-} from "../../scripts/second-set-reading.ts";
+} from "../../scripts/ai-writing-second-set.ts";
 
 const release = firstRelease();
 const read = (

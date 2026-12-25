@@ -325,11 +325,17 @@ describe("withdrawing", () => {
       },
     ]);
     expect((await use()).data.orders).toBe(2);
-    const needed = cardOf(await list(owner), "frame.about").hi[0]!;
-    const asked = await owner.call("GET content/items/[id]/use", {
-      path: `content/items/${needed.id}/use`,
-    });
-    expect(asked.data).toEqual({ orders: 2, stopsOrders: true });
+    // The second set's sentence about cancelled results stops orders too, once it is in use.
+    const cards = await list(owner);
+    for (const needed of [
+      cardOf(cards, "frame.about").hi[0]!,
+      cardOf(cards, "frame.cancelled").en[0]!,
+    ]) {
+      const asked = await owner.call("GET content/items/[id]/use", {
+        path: `content/items/${needed.id}/use`,
+      });
+      expect(asked.data).toEqual({ orders: 2, stopsOrders: true });
+    }
     const [rule] = await createContentRepository({
       store: scopedStore(f.store, "content_reader"),
       set: DHAN_YOG_CONTENT,
