@@ -71,7 +71,7 @@ GPT-OSS 120B read our general texts in English and Hindi, eight at a time.
 
 ## Final local run
 
-`npm.cmd run check` on 25 December 2026, with a fresh build: formatting, types, **1,547 unit and integration tests** and **66 production browser tests** passed. In development mode **60 browser tests** passed (30 phone, 30 desktop).
+`npm.cmd run check` on 25 December 2026, with a fresh build: formatting, types, **1,550 unit and integration tests** and **66 production browser tests** passed. In development mode **60 browser tests** passed (30 phone, 30 desktop). Three tests came with the last fix, after the browser runs. That fix is only in the workshop, which the website cannot reach; GitHub ran everything again.
 
 **A false pass was found on the way.** An earlier start of `tests/build.mjs` without npm built nothing and checked an old build. Two browser tests failed because of it and showed the mistake. The script now refuses to start that way.
 

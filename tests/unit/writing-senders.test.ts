@@ -264,6 +264,24 @@ describe("what comes back", () => {
     expect(await outcome(sender, GROQ)).toBe("quota");
   });
 
+  it.each(["hangs", "breaks off", "is too long"])(
+    "sees a sign of cost at the start of a refusal that %s",
+    async (how) => {
+      const start = new TextEncoder().encode('{"error":{"message":"paid_tier spending cap');
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (how === "hangs") return new Promise(() => undefined);
+          if (how === "breaks off") return controller.error(new Error("reset"));
+          controller.enqueue(new Uint8Array(400_000).fill(32));
+        },
+        start: (controller) => controller.enqueue(start),
+      });
+      const fetch = async () => new Response(body, { status: 429 });
+      const sender = createGroqSender({ key: KEY, fetch, refusalMs: 50 });
+      expect(await outcome(sender, GROQ)).toBe("billing");
+    },
+  );
+
   it("does not take our own house of spending for a sign of cost", async () => {
     const error = {
       message: "Failed to generate JSON.",

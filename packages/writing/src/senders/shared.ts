@@ -63,7 +63,7 @@ export const count = (value: unknown): number | null =>
  * say nothing about money, so links and Google's fixed sentence are taken out before looking.
  */
 const speaksOfMoney = (body: string): boolean =>
-  /billing|prepay|prepaid|credit|payment|paid.?tier|spend(?:ing)?[ _-]?(?:cap|limit)/i.test(
+  /billing|prepay|prepaid|credit|payment|paid.?tier|monthly spend|spend(?:ing)?[ _-]?(?:cap|limit)/i.test(
     body
       // Groq repeats what the model wrote here, and our texts speak of spending.
       .replace(/"failed_generation"\s*:\s*"(?:[^"\\]|\\.)*"/g, " ")
@@ -85,10 +85,13 @@ function failureOf(status: number, body: string): AiFailure {
 const emptyAfter = (ms: number) =>
   new Promise<string>((resolve) => void setTimeout(() => resolve(""), ms).unref());
 
-/** Null when the answer is larger than we take. */
-async function readAtMost(response: Response, limit: number): Promise<string | null> {
+/** Null when the answer is larger than we take. `chunks` holds what has come so far. */
+async function readAtMost(
+  response: Response,
+  limit: number,
+  chunks: Uint8Array[],
+): Promise<string | null> {
   if (!response.body) return "";
-  const chunks: Uint8Array[] = [];
   let size = 0;
   // Leaving the loop early also closes the connection.
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
@@ -158,8 +161,11 @@ export function createSender(form: ProviderForm, options: LiveOptions): AiSender
     }
     const requestsADay = form.requestsADay(response.headers);
     let answer: string | null;
+    // A sign of cost counts also when the rest of a refusal never comes.
+    const chunks: Uint8Array[] = [];
+    const soFar = () => Buffer.concat(chunks).toString("utf8");
     try {
-      const reading = readAtMost(response, MAX_ANSWER_BYTES);
+      const reading = readAtMost(response, MAX_ANSWER_BYTES, chunks);
       // A refusal whose text never ends must not turn into "lost".
       answer =
         response.status === 200
@@ -167,10 +173,10 @@ export function createSender(form: ProviderForm, options: LiveOptions): AiSender
           : await Promise.race([reading, emptyAfter(options.refusalMs ?? 5_000)]);
     } catch {
       // A refusal stays what its status says, also when its text breaks off. A 429 must stop us.
-      if (response.status !== 200) throw failureOf(response.status, "");
+      if (response.status !== 200) throw failureOf(response.status, soFar());
       throw new AiFailure("lost");
     }
-    if (response.status !== 200) throw failureOf(response.status, answer ?? "");
+    if (response.status !== 200) throw failureOf(response.status, answer || soFar());
     if (answer === null) throw new AiFailure("answer_unusable", "too_large");
 
     try {

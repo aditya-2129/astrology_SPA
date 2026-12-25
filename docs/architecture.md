@@ -105,5 +105,5 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - An answer is data from a stranger. Seven checks in plain code refuse a chapter when a word of a statement is added, left out or repeated. They cannot see the same words in another order, so an AI text never goes to a customer on their word alone.
 - The connections that can really send are the separate entry `@arthaveda/writing/live`, used by `scripts/ai-writing.ts` only. The list of free models and the highest limits stand in code. `content/writing/settings.json` can only go lower.
 - The approved list has 55 numbered places in the operator's home folder. A place is taken before its request leaves. Any sign of billing stops both providers until the owner decides.
-- The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code reads that switch.
+- The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
 - No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).
