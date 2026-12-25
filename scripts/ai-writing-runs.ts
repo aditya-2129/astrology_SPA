@@ -250,7 +250,9 @@ export async function runList(input: RunInput): Promise<RunEnd> {
         const isAgain = history.length > 0;
         const no = isAgain ? list.reserve[line.model].find((n) => !known.has(n)) : line.no;
         const before = history.at(-1)?.outcome ?? "lost";
-        if (history.length > 1 || no === undefined || before === "billing") {
+        // A provider that was down did not work on it. A later run may ask, from the reserve only.
+        const tries = history.filter((p) => p.outcome !== "unavailable").length;
+        if (tries > 1 || no === undefined || before === "billing") {
           say(`${line.id}: left without a usable answer`);
           isPartly = true;
           break;

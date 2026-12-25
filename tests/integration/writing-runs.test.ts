@@ -192,6 +192,18 @@ describe("when something goes wrong", () => {
     expect(of("openai/gpt-oss-120b")).toBe(1);
   });
 
+  it("a provider that was down may be asked by a later run, from the reserve only", async () => {
+    const fault: Fault = (r) => (r.model === "gemini-3.8-flash" ? "unavailable" : undefined);
+    for (let day = 0; day < 6; day += 1) await run({ steps: ["L1"], fault });
+    // Its own place and the three of the reserve.
+    expect(of("gemini-3.8-flash")).toBe(4);
+    rmSync(places(), { recursive: true });
+    sent = [];
+    await run({ steps: ["L1"], fault });
+    expect(await run({ steps: ["L1"] })).toBe("complete");
+    expect(of("gemini-3.8-flash")).toBe(3);
+  });
+
   it("a refused key, a wrong request and a withdrawn model stop the provider at once", async () => {
     for (const code of ["refused", "bad_request", "model_gone"] as const) {
       rmSync(places(), { recursive: true, force: true });

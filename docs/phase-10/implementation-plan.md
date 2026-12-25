@@ -208,16 +208,16 @@ India's [rules on labels](https://www.nishithdesai.com/research-and-articles/hot
 
 The approved list has numbered places, kept as files in your user folder, outside the project. A place is taken **before** the request is sent, and each can be taken only once. So two runs at the same moment cannot take the same number, and a stopped run still counts.
 
-| Case                                                                | What happens                                                           |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| No answer in 60 seconds, connection lost                            | Counts as used. One more try, only from the reserve                    |
-| Answer is cut off, not JSON, wrong form                             | Refused and counted in the results. One more try from the reserve      |
-| 429, quota used up                                                  | This provider stops for the day. **No other model, no other provider** |
-| 402, any answer about billing, or a daily limit from Groq above 100 | **Everything stops at once** and stays stopped until you decide        |
-| 401, 403                                                            | This provider stops. The message names the key, never its value        |
-| 500, 503, provider down                                             | One more try after a minute, then this provider stops                  |
-| Model withdrawn or renamed                                          | Stops. Another model needs a change in code                            |
-| Limit of the approved list reached                                  | Refused before sending                                                 |
+| Case                                                                | What happens                                                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| No answer in 60 seconds, connection lost                            | Counts as used. One more try, only from the reserve                                                     |
+| Answer is cut off, not JSON, wrong form                             | Refused and counted in the results. One more try from the reserve                                       |
+| 429, quota used up                                                  | This provider stops for the day. **No other model, no other provider**                                  |
+| 402, any answer about billing, or a daily limit from Groq above 100 | **Everything stops at once** and stays stopped until you decide                                         |
+| 401, 403                                                            | This provider stops. The message names the key, never its value                                         |
+| 500, 503, provider down                                             | One more try after a minute, then this provider stops. A later run may try again, from the reserve only |
+| Model withdrawn or renamed                                          | Stops. Another model needs a change in code                                                             |
+| Limit of the approved list reached                                  | Refused before sending                                                                                  |
 
 In every case the approved text stays as it is, and no order notices.
 
