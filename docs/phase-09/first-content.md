@@ -1,0 +1,278 @@
+# Phase 09 | First rules, texts and glossary
+
+Drafts, 25 December 2026. Companion to [the plan](implementation-plan.md).
+
+**Status: draft. Written by AI. Not approved, not published, and not read by an astrologer or translator.** A second AI agent compared every rule with its verse and every Hindi text with the English on 25 December 2026, and its corrections are in. The full check of [the plan](implementation-plan.md#9-how-each-text-is-checked) follows in stage 4. The wording is our own. No sentence comes from a translation, a website or another report.
+
+## How to read this
+
+- **Source** gives chapter and verse. I read every verse listed here in Sanskrit on 25 December 2026. "Classical" in a text means "in the printed text we use", not "proven".
+- **How often** is measured: 10,000 random made-up births in India, 1950 to 2007, with our own astronomy.
+- "Lord" is the planet that rules the sign of a house. "Benefic" here means Jupiter, Venus, and Mercury when no malefic is in its sign. The Moon is left out, because the texts judge it by its light. "Malefic" means Sun, Mars, Saturn, Rahu and Ketu.
+- Aspects count whole signs: every planet the 7th, Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. Rahu and Ketu get none, because the texts disagree.
+
+### Editions
+
+| Code | Text                          | Where I read it                                                                                                                                       | Numbering                                 |
+| ---- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| BPHS | Brihat Parashara Hora Shastra | [97-chapter Sanskrit text](https://enjoylearningsanskrit.com/scriptures/parashara/chapter-41). Its English is unreliable, so only the Sanskrit counts | Other printed editions number differently |
+| BJ   | Brihat Jataka                 | [GRETIL](http://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_varAhamihira-bRhajjAtaka.htm). For checking only, not to ship   | GRETIL's                                  |
+| PD   | Phaladeepika                  | [Sanskrit in Bengali letters](https://www.ebanglalibrary.com/lessons/ফলদীপিকা-০৬/)                                                                    | Not compared with a printed edition       |
+| YS   | Yajnavalkya Smriti            | [GRETIL](http://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_yAjJavalkyasmRti.htm)                                           | GRETIL's                                  |
+
+**BPHS is weaker than its name.** It was first printed around 1905, editions differ a lot, and scholars doubt its age ([overview](https://en.wikipedia.org/wiki/Brihat_Parashara_Hora_Shastra), secondary). We say "a classical text", never "the sage Parashara proved".
+
+## 1. Wealth combinations
+
+| Rule                      | Condition                                                                                                                                                                                                                                              | Source                           | How often  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------- |
+| W1 `five_eleven`          | The 5th lord is in the 5th, and the 11th holds: for Venus Mars; Mercury: Moon, Mars, Jupiter; Sun: Saturn, Moon, Jupiter; Saturn: Sun, Moon; Jupiter: Mercury; Mars: Venus; Moon: Saturn                                                               | BPHS 41.2-8                      | 0.3%       |
+| W2 `own_ascendant`        | The ascendant lord is in the ascendant, joined or aspected by all of: for the Sun Mars, Jupiter; Moon: Mercury, Jupiter; Mars: Mercury, Venus, Saturn; Mercury: Saturn, Jupiter; Jupiter: Mercury, Mars; Venus: Saturn, Mercury; Saturn: Mars, Jupiter | BPHS 41.9-15                     | 0.6%       |
+| W3 `second_lord_placed`   | The 2nd lord is in house 1, 2, 4, 5, 7, 9 or 10                                                                                                                                                                                                        | BPHS 13.1-2                      | 59%        |
+| W4 `jupiter_second_lord`  | Jupiter is the 2nd lord, and is in the 2nd or with Mars                                                                                                                                                                                                | BPHS 13.3                        | 2.7%       |
+| W5 `second_in_eleventh`   | The 2nd lord is in the 11th                                                                                                                                                                                                                            | BPHS 24.23, 13.4 ¹               | 8%         |
+| W6 `eleventh_in_second`   | The 11th lord is in the 2nd                                                                                                                                                                                                                            | BPHS 24.122, 13.4 ¹              | 9%         |
+| W7 `second_eleventh_swap` | Both W5 and W6. Replaces them                                                                                                                                                                                                                          | BPHS 22.9 ²                      | 0.6%       |
+| W8 `eleventh_lord_placed` | The 11th lord is in house 1, 4, 5, 7, 9, 10 or 11, or exalted. Not shown when L1 applies, which is our own choice                                                                                                                                      | BPHS 22.2                        | 62%        |
+| W9 `khadga`               | The 2nd lord is in the 9th, the 9th lord in the 2nd, and the ascendant lord in 1, 4, 5, 7, 9 or 10. Replaces W3                                                                                                                                        | BPHS 36.25-26                    | 0.3%       |
+| W10 `lakshmi`             | The 9th lord is in 1, 4, 7 or 10 in its own or exaltation sign, and the ascendant lord is strong                                                                                                                                                       | BPHS 36.27-28 ³                  | Under 4.9% |
+| W11 `vasumat`             | Mercury, Jupiter and Venus are all in houses 3, 6, 10 or 11, counted from the ascendant or all from the Moon, and no malefic is with Mercury                                                                                                           | BJ 13.9, PD 6.19-20              | 2.8%       |
+| W12 `sunapha`             | Mars, Mercury, Jupiter, Venus or Saturn is in the 2nd sign from the Moon, and none in the 12th                                                                                                                                                         | BJ 13.3 and 13.5, PD 6.5-6       | 22%        |
+| W13 `durudhura`           | Such a planet is on both sides of the Moon                                                                                                                                                                                                             | BJ 13.3 and 13.6, PD 6.5 and 6.7 | 11%        |
+| W14 `ninth_in_eleventh`   | The 9th lord is in the 11th                                                                                                                                                                                                                            | BPHS 24.107                      | 8%         |
+
+¹ Verse 13.4 can be read in more than one way, so each rule stands on its own verse in chapter 24. ² The verse adds "after marriage". We leave that out: it is a prediction about a life event. The verse for W8 also names सूर्यांश, which we do not use. ³ Phaladeepika 6.21 defines the Lakshmi combination differently, with Venus too. The text says that sources differ.
+
+**W1** · A classical text names this pattern among its wealth combinations: the lord of your fifth house is in its own house, and the eleventh house, the house of gains, holds the planets the text asks for. It is rare. It describes a tradition, not a promise.
+एक शास्त्रीय ग्रंथ इस स्थिति को धन के योगों में गिनता है: आपके पाँचवें भाव का स्वामी अपने ही भाव में है, और लाभ के ग्यारहवें भाव में वे ग्रह हैं जिन्हें ग्रंथ बताता है। यह योग कम मिलता है। यह परंपरा की बात है, कोई वादा नहीं।
+
+**W2** · The lord of your ascendant is in the ascendant itself, and the planets that a classical text names for this case join it or look at it. The text links this pattern with wealth.
+आपके लग्न का स्वामी लग्न में ही है, और एक शास्त्रीय ग्रंथ इस स्थिति के लिए जिन ग्रहों को बताता है, वे उसके साथ हैं या उस पर दृष्टि डालते हैं। ग्रंथ इस स्थिति को धन से जोड़ता है।
+
+**W3** · The lord of your second house, the house of savings, stands in a house that a classical text calls helpful for wealth. More than half of all charts have this, so read it as a good base, not as something special.
+आपके दूसरे भाव, यानी संचित धन के भाव, का स्वामी ऐसे भाव में है जिसे एक शास्त्रीय ग्रंथ धन के लिए सहायक मानता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए इसे अच्छा आधार समझें, कोई विशेष योग नहीं।
+
+**W4** · Jupiter rules your second house and stands there or together with Mars. A classical text names exactly this as a sign of wealth.
+गुरु आपके दूसरे भाव का स्वामी है और उसी भाव में या मंगल के साथ है। एक शास्त्रीय ग्रंथ ठीक इसी स्थिति को धन का संकेत बताता है।
+
+**W5** · The lord of your second house, the house of savings, stands in the eleventh house, the house of gains. A classical text links this with gains of many kinds and with steady effort.
+आपके दूसरे भाव, यानी संचित धन के भाव, का स्वामी लाभ के ग्यारहवें भाव में है। एक शास्त्रीय ग्रंथ इसे कई प्रकार के लाभ और निरंतर परिश्रम से जोड़ता है।
+
+**W6** · The lord of your eleventh house, the house of gains, stands in the second house, the house of savings. A classical text links this with wealth and with a giving nature.
+आपके ग्यारहवें भाव, यानी लाभ के भाव, का स्वामी संचित धन के दूसरे भाव में है। एक शास्त्रीय ग्रंथ इसे धन और दानशील स्वभाव से जोड़ता है।
+
+**W7** · The lords of your second and eleventh houses have changed places, so savings and gains are linked in both directions. A classical text connects this exchange with good fortune. The verse also names a time, which we leave out. Few charts have it.
+आपके दूसरे और ग्यारहवें भाव के स्वामी एक-दूसरे के भाव में हैं, इसलिए संचित धन और लाभ दोनों ओर से जुड़े हैं। एक शास्त्रीय ग्रंथ इस राशि परिवर्तन को सौभाग्य से जोड़ता है। श्लोक एक समय भी बताता है, जिसे हम छोड़ देते हैं। यह कम कुंडलियों में मिलता है।
+
+**W8** · The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text, which links this with good gains. More than half of all charts have this, so it is a helpful sign, not a rare one.
+आपके ग्यारहवें भाव, यानी लाभ के भाव, का स्वामी एक शास्त्रीय ग्रंथ के नियम के अनुसार अच्छी स्थिति में है। ग्रंथ इसे अच्छे लाभ से जोड़ता है। यह आधे से अधिक कुंडलियों में मिलता है, इसलिए यह सहायक संकेत है, दुर्लभ नहीं।
+
+**W9** · The lords of your second and ninth houses have changed places, and the lord of your ascendant is well placed. A classical text calls this the Khadga combination and links it with wealth, good fortune and skill.
+आपके दूसरे और नौवें भाव के स्वामी एक-दूसरे के भाव में हैं, और लग्न का स्वामी अच्छी स्थिति में है। एक शास्त्रीय ग्रंथ इसे खड्ग योग कहता है और धन, सौभाग्य तथा कुशलता से जोड़ता है।
+
+**W10** · The lord of your ninth house, the house of fortune, is in a central house and in its own or its highest sign, and the lord of your ascendant is strong. One classical text calls this the Lakshmi combination and links it with wealth and good conduct. Another text defines this name differently.
+आपके नौवें भाव, यानी भाग्य के भाव, का स्वामी केंद्र में स्वराशि या उच्च राशि में है, और लग्न का स्वामी बलवान है। एक शास्त्रीय ग्रंथ इसे लक्ष्मी योग कहता है और धन तथा सदाचार से जोड़ता है। एक दूसरे ग्रंथ में इसी नाम की परिभाषा अलग है।
+
+**W11** · Mercury, Jupiter and Venus all stand in houses that are said to grow with time. Two classical texts link this with considerable wealth, and one of them calls it the Vasumat combination.
+बुध, गुरु और शुक्र तीनों ऐसे भावों में हैं जिन्हें समय के साथ बढ़ने वाला माना जाता है। दो शास्त्रीय ग्रंथ इसे पर्याप्त धन से जोड़ते हैं, और उनमें से एक इसे वसुमत् योग कहता है।
+
+**W12** · One or more of the planets from Mars to Saturn stand in the sign after your Moon, and none of them in the sign before it. Classical texts call this Sunapha and link it with wealth earned by one's own effort, and with good judgement.
+मंगल, बुध, गुरु, शुक्र और शनि में से एक या अधिक ग्रह आपके चंद्र से अगली राशि में हैं, और पिछली राशि में इनमें से कोई नहीं। शास्त्रीय ग्रंथ इसे सुनफा योग कहते हैं और अपने परिश्रम से कमाए धन तथा अच्छी समझ से जोड़ते हैं।
+
+**W13** · Planets from Mars to Saturn stand on both sides of your Moon. Classical texts call this Durudhura and link it with comfort, wealth and generosity.
+आपके चंद्र के दोनों ओर मंगल, बुध, गुरु, शुक्र या शनि में से ग्रह हैं। शास्त्रीय ग्रंथ इसे दुरुधरा योग कहते हैं और सुख, धन तथा उदारता से जोड़ते हैं।
+
+**W14** · The lord of your ninth house, the house of fortune, stands in the eleventh house, the house of gains. A classical text links this with regular gains and with respect for elders.
+आपके नौवें भाव, यानी भाग्य के भाव, का स्वामी लाभ के ग्यारहवें भाव में है। एक शास्त्रीय ग्रंथ इसे नियमित लाभ और बड़ों के प्रति सम्मान से जोड़ता है।
+
+## 2. Where care is needed
+
+| Rule                    | Condition                                                                                                                              | Source                  | How often |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------- |
+| L1 `eleventh_lord_weak` | The 11th lord is in its lowest sign, or in house 6, 8 or 12 with a malefic. The verse also names combustion. We do not use that part ⁴ | BPHS 22.11              | 18%       |
+| L2 `second_lord_away`   | The 2nd lord is in the 12th, or in the 6th without a benefic                                                                           | BPHS 13.2, 24.18, 24.24 | About 15% |
+| L3 `second_lord_eighth` | The 2nd lord is in the 8th. **Two verses of the same text disagree**                                                                   | BPHS 13.2 and 24.20     | 8%        |
+| L4 `mars_saturn_second` | Mars and Saturn are both in the 2nd, and Mercury does not aspect them                                                                  | BPHS 42.16-17           | 0.6%      |
+
+⁴ AstrologyAPI alone tells us what is combust. We cannot check it, so it may hold a statement back but never cause one.
+
+The verses for L1 ("never any gain") and L4 ("destroyers of wealth") are harsher than our texts. We soften them on purpose, and L1 says that we do not follow the verdict.
+
+**L1** · The lord of your eleventh house, the house of gains, is in a weak position. A classical text sees this as a difficult sign for gains, even with much effort. We do not read it as a verdict. It is a reason for patience, not for worry.
+आपके ग्यारहवें भाव, यानी लाभ के भाव, का स्वामी कमज़ोर स्थिति में है। एक शास्त्रीय ग्रंथ इसे बहुत परिश्रम के बाद भी लाभ के लिए कठिन संकेत मानता है। हम इसे अंतिम निर्णय नहीं मानते। यह धैर्य रखने की बात है, चिंता की नहीं।
+
+**L2** · The lord of your second house, the house of savings, stands in a place that a classical text connects with loss of savings. In this tradition it is a hint to look after savings with care.
+आपके दूसरे भाव, यानी संचित धन के भाव, का स्वामी ऐसे स्थान पर है जिसे एक शास्त्रीय ग्रंथ संचित धन की हानि से जोड़ता है। इस परंपरा में यह बचत पर ध्यान देने का संकेत है।
+
+**L3** · The lord of your second house stands in the eighth house. Here the classical text does not agree with itself: one verse speaks of losses, another of land and wealth. So we draw no conclusion from it.
+आपके दूसरे भाव का स्वामी आठवें भाव में है। यहाँ शास्त्रीय ग्रंथ के दो श्लोक आपस में मेल नहीं खाते: एक हानि की बात करता है, दूसरा भूमि और धन की। इसलिए हम इससे कोई निष्कर्ष नहीं निकालते।
+
+**L4** · Mars and Saturn stand together in your second house. A classical text sees this as a strain on savings. In this tradition it speaks for simple habits and a steady hand with money.
+आपके दूसरे भाव में मंगल और शनि साथ हैं। एक शास्त्रीय ग्रंथ इसे बचत पर दबाव मानता है। इस परंपरा में यह सादी आदतों और धन में संयम का संकेत है।
+
+## 3. Keeping money
+
+| Rule                     | Condition                                                                                                                     | Source                | How often |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------- | --------- |
+| K1 `twelfth_in_eleventh` | The 12th lord is in the 11th                                                                                                  | BPHS 24.143           | 9%        |
+| K2 `twelfth_in_twelfth`  | The 12th lord is in the 12th                                                                                                  | BPHS 24.144           | 8%        |
+| K3 `twelfth_in_second`   | The 12th lord is in the 2nd                                                                                                   | BPHS 24.134           | 8%        |
+| K4 `good_spending`       | The 12th lord is with a benefic, or in its own or exaltation sign, and a benefic is in the 12th. Replaces K2                  | BPHS 23.1-2           | 8%        |
+| K5 `points_keep`         | The 11th house has more Ashtakavarga points than the 10th, the 12th fewer than the 11th, and the ascendant more than the 12th | PD 24.38, BPHS 72.7-8 | 38%       |
+
+**K1** · The lord of your twelfth house, the house of spending, stands in the house of gains. A classical text says that part of what comes in tends to go out again.
+आपके बारहवें भाव, यानी व्यय के भाव, का स्वामी लाभ के भाव में है। एक शास्त्रीय ग्रंथ के अनुसार जो आता है उसका कुछ भाग अक्सर फिर खर्च हो जाता है।
+
+**K2** · The lord of your twelfth house, the house of spending, stands in its own house. A classical text links this with high spending. A simple plan for expenses fits well here.
+आपके बारहवें भाव, यानी व्यय के भाव, का स्वामी अपने ही भाव में है। एक शास्त्रीय ग्रंथ इसे अधिक खर्च से जोड़ता है। खर्च की एक सरल योजना यहाँ उपयोगी है।
+
+**K3** · The lord of your twelfth house stands in the house of savings. A classical text links this with spending on good causes and with kind speech.
+आपके बारहवें भाव का स्वामी संचित धन के भाव में है। एक शास्त्रीय ग्रंथ इसे अच्छे कामों पर खर्च और मधुर वाणी से जोड़ता है।
+
+**K4** · Your house of spending is supported by helpful planets. A classical text says that money then tends to be spent on good purposes.
+आपके व्यय के भाव को शुभ ग्रहों का सहारा है। एक शास्त्रीय ग्रंथ के अनुसार ऐसे में धन अक्सर अच्छे कामों पर खर्च होता है।
+
+**K5** · In the traditional point count (Ashtakavarga) your house of gains has more points than your houses of work and of spending, and your ascendant has more than your house of spending. Two classical texts link this pattern with enjoying what one earns.
+पारंपरिक अंक गणना (अष्टकवर्ग) में आपके लाभ के भाव को कर्म और व्यय के भावों से अधिक अंक मिले हैं, और लग्न को व्यय के भाव से अधिक। दो शास्त्रीय ग्रंथ इस स्थिति को अपनी कमाई का सुख पाने से जोड़ते हैं।
+
+## 4. Home, vehicles and work
+
+| Rule                     | Condition                                                                                         | Source      | How often |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | ----------- | --------- |
+| H1 `fourth_lord_dignity` | The 4th lord is in its own sign, its exaltation sign or its own sign in the D9 chart              | BPHS 15.3   | 35%       |
+| H2 `fourth_supported`    | The 4th lord or the ascendant lord is in the 4th, and a benefic aspects it                        | BPHS 15.2   | 4%        |
+| C1 `tenth_lord_strong`   | The 10th lord is strong, and in its own sign, its exaltation sign or its own sign in the D9 chart | BPHS 21.2   | Under 34% |
+| C2 `tenth_in_eleventh`   | The 10th lord is in the 11th                                                                      | BPHS 24.119 | 8%        |
+
+**H1** · The lord of your fourth house, the house of home, is at ease, by its sign in the birth chart or in the finer D9 chart. A classical text links this with the comfort of land, a home and vehicles. It does not say when, and it is no advice to buy.
+आपके चौथे भाव, यानी घर के भाव, का स्वामी जन्म कुंडली या नवांश की राशि के अनुसार अनुकूल स्थिति में है। एक शास्त्रीय ग्रंथ इसे भूमि, घर और वाहन के सुख से जोड़ता है। ग्रंथ कोई समय नहीं बताता, और यह खरीदने की सलाह नहीं है।
+
+**H2** · Your fourth house, the house of home, is well supported. A classical text links this with comfort at home.
+आपके चौथे भाव, यानी घर के भाव, को अच्छा सहारा है। एक शास्त्रीय ग्रंथ इसे घर के सुख से जोड़ता है।
+
+**C1** · The lord of your tenth house, the house of work, is strong, and at ease by its sign in the birth chart or in the finer D9 chart. A classical text links this with good work and a good name.
+आपके दसवें भाव, यानी कर्म के भाव, का स्वामी बलवान है और जन्म कुंडली या नवांश की राशि के अनुसार अनुकूल स्थिति में है। एक शास्त्रीय ग्रंथ इसे अच्छे काम और सम्मान से जोड़ता है।
+
+**C2** · The lord of your tenth house, the house of work, stands in the house of gains. A classical text links this with wealth, honesty and contentment.
+आपके दसवें भाव, यानी कर्म के भाव, का स्वामी लाभ के भाव में है। एक शास्त्रीय ग्रंथ इसे धन, सच्चाई और संतोष से जोड़ता है।
+
+## 5. Periods
+
+For a main or shorter period inside the five years after the order. **Only** when its planet is not in its lowest sign or the sign of a natural enemy, not in house 6, 8 or 12, and not combust (PD 20.14). The table of natural enemies needs its own verse, checked in stage 4. Without it, no period statement is used. When combustion is unknown, as for a rough time, nothing is said.
+
+| Rule                 | The planet of the period is | Source               |
+| -------------------- | --------------------------- | -------------------- |
+| D1 `period_fortune`  | The 5th lord                | BPHS 41.16           |
+| D2 `period_second`   | The 2nd lord                | PD 20.3              |
+| D3 `period_ninth`    | The 9th lord                | PD 20.10, BPHS 41.16 |
+| D4 `period_eleventh` | The 11th lord               | PD 20.12             |
+
+`{planet}`, `{period}` (main or shorter period), `{from}` and `{to}` are filled from the glossary and from the dates, always as months.
+
+**D1** · From about {from} to {to} you are in the {period} of {planet}, which rules a house of good fortune in your chart. A classical text says that such planets support wealth in their own periods. This shows a theme, not an event.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपकी कुंडली में एक शुभ भाव का स्वामी है। एक शास्त्रीय ग्रंथ के अनुसार ऐसे ग्रह अपनी दशा में धन को सहारा देते हैं। यह केवल एक विषय की ओर संकेत है, किसी घटना की ओर नहीं।
+
+**D2** · From about {from} to {to} you are in the {period} of {planet}, which rules your house of savings. A classical text links this time with family, good speech and earning through words.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके संचित धन के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को परिवार, अच्छी वाणी और वाणी से होने वाली कमाई से जोड़ता है।
+
+**D3** · From about {from} to {to} you are in the {period} of {planet}, which rules your house of fortune. One classical text links this time with good fortune and good works. Another says that this planet supports wealth in its own period.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके भाग्य के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को सौभाग्य और अच्छे कामों से जोड़ता है। दूसरे ग्रंथ के अनुसार यह ग्रह अपनी दशा में धन को सहारा देता है।
+
+**D4** · From about {from} to {to} you are in the {period} of {planet}, which rules your house of gains. A classical text links this time with prosperity and with meeting friends and dear ones.
+लगभग {from} से {to} तक {planet} की {period} है। यह ग्रह आपके लाभ के भाव का स्वामी है। एक शास्त्रीय ग्रंथ इस समय को समृद्धि और मित्रों और प्रियजनों से मिलने से जोड़ता है।
+
+## 6. Texts around the statements
+
+**F1, before everything** · Astrology is a traditional belief system, not a proven science. This report tells you what classical texts say about patterns in your chart. It does not promise money or any other result, and it is not financial, medical or legal advice.
+ज्योतिष एक पारंपरिक मान्यता है, प्रमाणित विज्ञान नहीं। यह रिपोर्ट बताती है कि शास्त्रीय ग्रंथ आपकी कुंडली की स्थितियों के बारे में क्या कहते हैं। यह धन या किसी अन्य परिणाम का वादा नहीं करती, और यह वित्तीय, चिकित्सीय या कानूनी सलाह नहीं है।
+
+**F2, who made it** · This report is prepared by software. Its wording was written and checked with AI. No astrologer has reviewed it.
+यह रिपोर्ट सॉफ़्टवेयर से तैयार की गई है। इसके वाक्य AI की सहायता से लिखे और जाँचे गए हैं। किसी ज्योतिषी ने इसकी समीक्षा नहीं की है।
+
+**F3, helpful and difficult signs together** · Your chart has signs of both kinds. A classical text leaves the weighing to careful judgement. This report does not weigh them against each other. Read them side by side.
+आपकी कुंडली में दोनों प्रकार के संकेत हैं। एक शास्त्रीय ग्रंथ इन्हें तौलना विवेक पर छोड़ता है। यह रिपोर्ट इन्हें एक-दूसरे से नहीं तौलती। दोनों को साथ रखकर पढ़ें।
+
+**F4, no combination found** · We checked your chart for the wealth combinations in our list and could confirm none. This happens in some charts, and it does not mean that you will lack money. The other chapters show what your chart does have.
+हमने आपकी कुंडली में अपनी सूची के धन योग जाँचे और किसी की पुष्टि नहीं कर पाए। कुछ कुंडलियों में ऐसा होता है, और इसका अर्थ यह नहीं है कि आपको धन की कमी होगी। आपकी कुंडली में जो है, वह बाकी अध्याय बताते हैं।
+
+**F5, close to a border** · This point is close to a change: a birth one minute earlier or later could alter it. Read it with some caution.
+यह बात बदलाव की सीमा के पास है: जन्म एक मिनट पहले या बाद में हो, तो यह बदल सकती है। इसे थोड़ी सावधानी से पढ़ें।
+
+**F6, rough birth time** · Your birth time is approximate, so we left out everything that the exact time could change.
+आपका जन्म समय अनुमानित है, इसलिए हमने वह सब छोड़ दिया है जो सही समय से बदल सकता है।
+
+**F7, a period without a statement** · For this time we make no statement about money, because none of our rules could be applied with confidence.
+इस समय के लिए हम धन के बारे में कुछ नहीं कहते, क्योंकि हमारा कोई नियम पक्के तौर पर लागू नहीं हो सका।
+
+**F8, before the practices** · These practices are optional. They are the same for everyone, and nothing bad is implied if you skip them. None of them brings money by itself, and none needs a purchase.
+ये उपाय आपकी इच्छा पर हैं। ये सबके लिए एक जैसे हैं, और इन्हें न करने में कोई अशुभ बात नहीं है। इनमें से कोई अपने आप धन नहीं लाता, और किसी के लिए कुछ खरीदना आवश्यक नहीं है।
+
+## 7. Traditional practices
+
+The old texts describe the worship of the planets for peace and prosperity: YS 1.295 (शान्तिकामः, श्रीकामः) and BPHS 84.3. From this we take three gentle, free or low-cost practices.
+
+| Practice          | Source                                        | Left out on purpose                                                                                               |
+| ----------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| P1 `quiet_lamp`   | BPHS 84.15: flowers, incense, lamp            | Cloth, gold, food offerings, fire rituals                                                                         |
+| P2 `share_food`   | BPHS 84.24: give food according to your means | "To Brahmins": we say "someone who needs it". This is **our own change**, and the text says nothing of the source |
+| P3 `short_prayer` | BPHS 84.16-20, freely adapted                 | The counts of 7,000 to 23,000 recitations                                                                         |
+
+**P1** · If you like, sit quietly for a few minutes with a flower, or a lamp if you already have one. Never leave a flame unattended.
+यदि आपकी इच्छा हो, तो एक फूल के साथ, या घर में दीपक हो तो उसके साथ, कुछ मिनट शांति से बैठें। जलते दीपक को कभी अकेला न छोड़ें।
+
+**P2** · If you can, share a little food with someone who needs it. Give only what fits your means, and never borrow for it.
+यदि संभव हो, तो किसी ज़रूरतमंद के साथ थोड़ा भोजन बाँटें। उतना ही दें जितना आपकी क्षमता में हो, और इसके लिए कभी उधार न लें।
+
+**P3** · If prayer is part of your life, say a short one in your own words or your own tradition. No number and no fixed day is needed.
+यदि प्रार्थना आपके जीवन का हिस्सा है, तो अपने शब्दों में या अपनी परंपरा के अनुसार एक छोटी प्रार्थना करें। किसी संख्या या निश्चित दिन की आवश्यकता नहीं है।
+
+## 8. Glossary
+
+Spelling follows the official [Hindi standard of 2024](https://chd.education.gov.in/sites/default/files/devanagarilipiandhindivartanikamankikaran.pdf) of the Central Hindi Directorate. It covers spelling, not astrology. I found no official glossary for astrology, so the choice of words rests on common use on Hindi [Wikipedia](https://hi.wikipedia.org/wiki/लग्न), [Drik Panchang](https://www.drikpanchang.com/panchang/day-panchang.html?lang=hi) and [onlinejyotish.com](https://www.onlinejyotish.com/hindi-astrology/astrology-lessons/lesson_6.php). "Refused" words are often correct elsewhere. We refuse them so that every text uses one form.
+
+| English                  | Hindi        | Refused                   | Said simply                                 |
+| ------------------------ | ------------ | ------------------------- | ------------------------------------------- |
+| birth chart              | कुंडली         | कुण्डली                     | The sky at your birth, drawn in 12 parts    |
+| ascendant                | लग्न          | लगन                       | The sign rising in the east at your birth   |
+| house                    | भाव          | घर (only for a real home) | One of 12 areas of life                     |
+| lord of a house          | भाव का स्वामी | भावेश                      | The planet that rules the sign of the house |
+| sign                     | राशि         | राशी                      | One of 12 equal parts of the zodiac         |
+| exalted, highest sign    | उच्च राशि     | ऊच्च                       | Where a planet counts as strongest          |
+| debilitated, lowest sign | नीच राशि     | निच                       | Where it counts as weakest                  |
+| own sign                 | स्वराशि       | स्वगृही                     | A sign it rules itself                      |
+| conjunction              | युति          | युती                       | Two planets in one sign                     |
+| aspect                   | दृष्टि         | द्रष्टि                     | A planet "looks at" another sign            |
+| exchange of signs        | राशि परिवर्तन | परिवर्तन alone             | Two planets in each other's signs           |
+| retrograde               | वक्री         | वक्रि                      | Seems to move backwards                     |
+| combust                  | अस्त          | दग्ध                       | Too close to the Sun to be seen             |
+| central houses           | केंद्र          | केन्द्र                      | Houses 1, 4, 7, 10                          |
+| trine houses             | त्रिकोण       | त्रीकोण                    | Houses 1, 5, 9                              |
+| difficult houses         | दुःस्थान       | दुस्थान                     | Houses 6, 8, 12                             |
+| combination              | योग          | -                         | A pattern that a text names                 |
+| main period              | महादशा       | महा दशा                   | Years that belong to one planet             |
+| shorter period           | अंतर्दशा       | अन्तर्दशा                   | A part of a main period                     |
+| D9 chart                 | नवांश         | नवमांश                     | A finer chart, made of ninths               |
+| Ashtakavarga             | अष्टकवर्ग      | अष्टक वर्ग                  | A traditional count of points               |
+| Shadbala                 | षड्बल         | षडबल                      | A measure of strength in six parts          |
+| practice, remedy         | उपाय         | उपाए                      | Optional and traditional                    |
+| giving                   | दान          | -                         | Freely given, within your means             |
+
+**Planets:** सूर्य, चंद्र, मंगल, बुध, गुरु, शुक्र, शनि, राहु, केतु. **Signs:** मेष, वृषभ, मिथुन, कर्क, सिंह, कन्या, तुला, वृश्चिक, धनु, मकर, कुंभ, मीन.
+
+**Style:** digits 0 to 9, full stop ।, month names from our own list (फरवरी without a dot, because Node writes it with one). The standard drops the dot in words taken from Urdu. We keep it in कमज़ोर, ज़रूरतमंद and सॉफ़्टवेयर for now, and the content check decides one way for all texts.
+
+## 9. Left out, and why
+
+| Idea                                                                               | Reason                                                                                                  |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| "Any link between the lords of 1, 2, 5, 9, 11 is a Dhan Yog"                       | No single verse found. Each pair alone would fit 16 to 25% of births, so nearly everybody would get one |
+| Kubera Yoga, Maha Lakshmi Yoga                                                     | No classical source found                                                                               |
+| Chandra-Mangala as a wealth combination                                            | The old texts are mixed to unkind about it (BJ 14.2)                                                    |
+| Gajakesari as a promise of riches                                                  | Definitions differ, and Phaladeepika speaks of fame, not wealth. It fits a third of births              |
+| Kemadruma and other "poverty" combinations                                         | 45% of births match its simple form. Its exceptions are disputed. It would frighten people              |
+| BPHS 13.5, 21.4                                                                    | The Sanskrit can be read in several ways                                                                |
+| Jataka Parijata, Saravali                                                          | Read only in faulty scans                                                                               |
+| Hora Sara, Jataka Tattva, Uttara Kalamrita, Sarvartha Chintamani                   | Not verified                                                                                            |
+| The kind of work (BJ 10, PD 5)                                                     | Good source, but the old list of jobs needs careful modern wording. For a second set                    |
+| D2, D4 and D10 charts                                                              | No clean verse for wealth found. They stay in the findings                                              |
+| Ages, amounts, marriage, children, character, illness and death in the same verses | Harmful or not provable                                                                                 |
