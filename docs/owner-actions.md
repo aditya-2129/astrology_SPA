@@ -42,7 +42,7 @@ Nothing happens to customers when you approve or publish: every release is a tes
 
 1. On or after 26 December 2026: one more look at Google AI Studio, page "Projects". "Monthly spend" should still be empty. Tell the assistant to look, or look yourself.
 2. Optional: in Groq under "Data Controls" you can switch on "Zero Data Retention". Then Groq keeps no copy of our general texts. Today it may keep them for up to 30 days. They hold nothing about a person.
-3. Keep both AI accounts without billing. Details: [verification](phase-10/verification.md#real-requests).
+3. Keep both AI accounts without billing. Google's page now says "You have reached a rate limit. Set up billing": please do not, the limit starts again every day. Details: [verification](phase-10/verification.md#real-requests).
 
 Never send a password, key, code or secret to anyone, including the team.
 

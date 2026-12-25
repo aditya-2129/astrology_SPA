@@ -3,15 +3,20 @@ import { AppError, isPlainObject } from "@arthaveda/core";
 import { AI_PROVIDERS, FREE_MODELS, type AiProvider, type FreeModel } from "./contract.ts";
 import { TASKS, type Task } from "./prompt.ts";
 
-/** Approved by the owner on 25 December 2026. More needs a new approval. */
+/**
+ * 55 approved by the owner on 25 December 2026. More needs a new approval. 3.8 Flash never
+ * answered. On the owner's wish Helium got its 22, taken from what the others had left.
+ */
 export const MOST_REQUESTS: Readonly<Record<FreeModel, number>> = {
-  "gemini-3.8-flash": 22,
-  "gemini-3.5-flash-lite": 11,
-  "openai/gpt-oss-120b": 22,
+  "gemini-3.8-flash": 3,
+  "gemini-helium": 22,
+  "gemini-3.5-flash-lite": 9,
+  "openai/gpt-oss-120b": 21,
 };
 export const MOST_REQUESTS_IN_ALL = 55;
 const MOST_A_MINUTE: Readonly<Record<AiProvider, number>> = { gemini: 5, groq: 1 };
-const MOST_WAIT_SECONDS = 60;
+/** Free requests to Helium wait in a queue: even a greeting took 34 seconds. */
+const MOST_WAIT_SECONDS = 180;
 const MOST_VERSIONS = 99;
 
 export interface WritingSettings {

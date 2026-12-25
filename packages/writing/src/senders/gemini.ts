@@ -8,9 +8,10 @@ import { count, createSender, usableText, type LiveOptions } from "./shared.ts";
 
 const ADDRESS = "https://generativelanguage.googleapis.com/v1beta/models/";
 
-/** 3.8 Flash has no "minimal". */
-const LOWEST_THINKING: Partial<Record<FreeModel, "MINIMAL" | "LOW">> = {
+/** 3.8 Flash has no "minimal". Helium took its tasks over, so it gets the same level. */
+const THINKING: Partial<Record<FreeModel, "MINIMAL" | "LOW">> = {
   "gemini-3.8-flash": "LOW",
+  "gemini-helium": "LOW",
   "gemini-3.5-flash-lite": "MINIMAL",
 };
 
@@ -47,7 +48,7 @@ function body({ model, instructions, input, answerSchema }: AiRequest) {
     generationConfig: {
       candidateCount: 1,
       maxOutputTokens: 8000,
-      thinkingConfig: { thinkingLevel: LOWEST_THINKING[model] },
+      thinkingConfig: { thinkingLevel: THINKING[model] },
       responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: answerSchema } },
     },
     // Keeps the request out of the project's logs, whatever the project is set to.

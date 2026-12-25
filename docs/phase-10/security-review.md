@@ -2,7 +2,7 @@
 
 25 December 2026. An independent AI reviewer, who had not written the code, read the whole change against [the plan](implementation-plan.md) and tried to break it with small throwaway programs, simulated answers and a stand-in for the network. The writer fixed the findings, and the reviewer then tried to break the fixes. No real request was sent before both rounds were finished.
 
-**Result: no high finding, three medium and twelve low. All 15 are fixed. No high or medium finding is open.** The limits of 55 requests in all and 22, 11 and 22 for each model held in everything the reviewer tried.
+**Result: no high finding, three medium and fourteen low. All 17 are fixed. No high or medium finding is open.** The limit of 55 requests held in everything the reviewer tried, and so did the limits for each model.
 
 ## First round
 
@@ -35,6 +35,15 @@ The later change: a provider that was down may be asked again in a later run, fr
 | ID  | Severity | Defect                                                                                                      | Fix and test                                                                                          |
 | --- | -------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | P1  | Low      | A refusal that spoke of a paid account and then hung counted as a used-up quota. The other provider went on | What has arrived so far is judged, also when the rest breaks off or is too long. Tested by the writer |
+
+## Fourth round, about Gemini Helium
+
+Helium was added after the merge of the first part, and the time limit went from 60 to 180 seconds. The reviewer looked at it while the last requests were running. All 55 places belong to exactly one model, 250 random older states never led to more than 55 requests, no place was used twice, and nothing went to 3.8 Flash. The longer wait weakens nothing: a request that is already waiting cannot be called back, as before.
+
+| ID  | Severity | Defect                                                                       | Fix                                                                    |
+| --- | -------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| H1  | Low      | No test went on from the places used under the old numbers                   | Added, and one for Helium's address. `writing-runs`, `writing-senders` |
+| H2  | Low      | The records did not say where Helium's free tier was seen, nor the new split | Written down in the plan, the verification and the code                |
 
 ## Held up
 

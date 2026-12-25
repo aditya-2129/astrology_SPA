@@ -5,9 +5,13 @@
 export const AI_PROVIDERS = ["gemini", "groq"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
-/** The only models there are for us. Each has a free tier, looked up on 25 December 2026. */
+/**
+ * The only models there are for us. Each has a free tier, looked up on 25 December 2026:
+ * https://aistudio.google.com/docs/pricing and https://console.groq.com/docs/rate-limits
+ */
 export const FREE_MODELS = {
   "gemini-3.8-flash": "gemini",
+  "gemini-helium": "gemini",
   "gemini-3.5-flash-lite": "gemini",
   "openai/gpt-oss-120b": "groq",
 } as const satisfies Readonly<Record<string, AiProvider>>;
