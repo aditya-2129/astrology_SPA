@@ -35,7 +35,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁶ The rules and texts come from classical Sanskrit verses. AI wrote them and other AI agents checked them. **No astrologer or translator has read them**, and nothing is published. The owner approved them on the word of AI, without reading them. The first set is too small for a paid report. See [what is not done](docs/phase-09/verification.md#not-done).
 
-⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was better, and one Hindi chapter was misleading. One of three models never answered. See [the results](docs/phase-10/verification.md).
+⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was clearly better, and one Hindi chapter was misleading. AI is good at finding mistakes in our texts. See [the results](docs/phase-10/verification.md).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
