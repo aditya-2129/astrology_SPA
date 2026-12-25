@@ -189,6 +189,13 @@ function showResults(folder: string, files: SecondSet, list: ApprovedList) {
   }
 }
 
+function sayUnread(files: SecondSet, record: Readonly<Record<string, string>>): void {
+  const unread = unreadKeys(files, record);
+  if (unread.length === 0) return console.log("Every text was read in its present words.");
+  console.log(`Not read in their present words (${unread.length}): ${unread.join(", ")}`);
+  process.exitCode = 1;
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -203,7 +210,10 @@ async function main(): Promise<void> {
   const files = readSecondSet();
   const list = secondSetList(files);
   const answers = resolve(ROOT, "dist", `second-set-reading${values.live ? "" : "-simulated"}`);
-  if (values.results) return showResults(answers, files, list);
+  if (values.results) {
+    showResults(answers, files, list);
+    return sayUnread(files, readRecord());
+  }
   if (values.live && Date.now() >= Date.parse(TERMS_READ_UNTIL)) {
     throw new Error("Refused: read the terms again first");
   }
@@ -243,10 +253,7 @@ async function main(): Promise<void> {
   if (!values.live) return;
   const record = addReadTexts(files, savedAnswers(answers), readRecord());
   writeFileSync(READ_FILE, `${JSON.stringify(record, null, 2)}\n`);
-  const unread = unreadKeys(files, record);
-  if (unread.length === 0) return;
-  console.log(`Not read in their present words (${unread.length}): ${unread.join(", ")}`);
-  process.exitCode = 1;
+  sayUnread(files, record);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {

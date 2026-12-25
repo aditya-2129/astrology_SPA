@@ -33,8 +33,8 @@ Optional: look at AstrologyAPI's cost page for the [second live test](phase-08/v
 
 ## Later: Phase 09
 
-1. Nothing to approve now. All 55 texts are approved, on the word of AI and without a person reading them. You can withdraw any of them on the local admin page, under Content.
-2. Before real customers: have a person you trust read the Hindi.
+1. The 55 texts of the first set are approved, on the word of AI and without a person reading them. The [second set](second-set/verification.md) waits for your yes in the chat: 136 new texts, new sentences around them and three corrected ones, all checked by AI only. You can withdraw any of them on the local admin page, under Content.
+2. Before real customers: have a person you trust read the Hindi, now of both sets.
 
 Nothing happens to customers when you approve or publish: every release is a test. Open risks: [security review](phase-09/security-review.md#open).
 

@@ -4,6 +4,8 @@ import {
   MONEY_HOUSES,
   areNeverTogether,
   blanksFor,
+  contentProblem,
+  contentRef,
   digest,
   mattersOf,
   mostSteps,
@@ -153,6 +155,24 @@ describe("results that cancel each other, when nothing else is said there", () =
     });
     expect(() => parseContentRelease(without("frame.cancelled"))).toThrow(/frame\.cancelled/);
     expect(() => parseContentRelease(without("frame.open_outlook"))).toThrow(/frame\.open_outlook/);
+    // Places without any of the later sentences.
+    const bare = {
+      ...release,
+      rules: release.rules.filter((r) => r.definition.chapter !== "outlook"),
+      texts: release.texts.filter(
+        (t) =>
+          !(LATER_FRAME_KEYS as readonly string[]).includes(t.key) && !t.key.startsWith("sub."),
+      ),
+    };
+    expect(() => parseContentRelease(bare)).toThrow(/missing text/);
+  });
+  it("and a report waits when that sentence was withdrawn", () => {
+    const { key, language, version } = release.texts.find(
+      (t) => t.key === "frame.cancelled" && t.language === "en",
+    )!;
+    const withdrawn = new Set([contentRef(key, language, version)]);
+    expect(contentProblem(release, withdrawn, "en")).toBe("content_withdrawn");
+    expect(contentProblem(release, withdrawn, "hi")).toBeNull();
   });
 });
 
@@ -193,7 +213,10 @@ describe("shorter periods", () => {
       chartOf(0, { jupiter: 1, moon: 2, mars: 2 }, { periods: two, border: ["dasha.sub.1.3"] }),
     );
     expect(outlookOf(half)).toEqual(["sub.second"]);
-    expect(reasonOf(half, "sub.second")).toBe("unknown");
+    expect(half.leftOut.find((l) => l.rule === "sub.second")).toMatchObject({
+      reason: "unknown",
+      missing: ["dasha.sub.1.3"],
+    });
     const outlook = half.chapters.find((c) => c.key === "outlook")!;
     expect(outlook.state).toBe("shortened");
     expect(outlook.notes.map((n) => n.key)).toContain("frame.not_all_checked");
@@ -367,8 +390,10 @@ describe("the reading by a second company", () => {
     const [key] = Object.keys(read);
     expect(unreadKeys(files, { ...read, [key!]: "0".repeat(64) })).toContain(key);
   });
-  it("has seen every text in its present words", () => {
-    expect(unreadKeys(files, readRecord())).toEqual([]);
+  it("keeps a record of known texts only", () => {
+    // Whether all were read in their present words is said by --results, before the owner is asked.
+    for (const key of Object.keys(readRecord()))
+      expect(files.library.texts[key], key).toBeDefined();
   });
   it("asks about every new text", () => {
     const asked = list.lines.filter((l) => l.step === "L5").map((l) => l.request.input);

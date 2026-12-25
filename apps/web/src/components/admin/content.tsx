@@ -257,7 +257,9 @@ function Chapter({
           >
             {all
               ? `Approve all ${approval.cards} in this chapter`
-              : `Approve ${approval.cards} of ${waiting.length}`}
+              : approval.cards < chosen.length
+                ? `Approve the first ${approval.cards} of ${waiting.length}`
+                : `Approve ${approval.cards} of ${waiting.length}`}
           </Button>
         </div>
       ) : next ? (
@@ -305,6 +307,9 @@ function Chapter({
           }}
         >
           <p>You confirm that you have read them in both languages. Nothing is published yet.</p>
+          {approval.cards < chosen.length ? (
+            <p>These are the first ones on the page. The others stay and come next.</p>
+          ) : null}
         </ActionDialog>
       ) : null}
     </section>

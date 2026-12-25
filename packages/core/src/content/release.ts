@@ -166,7 +166,8 @@ export function parseContentRelease(value: unknown): ContentRelease {
   // The sentences of the second set belong together: a cancelled result may not vanish silently.
   const hasLater = (key: string) => byText.has(`${key}/${CONTENT_LANGUAGES[0]}`);
   const needsLater =
-    LATER_FRAME_KEYS.some(hasLater) || rules.some((r) => r.definition.chapter === "outlook");
+    LATER_FRAME_KEYS.some(hasLater) ||
+    rules.some((r) => r.definition.chapter === "outlook" || r.key.startsWith("place."));
   const gap = needsLater && LATER_FRAME_KEYS.find((key) => !hasLater(key));
   if (gap) invalid(gap, "missing text");
   const used = new Set<string>();
@@ -202,6 +203,11 @@ export function contentProblem(
     const text = content.texts.find((t) => t.key === key && t.language === language);
     if (!text) return "language_missing";
     if (withdrawn.has(contentRef(key, text.language, text.version))) return "content_withdrawn";
+  }
+  // Older releases do without it. Once it was there, nothing may be cancelled without a word.
+  const said = content.texts.find((t) => t.key === "frame.cancelled" && t.language === language);
+  if (said && withdrawn.has(contentRef(said.key, said.language, said.version))) {
+    return "content_withdrawn";
   }
   return null;
 }

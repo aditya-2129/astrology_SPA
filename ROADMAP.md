@@ -201,7 +201,9 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 - [x] **Exit check** Trace sample statements back to source fields. Test contradictory inputs, unpublished content, missing data and blocked recommendations.
 
-**Status, 25 December 2026:** built and checked with made-up births, simulated answers and test content, on this computer and on `arthaveda-dev` ([results](docs/phase-09/verification.md)). Provider texts are not used, because AstrologyAPI has not said that we may. All 141 rules and texts were written by AI and checked by other AI agents. **No astrologer, translator or other person has read them.** On 25 December 2026 all of them were approved on `arthaveda-dev` through the owner's account, on the word of AI: the owner did not read them ([how](docs/phase-09/verification.md#who-checked-the-content)). Nothing is published, and a release for real customers is not possible yet. The first set is too small for a paid report: a second one is planned before the launch.
+**Status, 25 December 2026:** built and checked with made-up births, simulated answers and test content, on this computer and on `arthaveda-dev` ([results](docs/phase-09/verification.md)). Provider texts are not used, because AstrologyAPI has not said that we may. All 141 rules and texts were written by AI and checked by other AI agents. **No astrologer, translator or other person has read them.** On 25 December 2026 all of them were approved on `arthaveda-dev` through the owner's account, on the word of AI: the owner did not read them ([how](docs/phase-09/verification.md#who-checked-the-content)). Nothing is published, and a release for real customers is not possible yet. The first set was too small for a paid report.
+
+**Second set, 25 December 2026:** 136 more rules with texts, between Phase 10 and Phase 11 ([plan](docs/second-set/implementation-plan.md), [results](docs/second-set/verification.md)). A typical made-up report now has about 16 statements instead of 3. Written and checked by AI only. **Not approved, not published.**
 
 ## Phase 10 — Free AI writing
 

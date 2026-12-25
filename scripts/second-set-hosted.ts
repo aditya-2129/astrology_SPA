@@ -6,6 +6,9 @@
  *
  * node --env-file=.env.local scripts/second-set-hosted.ts --look
  * node --env-file=.env.local scripts/second-set-hosted.ts --hosted --from-env
+ * node --env-file=.env.local scripts/second-set-hosted.ts --clean-up
+ *
+ * --clean-up only removes made-up rows that a broken run noted and left.
  *
  * It takes APPWRITE_PROJECT_ID and APPWRITE_API_KEY, and never shows, saves or logs them.
  */
@@ -22,6 +25,7 @@ import { Refusal } from "./admin-hosted-local-server.ts";
 import { CALCULATION_TABLES } from "./astrology-hosted-checks.ts";
 import { CONTENT_TABLES, runFullSizeChecks } from "./content-hosted-checks.ts";
 import { openHostedSession, patiently, reportFailure } from "./hosted-session.ts";
+import { readRecord, readSecondSet, unreadKeys } from "./second-set-reading.ts";
 
 const DIST = resolve(import.meta.dirname, "../dist");
 const ROWS = resolve(DIST, "second-set-hosted-rows.jsonl");
@@ -29,7 +33,7 @@ const RESULTS = resolve(DIST, "second-set-hosted-results.json");
 
 async function main(): Promise<void> {
   const flags = process.argv.slice(2).join(" ");
-  if (flags !== "--look" && flags !== "--hosted --from-env") {
+  if (!["--look", "--hosted --from-env", "--clean-up"].includes(flags)) {
     throw new Refusal(
       "Use exactly: node scripts/second-set-hosted.ts --look, or --hosted --from-env",
     );
@@ -37,6 +41,10 @@ async function main(): Promise<void> {
   const content = readContentFiles();
   mkdirSync(DIST, { recursive: true });
   const { cli, clients, rows, look, cleanUp } = await openHostedSession(ROWS, CALCULATION_TABLES);
+  if (flags === "--clean-up") {
+    console.log(`Removed the noted rows: ${JSON.stringify(await cleanUp())}`);
+    return;
+  }
   const importer = createContentRepository({
     store: scopedStore(rows, "content_import"),
     set: DHAN_YOG_CONTENT,
@@ -68,8 +76,11 @@ async function main(): Promise<void> {
   if (content.some((item) => !item.check)) {
     throw new Refusal("Stopped: some content has no record of its check.");
   }
+  if (unreadKeys(readSecondSet(), readRecord()).length > 0) {
+    throw new Refusal("Stopped: some texts were not read by the second company in these words.");
+  }
   if (existsSync(ROWS)) {
-    throw new Refusal("Stopped: rows of an earlier run are left. Look at them first.");
+    throw new Refusal("Stopped: rows of an earlier run are left. Use --clean-up first.");
   }
 
   console.log("S2. The full size under a made-up name ...");

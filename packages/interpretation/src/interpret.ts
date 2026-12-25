@@ -251,16 +251,17 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   const strict = new ChartReader(result, true, steps);
   const leaning = new ChartReader(result, false, steps);
   const periods = periodsIn(result, outlook);
-  /** None of these periods is missing or stands on a border. */
-  const areAllKnown = (start: string) =>
-    !Object.entries(result.omitted).some(
-      ([id, reason]) => id.startsWith(start) && reason !== "periods_ended",
-    ) &&
-    !Object.entries(result.findings).some(
-      ([id, { certainty }]) => id.startsWith(start) && certainty !== "range",
-    );
-  const allPeriodsKnown = areAllKnown("dasha.main.");
-  const allSubPeriodsKnown = areAllKnown("dasha.sub.");
+  /** Periods that are missing or stand on a border. */
+  const unknownPeriods = (start: string): readonly string[] => [
+    ...Object.entries(result.omitted)
+      .filter(([id, reason]) => id.startsWith(start) && reason !== "periods_ended")
+      .map(([id]) => id),
+    ...Object.entries(result.findings)
+      .filter(([id, { certainty }]) => id.startsWith(start) && certainty !== "range")
+      .map(([id]) => id),
+  ];
+  const allPeriodsKnown = unknownPeriods("dasha.main.").length === 0;
+  const unknownSubPeriods = unknownPeriods("dasha.sub.");
   const leftOut: LeftOut[] = [];
   const skip = (rule: ReleasedRule, reason: LeftOutReason, missing: readonly string[] = []) =>
     leftOut.push({ rule: rule.key, version: rule.version, reason, missing });
@@ -329,7 +330,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     const shorter = subPeriodOf(definition.when);
     if (shorter) {
       // One statement for each shorter period that fits. Never from a border.
-      const missing: string[] = [];
+      const missing = [...unknownSubPeriods];
       const told: Statement[] = [];
       const all = periods.filter(({ level }) => level === "sub");
       // Five years hold about ten. Beyond the limit nothing is said, and the trail names them.
@@ -358,7 +359,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
           told.push(make(`${rule.key}:${period.finding}`, fill, findings));
         }
       }
-      const isKnown = missing.length === 0 && allSubPeriodsKnown;
+      const isKnown = missing.length === 0;
       if (told.length > 0) hits.push({ rule, isCertain: true, statements: told });
       // One that could not be checked stands in the trail, also when others are told.
       if (told.length === 0 || !isKnown) {
