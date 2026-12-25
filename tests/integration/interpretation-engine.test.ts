@@ -156,6 +156,24 @@ describe("statements for the twelve made-up births", () => {
   });
 });
 
+describe("after the answers are there", () => {
+  it("waits for a person when a sentence is refused or cannot be finished", async () => {
+    const w = await world();
+    const { jobId } = await w.order();
+    await w.run();
+    const { status, order, pin, content, withdrawn, result } = await w.read(jobId);
+    const saying = (text: string) => {
+      const texts = content.texts.map((t) =>
+        t.definition.kind === "glossary" ? t : { ...t, definition: { ...t.definition, text } },
+      );
+      const ready = { status, order, pin, content: { ...content, texts }, withdrawn } as const;
+      return interpretOrder(ready, result, w.keys.lookupKey);
+    };
+    expect(saying("You will be rich.")).toEqual({ status: "hold", code: "blocked_statement" });
+    expect(saying("Your {nothing}.")).toEqual({ status: "hold", code: "content_refused" });
+  });
+});
+
 describe("before anything is paid", () => {
   const nothingPaid = async (
     w: Awaited<ReturnType<typeof world>>,

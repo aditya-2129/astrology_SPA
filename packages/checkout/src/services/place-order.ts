@@ -14,7 +14,8 @@ import {
   buildGuestRows,
   createConfigurationReader,
   createConfiguredOrders,
-  scopedStore,
+  contentForNewOrder,
+  DHAN_YOG_CONTENT,
   guestRowIds,
   guestTokenRow,
   takeAttempts,
@@ -34,7 +35,7 @@ import {
   type CheckoutRuntime,
 } from "../runtime.ts";
 import { stateOf } from "./access.ts";
-import { offersEmail } from "./offer.ts";
+import { contentOnce, offersEmail } from "./offer.ts";
 import { stageOf } from "./view-order.ts";
 
 /** Actions on the order page. Viewing is not counted. */
@@ -82,9 +83,10 @@ export async function placeOrder(
 
   const store = checkoutStore(runtime);
   const reader = readOnce(createConfigurationReader({ store }));
+  const content = contentOnce(runtime);
   const orders = createConfiguredOrders({
     store,
-    content: scopedStore(runtime.store, "content_reader"),
+    content,
     reader,
     clock: runtime.clock,
     idSource: runtime.ids,
@@ -127,6 +129,9 @@ export async function placeOrder(
   if (offersEmail(values) !== (details.choices.delivery_email !== undefined)) {
     throw new CheckoutError("invalid_request");
   }
+
+  // Before an attempt is counted: this refusal is not the customer's doing.
+  await contentForNewOrder(content, DHAN_YOG_CONTENT, language);
 
   const taken = await takeAttempts(store, counters(runtime), () => runtime.clock.nowMs());
   if (!taken.ok) {

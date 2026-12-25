@@ -27,8 +27,8 @@ const BLOCKED: Readonly<Record<BlockedGroup, readonly RegExp[]>> = {
   guarantee: [
     /guarant|\bassured?\b|\bsurely\b|\bdefinite(?:ly)?\b|\bcertainly\b|without (?:a )?doubt|%|\bper ?cent\b/,
     /[₹$€]|\b(?:rs|inr|rupees?|lakhs?|crores?|millions?|billions?|millionaire)\b/,
-    /(?:\bwill|['’]ll|\bgoing to) (?:surely |soon |always )?(?:become|be|get|make|earn|win|receive|bring|have|come|grow|gain|increase|succeed)\b/,
-    /\bnever fails?\b|\bwithout fail\b|\bpromises you\b/,
+    /(?:\bwill|['’]ll|\bgoing to|\babout to|\bbound to) (?:surely |soon |always )?(?:become|be|get|make|earn|win|receive|bring|have|come|grow|gain|increase|succeed)\b/,
+    /\bnever fails?\b|\bwithout fail\b|\bpromises you\b|\bawaits? you\b/,
     hindi("गारंटी", "गारण्टी", "निश्चित रूप", "निश्चय ही", "अवश्य", "जरूर(?!त)", "पक्का", "प्रतिशत"),
     hindi("रुपय", "रुपए", "रूपय", "लाख", "करोड", "अमीर", "धनवान बन", "मालामाल", "यकीनन"),
     /(?:मिलेगा|मिलेगी|मिलेंगे|होगा ही|बनेंगे|आएगा ही)/u,
@@ -66,7 +66,8 @@ const BLOCKED: Readonly<Record<BlockedGroup, readonly RegExp[]>> = {
     /\bgems?\b|gemstone|\byantra|\brudraksha|\btalisman|\bamulet|\bbuy|\bpurchas|\border now\b|\bpaid\b|\bfasting\b/,
     /\brub(?:y|ies)\b|\bsapphire|\bcoral\b|\bpearls?\b|\bemerald|\bdiamond|\bgold(?:en)?\b/,
     // Contacts and links. Nothing in a report may lead anywhere.
-    /\bwww\.|:\/\/|\b[a-z0-9-]+\.(?:com|in|org|net|io|co|info|app)\b|[\d०-९]{5,}/u,
+    /\bwww\.|:\/\/|\b[a-z0-9-]+\.(?:com|in|org|net|io|co|info|app|shop|online|site|xyz)\b/u,
+    /[\d०-९]{5,}|(?:[\d०-९]{2,}[ -]){3,}[\d०-९]{2,}/u,
     hindi("रत्न", "यंत्र", "यन्त्र", "रुद्राक्ष", "ताबीज", "खरीद", "नीलम", "पुखराज", "मूंगा", "पन्ना"),
     hindi("माणिक", "मोती", "हीरा", "सोना ", "सोने का", "उपवास", "व्रत"),
   ],

@@ -234,6 +234,11 @@ describe("wording", () => {
     "Riches come to you without fail.",
     "Visit example.com for more.",
     "Call 9876543210.",
+    "Call 98 76 54 32 10.",
+    "Visit example.shop.",
+    "You are about to become rich.",
+    "You are bound to get rich.",
+    "Wealth awaits you.",
     "फ़ोन करें ९८७६५४३२१०",
   ])("refuses %s", (text) => {
     expect(blockedIn(text)).not.toEqual([]);
@@ -319,6 +324,9 @@ describe("records of the check and the owner's notes", () => {
       "The Hindi sounds stiff.",
       "Someone may ask what house 11 is",
       "भाव ११ समझ नहीं आता",
+      "The lord of house 2 may sound odd to readers.",
+      "House 11 may need a simpler word",
+      "Too long.In Hindi it is better",
     ]) {
       expect(parseOwnerNote(fine)).toBe(fine);
     }
@@ -333,6 +341,12 @@ describe("records of the check and the owner's notes", () => {
       "जन्म १२ मई को",
       "At 2 30",
       "see example.com",
+      "Born 12-May-1990",
+      "Born 12/May/90",
+      "१२-मई",
+      "12th day of May",
+      "May the 12th",
+      "born in 1990",
     ]) {
       expect(
         messageOf(() => parseOwnerNote(note)),

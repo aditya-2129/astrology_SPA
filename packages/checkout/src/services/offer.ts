@@ -1,8 +1,11 @@
 /** What can be ordered now. Every page and every order asks again. */
 import { AppError } from "@arthaveda/core";
 import {
+  DHAN_YOG_CONTENT,
   ORDER_REFUSALS,
+  contentForNewOrder,
   createConfigurationReader,
+  scopedStore,
   type Row,
   type RowStore,
 } from "@arthaveda/database";
@@ -42,7 +45,7 @@ export const languageRow = async (runtime: CheckoutRuntime, code: string) =>
  * Each row is read once for one answer. Every language is checked against the same settings, and
  * reading them again for each would multiply the use of the database.
  */
-function readOncePerAnswer(store: RowStore): RowStore {
+export function readOncePerAnswer(store: RowStore): RowStore {
   const answers = new Map<string, Promise<unknown>>();
   const once = <T>(key: string, read: () => Promise<T>): Promise<T> => {
     const known = answers.get(key) as Promise<T> | undefined;
@@ -59,10 +62,15 @@ function readOncePerAnswer(store: RowStore): RowStore {
   };
 }
 
+/** The rules and texts of one answer, read once however often they are looked at. */
+export const contentOnce = (runtime: CheckoutRuntime) =>
+  readOncePerAnswer(scopedStore(runtime.store, "content_reader"));
+
 export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise<Offer> {
   const store = readOncePerAnswer(checkoutStore(runtime));
   const product = await findProduct(runtime, slug);
   const reader = createConfigurationReader({ store });
+  const texts = contentOnce(runtime);
   const { content } = await reader.current();
   const languages: Offer["languages"][number][] = [];
   let emailOffered = false;
@@ -70,10 +78,14 @@ export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise
   for (const { code } of content.languages) {
     try {
       const { values } = await reader.forNewOrder({ productId: product.$id, languageCode: code });
+      // Nobody fills in the form for a report that cannot be made at the moment.
+      await contentForNewOrder(texts, DHAN_YOG_CONTENT, code);
       emailOffered = offersEmail(values);
       languages.push({ code, name: languageName(await languageRow(runtime, code), code) });
     } catch (error) {
-      const language = error instanceof AppError && error.message === ORDER_REFUSALS.language;
+      const language =
+        error instanceof AppError &&
+        (error.message === ORDER_REFUSALS.language || error.detailCode === "language_missing");
       if (!language) {
         refusal = error;
         break;

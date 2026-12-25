@@ -407,6 +407,12 @@ describe("changed rows and closed doors", () => {
     }
     for (const id of ["set_new", "adm_new"]) await refuse("content_admin", setting(id));
     await refuse("content_reader", setting("cnt_new"));
+    // What was published stays as it was.
+    const saved = (await store.list("settings", { limit: 100 })).find((r) =>
+      r.$id.startsWith("cnt_"),
+    )!;
+    const at = { table: "settings", rowId: saved.$id } as const;
+    await refuse("content_admin", { kind: "update", ...at, data: { valueJson: "{}" } });
     // And it sees no others.
     await store.commit([
       {
@@ -435,6 +441,14 @@ describe("when today's checks refuse words that were approved before", () => {
     await expect(loadContentRelease(reader, changed)).rejects.toMatchObject({ code: "invalid" });
     const bad = await find(owner, COMBINATION, "en");
     expect(bad).toMatchObject({ isUsable: false, status: "approved" });
+    // Not even if it still waited for the owner.
+    const at = { table: "knowledge_library", rowId: bad.id } as const;
+    await store.commit([{ kind: "update", ...at, data: { status: "ai_checked" } }]);
+    const waiting = await find(owner, COMBINATION, "en");
+    await expect(
+      owner.approve({ items: wantedOf([waiting]), actorId: OWNER }),
+    ).rejects.toMatchObject({ code: "invalid_transition" });
+    await store.commit([{ kind: "update", ...at, data: { status: "approved" } }]);
     // Its rule goes with it, everything else can be published.
     const next = await owner.preview();
     expect(next.waiting).toContain(COMBINATION);

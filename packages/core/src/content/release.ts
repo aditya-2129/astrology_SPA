@@ -217,15 +217,26 @@ export function parseCheckRecord(value: unknown): CheckRecord {
   return HUMAN.test(record.note) ? invalid("check.note", "only AI checked this") : record;
 }
 
+// "May" stands apart: with a small letter it is an ordinary word ("house 2 may sound odd").
 const MONTHS =
-  "jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december|" +
+  "jan|feb|mar|apr|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december|" +
   "जनवरी|फरवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर";
+const monthsNextToNumbers = (months: string, flags: string) => [
+  new RegExp(
+    `\\d(?:st|nd|rd|th)?[\\s\\-/.,]*(?:(?:day )?of )?(?:${months})(?![\\p{L}\\p{M}])`,
+    flags,
+  ),
+  new RegExp(`(?<![\\p{L}\\p{M}])(?:${months})[\\s\\-/.,]*(?:the )?\\d`, flags),
+];
 const PRIVATE_IN_NOTE = [
   /\d{1,4}\s*[-/.:]\s*\d{1,2}/u,
   /\d{5,}|\d\s+\d/u,
-  new RegExp(`\\d(?:st|nd|rd|th)?\\s*(?:of\\s+)?(?:${MONTHS})(?![\\p{L}\\p{M}])`, "iu"),
-  new RegExp(`(?<![\\p{L}\\p{M}])(?:${MONTHS})\\.?,?\\s*\\d`, "iu"),
-  /\bwww\.|\b[a-z0-9-]+\.(?:com|in|org|net|io|co|info|app|me)\b/iu,
+  /(?<!\d)(?:19|20)\d\d(?!\d)/u,
+  ...monthsNextToNumbers(MONTHS, "iu"),
+  ...monthsNextToNumbers("May|MAY", "u"),
+  /\bwww\./iu,
+  // Small letters only: "Too long.In Hindi" is a missing space, not an address.
+  /\b[A-Za-z0-9-]+\.(?:com|in|org|net|io|co|info|app|me|shop|online|site|xyz)\b/u,
 ];
 /**
  * The owner's own words when sending a text back. No contacts, no links and nothing like a birth

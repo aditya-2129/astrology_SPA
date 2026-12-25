@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_LIMITS, digest } from "@arthaveda/core";
 import { ORDER_NOTICE } from "@arthaveda/checkout";
-import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
+import {
+  DHAN_YOG_CONTENT,
+  MemoryRowStore,
+  type CommitFault,
+  type RowStore,
+} from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
   MUMBAI,
@@ -17,6 +22,7 @@ import {
 import { parseSubmission } from "../../packages/checkout/src/input.ts";
 import { whatWasChosen } from "../../packages/checkout/src/services/place-order.ts";
 import { publish, reviewed } from "./config-fixture.ts";
+import { OWNER, publishedContent } from "./content-store-fixture.ts";
 
 const ORDER_TABLES = ["orders", "jobs", "access_tokens", ...PERSONAL_TABLES];
 const counts = (f: CheckoutFixture) => ORDER_TABLES.map((t) => f.rows(t).length);
@@ -75,6 +81,31 @@ describe("ordering without an account (A)", () => {
       expect(steps.filter((step) => step === `list ${table} `)).toHaveLength(1);
     }
     expect(steps.length).toBeLessThan(25);
+  });
+
+  it("closes the form while a text that every report needs is withdrawn", async () => {
+    const f = await checkoutFixture();
+    const { owner } = await publishedContent(f.store, DHAN_YOG_CONTENT);
+    const [first, second] = [new Shopper(f), new Shopper(f)];
+    const { ref } = (await first.start()).data;
+    expect((await first.submit(ref)).status).toBe(200);
+    expect(JSON.parse(String(f.rows("orders")[0]!.snapshotJson))).toMatchObject({
+      content: { set: DHAN_YOG_CONTENT, release: 1 },
+    });
+    const open = (await second.start()).data;
+    for (const item of await owner.listItems()) {
+      if (item.key !== "frame.about") continue;
+      const { id, rev } = item;
+      await owner.withdraw({ id, expectedRev: rev, reason: "wrong", actorId: OWNER });
+    }
+    // Refused before the form, and for a form that was already open. No attempt is counted.
+    const before = JSON.stringify(f.rows("usage_counters"));
+    expect(await new Shopper(f).start()).toMatchObject({ status: 503, code: "ordering_paused" });
+    expect(await second.submit(open.ref)).toMatchObject({ status: 503, code: "ordering_paused" });
+    expect(JSON.stringify(f.rows("usage_counters"))).toBe(before);
+    expect(f.rows("orders")).toHaveLength(1);
+    // The order from before is still there, also when it is sent again.
+    expect((await first.submit(ref)).status).toBe(200);
   });
 
   it("keeps buyer and family member apart (B-02)", async () => {

@@ -539,7 +539,7 @@ function SendBack({
       </fieldset>
       <Field
         label="Your note"
-        hint="In English or Hindi. No names, dates, long numbers or links."
+        hint="In English or Hindi. No names, dates, long numbers or links. Write a verse number in words."
         multiline
         maxLength={500}
         value={note}
