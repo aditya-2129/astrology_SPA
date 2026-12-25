@@ -9,6 +9,7 @@ import { listActivity } from "./services/activity.ts";
 import * as config from "./services/configuration.ts";
 import * as content from "./services/content.ts";
 import * as members from "./services/members.ts";
+import * as reports from "./services/reports.ts";
 import { overview } from "./services/overview.ts";
 import * as sessions from "./services/sessions.ts";
 
@@ -125,6 +126,21 @@ export const ADMIN_ROUTES = {
   "GET providers": admin("config.read", (c) => config.listProviders(c.request)),
   "PUT providers": admin("controls.write", (c, actor) =>
     config.saveProvider(c.request, c.body, actor),
+  ),
+
+  "GET reports": admin("reviews.read", (c) => reports.listReports(c.request)),
+  "GET reports/[id]": admin("reviews.read", (c, actor) =>
+    reports.openSavedReport(c.request, c.query, actor, c.id),
+  ),
+  "POST reports/[id]/decide": admin(
+    "reviews.decide",
+    (c, actor) => reports.decide(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "POST reports/[id]/remake": admin(
+    "reviews.decide",
+    (c, actor) => reports.remake(c.request, c.body, actor, c.id),
+    true,
   ),
 
   "GET content": admin("config.read", (c) => content.listContent(c.request)),

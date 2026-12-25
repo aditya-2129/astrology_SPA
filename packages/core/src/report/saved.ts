@@ -88,6 +88,7 @@ export const REVIEW_REASONS = [
   "many_on_border",
   "many_left_out",
   "offset_confirmed",
+  "new_version",
   "all_reports",
 ] as const;
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
@@ -341,6 +342,8 @@ export function checkReport(
     many_on_border: all.filter((s) => s.certainty === "border").length > definition.mostOnBorder,
     many_left_out: left * 2 > chapters.length,
     offset_confirmed: report.time.offsetConfirmed,
+    // Somebody was not content with the one before, so somebody looks at this one.
+    new_version: report.revision > 1,
     all_reports: definition.review === "all",
   };
   return {

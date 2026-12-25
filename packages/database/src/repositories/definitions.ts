@@ -145,17 +145,21 @@ export async function definitionsForSale(
   return all;
 }
 
-/** The newest version of one report that was not retired: what its texts have to serve. */
+/**
+ * The newest version of one report that was not retired: what its texts have to serve. With
+ * `published` only one that new orders may use.
+ */
 export async function newestReport(
   store: RowStore,
   key: string,
+  only?: "published",
 ): Promise<LoadedDefinition<"report"> | null> {
   const rows = await store.list(TABLES.report, {
     filters: [{ field: "defKey", op: "eq", value: key }],
     orderBy: { field: "version", direction: "desc" },
     limit: 20,
   });
-  const row = rows.find(({ status }) => status !== "retired");
+  const row = rows.find(({ status }) => (only ? status === only : status !== "retired"));
   return row ? readRow("report", row) : null;
 }
 

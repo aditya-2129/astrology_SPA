@@ -549,8 +549,8 @@ test("the owner reads, approves, publishes and withdraws report texts", async ({
       }
     }
   }
-  // All 200 but the 13 above and the one that was sent back.
-  expect(approved).toBe(186);
+  // All 238 but the 13 above and the one that was sent back.
+  expect(approved).toBe(224);
   expect(rounds).toBeGreaterThan(chapters.length);
   await expect(page.getByText("Everything is read.")).toBeVisible();
 

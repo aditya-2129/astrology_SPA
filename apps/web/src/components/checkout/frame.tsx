@@ -23,16 +23,16 @@ export function OrderFrame({
   return (
     <>
       {simulated ? (
-        <p className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-sm font-semibold text-info">
+        <p className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-sm font-semibold text-info print:hidden">
           <FlaskConical size={14} aria-hidden className="shrink-0" />
           {strip}
         </p>
       ) : null}
-      <header className="border-b border-border py-3">
+      <header className="border-b border-border py-3 print:hidden">
         <p className="mx-auto max-w-5xl px-4 text-lg font-semibold text-primary">ArthaVeda</p>
       </header>
       <main
-        className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 ${wide ? "max-w-5xl" : "max-w-2xl"}`}
+        className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 print:max-w-none print:p-0 ${wide ? "max-w-5xl" : "max-w-2xl"}`}
       >
         <fieldset role="presentation" disabled={!ready} className="contents">
           {children}

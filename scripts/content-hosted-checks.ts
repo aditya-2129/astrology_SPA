@@ -154,7 +154,8 @@ export async function runContentChecks(
             kind: "update",
             table: "settings",
             rowId: part.$id,
-            data: { valueJson: `${String(part.valueJson).slice(0, -1)} ` },
+            // Not at the end, where a part may already have the character that is put there.
+            data: { valueJson: String(part.valueJson).replace(/[a-z]/, "#") },
           },
         ]);
         await heldUnpaid(w, await run(w, BIRTH, { content: mine, definitions }), "content_changed");

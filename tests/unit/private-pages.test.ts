@@ -1,0 +1,36 @@
+/** Pages about one person, and the admin site, are never stored, framed or indexed. */
+import { readdirSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const APP = resolve(import.meta.dirname, "../../apps/web/src/app");
+/** All others are about a person, an order or the admin site. The webhook answers only with codes. */
+const PUBLIC = ["/", "/api/health", "/api/webhooks/whatsapp"];
+interface Config {
+  headers(): Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
+}
+
+const addresses = readdirSync(APP, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && /^(page|route)\.tsx?$/.test(entry.name))
+  .map((entry) => {
+    const parts = relative(APP, entry.parentPath).split(sep).join("/").split("/");
+    const names = parts.filter((part) => part && !part.startsWith("("));
+    return `/${names.map((part) => part.replace(/^\[.*\]$/, "abc")).join("/")}`;
+  });
+
+describe("private pages", () => {
+  it("all get the private headers, also one that is added later", async () => {
+    // By its path only: the types of Next.js would change those of every other script.
+    const path = new URL("../../apps/web/next.config.ts", import.meta.url).href;
+    const { default: config } = (await import(/* @vite-ignore */ path)) as { default: Config };
+    const rules = await config.headers();
+    const isCovered = (address: string) =>
+      rules.some(({ source, headers }) => {
+        const pattern = new RegExp(`^${source.replace("/:path*", "(/.*)?")}$`);
+        const names = headers.map(({ key, value }) => `${key}: ${value}`.toLowerCase());
+        return pattern.test(address) && names.some((h) => /^cache-control: .*no-store/.test(h));
+      });
+    expect(addresses).toContain("/account/orders/abc/report");
+    expect(addresses.filter((a) => !isCovered(a) && !PUBLIC.includes(a))).toEqual([]);
+  });
+});

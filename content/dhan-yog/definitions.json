@@ -59,25 +59,25 @@
             "key": "earning",
             "chapters": ["income_career"],
             "about": ["lord:11"],
-            "helpfulShare": { "exact": 88, "rough": 80 }
+            "helpfulShare": { "exact": 88, "rough": 74 }
           },
           {
             "key": "keeping",
             "chapters": ["keeping_money"],
             "about": ["lord:2", "second_house"],
-            "helpfulShare": { "exact": 49, "rough": 45 }
+            "helpfulShare": { "exact": 50, "rough": 40 }
           },
           {
             "key": "home",
             "chapters": ["property_vehicles"],
             "about": [],
-            "helpfulShare": { "exact": 50, "rough": 50 }
+            "helpfulShare": { "exact": 37, "rough": 26 }
           },
           {
             "key": "base",
             "chapters": ["wealth_combinations", "strengths_weaknesses"],
             "about": [],
-            "helpfulShare": { "exact": 50, "rough": 50 }
+            "helpfulShare": { "exact": 54, "rough": 53 }
           }
         ],
         "few": 2,

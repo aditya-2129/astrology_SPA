@@ -97,7 +97,7 @@ export const CONTENT_HOLDS = {
   },
   answer_missing: {
     meaning: "The calculation was finished, but one of its saved answers is not there.",
-    next: "Calculate again, which costs money.",
+    next: "Calculate again, which costs money. For a new version of a report only a correction of the birth details does that. Otherwise the order closes by itself.",
     isPaidFor: true,
   },
 } as const satisfies Record<string, HoldReason>;
@@ -148,6 +148,10 @@ export const REVIEW_REASON_TEXTS: Readonly<Record<ReviewReason, HoldReason>> = {
   offset_confirmed: reason(
     "A person confirmed the clock time of the birth place.",
     "Check that the confirmed time is right, then approve it.",
+  ),
+  new_version: reason(
+    "This is a new version. An earlier one was kept back, replaced or corrected.",
+    "Check that what was wrong before is right now, then approve it.",
   ),
   all_reports: reason(
     "Every report of this version is looked at first.",

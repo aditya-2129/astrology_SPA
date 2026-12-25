@@ -209,14 +209,14 @@ async function allRows(
 async function planOfOrder(
   store: RowStore,
   order: OrderRecord,
-): Promise<{ readonly plan: CallPlan } | { readonly code: string }> {
+): Promise<{ readonly plan: CallPlan; readonly key: string } | { readonly code: string }> {
   try {
     const pins = definitionPinsOf(order);
-    if (!pins) return { plan: DHAN_YOG_PLAN };
+    if (!pins) return { plan: DHAN_YOG_PLAN, key: DHAN_YOG_PLAN.key };
     const loaded = await definitionsFor(scopedStore(store, "definition_reader"), pins);
     const { plan, planVersion } = loaded.plan.definition;
     const known = callPlan(plan, planVersion);
-    return known ? { plan: known } : { code: "plan_unknown" };
+    return known ? { plan: known, key: loaded.plan.key } : { code: "plan_unknown" };
   } catch (error) {
     if (!isAppError(error) || (error.code !== "invalid" && error.code !== "not_found")) throw error;
     return { code: error.detailCode ?? "definition_corrupt" };
@@ -412,7 +412,8 @@ async function calculate(
     const row = endpoints.get(operation);
     if (row) settings[operation] = readOperationSetting(row);
   }
-  const planRow = current(await allRows(store, "calculation_plans")).get(plan.key);
+  // Whoever retires the last published version of a plan switches it off, also for open orders.
+  const planRow = current(await allRows(store, "calculation_plans")).get(planned.key);
   const limits = lowerLimits(deps.limits);
   const reportMicros = planRow
     ? Math.min(limits.reportMicros, planLimitMicros(planRow))

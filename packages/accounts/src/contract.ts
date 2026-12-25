@@ -19,6 +19,9 @@ export const ACCOUNT_ERROR_STATUS = {
   /** The same answer whatever the reason. */
   order_refused: 409,
   too_many_orders: 409,
+  /** The same for an order of somebody else and one that does not exist. */
+  order_unavailable: 404,
+  no_report: 409,
   busy: 429,
   unavailable: 503,
   unknown_outcome: 503,
@@ -86,6 +89,7 @@ export interface AccountOrder {
   readonly product: string;
   readonly placedAt: string;
   readonly status: OrderStage;
+  readonly hasReport: boolean;
 }
 
 /** No name, full number or birth detail. */

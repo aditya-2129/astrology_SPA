@@ -492,7 +492,8 @@ export function SettingControls({
             />
             <Field
               id="f-days"
-              label="Keep reports for, in days"
+              label="Keep reports for, in days (not used)"
+              hint="Reports are always kept for 180 days after the order closes."
               inputMode="numeric"
               value={f.retentionDays}
               error={errors["f-days"]}

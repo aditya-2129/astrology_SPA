@@ -377,7 +377,7 @@ describe("many settings", () => {
       commit: w.store.commit.bind(w.store),
       list: async (...args: Parameters<typeof w.store.list>) =>
         args[0] === "calculation_plans"
-          ? [{ $id: "cpl_x", defKey: "dhan_yog", version: 1, status: "published" } as never]
+          ? [{ $id: "cpl_x", defKey: "test_report", version: 1, status: "published" } as never]
           : w.store.list(...args),
     };
     const sender = createSimulatedSender();
@@ -593,7 +593,7 @@ describe("nothing is sent", () => {
     expect((await expectNothing(dear, {}, "budget_exhausted")).status).toBe("review_hold");
     const small = world();
     await setting(small, "calculation_plans", {
-      defKey: "dhan_yog",
+      defKey: "test_report",
       version: 2,
       maxCostMicros: 700_000,
     });

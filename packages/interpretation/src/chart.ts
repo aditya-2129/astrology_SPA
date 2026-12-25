@@ -4,7 +4,7 @@ import { SIGNS, SIGN_LORDS, type Sign } from "@arthaveda/astrology";
 import { MONEY_HOUSES, type ChartRow, type HouseRow } from "@arthaveda/core";
 import type { Words } from "./words.ts";
 
-export function chartRows(result: CalculationResult, { word }: Words): ChartRow[] {
+export function chartRows(result: CalculationResult, { word, start }: Words): ChartRow[] {
   return Object.entries(result.findings).flatMap(([finding, { value, certainty }]) => {
     const planet = /^d1\.planet\.([a-z]+)$/.exec(finding)?.[1];
     if (!planet && finding !== "d1.ascendant") return [];
@@ -12,7 +12,7 @@ export function chartRows(result: CalculationResult, { word }: Words): ChartRow[
     return [
       {
         finding,
-        label: word(planet ? `planet.${planet}` : "word.ascendant"),
+        label: start(word(planet ? `planet.${planet}` : "word.ascendant")),
         sign: word(`sign.${sign}`),
         house: planet ? (house ?? null) : 1,
         isOnBorder: certainty !== "certain",
@@ -22,7 +22,10 @@ export function chartRows(result: CalculationResult, { word }: Words): ChartRow[
 }
 
 /** The houses that speak of money, with their sign, its lord and where that planet stands. */
-export function houseRows(result: CalculationResult, { word, houseNames }: Words): HouseRow[] {
+export function houseRows(
+  result: CalculationResult,
+  { word, start, houseNames }: Words,
+): HouseRow[] {
   const rising = result.findings["d1.ascendant"];
   const names = houseNames();
   if (!rising || names?.kind !== "glossary") return [];
@@ -38,9 +41,9 @@ export function houseRows(result: CalculationResult, { word, houseNames }: Words
     return [
       {
         house,
-        name: names.words[`house.${house}`]!,
+        name: start(names.words[`house.${house}`]!),
         sign: word(`sign.${sign.toLowerCase()}`),
-        lord: word(`planet.${lord}`),
+        lord: start(word(`planet.${lord}`)),
         standsIn,
         isOnBorder: rising.certainty !== "certain" || place.certainty !== "certain",
       },

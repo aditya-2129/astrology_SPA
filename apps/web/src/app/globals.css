@@ -76,6 +76,26 @@ details[open] > summary::before {
   rotate: 45deg;
 }
 
+/* Devanagari needs more room between lines. */
+.report:lang(hi),
+.report:lang(hi) * {
+  line-height: 1.85;
+}
+
+.report:lang(hi) :is(h1, h2) {
+  line-height: 1.55;
+}
+
+/* Buttons fixed at the bottom of a narrow screen must not cover what has the focus. */
+@media (width < 64rem) and (height >= 32rem) {
+  html:has(.bottom-bar) {
+    scroll-padding-bottom: 12rem;
+  }
+  body:has(.bottom-bar) .toasts {
+    padding-bottom: 12rem;
+  }
+}
+
 dialog.sheet::backdrop {
   background: rgb(0 0 0 / 0.45);
 }

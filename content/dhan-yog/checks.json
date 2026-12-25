@@ -2244,13 +2244,13 @@
     }
   },
   "frame.no_period/en": {
-    "words": "e7eb446f748421c1f40c8fd44fa6e57c5e95a08ee465de4537e9422fa242c57d",
+    "words": "3310aff95975c653150399d46fc3c0774c067b8b4117ebc8ca45cdc984cd332d",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -2519,13 +2519,13 @@
     }
   },
   "frame.open_outlook/en": {
-    "words": "b6d2d18bbed823cfdc5e42c008c7dedb86fa6c95b6c2f90ea2de8bcf76e24fa7",
+    "words": "1d8959f8310e70a1406c4e2cb01c2e6933f39ba1c417412c43e5b869f75805e2",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -3971,68 +3971,68 @@
     }
   },
   "sub.second/en": {
-    "words": "4905e2de53a6d7b4d8e637a4752fb96493c1cd748a3ab65c4f9759afc22ca545",
+    "words": "9c0dbe103b5c8d3617c2ae6c1d5f7e2419d70d624781cf7c227d90a8b95a595b",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.fourth/en": {
-    "words": "906b2ad6bce8192930e5f4667b07dcc03914c8badda3306a9beac7eb26092bf2",
+    "words": "7cd0818159f9bbe656161debee45c3bc90c0eee4dc3349caecf86f47a310257e",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.tenth/en": {
-    "words": "bbe74f93aa815c329e42d7d13b7b2a1d6c994029e64d2039b0a3e706b0c499ed",
+    "words": "527fb55b0487fc32bcf270073711204a9250a003789a9fbf18b9874389e5d6ad",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.eleventh/en": {
-    "words": "8e007318223565dec580af50a1f106b5ee277ba7d3f4a414731c9b7f9c1daa39",
+    "words": "48cdc7af657ac18d22878c92ab39c0a34f31d243da92958cec78b7c62fcd6b15",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.easy/en": {
-    "words": "16b106f1c5392ec6047fe753baaed82f1159039cbf7008d614449387fab6fb8d",
+    "words": "c0ee88a4d092efe9c05910e11a506bbc3f8691ffb75621b4007dd91d6989b7b1",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.patience/en": {
-    "words": "c62b56f318c0ca88b101b01493d35a28d18565865c0a738103ec2a022b3e1f4b",
+    "words": "38b5b165675b81961d21a5f85cc2359b76d38d216e47e84feb4bd4399519d6fa",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -4224,13 +4224,13 @@
     }
   },
   "frame.common/en": {
-    "words": "10aff95392b8958b1a8ef484a12110b02591c900dc7bcb0ed7e1ae80277377af",
+    "words": "99d4896d369273cb619a8141ff749ec397cdcc87ca23b337c6aaece9de468167",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after a first reading, then passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -4345,13 +4345,13 @@
     }
   },
   "frame.quiet_periods/en": {
-    "words": "d728af118e4e0d7543a1820cbf6517ade778380755dd76bddcd167eee8cba0fa",
+    "words": "602517dd9ad93a48c7873d4c316c285013d141c9a3b2c8bd3441b93ffd00e51a",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -4719,24 +4719,24 @@
     }
   },
   "home.fourth_lord_dignity/hi": {
-    "words": "e5699499809e55711f846b0cdd220c3e5a04128c3e38ca320903127749cde3a3",
+    "words": "57551212d78dc758cb41d251b769d9933278627aba11727b14a9f77bc93b2e7b",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "work.tenth_lord_strong/hi": {
-    "words": "be91577275313d83f839f2d6626442fcb16e074c72b57099f1556d79e1284ac5",
+    "words": "5a8cbe9fbc42a22c8bd7c328a22faee85e67830365ca7fc1974d8a994640b1aa",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -4862,24 +4862,24 @@
     }
   },
   "frame.no_period/hi": {
-    "words": "2580a5cd9f9acfe399dce1e5ae279ed29376a32328ef1b20df4b0ea2d8a1c6e4",
+    "words": "966e53a3b2715c578a03399d8729c18e77afccc7ac666c7d9b05d9ed643e5d9c",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "frame.practices/hi": {
-    "words": "b89844a54dad3b2f9b38b8818608b7501ce3e0012f96d4a35f6156b569682c2a",
+    "words": "96b5f1ba08c6cdf2394873aeedd0ee8992d6023cf81d521099b54c2ae2606bef",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after the first check, then checked again and passed.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -4994,13 +4994,13 @@
     }
   },
   "title.practices/hi": {
-    "words": "d1c2857b73f1e75633e3ce38dc6c96d712f8e451281550c1ff28be005bbe15f9",
+    "words": "96471d368938f4eb15ff0e019c2b3121e3d60f709d63b535ecd5465eb3b897bd",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5082,13 +5082,13 @@
     }
   },
   "frame.open_strengths_weaknesses/hi": {
-    "words": "32a41dd209050d8aa49134373e371ae69d19dd9773e7736222e941b02164d577",
+    "words": "14031e503a5b87c9b516ad0dabb319e3c62970ccf4bbc103b5e2e92a82e6a2c2",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5137,13 +5137,13 @@
     }
   },
   "frame.open_outlook/hi": {
-    "words": "338cb1a6b5ae717dabe5ea50b4fc50800c37fa53133d4360bb86c75bce262121",
+    "words": "a57c99fa7052a340af53a3a0e9b55d1059d71ef6ccb33a565ccdeb9c3ca89b9b",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5247,13 +5247,13 @@
     }
   },
   "place.second_in_fourth/hi": {
-    "words": "2946aa6b9b20043eec604df257dc536d4ea69c40583e9d2e07902a94799f1c11",
+    "words": "413131e4326e120893e92e0decb71f3d12038c215a00d0ed9f8ee18aa363e3bb",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5346,13 +5346,13 @@
     }
   },
   "place.fourth_in_eighth/hi": {
-    "words": "c5b355b93fe8f91b19b4df1265ea76823e8f77cfd155ab0d9770b3a846b20c69",
+    "words": "886e6e757f4b5c94452603fe2d3715373e12ea6ad5cc0f435f624eb22018a9f9",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5379,13 +5379,13 @@
     }
   },
   "place.fourth_in_twelfth/hi": {
-    "words": "a3211de7e5caa5e98874edde31cdc84340c7b4b7839443188a05bc13f90bb7cb",
+    "words": "5497eefe20dcea2c541dce4a4e25b7073910ee9c0055f8ee4f06790161ee3b89",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5489,24 +5489,24 @@
     }
   },
   "place.ninth_in_sixth/hi": {
-    "words": "619400b23e39320dba9fb8a4e6ef95fe585fb14f562ca7934e6981ca06f5401f",
+    "words": "60eada2a291451e6d007c14cc0562e463c796780e94b67effee239a14943e4d6",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "place.ninth_in_eighth/hi": {
-    "words": "d77bb677f89b448157c3cdc1830501c1c126e5a744ed94af603747b01c16d32a",
+    "words": "c9b2b1b4733947f69372c1e278714a9f0725b41eea80b091c69521b0e07ed8da",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5533,13 +5533,13 @@
     }
   },
   "place.ninth_in_twelfth/hi": {
-    "words": "499e3ca93415bc88fa17610c2f84d025be41ef3f41f614d3547302bc783194e5",
+    "words": "0ec3d14d5458890b403866eb23f4dc9e173b1c8090dd5ddf5f3d0d475d3e1a7c",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5599,13 +5599,13 @@
     }
   },
   "place.tenth_in_eighth/hi": {
-    "words": "116af188c66df708db416593c475bcbce660d66f8c7cf25b98fbd46bbe3af6c3",
+    "words": "6c0ca4317bb099a1676e304dea8eab8c3af286f293e9edad6455b57fd8963526",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5676,13 +5676,13 @@
     }
   },
   "place.eleventh_in_eighth/hi": {
-    "words": "33974dfcee78bce7a5c73a6987d44b16647e766395fe2969636208a62e4e7044",
+    "words": "4385ba52b209f83c3cf836561af8dd66ec1b7bc98e43c71d2bc31ee8c47b3738",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5753,13 +5753,13 @@
     }
   },
   "place.twelfth_in_eighth/hi": {
-    "words": "c1fe8077887550148cbed8d27e99ac086ca472824e0573fb1f7ee5d0dc65c214",
+    "words": "5e26b157d80d31267f48c4d409fd9f188b5e71d5aa3653dd0776ad592df8d6af",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5775,24 +5775,24 @@
     }
   },
   "stands.sun_second/hi": {
-    "words": "83b99beab9b558a0b4c0728f388bf20227a472376b83a528c7ae779fd84ad60d",
+    "words": "40d9c033cd614c4bc51dea1783a1a308bd00e651f35456a64cb77e4805ddb4dc",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 2.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "stands.sun_fourth/hi": {
-    "words": "e9a447f93c47fd65c8237b20987b0926354f2208dbc0589009117e9ec26b04b9",
+    "words": "c5375e479727f6b4c1ccad24b992a5d63f7ec8daeb5e96fcdeb0be8bcb741209",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 2.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5874,13 +5874,13 @@
     }
   },
   "stands.mars_fourth/hi": {
-    "words": "22fc984eeeb0576fe0e6181f32f54fc706e2e637e7ff62e81e6ebdaa985e52c3",
+    "words": "88035f68504d754ff1997bed0ee480d97057b15f0ffaa5836dcd88bd7e0a6156",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5940,13 +5940,13 @@
     }
   },
   "stands.mercury_eleventh/hi": {
-    "words": "c4131398d70e0f8b9e28ba748b34e609420e625f33c6254772db0570ed1f4a17",
+    "words": "820b67be45684297a0859417e81af4400c73ddfad1c9b2ae23ddd110d3d8469e",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -5962,13 +5962,13 @@
     }
   },
   "stands.jupiter_fourth/hi": {
-    "words": "49484c90f2001430b80488ee6a40f23907162886e0c6762720ae049e26361e3b",
+    "words": "208a8f658e239669c9248cf0337056a0a7d4a0a3c5d218f330f0ed2c956b40e4",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6039,24 +6039,24 @@
     }
   },
   "stands.saturn_second/hi": {
-    "words": "51a550bf65064246b6b4c034d37742a0faa0ddbfdfceabd1716384e1c4bd3a06",
+    "words": "a2eb047ea2978e81e242f7ea62ed8d8632a30b770e4d6d75f1e2ba12cffb1bde",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after an earlier check. Passed every point that applies in check 4.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "stands.saturn_fourth/hi": {
-    "words": "5feb83447b1ede47ecbfe0d9c405619cb4e9503b1f7b6953c69f61aa6830698f",
+    "words": "54e26b6e7dcf768bc2e2102e19281420d38c20d382128a5b7ce0f626b5dcee15",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6116,13 +6116,13 @@
     }
   },
   "stands.ketu_second/hi": {
-    "words": "f284cbe9c8a04d7895dea82d0c53a386e6daed2e5eef2978ce7f66c4d15c6b38",
+    "words": "c02cf72f909f5af148eeadd266810846c40d8d6c309ff158e8f41c158fd64728",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6138,13 +6138,13 @@
     }
   },
   "stands.ketu_tenth/hi": {
-    "words": "e544ced7de8d1fdb1675e17c747986165cfb504aa194c9c4ecc86a39f4545b87",
+    "words": "3bde801ed11b33fcfe56a5e7e0a88ba8de530e3081c0e45f47e0f41d654bfc84",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6270,13 +6270,13 @@
     }
   },
   "points.fourth_few/hi": {
-    "words": "1612959fb07b3e02b84e61cf3a642ae0b30a59759bebf596a5f45428ed7b3ba3",
+    "words": "0037980b937a7733bf142ca5f6e953681dcd87dd17511ddc39337ee38f4ff89a",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6314,13 +6314,13 @@
     }
   },
   "points.eleventh_few/hi": {
-    "words": "f0436d78f38f9711d4c66901d283ec66fdc14e79d0bf5e1b2ec56d267a25c912",
+    "words": "f9c69d8f86946670ffd9cbd61eb58e98a8dc316a5d8629c936bf7a9e81c1db32",
     "check": {
       "schema": 1,
       "by": "ai",
-      "checkedOn": "2026-12-25",
+      "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies at the first check.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6391,13 +6391,13 @@
     }
   },
   "period.moon_hard/hi": {
-    "words": "edb1f33c7787fac71733114d6d2d0d11364e28da62e9ccda6d04e19e585e37c0",
+    "words": "27a278dd77f4b6251b97658d78936833f78f4b5a659a9e3b9a8c1490709e5457",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6435,13 +6435,13 @@
     }
   },
   "period.mercury_hard/hi": {
-    "words": "abab6772398b27d7e2a059fb7b48dd53b499e1b0febd3ba58a81b2de35e0c201",
+    "words": "1c53f504e986920a186fe413812a5dd5abd45385d1a2c7cb6619c27c58515604",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6457,13 +6457,13 @@
     }
   },
   "period.jupiter_hard/hi": {
-    "words": "5331f2ac9a178fc180e15d727398d882732d0849ae9cbe18432c55f64c8d4de8",
+    "words": "5a22047a3f3e4fdbffc6ee05a6836d9e1b2103b794c6c685fb1366df898a90b6",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6479,24 +6479,24 @@
     }
   },
   "period.venus_hard/hi": {
-    "words": "9b1dd95cf279046dec1230413723b35165d507675fbc0af36c0a059f239d21ba",
+    "words": "0f344d2e442545ba37e373162215ed04f75e1872d0ce003ca05731f059f7bcb7",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "period.saturn_good/hi": {
-    "words": "d697532d72ba6d60389de628da0b6dee5572e7a3f00c9608880f1bd6f85c23bb",
+    "words": "cfb27673e640fd621bc27dff36301207c7ffccf6544cdaa889997afdd7ef9583",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6589,68 +6589,68 @@
     }
   },
   "sub.second/hi": {
-    "words": "a621ad08ee2ad4894d0d4c84546fd2c216fbf58c6ea82ef1d64283da1991e96f",
+    "words": "630802d745367c4cad69e3590c77aabe1bfd8412154a1e3337f51366322f9aa8",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.fourth/hi": {
-    "words": "5fa1f1139c1f16954d7e4e5b4ae0f06bcd0ad2975d7c41cac4ac2b785c23d497",
+    "words": "04549bb8dc2d7a852c0c6a60a087b924b46a5a1f5adbafe97a23d9ec4423eac8",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.tenth/hi": {
-    "words": "df755cdf6c7c1e322a2ca65ecd25d0db066ad279d0eb00e544cc67c581ed5daa",
+    "words": "0a6804bc217943aed761dfb72f5f4bf4f0dc65c32b6152736eeeaf9c47f16dc0",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.eleventh/hi": {
-    "words": "daf746a48a77aa82cb69e86611db4d85949976b1b0359a63dd4a08a35301dd38",
+    "words": "1a3c03a378466ae5797d3fcc22237cdde9e1e4256644a8fdd5e34fd77d3eb5a6",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.easy/hi": {
-    "words": "e235d33c98ec44e7bd72ec8a850a27492f0dc26b7d625d3cdf60c6187c11d610",
+    "words": "25070e49560e9dc50cdf2df9e375487fcf9043dab74271368e34d31cf570694c",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "sub.patience/hi": {
-    "words": "1682a4b0b72885ecd5c5d46227e0d9294afccdc4cceb68028cb152dc80cbc69d",
+    "words": "b19dff0f3f4e02a7919e657d04447a3a660effbb00523b143d52f5e49afb4cf5",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6842,24 +6842,24 @@
     }
   },
   "frame.common/hi": {
-    "words": "1087a8479035999fe4abfd489370a5c5fc62bfed9dc50083a25da8d71f9e75f8",
+    "words": "83a4f4d3c535b623a3904643b6f91a3137ff273ca7ede7de28e53d85ed008dc1",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after a first reading, then passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
   "frame.now_period/hi": {
-    "words": "ad06cf5646ba648b107d7e157d9398147d7fac13bfc025865167e993899d3a0a",
+    "words": "7c377bcfd69ca8edaa4d7f9b5d2c0bcda9c5a2a9938eb54a3fdbdacb39156fe6",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Corrected after a first reading, then passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -6963,13 +6963,13 @@
     }
   },
   "frame.quiet_periods/hi": {
-    "words": "bcf1f94f858d5577ae30ffb3aac070b378d3a31ce655ed6c4c2a0199298cac99",
+    "words": "6a2186e6594b9314223253b5c56230be068e8aca0c6eee6ef935a9c65352a7f7",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   },
@@ -7062,13 +7062,13 @@
     }
   },
   "words.report/hi": {
-    "words": "d4b8b4482697df22a467ccd03e6806925feff50c19b9a829d25dd140508812da",
+    "words": "d7101fe633a0dba9eb47f72d36d4433f63a95f391376f9fcdf32bb82e07d7a20",
     "check": {
       "schema": 1,
       "by": "ai",
       "checkedOn": "2026-12-26",
       "passed": ["source", "claims", "wording", "hindi", "tone"],
-      "note": "Passed every point that applies.",
+      "note": "Reworded after two complete readings of reports, then passed every point that applies. The claim did not change.",
       "share": null
     }
   }

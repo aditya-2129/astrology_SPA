@@ -1,6 +1,7 @@
 /**
- * Birth details of one order: sealing, reading and correcting them. Only the engine reads them,
- * through an identity that opens a profile by its ID and can do nothing else.
+ * Birth details of one order: sealing, reading and correcting them. Only the engine and the head of
+ * the customer's own report read them, through an identity that opens a profile by its ID and can do
+ * nothing else.
  * See docs/phase-08/implementation-plan.md sections 9 and 10.
  */
 import {
@@ -33,6 +34,7 @@ import {
   type FieldCipher,
   type TimePrecision,
 } from "@arthaveda/core";
+import { scopedStore } from "../access.ts";
 import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob } from "./jobs.ts";
@@ -343,4 +345,20 @@ export async function correctBirthDetails(
     }
   }
   return { birthProfileId, revision };
+}
+
+/** For the head of a report, on the customer's own page: whose chart it is. */
+export async function readBirthForReport(
+  deps: { readonly store: RowStore; readonly keys: PersonalKeys },
+  order: OrderRecord,
+): Promise<{
+  readonly name: string;
+  readonly birthDate: string;
+  readonly birthTime: string | null;
+  readonly marginMinutes: number | null;
+  readonly place: string | null;
+}> {
+  const row = await profileOf(scopedStore(deps.store, "birth_reader"), order);
+  const { subject, place } = openBirth(deps.keys.cipher, row);
+  return { ...subject, place: place && `${place.name}, ${place.state}` };
 }

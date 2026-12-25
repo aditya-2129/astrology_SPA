@@ -223,9 +223,9 @@
   },
   "frame.no_period": {
     "schema": 1,
-    "kind": "frame",
     "language": "en",
-    "text": "We make no statement about money for your planetary periods in the next five years, because none of our rules clearly applies to them."
+    "kind": "frame",
+    "text": "None of our rules clearly applies to your main periods of the next five years. So this chapter makes no statement about them."
   },
   "frame.practices": {
     "schema": 1,
@@ -452,9 +452,9 @@
   },
   "frame.open_outlook": {
     "schema": 1,
-    "kind": "frame",
     "language": "en",
-    "text": "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. This shows the mood of a stretch of time, never a fixed event."
+    "kind": "frame",
+    "text": "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. The house number in this count can differ from the one in your chart. It shows the mood of a stretch of time, never a fixed event."
   },
   "words.houses": {
     "schema": 1,
@@ -1254,37 +1254,37 @@
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in the second house, the one for money and family. An old text expects comfort in these matters in such a time."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the second house, the one for money and family. An old text expects comfort in these matters in such a time."
   },
   "sub.fourth": {
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time."
   },
   "sub.tenth": {
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time."
   },
   "sub.eleventh": {
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in the eleventh house, the one for gains. An old text expects comfort in these matters in such a time."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in the eleventh house, the one for gains. An old text expects comfort in these matters in such a time."
   },
   "sub.easy": {
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money."
   },
   "sub.patience": {
     "schema": 1,
     "language": "en",
     "kind": "interpretation",
-    "text": "Counted from the planet of the main period, the planet of each shorter period named here stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry."
+    "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry."
   },
   "title.report": {
     "schema": 1,
@@ -1392,7 +1392,7 @@
     "schema": 1,
     "language": "en",
     "kind": "frame",
-    "text": "We made charts for invented births to compare. In about {share} of 10, the helpful points were ahead here too. So read it as a good base, not as something special."
+    "text": "We made charts for invented births to compare. In about {share} of every 10 of them, the helpful points were ahead as well. So this is common, not something special."
   },
   "frame.now_period": {
     "schema": 1,
@@ -1458,7 +1458,7 @@
     "schema": 1,
     "language": "en",
     "kind": "frame",
-    "text": "None of our rules applies to these shorter periods, so we say nothing about them: {planets}."
+    "text": "Where none of our rules applies to a shorter period, we say nothing about it. Here that is so for the shorter periods of: {planets}."
   },
   "frame.not_money": {
     "schema": 1,

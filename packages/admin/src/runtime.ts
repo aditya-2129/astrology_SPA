@@ -16,6 +16,7 @@ import {
   createAdminMemberRepository,
   createAuditRepository,
   scopedStore,
+  type PersonalKeys,
   type RowStore,
 } from "@arthaveda/database";
 
@@ -25,6 +26,8 @@ export interface AdminRuntime {
   readonly mode: AdminMode;
   readonly identity: IdentityPort;
   readonly store: RowStore;
+  /** Opens saved reports. Null: this website has no key for them, and everything else works. */
+  readonly keys: PersonalKeys | null;
   /** Keys for cookies and attempt counters are derived from this. */
   readonly secret: Buffer;
   /** The only origin that may send changes. */
@@ -37,7 +40,7 @@ export interface AdminRuntime {
 }
 
 export type RuntimeInput = Pick<AdminRuntime, "mode" | "identity" | "store" | "secret" | "origin"> &
-  Partial<Pick<AdminRuntime, "clientAddress" | "clock" | "ids" | "logger" | "sleep">> & {
+  Partial<Pick<AdminRuntime, "keys" | "clientAddress" | "clock" | "ids" | "logger" | "sleep">> & {
     readonly identityTimeoutMs?: number;
   };
 
@@ -85,6 +88,7 @@ export function createRuntime(input: RuntimeInput): AdminRuntime {
     mode: input.mode,
     identity: timed(input.identity, input.identityTimeoutMs ?? IDENTITY_TIMEOUT_MS),
     store: input.store,
+    keys: input.keys ?? null,
     secret: input.secret,
     origin: input.origin,
     clientAddress: input.clientAddress ?? "unknown",

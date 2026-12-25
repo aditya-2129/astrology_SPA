@@ -46,4 +46,8 @@ export * from "./repositories/birth-details.ts";
 export * from "./repositories/retention.ts";
 export * from "./repositories/row-ops.ts";
 export * from "./repositories/accounts.ts";
-export { loadSimulatedState, type SimulatedState } from "./memory/simulated-state.ts";
+export {
+  loadSimulatedState,
+  simulatedPersonalKeys,
+  type SimulatedState,
+} from "./memory/simulated-state.ts";

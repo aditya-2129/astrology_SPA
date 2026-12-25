@@ -32,7 +32,7 @@ import {
 import { CLEAR_BIRTH, reportWorld } from "./report-fixture.ts";
 
 const TINY_SET = "tiny-set";
-const CHAPTERS = ["introduction", "keeping_money", "how_made"];
+const CHAPTERS = ["introduction", "keeping_money", "not_told", "how_made"];
 const tiny = (report: Record<string, unknown>) => {
   const { chapters } = report as unknown as ReportDefinition;
   Object.assign(report, {

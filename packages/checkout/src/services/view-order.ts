@@ -4,6 +4,7 @@ import type { OrderStage, OrderView } from "../contract.ts";
 import { clearCookieHeader } from "../cookies.ts";
 import { checkoutStore, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
 import { orderFor, requireCookie, tokenUse } from "./access.ts";
+import { hasReport } from "./read-report.ts";
 import { languageName, languageRow, productName } from "./offer.ts";
 
 const STAGES: Record<OrderStatus, OrderStage> = {
@@ -40,6 +41,7 @@ export async function viewOrder(
     placedAt: order.placedAt,
     status: stageOf(order.status),
     canCancel: order.status === "queued",
+    hasReport: hasReport(order, runtime.clock.nowIso()),
   };
 }
 

@@ -162,6 +162,7 @@ export const parsePlanDefinition = (value: unknown, path = "plan"): PlanDefiniti
 /** What the reader is always told, whatever the chart says. */
 export const REQUIRED_CHAPTERS = [
   "introduction",
+  "not_told",
   "how_made",
 ] as const satisfies readonly ReportChapter[];
 

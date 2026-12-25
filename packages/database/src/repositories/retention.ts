@@ -426,7 +426,7 @@ export async function runRetention(
         ),
         ...orders.flatMap((o) => [
           unchanged("orders", o),
-          update("orders", o.$id, withoutRequest(o)),
+          update("orders", o.$id, { ...withoutRequest(o), currentReportId: null }),
         ]),
         ...tokens.map((t) => revokeOp(t.$id, "retention", nowIso)),
         audit.appendOp(

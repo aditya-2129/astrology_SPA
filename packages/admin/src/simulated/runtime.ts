@@ -1,7 +1,11 @@
 /** Loaded only in simulated mode. State comes from a made-up file and is never written back. */
 import { createHash } from "node:crypto";
 import type { AdminMembership, Logger } from "@arthaveda/core";
-import { loadSimulatedState, type MemoryRowStore } from "@arthaveda/database";
+import {
+  loadSimulatedState,
+  simulatedPersonalKeys,
+  type MemoryRowStore,
+} from "@arthaveda/database";
 import { createRuntime, type AdminRuntime } from "../runtime.ts";
 import { SIMULATED_MARKER, SimulatedIdentity } from "./identity.ts";
 
@@ -33,6 +37,7 @@ export function createSimulatedRuntime(
     mode: "simulated",
     identity,
     store,
+    keys: simulatedPersonalKeys(settings.seed),
     secret: createHash("sha256").update(`arthaveda-sim-cookie:${settings.seed}`).digest(),
     origin: settings.origin,
     clientAddress: "loopback",

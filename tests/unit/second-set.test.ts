@@ -2,6 +2,7 @@
 import {
   LATER_FRAME_KEYS,
   MONEY_HOUSES,
+  REPORT_TEXT_KEYS,
   areNeverTogether,
   blanksFor,
   contentProblem,
@@ -33,7 +34,7 @@ import {
   type MadeUpChart,
 } from "./content-fixture.ts";
 import {
-  MOST_SECOND_SET,
+  READINGS,
   addReadTexts,
   readRecord,
   readSecondSet,
@@ -335,7 +336,7 @@ describe("a report with the second set", () => {
     expect(rows.map((r) => r.house)).toEqual([...MONEY_HOUSES]);
     expect(rows[0]).toEqual({
       house: 2,
-      name: "savings",
+      name: "Savings",
       sign: "Taurus",
       lord: "Venus",
       standsIn: 11,
@@ -413,16 +414,29 @@ describe("a report with the second set", () => {
 describe("the reading by a second company", () => {
   const files = readSecondSet();
   const list = secondSetList(files);
-  it("has 40 places, one model, and general texts only", () => {
-    const places = [...list.lines.map((l) => l.no), ...Object.values(list.reserve).flat()];
-    expect([...places].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: MOST_SECOND_SET }, (_, at) => at + 1),
-    );
-    expect(MOST_SECOND_SET).toBe(40);
-    expect(list.lines.every((l) => l.model === "openai/gpt-oss-120b")).toBe(true);
-    expect(list.lines.filter((l) => l.step === "L5").length).toBeLessThanOrEqual(20);
-    expect(list.lines.filter((l) => l.step === "L4").length).toBeLessThanOrEqual(4);
-    expect(new Set(list.lines.map((l) => digest(l.request.input))).size).toBe(list.lines.length);
+  it.each([
+    ["second-set", 40, 20, 4],
+    ["phase-11", 20, 10, 2],
+  ] as const)(
+    "%s has %i places, one model, and general texts only",
+    (reading, most, texts, planted) => {
+      expect(READINGS[reading].most).toBe(most);
+      const { lines, reserve } = secondSetList(readSecondSet(reading));
+      const places = [...lines.map((l) => l.no), ...Object.values(reserve).flat()];
+      expect([...places].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: most }, (_, at) => at + 1),
+      );
+      expect(lines.every((l) => l.model === "openai/gpt-oss-120b")).toBe(true);
+      // The runner asks nothing else before the first one was answered.
+      expect(lines.filter((l) => l.step === "L1").map((l) => l.no)).toEqual([1]);
+      expect(lines.filter((l) => l.step === "L5").length).toBeLessThanOrEqual(texts);
+      expect(lines.filter((l) => l.step === "L4").length).toBeLessThanOrEqual(planted);
+      expect(new Set(lines.map((l) => digest(l.request.input))).size).toBe(lines.length);
+    },
+  );
+  it("asks in Phase 11 about every text that is new, but for the three words of the title", () => {
+    const { newKeys } = readSecondSet("phase-11");
+    expect(REPORT_TEXT_KEYS.filter((key) => !newKeys.includes(key))).toEqual(["title.report"]);
   });
   it("counts a reading only for exactly the words that were sent", () => {
     const line = list.lines.find((l) => l.id === "second set L5 group 1")!;

@@ -5,9 +5,12 @@ import { createSimulatedSender } from "@arthaveda/astrology";
 import {
   correctBirthDetails,
   decideReport,
+  newVersionOf,
   openReport,
+  readQuality,
   recheckReport,
   remakeReport,
+  reportJobId,
   reportForCustomer,
   reportRowId,
   runRetention,
@@ -332,12 +335,43 @@ describe("the decision of a person", () => {
     });
     expect(await w.deliver()).toMatchObject({ claimed: 0 });
     expect(await refused(decide(w, id, "approved"))).toBe("stale");
-    // A new version may still go out.
+    // A new version may still go out, but never without a second look.
     await remake(w, id);
     expect(await w.run()).toMatchObject({ succeeded: 1 });
+    expect(await w.orderNow(id)).toMatchObject({
+      status: "review_hold",
+      failureCode: "new_version",
+    });
+    expect(await w.deliver()).toMatchObject({ claimed: 0 });
+    await decide(w, id, "approved", { revision: 2 });
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect((await w.orderNow(id)).currentReportId).toBe(reportRowId(id, 2));
   });
+
+  it.each(["evidence_wrong", "private_detail"])(
+    "can never let out what only the engine could find (%s)",
+    async (code) => {
+      const { w, id } = await made(BIRTH);
+      const row = await w.reportRow(id);
+      const quality = { ...readQuality(row)!, blocked: [code] };
+      await change(w, "reports", row.$id, { qualityJson: JSON.stringify(quality) });
+      expect(await refused(decide(w, id, "approved"))).toBe(code);
+      const deps = { store: w.store, keys: w.keys };
+      expect((await recheckReport(deps, await w.orderNow(id), row)).blocked).toEqual([]);
+      // Nor without a judgement that can be read.
+      for (const qualityJson of [null, "{}", "not json"]) {
+        await change(w, "reports", row.$id, { qualityJson });
+        expect(await refused(decide(w, id, "approved"))).toBe("report_damaged");
+      }
+
+      const { w: v, id: clear } = await made();
+      const ready = await v.reportRow(clear);
+      const changed = { ...readQuality(ready)!, blocked: [code] };
+      await change(v, "reports", ready.$id, { qualityJson: JSON.stringify(changed) });
+      expect(await v.deliver()).toMatchObject({ held: 1, succeeded: 0 });
+      expect(await v.orderNow(clear)).toMatchObject({ status: "review_hold", failureCode: code });
+    },
+  );
 
   it("is refused for another version, a note with details, and any report that must be blocked", async () => {
     const { w, id } = await made(BIRTH);
@@ -362,8 +396,29 @@ describe("a new version", () => {
     expect(await refused(remake(w, id))).toBe("stale");
     expect(await refused(remake(w, id, 2))).not.toBe("accepted");
     await w.run();
+    await decide(w, id, "approved", { revision: 2 });
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect(await refused(remake(w, id, 2))).toBe("too_late");
+  });
+
+  it("ends at the highest number, and the page about the order still opens", async () => {
+    const { w, id } = await made();
+    const [first] = w.rows("jobs").filter((job) => job.$id === reportJobId(id, 1));
+    const data = Object.fromEntries(
+      Object.entries(first!).filter(([name]) => !name.startsWith("$")),
+    );
+    for (let revision = 2; revision <= 50; revision += 1) {
+      const jobKey = String(first!.jobKey).replace(/\d+$/, String(revision));
+      const row = { ...data, jobKey } as RowData;
+      const rowId = reportJobId(id, revision);
+      await w.store.commit([{ kind: "create", table: "jobs", rowId, data: row }]);
+    }
+    const deps = { store: w.store, clock: w.clock };
+    expect(await newVersionOf(deps, await w.orderNow(id))).toEqual({
+      after: 50,
+      isPossible: false,
+    });
+    expect(await refused(remake(w, id, 50))).toBe("too_late");
   });
 
   it("never buys: without a finished calculation or a saved answer a person decides", async () => {
@@ -379,6 +434,9 @@ describe("a new version", () => {
     await remake(v, id);
     const sender = createSimulatedSender();
     expect(await v.run(sender)).toMatchObject({ held: 1 });
+    // Throwing the answers away would mean new calls and other texts.
+    const next = v.rows("jobs").find((job) => job.status === "review_hold")!;
+    await expect(v.release(next.$id, true)).rejects.toThrow(/only made from saved answers/);
     expect(sender.requests).toEqual([]);
     expect((await v.orderNow(id)).failureCode).toBe("answer_missing");
   });
@@ -451,8 +509,26 @@ describe("the end of a report", () => {
     expect(await cleanUp(w)).toMatchObject({ reports: 2 });
     expectEmpty(w);
     const order = await w.orderNow(id);
+    expect(order.currentReportId).toBeUndefined();
     expect(await reportForCustomer({ store: w.store, keys: w.keys }, order)).toBeNull();
     expect(await cleanUp(w)).toMatchObject({ reports: 0 });
+  });
+
+  it("comes for the reader on the day itself, also when no clean-up ran", async () => {
+    const { w, id } = await delivered();
+    const read = async () =>
+      reportForCustomer({ store: w.store, keys: w.keys, clock: w.clock }, await w.orderNow(id));
+    w.clock.advanceSeconds(180 * DAY - 60);
+    expect(await read()).not.toBeNull();
+    w.clock.advanceSeconds(120);
+    expect((await w.reportRow(id)).contentSealed).toBeTruthy();
+    expect(await read()).toBeNull();
+
+    // An order that lost the day it was closed gives nothing away, and never more time.
+    const { w: v, id: other } = await delivered();
+    await change(v, "orders", other, { closedAt: null });
+    const deps = { store: v.store, keys: v.keys, clock: v.clock };
+    expect(await reportForCustomer(deps, await v.orderNow(other))).toBeNull();
   });
 
   it("comes by its own date when nothing else empties it", async () => {

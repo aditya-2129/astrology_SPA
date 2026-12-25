@@ -14,7 +14,13 @@ export default async function ActivityPage({
   const { group, actor } = await searchParams;
   return (
     <Activity
-      group={/^(signin|mfa|access|members|configuration)$/.test(group ?? "") ? group! : ""}
+      group={
+        /^(signin|mfa|access|members|configuration|content|orders|accounts|reports)$/.test(
+          group ?? "",
+        )
+          ? group!
+          : ""
+      }
       actor={/^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/.test(actor ?? "") ? actor! : ""}
     />
   );

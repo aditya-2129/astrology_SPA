@@ -17,6 +17,7 @@ import {
   listControls,
   providerRowId,
   readRevision,
+  scopedStore,
 } from "@arthaveda/database";
 import type { AdminErrorCode } from "./contract.ts";
 import { isAudited, toAdminError } from "./errors.ts";
@@ -35,7 +36,8 @@ type Target =
   | "member"
   | "user"
   | "content"
-  | "content-release";
+  | "content-release"
+  | "order";
 
 /** The changes that have a `.refused` code. */
 type Attempted = AuditAction extends infer A
@@ -72,6 +74,15 @@ const LIVE: readonly AdminErrorCode[] = [
   "idempotency_mismatch",
   "config_invalid",
   "limit",
+];
+const REPORT: readonly AdminErrorCode[] = [
+  "forbidden",
+  "fresh_auth_required",
+  "not_found",
+  "stale",
+  "invalid_transition",
+  "report_blocked",
+  "nothing_published",
 ];
 const PUBLICATION: readonly AdminErrorCode[] = [...LIVE, "self_approval"];
 const MEMBER: readonly AdminErrorCode[] = [
@@ -119,6 +130,12 @@ function ruleFor(route: AdminRouteName, body: unknown): Rule | null {
       return rule("content.published", "content-release", LIVE);
     case "POST content/rollback":
       return rule("content.rolled_back", "content-release", LIVE);
+    case "POST reports/[id]/decide": {
+      const isApproval = isPlainObject(body) && body.decision === "approved";
+      return rule(isApproval ? "report.approved" : "report.rejected", "order", REPORT);
+    }
+    case "POST reports/[id]/remake":
+      return rule("report.remade", "order", REPORT);
     case "PUT flags":
       return rule("flag.changed", "flag", LIVE);
     case "PUT languages":
@@ -184,6 +201,11 @@ async function targetOf(
           .catch(() => null)
       : null;
     return named(item?.id ?? target);
+  }
+  if (target === "order") {
+    const store = scopedStore(runtime.store, "report_review");
+    const order = ROW_ID.test(id) ? await store.get("orders", id) : null;
+    return named(order?.$id ?? target);
   }
   if (target === "setting") {
     if (id) {

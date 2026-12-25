@@ -3,8 +3,8 @@
  * only, never a file. See docs/phase-04/implementation-plan.md section 9.
  */
 import { resolve, sep } from "node:path";
-import { createLogger, type Logger } from "@arthaveda/core";
-import { DATABASE_ID } from "@arthaveda/database";
+import { createFieldCipher, createLogger, readDataKeys, type Logger } from "@arthaveda/core";
+import { DATABASE_ID, type PersonalKeys } from "@arthaveda/database";
 import { createRuntime, type AdminRuntime } from "./runtime.ts";
 
 export type AdminEnvironment = Readonly<Record<string, string | undefined>>;
@@ -20,6 +20,8 @@ export type AdminSettings =
   | {
       readonly mode: "appwrite";
       readonly secret: Buffer;
+      /** Null without the keys of the customer details: saved reports then stay closed. */
+      readonly keys: PersonalKeys | null;
       readonly origin: string;
       readonly endpoint: string;
       readonly projectId: string;
@@ -54,12 +56,27 @@ function simulatedSettings(env: AdminEnvironment, headers: Headers): AdminSettin
   return { mode: "simulated", seed, stateFile: resolve(file), origin: `http://${host}` };
 }
 
+/** The same variables as the order form. Undefined: they are there but cannot be used. */
+function personalKeys(env: AdminEnvironment, secret: Buffer): PersonalKeys | null | undefined {
+  if (!env.ARTHAVEDA_DATA_KEY_V1 && !env.ARTHAVEDA_LOOKUP_KEY) return null;
+  try {
+    const { dataKeys, lookupKey } = readDataKeys(env);
+    // One leaked value must not open everything.
+    if ([...dataKeys.values(), lookupKey].some((key) => key.equals(secret))) return undefined;
+    return { cipher: createFieldCipher(dataKeys), lookupKey };
+  } catch {
+    return undefined;
+  }
+}
+
 function appwriteSettings(env: AdminEnvironment, headers: Headers): AdminSettings {
   const encoded = env.ARTHAVEDA_ADMIN_SECRET ?? "";
   const secret = Buffer.from(encoded, "base64");
   if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(encoded) || secret.length < 32) {
     return off("admin_secret");
   }
+  const keys = personalKeys(env, secret);
+  if (keys === undefined) return off("admin_data_keys");
   const origin = env.ARTHAVEDA_ADMIN_ORIGIN;
   if (!httpsOrigin(origin)) return off("admin_origin");
   const endpoint = env.APPWRITE_SITE_API_ENDPOINT;
@@ -73,6 +90,7 @@ function appwriteSettings(env: AdminEnvironment, headers: Headers): AdminSetting
   return {
     mode: "appwrite",
     secret,
+    keys,
     origin: origin!,
     endpoint,
     projectId,
@@ -138,6 +156,7 @@ export async function resolveAdminRuntime(
         databaseId: DATABASE_ID,
       }),
       secret: settings.secret,
+      keys: settings.keys,
       origin: settings.origin,
       clientAddress: settings.clientAddress,
       logger,

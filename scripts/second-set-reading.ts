@@ -1,15 +1,18 @@
 /**
- * A second company's AI reads the texts of the second set: does the Hindi say what the English says?
- * At most 40 free requests to Groq, once, as approved by the owner on 25 December 2026. Without
- * --live every answer is made up. See docs/second-set/implementation-plan.md section 11.
+ * A second company's AI reads our general texts: does the Hindi say what the English says? For the
+ * second set at most 40 free requests to Groq, for Phase 11 at most 20, each once, as approved by
+ * the owner on 25 and 26 December 2026. Without --live every answer is made up. See section 11 of
+ * docs/second-set/implementation-plan.md and section 17 of docs/phase-11/implementation-plan.md.
  *
  * node scripts/second-set-reading.ts --steps=L1,L4,L5
  * node --env-file=.env.local scripts/second-set-reading.ts --live --account-shown-free --steps=L1
  * node --env-file=.env.local scripts/second-set-reading.ts --live --account-shown-free --steps=L4,L5
  * node scripts/second-set-reading.ts --results [--live]
  *
- * An answer counts only for the words that were sent. content/writing/second-set-read.json holds
- * the checksum of the words read for each text, and every live run names what is still unread.
+ * For Phase 11: --reading=phase-11 with the steps L1, then L4,L5, then L6.
+ *
+ * An answer counts only for the words that were sent. content/writing/*-read.json holds the
+ * checksum of the words read for each text, and every live run names what is still unread.
  *
  * --account-shown-free: this account's own page was looked at today and shows no billing.
  */
@@ -23,9 +26,10 @@ import type { Step } from "./ai-writing-list.ts";
 import { runList } from "./ai-writing-runs.ts";
 import {
   MODEL,
-  MOST_SECOND_SET,
-  READ_FILE,
+  READINGS,
   addReadTexts,
+  isReading,
+  readFileOf,
   readRecord,
   readSecondSet,
   savedAnswers,
@@ -53,17 +57,20 @@ async function main(): Promise<void> {
       live: { type: "boolean", default: false },
       results: { type: "boolean", default: false },
       "account-shown-free": { type: "boolean", default: false },
+      reading: { type: "string", default: "second-set" },
       steps: { type: "string", default: STEPS.join(",") },
     },
   });
   const steps = values.steps.split(",") as Step[];
   if (!steps.every((s) => (STEPS as readonly Step[]).includes(s))) throw new Error("name");
-  const files = readSecondSet();
+  const { reading } = values;
+  if (!isReading(reading)) throw new Error("name");
+  const files = readSecondSet(reading);
   const list = secondSetList(files);
-  const answers = resolve(ROOT, "dist", `second-set-reading${values.live ? "" : "-simulated"}`);
+  const answers = resolve(ROOT, "dist", `${reading}-reading${values.live ? "" : "-simulated"}`);
   if (values.results) {
     showResults(answers, files, list);
-    return sayUnread(files, readRecord());
+    return sayUnread(files, readRecord(reading));
   }
   if (values.live && Date.now() >= Date.parse(TERMS_READ_UNTIL)) {
     throw new Error("Refused: read the terms again first");
@@ -79,7 +86,7 @@ async function main(): Promise<void> {
         "gemini-3.8-flash": 0,
         "gemini-helium": 0,
         "gemini-3.5-flash-lite": 0,
-        [MODEL]: MOST_SECOND_SET,
+        [MODEL]: READINGS[reading].most,
       },
     },
     steps,
@@ -89,10 +96,14 @@ async function main(): Promise<void> {
         : copyingSender("groq"),
     },
     places: values.live
-      ? resolve(homedir(), ".arthaveda", "second-set-reading")
+      ? resolve(homedir(), ".arthaveda", `${reading}-reading`)
       : resolve(answers, "places"),
     answers,
-    otherPlaces: values.live ? [resolve(homedir(), ".arthaveda", "ai-writing-phase-10")] : [],
+    otherPlaces: values.live
+      ? ["ai-writing-phase-10", "second-set-reading", "phase-11-reading"]
+          .filter((folder) => folder !== `${reading}-reading`)
+          .map((folder) => resolve(homedir(), ".arthaveda", folder))
+      : [],
     now: Date.now,
     sleep: values.live ? (ms) => sleep(ms) : async () => undefined,
     say: (line) => console.log(line),
@@ -102,8 +113,8 @@ async function main(): Promise<void> {
   if (end === "stopped") console.error("STOPPED: a sign of billing. Nothing more is sent.");
   if (end !== "complete") process.exitCode = 1;
   if (!values.live) return;
-  const record = addReadTexts(files, savedAnswers(answers), readRecord());
-  writeFileSync(READ_FILE, `${JSON.stringify(record, null, 2)}\n`);
+  const record = addReadTexts(files, savedAnswers(answers), readRecord(reading));
+  writeFileSync(readFileOf(reading), `${JSON.stringify(record, null, 2)}\n`);
   sayUnread(files, record);
 }
 

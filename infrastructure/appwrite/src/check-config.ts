@@ -12,6 +12,7 @@ import {
   createConfigurationReader,
   createConfigurationRepository,
   createConfiguredOrders,
+  createOrdersRepository,
   flagRowId,
   type RowStore,
 } from "@arthaveda/database";
@@ -130,7 +131,6 @@ export async function runConfigChecks(input: {
   const repo = createConfigurationRepository({ store: rows });
   // A new reader each time, so nothing is answered from an earlier read's cache.
   const reader = () => createConfigurationReader({ store: rows });
-  const orders = () => createConfiguredOrders({ store: rows, clock: CHECK_CLOCK });
   let requests = 0;
   const key = () => `chk-config-${tag}-${(requests += 1)}`;
   const order = () => ({
@@ -138,7 +138,32 @@ export async function runConfigChecks(input: {
     productId: SYNTHETIC_PRODUCT_ID,
     languageCode: "en",
   });
-  const settingsOf = async (orderId: string) => canonicalJson(await orders().settingsFor(orderId));
+  /**
+   * An order with its settings only. It names no report, so it never needs published texts, and
+   * the engine would leave it to a person.
+   */
+  async function placeOrder() {
+    const input = order();
+    const { version, values, pins } = await reader().forNewOrder(input);
+    return createOrdersRepository({ store: rows, clock: CHECK_CLOCK }).createWithJob({
+      ...input,
+      productVersionId: version.id,
+      priceMinor: version.priceMinor,
+      currency: version.currency,
+      snapshot: {
+        productId: input.productId,
+        productVersionId: version.id,
+        configuration: pins,
+      },
+      jobKind: "synthetic_report",
+      maxAttempts: (values["retry.jobs"] as { maxAttempts: number }).maxAttempts,
+      isSynthetic: true,
+    });
+  }
+  const settingsOf = async (orderId: string) => {
+    const orders = createConfiguredOrders({ store: rows, clock: CHECK_CLOCK });
+    return canonicalJson(await orders.settingsFor(orderId));
+  };
 
   async function reviewed(settingKey: string, value: unknown) {
     const draft = await repo.createDraft({
@@ -182,7 +207,7 @@ export async function runConfigChecks(input: {
   }
 
   async function changeAndRollBack(): Promise<void> {
-    const earlier = await orders().create(order());
+    const earlier = await placeOrder();
     const frozen = await settingsOf(earlier.order.$id);
     const values = JSON.parse(frozen) as { "retry.jobs": { maxAttempts: number } };
     const attempts = values["retry.jobs"].maxAttempts === 2 ? 3 : 2;
@@ -235,7 +260,7 @@ export async function runConfigChecks(input: {
   }
 
   async function disableOrdering(): Promise<void> {
-    const earlier = await orders().create(order());
+    const earlier = await placeOrder();
     const frozen = await settingsOf(earlier.order.$id);
     const flag = await rows.get("feature_flags", orderingRowId());
     expect(flag?.isEnabled === true, "ordering_not_enabled_at_start");
@@ -248,7 +273,7 @@ export async function runConfigChecks(input: {
       disabled = true;
       let refused = false;
       try {
-        await orders().create(order());
+        await placeOrder();
       } catch (error) {
         if (!isAppError(error) || error.detailCode !== "config_refused") throw error;
         refused = true;
@@ -262,7 +287,7 @@ export async function runConfigChecks(input: {
       const restored = outcome === "turned_on" || (outcome === "already_on" && !disabled);
       if (!restored) throw new CheckFailure(`restore_failed:ordering_flag:${outcome}`);
     }
-    await orders().create(order());
+    await placeOrder();
   }
 
   // Without a published release there is nothing to check or to return to.

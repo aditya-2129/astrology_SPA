@@ -6,7 +6,8 @@
 import {
   AppError,
   MAX_REPORT_CHARACTERS,
-  addSecondsIso,
+  RETENTION_DAYS,
+  daysAfter,
   canTransitionOrder,
   canonicalJson,
   checkReport,
@@ -15,9 +16,11 @@ import {
   isStoreError,
   keyedDigest,
   latestEndDate,
+  personalEndDate,
   parseOwnerNote,
   readSavedReport,
   rowIdFrom,
+  textsNeededBy,
   type Clock,
   type DefinitionPin,
   type ReportProblem,
@@ -34,8 +37,13 @@ import {
 } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import type { PersonalKeys } from "./birth-details.ts";
-import { loadContentRelease, readWithdrawnContent, type ContentPin } from "./content.ts";
-import { definitionsFor } from "./definitions.ts";
+import {
+  contentForNewOrder,
+  loadContentRelease,
+  readWithdrawnContent,
+  type ContentPin,
+} from "./content.ts";
+import { definitionPinsOf, definitionsFor, newestReport } from "./definitions.ts";
 import { rowToJob, type JobKind, type JobRecord } from "./jobs.ts";
 import { rowToOrder, type OrderRecord } from "./orders.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
@@ -71,7 +79,7 @@ export async function latestReportJob(store: RowStore, orderId: string): Promise
     if (!row) return latest;
     latest = row;
   }
-  throw new AppError("invalid", "Too many versions of one order", "too_many_rows");
+  return latest;
 }
 
 function newJobOp(input: {
@@ -118,7 +126,13 @@ export interface ReportQuality {
 }
 export function readQuality(row: Row): ReportQuality | null {
   if (typeof row.qualityJson !== "string") return null;
-  return JSON.parse(row.qualityJson) as ReportQuality;
+  try {
+    const quality = JSON.parse(row.qualityJson) as Partial<ReportQuality> | null;
+    const isWhole = Array.isArray(quality?.blocked) && Array.isArray(quality.review);
+    return isWhole ? (quality as ReportQuality) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Sealed, and read back once to prove that it can be opened again as it was. */
@@ -171,9 +185,12 @@ export async function recheckReport(
   row: Row,
 ): Promise<{ readonly report: SavedReport; readonly blocked: readonly ReportProblem[] }> {
   const report = openReport(deps.keys, row);
+  // Some checks need the calculation or the birth details, so only the engine could make them.
+  const quality = readQuality(row);
+  if (!quality) throw new AppError("invalid", "The report cannot be judged", "report_damaged");
   const { content: pin } = report.versions;
   const reader = scopedStore(deps.store, "content_reader");
-  const blocked: ReportProblem[] = [];
+  const blocked: ReportProblem[] = [...quality.blocked];
   const isCurrent =
     order.birthProfileId !== undefined &&
     order.birthProfileId === row.birthProfileId &&
@@ -193,7 +210,7 @@ export async function recheckReport(
     if (!isAppError(error) || (error.code !== "invalid" && error.code !== "not_found")) throw error;
     blocked.push("versions_changed");
   }
-  return { report, blocked };
+  return { report, blocked: [...new Set(blocked)] };
 }
 
 /** Whatever a report says, and every digest and code made from it. */
@@ -429,6 +446,48 @@ export interface NewVersions {
   readonly report: DefinitionPin;
 }
 
+/** Why an order cannot get a new version now. Null: it can. */
+function remakeProblem(order: OrderRecord, job: JobRecord, nowIso: string) {
+  if (Date.parse(nowIso) >= Date.parse(latestEndDate(order.placedAt))) return "too_late";
+  const isOpen = order.status === "review_hold" || order.status === "delivery_pending";
+  if (!isOpen || !canTransitionOrder(order.status, "queued")) return "too_late";
+  if (job.status !== "review_hold" && job.status !== "succeeded") return "in_progress";
+  if (job.pendingOperation !== undefined) return "call_open";
+  if (revisionOf(job) >= MAX_REVISIONS) return "too_late";
+  return readCompleted(job.checkpointJson).completed.includes("calculate")
+    ? null
+    : "answer_missing";
+}
+
+/** The newest version of an order, and whether another one can be made from what is saved. */
+export async function newVersionOf(
+  deps: Pick<ReportDeps, "store" | "clock">,
+  order: OrderRecord,
+): Promise<{ readonly after: number; readonly isPossible: boolean } | null> {
+  const row = await latestReportJob(scopedStore(deps.store, "report_review"), order.$id);
+  if (!row) return null;
+  const job = rowToJob(row);
+  const problem = remakeProblem(order, job, (deps.clock ?? defaultClock).nowIso());
+  return { after: revisionOf(job), isPossible: problem === null };
+}
+
+/** The texts and chapters published now for the same report in the same language. */
+export async function versionsToday(store: RowStore, order: OrderRecord): Promise<NewVersions> {
+  const reader = scopedStore(store, "content_reader");
+  const pins = definitionPinsOf(order);
+  if (!pins) throw new AppError("invalid", "The order names no report", "definition_missing");
+  const { key } = (await definitionsFor(reader, pins)).report;
+  const report = await newestReport(reader, key, "published");
+  if (!report) throw new AppError("invalid", "No report is published", "definition_missing");
+  const { contentSet, languages } = report.definition;
+  if (!languages.some((language) => language === order.languageCode)) {
+    throw new AppError("invalid", "The report has no such language", "language_missing");
+  }
+  const needed = textsNeededBy(report.definition);
+  const content = await contentForNewOrder(reader, contentSet, order.languageCode, needed);
+  return { content, report: report.pin };
+}
+
 /**
  * A new version with today's texts and chapters, from the answers that are already paid. The job
  * starts behind the calculation, so it can never buy anything: a missing answer holds it.
@@ -452,26 +511,10 @@ export async function remakeReport(
   if (!jobRow) throw new AppError("not_found", "Job missing");
   const job = rowToJob(jobRow);
   if (revisionOf(job) !== input.after) throw stale();
-  if (Date.parse(nowIso) >= Date.parse(latestEndDate(order.placedAt))) {
-    throw new AppError("invalid_transition", "The time of this order has ended", "too_late");
-  }
+  const problem = remakeProblem(order, job, nowIso);
+  if (problem) throw new AppError("invalid_transition", "No new version is possible", problem);
   const isHeld = job.status === "review_hold";
-  if (
-    !["review_hold", "delivery_pending"].includes(order.status) ||
-    !canTransitionOrder(order.status, "queued")
-  ) {
-    throw new AppError("invalid_transition", "Only a waiting order gets a new version", "too_late");
-  }
-  if (!isHeld && job.status !== "succeeded") {
-    throw new AppError("invalid_transition", "The order is being worked on", "in_progress");
-  }
-  if (job.pendingOperation !== undefined) {
-    throw new AppError("invalid_transition", "Settle the unknown call first", "call_open");
-  }
   const before = readCompleted(job.checkpointJson);
-  if (!before.completed.includes("calculate")) {
-    throw new AppError("invalid_transition", "The calculation is not finished", "answer_missing");
-  }
   const revision = input.after + 1;
   const checkpointJson = canonicalJson({
     completed: ["prepare", "calculate"],
@@ -517,28 +560,47 @@ export async function remakeReport(
   return { revision };
 }
 
-function readCompleted(checkpointJson: string | undefined) {
+export function readCompleted(checkpointJson: string | undefined) {
   try {
-    const { completed, calculation } = JSON.parse(checkpointJson ?? "{}") as {
+    const { completed, calculation, versions } = JSON.parse(checkpointJson ?? "{}") as {
       completed?: unknown;
       calculation?: unknown;
+      versions?: unknown;
     };
-    return { completed: Array.isArray(completed) ? (completed as unknown[]) : [], calculation };
+    return {
+      completed: Array.isArray(completed) ? (completed as unknown[]) : [],
+      calculation,
+      versions,
+    };
   } catch {
-    return { completed: [], calculation: undefined };
+    return { completed: [], calculation: undefined, versions: undefined };
   }
 }
 
 /** The day an order that waits is closed by the clean-up. */
-export const closesOn = (order: Pick<OrderRecord, "placedAt">, days: number) =>
-  addSecondsIso(order.placedAt, days * 86_400);
+export const closesOn = (order: Pick<OrderRecord, "placedAt">) =>
+  daysAfter(order.placedAt, RETENTION_DAYS.unfinishedOrder);
+
+/** From this moment nobody reads it any more, also when the clean-up did not run yet. */
+export function isReportOver(
+  order: Pick<OrderRecord, "placedAt" | "closedAt" | "status">,
+  row: Row,
+  nowIso: string,
+): boolean {
+  if (typeof row.retainUntil !== "string") return true;
+  // Without the day it was closed, nobody can say how long it may still be read.
+  if (order.status === "completed" && !order.closedAt) return true;
+  const ends = [row.retainUntil];
+  if (order.closedAt) ends.push(personalEndDate(order.closedAt, order.placedAt));
+  return ends.some((end) => Date.parse(nowIso) >= Date.parse(end));
+}
 
 /**
  * The report a customer may read: approved, the present one, made from the present birth details,
  * of a finished order. Anything else is as if there were none.
  */
 export async function reportForCustomer(
-  deps: { readonly store: RowStore; readonly keys: PersonalKeys },
+  deps: ReportDeps,
   order: OrderRecord,
 ): Promise<SavedReport | null> {
   if (order.status !== "completed" || !order.currentReportId || !order.birthProfileId) return null;
@@ -547,6 +609,7 @@ export async function reportForCustomer(
     row !== null &&
     row.orderId === order.$id &&
     row.birthProfileId === order.birthProfileId &&
+    !isReportOver(order, row, (deps.clock ?? defaultClock).nowIso()) &&
     (row.status === "approved" || row.status === "rendered") &&
     typeof row.contentSealed === "string";
   return mayRead ? openReport(deps.keys, row) : null;

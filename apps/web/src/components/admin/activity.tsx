@@ -30,6 +30,7 @@ const GROUPS = [
   ["content", "Rules and texts"],
   ["orders", "Orders and deletion"],
   ["accounts", "Customer accounts"],
+  ["reports", "Saved reports"],
 ];
 
 export function Activity({ group, actor }: { group: string; actor: string }) {

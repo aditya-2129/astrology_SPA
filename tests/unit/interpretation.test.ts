@@ -787,7 +787,7 @@ describe("the trail", () => {
   it("shows the chart in the words of the glossary", () => {
     const rows = chapter(read(aries({})), "chart_overview").chart;
     expect(rows).toHaveLength(10);
-    expect(rows[0]).toMatchObject({ label: "Ascendant".toLowerCase(), sign: "Aries", house: 1 });
+    expect(rows[0]).toMatchObject({ label: "Ascendant", sign: "Aries", house: 1 });
     expect(SIGN).toHaveLength(12);
   });
 });

@@ -2,12 +2,15 @@
  * Request, response and error types for guest orders. No runtime import, safe for the browser.
  * See docs/phase-05/implementation-plan.md section 12.
  */
+import type { ReportView } from "@arthaveda/core";
 
 export const CHECKOUT_ERROR_STATUS = {
   invalid_request: 400,
   invalid_details: 400,
   bad_origin: 403,
   /** The same answer for a missing, expired, revoked or foreign order. */
+  /** Only for someone who may open the order. */
+  no_report: 409,
   order_unavailable: 404,
   product_unavailable: 404,
   checkout_expired: 409,
@@ -177,4 +180,19 @@ export interface OrderView {
   readonly placedAt: string;
   readonly status: OrderStage;
   readonly canCancel: boolean;
+  readonly hasReport: boolean;
+}
+
+/** The person's own finished report, with whose chart it is. */
+export interface CustomerReport {
+  readonly orderNumber: string;
+  readonly subject: {
+    readonly name: string;
+    readonly birthDate: string;
+    readonly birthTime: string | null;
+    /** How far a rough time may be off. */
+    readonly marginMinutes: number | null;
+    readonly place: string | null;
+  };
+  readonly report: ReportView;
 }

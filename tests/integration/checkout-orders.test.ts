@@ -63,6 +63,7 @@ describe("ordering without an account (A)", () => {
       placedAt: "2026-12-23T12:00:00.000Z",
       status: "received",
       canCancel: true,
+      hasReport: false,
     });
     expect(f.rows("customers")[0]).toMatchObject({ status: "provisional" });
     expect(f.rows("customers")[0]).not.toHaveProperty("authUserId");

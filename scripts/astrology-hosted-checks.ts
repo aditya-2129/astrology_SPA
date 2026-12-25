@@ -21,6 +21,7 @@ import {
   type MadeUpBirth,
   type Row,
   type RowData,
+  type RowStore,
   type TableId,
 } from "@arthaveda/database";
 import { handleReportRequest, type ReportHandlerDeps } from "@arthaveda/report-engine";
@@ -134,6 +135,23 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
     }
     return found;
   };
+  const runOn = async (
+    through: RowStore,
+    sender: SimulatedSender,
+    over: Partial<Calculation> = {},
+  ) => {
+    const response = await handleReportRequest(
+      { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
+      {
+        store: through,
+        clock,
+        logger: createLogger((line) => void logs.push(line)),
+        calculation: { sender, keys, ...over },
+      },
+    );
+    expect(response.status === 200, `run:${response.body.code}`);
+    return response.body.counts;
+  };
   return {
     ...seen,
     lostReads,
@@ -150,19 +168,8 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
         buildSyntheticBirthOrderInput(keys, key, birth, { ...input.extras, ...more }),
       );
     },
-    async run(sender: SimulatedSender, over: Partial<Calculation> = {}) {
-      const response = await handleReportRequest(
-        { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
-        {
-          store,
-          clock,
-          logger: createLogger((line) => void logs.push(line)),
-          calculation: { sender, keys, ...over },
-        },
-      );
-      expect(response.status === 200, `run:${response.body.code}`);
-      return response.body.counts;
-    },
+    run: (sender: SimulatedSender, over: Partial<Calculation> = {}) => runOn(store, sender, over),
+    runOn,
     calls: (dayMicros: number) =>
       createProviderCallsRepository({
         store: scopedStore(store, "calculation"),

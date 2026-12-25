@@ -7,6 +7,7 @@ const marker = "private-fixture-never-public";
 const serverOnly = [
   "arthaveda-simulated-identity",
   "arthaveda-simulated-checkout",
+  "arthaveda-simulated-keys",
   "arthaveda-simulated-accounts",
   "arthaveda-simulated-astrology",
   // The town list. Searches are answered by the server.
