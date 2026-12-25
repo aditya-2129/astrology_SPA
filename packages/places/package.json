@@ -1,0 +1,13 @@
+{
+  "name": "@arthaveda/places",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./names": "./src/names.ts"
+  },
+  "dependencies": {
+    "@arthaveda/core": "0.0.0"
+  }
+}

@@ -1,4 +1,7 @@
 /** Fixed facts of Vedic astrology that answers are checked against. */
+import { birthMs, daysSince2000, expectedAyanamsha, type BirthMoment } from "@arthaveda/core";
+
+export { ascendantDegree, expectedAyanamsha, type BirthMoment } from "@arthaveda/core";
 
 export const SIGNS = [
   "Aries",
@@ -89,41 +92,16 @@ export function dashaOrderFrom(planet: Planet): readonly (readonly [Planet, numb
 export const nakshatraLordOf = (degree: number): Planet =>
   DASHA_YEARS[Math.floor(degree / NAKSHATRA_DEGREES) % 9]![0];
 
-export interface BirthMoment {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
-  readonly hour: number;
-  readonly minute: number;
-  readonly timezone: number;
-}
-/** Days since noon UTC on 1 January 2000. */
-const daysAt = (birth: BirthMoment) =>
-  (Date.UTC(birth.year, birth.month - 1, birth.day, birth.hour, birth.minute) -
-    birth.timezone * 3_600_000 -
-    Date.UTC(2000, 0, 1, 12)) /
-  86_400_000;
 const RADIANS = Math.PI / 180;
 const siderealFrom = (tropical: number, birth: BirthMoment) =>
   (((tropical - expectedAyanamsha(birth.year, birth.month)) % 360) + 360) % 360;
 
 /** Where the Sun stands in the Lahiri zodiac, good to a few hundredths of a degree. */
 export function sunDegree(birth: BirthMoment): number {
-  const days = daysAt(birth);
+  const days = daysSince2000(birthMs(birth));
   const turn = (357.528 + 0.9856003 * days) * RADIANS;
   const mean = 280.46 + 0.9856474 * days;
   return siderealFrom(mean + 1.915 * Math.sin(turn) + 0.02 * Math.sin(2 * turn), birth);
-}
-
-/** What rises in the east at that moment and place. It moves a degree in about four minutes. */
-export function ascendantDegree(
-  birth: BirthMoment & { readonly latitude: number; readonly longitude: number },
-): number {
-  const turned = (280.46062 + 360.98564737 * daysAt(birth) + birth.longitude) * RADIANS;
-  const tilt = 23.439 * RADIANS;
-  const height = Math.tan(birth.latitude * RADIANS) * Math.sin(tilt);
-  const rising = Math.atan2(Math.cos(turned), -(Math.sin(turned) * Math.cos(tilt) + height));
-  return siderealFrom(rising / RADIANS, birth);
 }
 
 /** The shorter way around the circle. */
@@ -131,7 +109,3 @@ export function degreesApart(a: number, b: number): number {
   const apart = Math.abs(a - b) % 360;
   return Math.min(apart, 360 - apart);
 }
-
-/** The Lahiri value for a year, good to about a hundredth of a degree. */
-export const expectedAyanamsha = (year: number, month: number) =>
-  23.853 + (year + (month - 0.5) / 12 - 2000) * 0.01397;

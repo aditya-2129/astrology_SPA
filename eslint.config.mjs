@@ -14,6 +14,7 @@ export default defineConfig([
     "**/provider-responses/**",
     "**/generated/**",
     "**/dist/**",
+    "packages/places/src/data/**",
   ]),
   ...next,
   ...ts,

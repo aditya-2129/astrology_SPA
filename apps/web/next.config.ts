@@ -35,6 +35,7 @@ const config: NextConfig = {
     "@arthaveda/checkout",
     "@arthaveda/core",
     "@arthaveda/database",
+    "@arthaveda/places",
   ],
   serverExternalPackages: ["node-appwrite"],
   async headers() {
