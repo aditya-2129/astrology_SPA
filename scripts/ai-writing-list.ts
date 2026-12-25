@@ -100,14 +100,12 @@ export function approvedList(
             },
     };
   };
-  const readingLine = (
-    model: FreeModel,
-    keys: readonly string[],
-    step: Step,
-    at: number,
-    mistakes: readonly Planted[] = [],
-  ) => {
-    const { request, given } = prompts.secondReading({ model, keys, planted: mistakes });
+  const readingLine = (model: FreeModel, keys: readonly string[], step: Step, at: number) => {
+    const { request, given } = prompts.secondReading({
+      model,
+      keys,
+      isPlanted: step === "L4",
+    });
     return {
       id: `${step} group ${at + 1} ${model}`,
       step,
@@ -139,15 +137,7 @@ export function approvedList(
     ...languages.map((l) => chapterLine(model, REPEATED, l, "L3")),
     ...(READERS.includes(model)
       ? [
-          ...planted.groups.map((keys, at) =>
-            readingLine(
-              model,
-              keys,
-              "L4",
-              at,
-              planted.mistakes.filter((m) => keys.includes(m.key)),
-            ),
-          ),
+          ...planted.groups.map((keys, at) => readingLine(model, keys, "L4", at)),
           ...groups.map((keys, at) => readingLine(model, keys, "L5", at)),
         ]
       : []),

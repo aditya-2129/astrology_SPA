@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { digest } from "@arthaveda/core";
 import {
   AiFailure,
-  FREE_MODELS,
+  AI_PROVIDERS,
   type AiProvider,
   type AiReply,
   type AiRequest,
@@ -28,6 +28,8 @@ export interface RunInput {
   readonly now: () => number;
   readonly sleep: (ms: number) => Promise<void>;
   readonly say: (line: string) => void;
+  /** Real requests: the first one must be answered in an earlier run, so a person can look. */
+  readonly isFirstSeparate?: boolean;
 }
 export interface Place {
   readonly no: number;
@@ -54,7 +56,8 @@ export interface SavedAnswer {
 }
 export type RunEnd = "complete" | "stopped" | "partly";
 
-const TRY_AGAIN = new Set(["lost", "not_sent", "answer_unusable", "form", "unavailable"]);
+/** Asked again in the same run. Anything else but billing waits for a later one. */
+const TRY_NOW = new Set(["lost", "not_sent", "answer_unusable", "form", "unavailable"]);
 const PAUSE_AFTER_DOWN_MS = 60_000;
 
 const name = (no: number) => `${String(no).padStart(2, "0")}.json`;
@@ -82,24 +85,14 @@ function readPlaces(folder: string): Place[] {
   return found;
 }
 
-/** One run at a time. A lock of a run that no longer lives is taken over. */
+/** One run at a time. A lock that a broken run left behind is for a person to look at. */
 function lock(folder: string): () => void {
   const file = join(folder, "running.txt");
-  const take = () => writeFileSync(file, String(process.pid), { flag: "wx" });
   try {
-    take();
+    writeFileSync(file, String(process.pid), { flag: "wx" });
   } catch (error) {
-    if (!isTaken(error)) throw error;
-    const pid = Number(readFileSync(file, "utf8"));
-    let isAlive = true;
-    try {
-      process.kill(pid, 0);
-    } catch (failure) {
-      isAlive = (failure as { code?: unknown }).code !== "ESRCH";
-    }
-    if (isAlive) throw new Error("Another run is at work");
-    rmSync(file);
-    take();
+    if (isTaken(error)) throw new Error("Refused: another run is at work or did not end well");
+    throw error;
   }
   return () => rmSync(file, { force: true });
 }
@@ -131,7 +124,15 @@ export async function runList(input: RunInput): Promise<RunEnd> {
   const unlock = lock(places);
   /** Read once: nobody else writes them while we hold the lock. */
   const known = new Map(readPlaces(places).map((p) => [p.no, p]));
+  const isAnswered = (line: Line) =>
+    [...known.values()].some((p) => p.line === line.id && p.outcome === "answered");
+  const testedBefore = new Set(
+    list.lines.filter((l) => l.step === "L1" && isAnswered(l)).map((l) => l.model),
+  );
   let isPartly = false;
+  /** In memory too, so that a file that cannot be written stops us as well. */
+  let isBroken = false;
+  let isStopped = existsSync(stopFile) || [...known.values()].some((p) => p.outcome === "billing");
 
   /** False when somebody else took it. Written before the request leaves. */
   function take(no: number, line: Line): boolean {
@@ -161,7 +162,7 @@ export async function runList(input: RunInput): Promise<RunEnd> {
       .filter((p) => list.lines.some((l) => l.id === p.line && l.provider === line.provider))
       .reduce((latest, p) => Math.max(latest, Date.parse(p.startedAt)), 0);
     if (last + gap > now()) await input.sleep(last + gap - now());
-    if (existsSync(stopFile)) return "stopped";
+    if (isStopped || isBroken || existsSync(stopFile)) return "stopped";
     if (!isAllowed(no, line)) return "limit";
     if (!take(no, line)) return "taken";
     const startedAt = new Date(now()).toISOString();
@@ -190,18 +191,20 @@ export async function runList(input: RunInput): Promise<RunEnd> {
     } catch (error) {
       if (!(error instanceof AiFailure)) throw error;
       outcome = error.code;
-      if (error.code === "billing") {
-        writeFileSync(stopFile, `${startedAt} place ${no}, ${line.provider}: a sign of billing\n`);
-      }
-      if (error.code === "quota") {
-        const until = new Date(nextDay(now())).toISOString();
-        writeFileSync(join(places, `paused-${line.provider}.txt`), until);
-      }
+      if (error.code === "billing") isStopped = true;
       say(`  ${error.code}${error.detail ? ` (${error.detail})` : ""}`);
     }
     const place: Place = { no, line: line.id, startedAt, outcome };
     writeFileSync(join(places, name(no)), JSON.stringify(place));
     known.set(no, place);
+    // After the outcome, so that it is known also when one of these files cannot be written.
+    if (outcome === "billing") {
+      writeFileSync(stopFile, `${startedAt} place ${no}, ${line.provider}: a sign of billing\n`);
+    }
+    if (outcome === "quota") {
+      const until = new Date(nextDay(now())).toISOString();
+      writeFileSync(join(places, `paused-${line.provider}.txt`), until);
+    }
     return outcome;
   }
 
@@ -213,7 +216,8 @@ export async function runList(input: RunInput): Promise<RunEnd> {
     const sender = input.senders[provider];
     if (!sender) return;
     const pause = join(places, `paused-${provider}.txt`);
-    if (existsSync(pause) && Date.parse(readFileSync(pause, "utf8")) > now()) {
+    // Not readable counts as paused.
+    if (existsSync(pause) && !(Date.parse(readFileSync(pause, "utf8")) <= now())) {
       say(`${provider}: the free quota is used up for today`);
       isPartly = true;
       return;
@@ -221,11 +225,12 @@ export async function runList(input: RunInput): Promise<RunEnd> {
     for (const line of list.lines) {
       if (line.provider !== provider || !input.steps.includes(line.step)) continue;
       let history = historyOf(line);
-      if (history.some((p) => p.outcome === "answered")) continue;
-      if (existsSync(stopFile)) return;
+      if (isAnswered(line)) continue;
+      if (isStopped || isBroken) return;
       // Nothing else is asked before the first harmless request of this model was answered.
       const first = list.lines.find((l) => l.model === line.model && l.step === "L1")!;
-      if (line !== first && !historyOf(first).some((p) => p.outcome === "answered")) {
+      const isTested = input.isFirstSeparate ? testedBefore.has(line.model) : isAnswered(first);
+      if (line !== first && !isTested) {
         say(`${line.id}: not asked, the connection was not tested`);
         isPartly = true;
         continue;
@@ -234,7 +239,7 @@ export async function runList(input: RunInput): Promise<RunEnd> {
         const isAgain = history.length > 0;
         const no = isAgain ? list.reserve[line.model].find((n) => !known.has(n)) : line.no;
         const before = history.at(-1)?.outcome ?? "lost";
-        if (history.length > 1 || no === undefined || (isAgain && !TRY_AGAIN.has(before))) {
+        if (history.length > 1 || no === undefined || before === "billing") {
           say(`${line.id}: left without a usable answer`);
           isPartly = true;
           break;
@@ -245,7 +250,7 @@ export async function runList(input: RunInput): Promise<RunEnd> {
         if (outcome === "answered") break;
         history = historyOf(line);
         const isLast = history.length > 1;
-        if (!TRY_AGAIN.has(outcome) || (outcome === "unavailable" && isLast)) {
+        if (!TRY_NOW.has(outcome) || (outcome === "unavailable" && isLast)) {
           say(`${provider}: stops here (${outcome})`);
           isPartly = true;
           return;
@@ -255,9 +260,19 @@ export async function runList(input: RunInput): Promise<RunEnd> {
   }
 
   try {
-    if (existsSync(stopFile)) return "stopped";
-    await Promise.all([...new Set(Object.values(FREE_MODELS))].map(work));
-    return existsSync(stopFile) ? "stopped" : isPartly ? "partly" : "complete";
+    if (isStopped) return "stopped";
+    // Whatever breaks in one stops the other, and the lock stays until both have ended.
+    const ends = await Promise.allSettled(
+      AI_PROVIDERS.map((provider) =>
+        work(provider).catch((error: unknown) => {
+          isBroken = true;
+          throw error;
+        }),
+      ),
+    );
+    if (isStopped) return "stopped";
+    for (const end of ends) if (end.status === "rejected") throw end.reason;
+    return isPartly ? "partly" : "complete";
   } finally {
     unlock();
   }

@@ -2,7 +2,7 @@
  * Seven checks that do not trust the writer. Plain code, no AI. One hit refuses the chapter, and
  * nothing is repaired. See docs/phase-10/implementation-plan.md section 7.
  *
- * What it cannot see: words of one statement put together in another way. So an AI text never goes
+ * What it cannot see: the same words of one statement in another order. So an AI text never goes
  * to a customer on the strength of this file alone.
  */
 import { checkWording, type ContentLanguage } from "@arthaveda/core";
@@ -126,6 +126,12 @@ function smallIn(text: string, language: ContentLanguage) {
   }
   return JSON.stringify(Object.entries(counts).sort());
 }
+/** Every word and how often. A repeated word can deny what the rest says, so counting matters. */
+const tally = (text: string, language: ContentLanguage) =>
+  wordsOf(text)
+    .filter((word) => !JOINING[language].includes(word))
+    .sort()
+    .join(" ");
 const equal = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((entry) => b.has(entry));
 
@@ -175,8 +181,7 @@ export function checkSentences(
     const all = bareSentences.join(" ");
     if (!equal(factsIn(all, language, glossary), factsIn(text, language, glossary)))
       add("facts", id);
-    const allowed = new Set([...wordsOf(text), ...JOINING[language]]);
-    if (wordsOf(all).some((word) => !allowed.has(word))) add("words", id);
+    if (tally(all, language) !== tally(text, language)) add("words", id);
     if (smallIn(all, language) !== smallIn(text, language)) add("small_words", id);
     const said = bareSentences.map(same);
     const cautions = sentencesOf(text).filter((s) => CAUTIONS[language].test(s));

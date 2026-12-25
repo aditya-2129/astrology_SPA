@@ -12,6 +12,8 @@ import {
   type AiSender,
 } from "../contract.ts";
 
+import { personalIn } from "../prompt.ts";
+
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface LiveOptions {
@@ -38,6 +40,10 @@ export function assertSendable(provider: AiProvider, { model, instructions, inpu
   if (instructions.length + input.length > MAX_REQUEST_CHARACTERS) {
     throw new AiFailure("bad_request", "too_long");
   }
+  // The builder looked already. This is the last place before the network.
+  if (personalIn(`${instructions}\n${input}`).length > 0) {
+    throw new AiFailure("bad_request", "looks_personal");
+  }
 }
 
 /** The text of a good answer, or the reason it cannot be used. */
@@ -55,14 +61,14 @@ export const count = (value: unknown): number | null =>
  * say nothing about money, so links and Google's fixed sentence are taken out before looking.
  */
 const speaksOfMoney = (body: string): boolean =>
-  /billing|prepay|prepaid|credit|payment/i.test(
+  /billing|prepay|prepaid|credit|payment|paid.?tier|spend/i.test(
     body
       .replace(/https?:\/\/[^\s"\\]+/g, " ")
       .replace(/check your plan and billing details/gi, " "),
   );
 
 function failureOf(status: number, body: string): AiFailure {
-  if (status === 402 || speaksOfMoney(body)) return new AiFailure("billing");
+  if (speaksOfMoney(body)) return new AiFailure("billing");
   if (status === 408) return new AiFailure("lost");
   if (status === 429) return new AiFailure("quota");
   if (status === 401 || status === 403) return new AiFailure("refused");
@@ -138,6 +144,11 @@ export function createSender(form: ProviderForm, options: LiveOptions): AiSender
       throw new AiFailure(NEVER_CONNECTED.has(networkCode(error)) ? "not_sent" : "lost");
     }
 
+    // Known from the status alone. Waiting for the rest could end as "lost" and go on.
+    if (response.status === 402) {
+      void response.body?.cancel().catch(() => undefined);
+      throw new AiFailure("billing", "payment_required");
+    }
     const requestsADay = form.requestsADay(response.headers);
     let answer: string | null;
     try {

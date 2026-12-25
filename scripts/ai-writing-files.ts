@@ -43,7 +43,7 @@ export function readWorkshop() {
     settings,
     files,
     planted,
-    prompts: createPrompts(library, files),
+    prompts: createPrompts(library, files, planted.mistakes),
     checksums: Object.fromEntries(TASKS.map((t) => [t, digestCanonical(files[t])])),
   };
 }

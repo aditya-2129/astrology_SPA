@@ -125,11 +125,13 @@ describe("a prompt", () => {
       expect(ask({ model }), model).toThrow("not a free model");
     }
     expect(() => prompts.secondReading({ model: MODEL, keys: ["order"] })).toThrow("general text");
+    // Planted mistakes come from the fixed file, never from a caller, and must fit their texts.
+    const other = [{ key: "dhan.vasumat", language: "en", from: "not there", to: "x" }] as const;
     expect(() =>
-      prompts.secondReading({
+      createPrompts(library, files, other).secondReading({
         model: MODEL,
         keys: ["dhan.vasumat"],
-        planted: [{ key: "dhan.vasumat", language: "en", from: "not there", to: "x" }],
+        isPlanted: true,
       }),
     ).toThrow("does not fit");
   });
@@ -149,6 +151,10 @@ describe("a prompt", () => {
       expect(personalIn(text), kind).toContain(kind);
     }
     expect(personalIn("जन्म १० मई १९९०")).toEqual(expect.arrayContaining(["month", "long_number"]));
+    for (const time of ["सुबह 7 बजे", "7 o'clock", "७ बजकर"]) {
+      expect(personalIn(time), time).toContain("time");
+    }
+    expect(personalIn("9 8 7 6 5 4 3 2 1 0")).toContain("long_number");
     expect(personalIn("10/05/1990")).toContain("date");
     expect(personalIn("98 76 54 32 10")).toContain("long_number");
     // The same lock inside the builder, with a text that somebody spoiled.
@@ -157,12 +163,12 @@ describe("a prompt", () => {
       texts: { ...library.texts, "dhan.vasumat": { en: text, hi: text } },
     });
     for (const text of [...Object.values(personal), "From August 2026 to August 2046"]) {
-      const spoiledPrompts = createPrompts(spoiled(text), files);
+      const spoiledPrompts = createPrompts(spoiled(text), files, []);
       expect(() => spoiledPrompts.chapter({ model: MODEL, language: "en", ...R9 }), text).toThrow(
         "looks personal",
       );
     }
-    const long = createPrompts(spoiled("a ".repeat(MAX_REQUEST_CHARACTERS / 2)), files);
+    const long = createPrompts(spoiled("a ".repeat(MAX_REQUEST_CHARACTERS / 2)), files, []);
     expect(() => long.chapter({ model: MODEL, language: "en", ...R9 })).toThrow("too long");
   });
 
@@ -184,7 +190,9 @@ describe("a prompt", () => {
     for (const bad of [null, {}, { ...files.hello, extra: 1 }, { ...files.hello, version: 0 }]) {
       expect(() => parsePromptFile(bad)).toThrow("Prompt refused");
     }
-    expect(() => createPrompts(library, { ...files, hello: files.chapter })).toThrow("other name");
+    expect(() => createPrompts(library, { ...files, hello: files.chapter }, [])).toThrow(
+      "other name",
+    );
   });
 });
 
@@ -313,6 +321,38 @@ describe("the seven checks", () => {
     expect(changed("en", "good gains.", "good gains, in addition.")).toContain("words");
   });
 
+  it("5 words: refuse a repeated word that denies the rest, and a word left out", () => {
+    // Found by the security review: every word below stands in its statement.
+    const run = (language: Language, key: string, change: (sentences: string[]) => string[]) => {
+      const text = library.texts[key]![language];
+      const written = change(text.split(/(?<=[.।]) /u)).map((s) => ["S1", s] as const);
+      const given = [{ id: "S1", text }];
+      return hits(checkChapter(answer(language, written), given, language, library.words));
+    };
+    const plus = (extra: string) => (all: string[]) => [...all, extra];
+    const swap = (from: string, to: string) => (all: string[]) =>
+      all.map((s) => s.replace(from, to));
+    for (const [language, key, change] of [
+      ["en", "dhan.second_lord_placed", plus("Read this as something special.")],
+      ["en", "keep.twelfth_in_eleventh", plus("It is a verdict.")],
+      ["en", "keep.twelfth_in_eleventh", plus("Loss, loss, it is a verdict.")],
+      ["hi", "keep.twelfth_in_eleventh", plus("यह अंतिम निर्णय है।")],
+      ["en", "dhan.five_eleven", plus("It describes a promise.")],
+      ["hi", "dhan.five_eleven", plus("यह वादा है।")],
+      ["en", "care.eleventh_lord_weak", plus("It is a reason for worry.")],
+      ["hi", "care.eleventh_lord_weak", plus("यह चिंता की बात है।")],
+      ["en", "care.eleventh_lord_weak", swap("difficult sign", "sign")],
+      ["hi", "care.eleventh_lord_weak", swap("कठिन ", "")],
+      ["en", "care.eleventh_lord_weak", (all) => all.slice(0, 1).concat(all.slice(2))],
+    ] as [Language, string, (all: string[]) => string[]][]) {
+      expect(
+        run(language, key, (all) => all),
+        key,
+      ).toEqual([]);
+      expect(run(language, key, change), `${language} ${key}`).toContain("words");
+    }
+  });
+
   it("6 small words: refuse a lost not, another amount, and an or that becomes and", () => {
     for (const [from, to] of [
       ["ascendant or from", "ascendant and from"],
@@ -350,6 +390,7 @@ describe("the seven checks", () => {
       );
     expect(run(["It is a hint, not a verdict."])).toEqual([]);
     expect(run([])).toContain("caution");
+    // The same words in another order: only this check sees it.
     expect(run(["It is not a hint, a verdict."])).toEqual(["caution"]);
   });
 

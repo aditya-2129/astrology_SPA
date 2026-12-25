@@ -165,7 +165,7 @@ describe("what comes back", () => {
       [302, "bad_request"],
       [400, "bad_request"],
       [401, "refused"],
-      [402, "billing"],
+      [402, "billing:payment_required"],
       [403, "refused"],
       [404, "model_gone"],
       [408, "lost"],
@@ -198,6 +198,11 @@ describe("what comes back", () => {
       "Your prepayment credits are depleted.",
       "Please enable billing on your project.",
       "Payment required",
+      // Limits that only an account with billing has.
+      "Quota exceeded for metric: generate_content_paid_tier_requests",
+      "GenerateRequestsPerDayPerProjectPerModel-PaidTier1",
+      "This project exceeded its monthly spending cap.",
+      "Your organization reached its spend limit.",
     ]) {
       for (const status of [400, 403, 429, 503]) {
         expect(await gemini(error(message, status))).toBe("billing");
@@ -205,7 +210,8 @@ describe("what comes back", () => {
     }
     const googleFree =
       "You exceeded your current quota, please check your plan and billing details. For more " +
-      "information, head to: https://ai.google.dev/gemini-api/docs/rate-limits.";
+      "information, head to: https://ai.google.dev/gemini-api/docs/rate-limits. * Quota exceeded " +
+      "for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests";
     expect(await gemini(error(googleFree, 429))).toBe("quota");
     const groqFree =
       "Rate limit reached for model on requests per day. Please try again in 5m. Need more " +
@@ -244,6 +250,19 @@ describe("what comes back", () => {
       new Response(new ReadableStream({ start: (c) => c.error(new Error("reset")) }), { status });
     expect(await gemini(broken(200))).toBe("lost");
     expect(await gemini(broken(429))).toBe("quota");
+  });
+
+  it("knows a 402 before its body, which may never end", async () => {
+    const hanging = () => new Response(new ReadableStream({}), { status: 402 });
+    expect(await gemini(hanging)).toBe("billing:payment_required");
+    expect(await groq(hanging)).toBe("billing:payment_required");
+  });
+
+  it("sends nothing that looks personal, whoever built the request", async () => {
+    const { sender, calls } = setup("groq", async () => json(groqGood));
+    const personal = { ...GROQ, input: '{"born":"10 May 1990"}' };
+    expect(await outcome(sender, personal)).toBe("bad_request:looks_personal");
+    expect(calls).toHaveLength(0);
   });
 
   it("stops reading a body that is too large", async () => {
@@ -302,6 +321,9 @@ describe("what comes back", () => {
     const limit = (value: string) => ({ "x-ratelimit-limit-requests": value });
     for (const status of [200, 429]) {
       expect(await groq(() => json(groqGood, status, limit("101")))).toBe("billing:not_free_plan");
+    }
+    for (const value of ["14,400", "14400.0", "", "many"]) {
+      expect(await groq(() => json(groqGood, 200, limit(value)))).toBe("billing:limit_unreadable");
     }
     const { sender } = setup("groq", async () => json(groqGood));
     const reply = await sender.send(GROQ, new AbortController().signal);

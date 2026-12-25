@@ -41,7 +41,8 @@ function body({ model, instructions, input, answerSchema }: AiRequest) {
 /** More requests a day than the free plan has means that this account can be charged. */
 function requestsADay(headers: Headers): number | null {
   const value = headers.get("x-ratelimit-limit-requests");
-  if (value === null || !/^\d+$/.test(value)) return null;
+  if (value === null) return null;
+  if (!/^\d+$/.test(value)) throw new AiFailure("billing", "limit_unreadable");
   const limit = Number(value);
   if (limit > GROQ_FREE_REQUESTS_A_DAY) throw new AiFailure("billing", "not_free_plan");
   return limit;

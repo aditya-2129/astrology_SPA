@@ -76,11 +76,11 @@ const MONTHS =
 const PERSONAL: readonly (readonly [string, RegExp])[] = [
   ["email", /@/u],
   ["link", /:\/\/|\bwww\./iu],
-  ["long_number", /\d{4,}|(?:\d{2,}[ -]){2,}\d{2,}/u],
+  ["long_number", /\d{4,}|(?:\d{2,}[ -]){2,}\d{2,}|(?:\d[ -]){4,}\d/u],
   ["date", /\d{1,4}\s*[-/]\s*\d{1,2}|\d{1,2}\.\d{1,2}\.\d{2}/u],
   ["month", new RegExp(`\\d(?:st|nd|rd|th)?[\\s,.]+(?:${MONTHS})(?![\\p{L}\\p{M}])`, "iu")],
   ["month", new RegExp(`(?<![\\p{L}\\p{M}])(?:${MONTHS})[\\s,.]+\\d`, "iu")],
-  ["time", /\d{1,2}\s*:\s*\d{2}|\b\d{1,2}\s*[ap]\.?m\b/iu],
+  ["time", /\d{1,2}\s*:\s*\d{2}|\b\d{1,2}\s*(?:[ap]\.?m\b|o['’]clock|बजे|बजकर)/iu],
   ["degree", /\d+\.\d+|°/u],
   // Row IDs of ours, such as an order or a customer.
   ["row_id", /\b[a-z]{2,4}_[a-z0-9]{8,}/iu],
@@ -145,13 +145,15 @@ export interface Prompts {
   secondReading(input: {
     readonly model: string;
     readonly keys: readonly string[];
-    readonly planted?: readonly Planted[];
+    /** With the mistakes of the fixed file. */
+    readonly isPlanted?: boolean;
   }): { readonly request: AiRequest; readonly given: readonly GivenPair[] };
 }
 
 export function createPrompts(
   library: Library,
   files: Readonly<Record<Task, PromptFile>>,
+  mistakes: readonly Planted[],
 ): Prompts {
   for (const task of TASKS) {
     if (parsePromptFile(files[task]).task !== task) refuse("a prompt file under another name");
@@ -203,9 +205,9 @@ export function createPrompts(
       });
       return { request, given };
     },
-    secondReading({ model, keys, planted = [] }) {
+    secondReading({ model, keys, isPlanted = false }) {
       once(keys, MAX_PAIRS_ASKED);
-      if (planted.some((p) => !keys.includes(p.key))) refuse("a planted mistake without its text");
+      const planted = isPlanted ? mistakes : [];
       const given = keys.map((key, at): GivenPair => {
         const says = (language: ContentLanguage) => {
           const own =

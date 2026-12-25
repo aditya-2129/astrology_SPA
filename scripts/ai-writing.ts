@@ -80,6 +80,7 @@ async function main(): Promise<void> {
     now: Date.now,
     sleep: values.live ? (ms) => sleep(ms) : async () => undefined,
     say: (line) => console.log(line),
+    isFirstSeparate: values.live,
   });
   console.log(`${values.live ? "Real" : "Made-up"} answers: ${end}.`);
   if (end === "stopped") {
@@ -91,8 +92,7 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   // Only our own short sentences. Any other error could hold a request, and so the key.
   const message = error instanceof Error ? error.message : "";
-  const isOurs =
-    /^(?:Refused: [a-z ]+|Another run is at work|[A-Z_]+ is missing or has the wrong form)$/i;
+  const isOurs = /^(?:Refused: [a-z ]+|[A-Z_]+ is missing or has the wrong form)$/i;
   console.error(isOurs.test(message) ? message : "It stopped with an error.");
   process.exitCode = 1;
 });

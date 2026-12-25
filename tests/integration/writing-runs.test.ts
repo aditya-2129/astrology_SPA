@@ -1,6 +1,14 @@
 /** Works through the approved list with simulated answers, and with everything that can go wrong. */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -159,6 +167,9 @@ describe("when something goes wrong", () => {
     time = Date.parse("2026-12-27T08:01:00.000Z");
     await run({ steps: ["L1", "L2"] });
     expect(of("gemini-3.5-flash-lite")).toBe(7);
+    // The line that was refused is not lost. It takes a place of the reserve.
+    expect(of("gemini-3.8-flash")).toBe(8);
+    expect(taken()).toContain("20.json");
   });
 
   it("any sign of billing stops everything, also the other provider and later runs", async () => {
@@ -200,15 +211,64 @@ describe("when something goes wrong", () => {
     expect(sent).toHaveLength(47);
   });
 
-  it("a stopped run still counts, and its lock is taken over", async () => {
+  it("a broken run still counts, and its lock waits for a person", async () => {
     await run({ steps: ["L1"] });
-    writeFileSync(join(places(), "running.txt"), "999999999");
+    const lockFile = join(places(), "running.txt");
+    writeFileSync(lockFile, "999999999");
     const started = { no: 2, line: list.lines[1]!.id, startedAt: new Date(time).toISOString() };
     writeFileSync(join(places(), "02.json"), JSON.stringify(started));
     const kept = readFileSync(join(places(), "02.json"), "utf8");
+    await expect(run({ steps: ["L2"] })).rejects.toThrow("another run is at work");
+    expect(sent).toHaveLength(3);
+    rmSync(lockFile);
     expect(await run({ steps: ["L2"] })).toBe("complete");
     expect(readFileSync(join(places(), "02.json"), "utf8")).toBe(kept);
     expect(taken()).toContain("20.json");
+  });
+
+  it("a stop holds when its file cannot be written, for both providers and later runs", async () => {
+    await run({ steps: ["L1"] });
+    const fault: Fault = (r) => {
+      if (r.model !== "gemini-3.8-flash") return undefined;
+      // A folder stands where the file should go, so writing it fails.
+      mkdirSync(join(places(), "stopped.txt"));
+      return "billing";
+    };
+    expect(await run({ fault })).toBe("stopped");
+    const after = sent.length;
+    expect(after).toBeLessThanOrEqual(5);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toHaveLength(after);
+    rmSync(join(places(), "stopped.txt"), { recursive: true });
+    expect(await run()).toBe("stopped");
+    expect(sent).toHaveLength(after);
+  });
+
+  it("a file error in one provider stops the other before the lock is gone", async () => {
+    await run({ steps: ["L1"] });
+    const fault: Fault = (r) => {
+      if (r.model.startsWith("gemini")) rmSync(answers(), { recursive: true, force: true });
+      return undefined;
+    };
+    await expect(run({ fault })).rejects.toThrow();
+    const after = sent.length;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toHaveLength(after);
+    expect(after).toBeLessThanOrEqual(6);
+  });
+
+  it("a real run asks the rest only when the first request was answered in an earlier run", async () => {
+    expect(await run({ isFirstSeparate: true })).toBe("partly");
+    expect(sent).toHaveLength(3);
+    expect(await run({ isFirstSeparate: true })).toBe("complete");
+    expect(sent).toHaveLength(47);
+  });
+
+  it("a pause that cannot be read counts as a pause", async () => {
+    await run({ steps: ["L1"] });
+    writeFileSync(join(places(), "paused-gemini.txt"), "");
+    expect(await run({ steps: ["L2"] })).toBe("partly");
+    expect(sent.filter((s) => s.request.model.startsWith("gemini"))).toHaveLength(2);
   });
 
   it("settings can lower the limits and never raise them", async () => {
