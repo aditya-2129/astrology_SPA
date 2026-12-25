@@ -44,7 +44,7 @@ async function main(): Promise<void> {
       "requests-seen-there": { type: "string", default: "" },
     },
   });
-  const steps: Step[] = named(values.steps, STEPS);
+  const steps: readonly Step[] = named(values.steps, STEPS);
   const shownFree = named(values["account-shown-free"], AI_PROVIDERS);
   const seenThere = named(values["requests-seen-there"], AI_PROVIDERS);
   const { library, keys, settings, planted, prompts } = readWorkshop();

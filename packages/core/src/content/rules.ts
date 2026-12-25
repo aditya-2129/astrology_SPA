@@ -1,7 +1,7 @@
 /**
- * The closed language of interpretation rules. A rule is data: a tree of ten known tests about
+ * The closed language of interpretation rules. A rule is data: a tree of fourteen known tests about
  * the chart. No formulas, patterns, field paths, loops or references to a birth detail.
- * See docs/phase-09/implementation-plan.md section 4.
+ * See docs/phase-09/implementation-plan.md section 4 and docs/second-set/implementation-plan.md.
  */
 import {
   invalid,
@@ -22,8 +22,8 @@ export const RULE_LIMITS = {
   textCharacters: 700,
   /** For one report, over both passes. */
   steps: 20_000,
-  /** What sixteen saved parts can carry. */
-  releaseCharacters: 256_000,
+  /** What twenty-eight saved parts can carry. */
+  releaseCharacters: 448_000,
 } as const;
 
 export const CONTENT_PLANETS = [
@@ -73,7 +73,22 @@ export type RuleTest =
   | { readonly test: "strong"; readonly who: Who }
   | { readonly test: "points_compare"; readonly more: number; readonly than: number }
   | { readonly test: "is_combust"; readonly who: Who }
-  | { readonly test: "period_of"; readonly who: Who };
+  | { readonly test: "period_of"; readonly who: Who }
+  /** Who rules the sign in which this planet stands in the D9 chart. */
+  | { readonly test: "d9_lord_is"; readonly who: Who; readonly is: readonly ContentPlanet[] }
+  /** The same sign in both charts. */
+  | { readonly test: "same_sign_d9"; readonly who: Who }
+  /** BPHS 72.3: many are more than 30, few are fewer than 25. */
+  | { readonly test: "points_total"; readonly house: number; readonly is: "many" | "few" }
+  /**
+   * A shorter period whose planet stands in one of these signs counted from the planet of its main
+   * period. `friendly` leaves out natural enemies of that planet and of the ascendant's lord.
+   */
+  | {
+      readonly test: "sub_period";
+      readonly houses: readonly number[];
+      readonly friendly: boolean;
+    };
 export type RuleTestName = RuleTest["test"];
 
 export type Condition =
@@ -109,6 +124,7 @@ export const RULE_CHAPTERS = [
   "income_career",
   "property_vehicles",
   "dasha_periods",
+  "outlook",
 ] as const satisfies readonly ReportChapter[];
 export type RuleChapter = (typeof RULE_CHAPTERS)[number];
 
@@ -178,6 +194,18 @@ const TESTS: Readonly<Record<RuleTestName, Parser<unknown>>> = {
   points_compare: object({ test: oneOf(["points_compare"]), more: house, than: house }),
   is_combust: object({ test: oneOf(["is_combust"]), who }),
   period_of: object({ test: oneOf(["period_of"]), who }),
+  d9_lord_is: object({
+    test: oneOf(["d9_lord_is"]),
+    who,
+    is: list(oneOf(CONTENT_PLANETS), { min: 1, max: 8, unique: true }),
+  }),
+  same_sign_d9: object({ test: oneOf(["same_sign_d9"]), who }),
+  points_total: object({
+    test: oneOf(["points_total"]),
+    house,
+    is: oneOf(["many", "few"] as const),
+  }),
+  sub_period: object({ test: oneOf(["sub_period"]), houses, friendly: boolean }),
 };
 const testName = oneOf(Object.keys(TESTS) as RuleTestName[]);
 
@@ -237,6 +265,56 @@ export function periodOf(condition: Condition): Who | null {
   return found && "test" in found && found.test === "period_of" ? found.who : null;
 }
 
+export type SubPeriodTest = Extract<RuleTest, { readonly test: "sub_period" }>;
+/** The shorter periods a rule is about. Such a rule is this one test and nothing else. */
+export const subPeriodOf = (condition: Condition): SubPeriodTest | null =>
+  "test" in condition && condition.test === "sub_period" ? condition : null;
+
+/** The blanks that the text of a rule must have, in the order of the alphabet. */
+export function blanksFor(condition: Condition): readonly string[] {
+  if (subPeriodOf(condition)) return ["from", "main", "planet", "to"];
+  return periodOf(condition) === null ? [] : ["from", "period", "planet", "to"];
+}
+
+const EVERY_HOUSE = new Set(TWELVE);
+/** The houses in which `who` can stand when the condition holds. All twelve: it does not say. */
+function housesLeft(condition: Condition, who: string): ReadonlySet<number> {
+  if ("test" in condition) {
+    return condition.test === "in_house" && condition.who === who
+      ? new Set(condition.houses)
+      : EVERY_HOUSE;
+  }
+  if ("not" in condition) {
+    const inner = condition.not;
+    return "test" in inner && inner.test === "in_house" && inner.who === who
+      ? new Set(TWELVE.filter((house) => !inner.houses.includes(house)))
+      : EVERY_HOUSE;
+  }
+  const parts = ("all" in condition ? condition.all : condition.any).map((p) => housesLeft(p, who));
+  return new Set(
+    TWELVE.filter((house) =>
+      "all" in condition ? parts.every((p) => p.has(house)) : parts.some((p) => p.has(house)),
+    ),
+  );
+}
+
+/** Certainly never both: one planet or lord cannot stand in two houses, nor points be many and few. */
+export function areNeverTogether(a: Condition, b: Condition): boolean {
+  const people = new Set(
+    testsOf(a).flatMap((t) =>
+      t.test === "in_house" && WHO.includes(t.who) ? [t.who as string] : [],
+    ),
+  );
+  const isApart = [...people].some((who) => {
+    const left = housesLeft(b, who);
+    return [...housesLeft(a, who)].every((house) => !left.has(house));
+  });
+  const points = (condition: Condition) =>
+    "test" in condition && condition.test === "points_total" ? condition : null;
+  const [x, y] = [points(a), points(b)];
+  return isApart || (x !== null && y !== null && x.house === y.house && x.is !== y.is);
+}
+
 const verse = matching(/^\d{1,3}\.\d{1,3}(-\d{1,3})?$/, "a verse");
 export const classicalSource = object({
   work: oneOf(SOURCE_WORKS),
@@ -280,7 +358,12 @@ export function parseRule(value: unknown, path = "rule"): RuleDefinition {
   if (periods !== (isPeriodRule ? 1 : 0) || (isPeriodRule && periodOf(rule.when) === null)) {
     return invalid(`${path}.when`, "a period belongs to a period rule, once and not nested");
   }
-  if (isPeriodRule && rule.onBorder !== "leave_out") {
+  const isShorter = subPeriodOf(rule.when) !== null;
+  const hasShorter = testsOf(rule.when).some((t) => t.test === "sub_period");
+  if (hasShorter !== isShorter || isShorter !== (rule.chapter === "outlook")) {
+    return invalid(`${path}.when`, "a shorter period stands alone, in the outlook");
+  }
+  if ((isPeriodRule || isShorter) && rule.onBorder !== "leave_out") {
     return invalid(`${path}.onBorder`, "periods are never shown from a border");
   }
   if (

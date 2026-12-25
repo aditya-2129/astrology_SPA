@@ -3,11 +3,12 @@ import type { ContentCard, ContentOverview, ContentVersion } from "@arthaveda/ad
 
 export const CHAPTER_NAMES: Record<string, string> = {
   wealth_combinations: "Wealth combinations",
-  strengths_weaknesses: "Where care is needed",
+  strengths_weaknesses: "Strengths and points for care",
   keeping_money: "Keeping money",
   income_career: "Work and income",
   property_vehicles: "Home and vehicles",
   dasha_periods: "Planetary periods",
+  outlook: "The next five years",
   practices: "Traditional practices",
   around: "Titles and texts around the statements",
 };
@@ -32,11 +33,18 @@ const USES: Record<string, string> = {
   "frame.no_period": "When no period rule applies",
   "frame.practices": "Before the practices",
   "frame.not_all_checked": "When some rules could not be checked for this chart",
+  "frame.cancelled": "When two old verses about one planet cancel each other",
+  "words.houses": "Names of the houses in the table of money houses",
   "words.names": "Names of planets, signs and months inside other texts",
 };
 /** When a text without a rule is shown. */
 export const whenShown = (key: string): string | null =>
-  USES[key] ?? (key.startsWith("title.") ? "Title of a chapter in the report" : null);
+  USES[key] ??
+  (key.startsWith("title.")
+    ? "Title of a chapter in the report"
+    : key.startsWith("frame.open_")
+      ? "At the start of a chapter, the same for everyone"
+      : null);
 
 export const WITHDRAW_NAMES = [
   ["wrong", "It is wrong"],
@@ -48,6 +56,7 @@ export const WITHDRAW_NAMES = [
 const BLANKS: Record<string, string> = {
   planet: "planet",
   period: "main period",
+  main: "planet of the main period",
   from: "start month",
   to: "end month",
 };

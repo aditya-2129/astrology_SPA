@@ -105,7 +105,9 @@ export function resultOf(chart: MadeUpChart): CalculationResult {
   add("d1.ascendant", { sign: SIGN[chart.rising]! });
   for (const planet of CONTENT_PLANETS) {
     const sign = chart.signs[planet];
-    const house = ((sign - chart.rising + 12) % 12) + 1;
+    // Without the ascendant nobody knows a house, as in the real findings.
+    const isKnown = !chart.missing?.includes("d1.ascendant");
+    const house = isKnown ? ((sign - chart.rising + 12) % 12) + 1 : null;
     add(`d1.planet.${planet}`, { sign: SIGN[sign]!, house });
     add(`d9.planet.${planet}`, { sign: SIGN[chart.d9?.[planet] ?? 0]! });
     if (planet !== "rahu" && planet !== "ketu") {
@@ -152,18 +154,29 @@ export function randomFrom(seed: number): (below: number) => number {
 }
 export function randomChart(next: (below: number) => number): MadeUpChart {
   const signs = Object.fromEntries(CONTENT_PLANETS.map((p) => [p, next(12)]));
+  const rising = next(12);
+  // Each planet leads at another time, so that every one falls into the five years now and then.
+  const order = CONTENT_PLANETS.map((_, at) => CONTENT_PLANETS[(at + rising * 2) % 9]!);
   const some = () => CONTENT_PLANETS.slice(0, 7).filter(() => next(2) === 0);
   return {
-    rising: next(12),
+    rising,
     signs: signs as MadeUpChart["signs"],
     d9: Object.fromEntries(CONTENT_PLANETS.map((p) => [p, next(12)])),
     strong: some(),
     combust: some().filter((p) => p !== "sun"),
     points: Array.from({ length: 12 }, () => 20 + next(15)),
-    periods: CONTENT_PLANETS.map((planet, at) => ({
-      planet,
-      start: `20${20 + at * 2}-03-10`,
-      end: `20${22 + at * 2}-03-10`,
-    })),
+    periods: [
+      ...order.map((planet, at) => ({
+        planet,
+        start: `20${20 + at * 2}-03-10`,
+        end: `20${22 + at * 2}-03-10`,
+      })),
+      ...order.slice(2, 8).map((planet, at) => ({
+        planet,
+        start: `20${26 + at}-05-10`,
+        end: `20${27 + at}-02-10`,
+        sub: true,
+      })),
+    ],
   };
 }

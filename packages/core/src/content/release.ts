@@ -14,10 +14,11 @@ import {
 import { CONTENT_LANGUAGES, type ContentLanguage } from "./blocked.ts";
 import {
   RULE_LIMITS,
+  areNeverTogether,
+  blanksFor,
   contentKey,
   mostSteps,
   parseRule,
-  periodOf,
   type RuleDefinition,
 } from "./rules.ts";
 import { FRAME_KEYS, blanksOf, kindOfKey, parseText, type TextDefinition } from "./texts.ts";
@@ -100,6 +101,7 @@ export function undeclaredOpposites(
     for (const b of rules.slice(at + 1)) {
       const stances = [a.definition.stance, b.definition.stance].sort().join();
       if (a.definition.about !== b.definition.about || stances !== "helps,limits") continue;
+      if (areNeverTogether(a.definition.when, b.definition.when)) continue;
       const knows = (x: typeof a, y: typeof b) =>
         x.definition.replaces.includes(y.key) || x.definition.together.includes(y.key);
       if (!knows(a, b) && !knows(b, a)) found.push([a.key, b.key]);
@@ -153,7 +155,7 @@ export function parseContentRelease(value: unknown): ContentRelease {
   for (const { key, definition } of rules) {
     if (used.has(definition.text)) invalid(key, "two rules share a text");
     used.add(definition.text);
-    const blanks = periodOf(definition.when) === null ? "" : "from,period,planet,to";
+    const blanks = blanksFor(definition.when).join();
     for (const language of CONTENT_LANGUAGES) {
       const text = byText.get(`${definition.text}/${language}`);
       if (text?.kind !== "interpretation") return invalid(key, `missing text in "${language}"`);

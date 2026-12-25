@@ -44,6 +44,19 @@ function describeTest(test: RuleTest): string {
       return `${planet(test.who)} is too close to the Sun`;
     case "period_of":
       return `a main period of ${planet(test.who)} falls in the five years`;
+    case "d9_lord_is":
+      return `in the D9 chart, ${planet(test.who)} is in a sign ruled by ${either(test.is.map(name))}`;
+    case "same_sign_d9":
+      return `${planet(test.who)} is in the same sign in the birth chart and the D9 chart`;
+    case "points_total":
+      return `the ${ordinal(test.house)} house has ${test.is === "many" ? "more than 30" : "fewer than 25"} points`;
+    case "sub_period":
+      return (
+        `the planet of a shorter period is in sign ${either(test.houses.map(String))} counted from the planet of its main period` +
+        (test.friendly
+          ? ", and is no natural enemy of that planet or of the lord of the 1st house"
+          : "")
+      );
   }
 }
 

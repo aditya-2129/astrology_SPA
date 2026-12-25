@@ -10,26 +10,35 @@ import type {
 } from "@arthaveda/astrology";
 import {
   AppError,
+  MONEY_HOUSES,
+  OPENED_CHAPTERS,
   REPORT_CHAPTERS,
   blockedIn,
   contentProblem,
   contentRef,
   kindOfKey,
+  opposedMatters,
   periodOf,
+  placesOf,
+  subPeriodOf,
   undeclaredOpposites,
   type ClassicalSource,
   type ContentLanguage,
+  type ContentPlanet,
   type ContentRelease,
   type FrameKey,
+  type LaterFrameKey,
   type ReleasedRule,
   type ReleasedText,
   type ReportChapter,
+  type TextDefinition,
   type Topic,
 } from "@arthaveda/core";
+import { SIGNS, SIGN_LORDS, type Sign } from "@arthaveda/astrology";
 import { ChartReader, type Steps } from "./evaluate.ts";
 
-export const INTERPRETATION_VERSION = 1;
-export const MAX_STATEMENTS = 6;
+export const INTERPRETATION_VERSION = 2;
+export const MAX_STATEMENTS = 8;
 const MAX_SUMMARY = 5;
 
 export interface ContentPin {
@@ -80,7 +89,15 @@ export interface Statement {
   readonly evidence: readonly Evidence[];
 }
 
-export type LeftOutReason = "no" | "unknown" | "border" | "replaced" | "withdrawn" | "limit";
+export type LeftOutReason =
+  | "no"
+  | "unknown"
+  | "border"
+  | "replaced"
+  /** Two verses about one planet say opposite things and are void, BPHS 24.146. */
+  | "cancelled"
+  | "withdrawn"
+  | "limit";
 export interface LeftOut {
   readonly rule: string;
   readonly version: number;
@@ -94,6 +111,15 @@ export interface ChartRow {
   readonly label: string;
   readonly sign: string;
   readonly house: number | null;
+  readonly isOnBorder: boolean;
+}
+/** One of the houses that speak of money: facts of the chart, no meaning. */
+export interface HouseRow {
+  readonly house: number;
+  readonly name: string;
+  readonly sign: string;
+  readonly lord: string;
+  readonly standsIn: number;
   readonly isOnBorder: boolean;
 }
 export interface PeriodRow {
@@ -114,6 +140,7 @@ export interface Chapter {
   readonly statements: readonly Statement[];
   readonly practices: readonly TextRef[];
   readonly chart: readonly ChartRow[];
+  readonly houses: readonly HouseRow[];
   readonly periods: readonly PeriodRow[];
   /** IDs of statements said before. The summary says nothing new. */
   readonly repeats: readonly string[];
@@ -171,6 +198,15 @@ function periodsIn(result: CalculationResult, outlook: InterpretInput["outlook"]
   );
 }
 
+/** The main period in which a shorter one lies, judged by its middle. */
+function mainOf(sub: Period, periods: readonly Period[]): Period | undefined {
+  const middle = (Date.parse(sub.start.date) + Date.parse(sub.end.date)) / 2;
+  return periods.find(
+    ({ level, start, end }) =>
+      level === "main" && Date.parse(start.date) <= middle && middle < Date.parse(end.date),
+  );
+}
+
 export function interpret(input: InterpretInput): InterpretOutcome {
   const { result, content, pin, withdrawn, outlook } = input;
   const problem = contentProblem(content, withdrawn, input.language);
@@ -193,6 +229,8 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     return { key, language, version, checksum, text };
   };
   const frame = (key: FrameKey) => refTo(key);
+  /** Texts that came with the second set. An older release does without. */
+  const laterFrame = (key: LaterFrameKey) => (texts.has(key) ? [refTo(key)] : []);
   const glossary = texts.get("words.names")!.definition;
   const word = (key: string): string => {
     const found = glossary.kind === "glossary" ? glossary.words[key] : undefined;
@@ -212,14 +250,16 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   const strict = new ChartReader(result, true, steps);
   const leaning = new ChartReader(result, false, steps);
   const periods = periodsIn(result, outlook);
-  /** No main period is missing or stands on a border. */
-  const allPeriodsKnown =
+  /** None of these periods is missing or stands on a border. */
+  const areAllKnown = (start: string) =>
     !Object.entries(result.omitted).some(
-      ([id, reason]) => id.startsWith("dasha.main.") && reason !== "periods_ended",
+      ([id, reason]) => id.startsWith(start) && reason !== "periods_ended",
     ) &&
     !Object.entries(result.findings).some(
-      ([id, { certainty }]) => id.startsWith("dasha.main.") && certainty !== "range",
+      ([id, { certainty }]) => id.startsWith(start) && certainty !== "range",
     );
+  const allPeriodsKnown = areAllKnown("dasha.main.");
+  const allSubPeriodsKnown = areAllKnown("dasha.sub.");
   const leftOut: LeftOut[] = [];
   const skip = (rule: ReleasedRule, reason: LeftOutReason, missing: readonly string[] = []) =>
     leftOut.push({ rule: rule.key, version: rule.version, reason, missing });
@@ -276,6 +316,49 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       release: pin,
       evidence: evidenceOf(findings),
     });
+    const nextMonth = (day: string) => {
+      const [year, at] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
+      return year * 12 + at;
+    };
+    const near = ({ earliest, latest }: When) => nextMonth(latest) - nextMonth(earliest) <= 1;
+    const monthOf = ({ earliest, latest }: When) =>
+      month(earliest) === month(latest)
+        ? month(earliest)
+        : `${month(earliest)} ${word("word.or")} ${month(latest)}`;
+    const shorter = subPeriodOf(definition.when);
+    if (shorter) {
+      // One statement for each shorter period that fits. Never from a border.
+      const missing: string[] = [];
+      const told: Statement[] = [];
+      for (const period of periods.filter(({ level }) => level === "sub")) {
+        const main = mainOf(period, periods);
+        if (!main || !near(period.start) || !near(period.end)) {
+          missing.push(period.finding);
+          continue;
+        }
+        // PD 20.43: a planet does not give its own result in its own shorter period.
+        if (main.planet === period.planet) continue;
+        const counted = strict.fromMain(
+          period.planet as ContentPlanet,
+          main.planet as ContentPlanet,
+        );
+        if (counted.place === undefined) missing.push(...counted.findings);
+        else if (shorter.houses.includes(counted.place) && !(shorter.friendly && counted.foe)) {
+          const fill = {
+            planet: word(`planet.${period.planet}`),
+            main: word(`planet.${main.planet}`),
+            from: monthOf(period.start),
+            to: monthOf(period.end),
+          };
+          const findings = [...counted.findings, main.finding, period.finding];
+          told.push(make(`${rule.key}:${period.finding}`, fill, findings));
+        }
+      }
+      const isKnown = missing.length === 0 && allSubPeriodsKnown;
+      if (told.length > 0) hits.push({ rule, isCertain: true, statements: told });
+      else skip(rule, isKnown ? "no" : "unknown", [...new Set(missing)]);
+      continue;
+    }
     const whose = periodOf(definition.when);
     if (whose === null) {
       hits.push({ rule, isCertain, statements: [make(rule.key, {}, found.findings)] });
@@ -284,11 +367,6 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     // 2. One statement for each main period of that planet. The verses speak of no shorter ones.
     const { planet } = strict.planetOf(whose);
     const own = periods.filter((period) => period.level === "main" && period.planet === planet);
-    const nextMonth = (day: string) => {
-      const [year, at] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
-      return year * 12 + at;
-    };
-    const near = ({ earliest, latest }: When) => nextMonth(latest) - nextMonth(earliest) <= 1;
     const told = own.filter(({ start, end }) => near(start) && near(end));
     if (told.length === 0) {
       if (own.length === 0 && allPeriodsKnown) skip(rule, "no");
@@ -300,10 +378,6 @@ export function interpret(input: InterpretInput): InterpretOutcome {
         );
       continue;
     }
-    const monthOf = ({ earliest, latest }: When) =>
-      month(earliest) === month(latest)
-        ? month(earliest)
-        : `${month(earliest)} ${word("word.or")} ${month(latest)}`;
     hits.push({
       rule,
       isCertain,
@@ -345,6 +419,24 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     skip(hit.rule, "border");
     return false;
   });
+  // BPHS 24.146-147: one planet rules two houses, and its two verses say opposite things about the
+  // same matter. Then both are void. What was replaced above does not come back.
+  const cancelledIn = new Set<ReportChapter>();
+  hits = hits.filter((hit) => {
+    const isVoid = placesOf(hit.rule.definition).some(({ lord, house }) => {
+      const place = leaning.lordPlace(lord);
+      return (
+        place !== null &&
+        place.other !== null &&
+        place.house === house &&
+        opposedMatters(lord, place.other, house).length > 0
+      );
+    });
+    if (!isVoid) return true;
+    cancelledIn.add(hit.rule.definition.chapter);
+    skip(hit.rule, "cancelled");
+    return false;
+  });
   // The release was checked for this. A second look costs nothing.
   if (undeclaredOpposites(hits.map((hit) => hit.rule)).length > 0) {
     return { status: "hold", code: "statements_conflict" };
@@ -353,21 +445,29 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   // 4. Chapters.
   const inChapter = (key: ReportChapter): readonly Statement[] => {
     const own = hits.filter((hit) => hit.rule.definition.chapter === key);
-    if (key === "dasha_periods") {
+    if (key === "dasha_periods" || key === "outlook") {
       const start = (statement: Statement) =>
         periods.find((period) => statement.id.endsWith(`:${period.finding}`))!.start.date;
       return own
         .flatMap((hit) => hit.statements)
         .sort((a, b) => start(a).localeCompare(start(b)) || a.id.localeCompare(b.id));
     }
-    own.slice(MAX_STATEMENTS).forEach((hit) => skip(hit.rule, "limit"));
-    return own.slice(0, MAX_STATEMENTS).flatMap((hit) => hit.statements);
+    // Points say the least about a person, so they go first when a chapter is full.
+    const isPoints = ({ rule }: Hit) => {
+      const { when } = rule.definition;
+      return "test" in when && when.test === "points_total";
+    };
+    const dropped = new Set(
+      [...own.filter((hit) => !isPoints(hit)), ...own.filter(isPoints)].slice(MAX_STATEMENTS),
+    );
+    dropped.forEach((hit) => skip(hit.rule, "limit"));
+    return own.filter((hit) => !dropped.has(hit)).flatMap((hit) => hit.statements);
   };
   const said = new Map(REPORT_CHAPTERS.map((key) => [key, inChapter(key)]));
   const statements = [...said.values()].flat();
   if (statements.length === 0) return { status: "hold", code: "too_little_to_say" };
 
-  /** Where the sentence about both kinds of signs stands: after the last difficult one. */
+  /** Chapters with the last difficult sign of a topic that also has a helpful one. */
   const mixedIn = new Set(
     [...new Set(statements.map((s) => s.topic))].flatMap((topic) => {
       const own = statements.filter((s) => s.topic === topic);
@@ -375,6 +475,11 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       return last && own.some((s) => s.stance === "helps") ? [last.chapter] : [];
     }),
   );
+  // Each of these two sentences is said once, where it applies first. Five times would tire.
+  const once = (chapters: ReadonlySet<ReportChapter>) =>
+    REPORT_CHAPTERS.find((key) => chapters.has(key) && said.get(key)!.length > 0);
+  const saysMixed = once(mixedIn);
+  const saysCancelled = once(cancelledIn);
   const chapterOf = new Map(content.rules.map((rule) => [rule.key, rule.definition.chapter]));
 
   const chapters = REPORT_CHAPTERS.map((key): Chapter => {
@@ -384,6 +489,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     const notes: TextRef[] = [];
     let practices: readonly TextRef[] = [];
     let chart: readonly ChartRow[] = [];
+    let houses: readonly HouseRow[] = [];
     let rows: readonly PeriodRow[] = [];
     let repeats: readonly string[] = [];
     let isEmpty = false;
@@ -394,6 +500,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
         break;
       case "chart_overview":
         chart = chartRows(result, word);
+        houses = houseRows(result, word, texts.get("words.houses")?.definition);
         break;
       case "outlook":
         rows = periods.map((period) => ({
@@ -435,7 +542,10 @@ export function interpret(input: InterpretInput): InterpretOutcome {
         isEmpty = own.length === 0;
         if (!isEmpty && isOpen) notes.push(frame("frame.not_all_checked"));
     }
-    if (mixedIn.has(key)) notes.push(frame("frame.both_signs"));
+    if (key === saysMixed) notes.push(frame("frame.both_signs"));
+    if (key === saysCancelled) notes.push(...laterFrame("frame.cancelled"));
+    const opened = OPENED_CHAPTERS.find((chapter) => chapter === key);
+    if (!isEmpty && opened) notes.unshift(...laterFrame(`frame.open_${opened}`));
     return {
       key,
       title: frame(`title.${key}`),
@@ -445,6 +555,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       statements: own,
       practices,
       chart,
+      houses,
       periods: rows,
       repeats,
     };
@@ -486,6 +597,36 @@ function chartRows(result: CalculationResult, word: (key: string) => string): Ch
         sign: word(`sign.${sign}`),
         house: planet ? (house ?? null) : 1,
         isOnBorder: certainty !== "certain",
+      },
+    ];
+  });
+}
+
+/** The houses that speak of money, with their sign, its lord and where that planet stands. */
+function houseRows(
+  result: CalculationResult,
+  word: (key: string) => string,
+  names: TextDefinition | undefined,
+): HouseRow[] {
+  const rising = result.findings["d1.ascendant"];
+  if (!rising || names?.kind !== "glossary") return [];
+  const low = SIGNS.map((sign) => sign.toLowerCase());
+  const first = low.indexOf((rising.value as { sign: string }).sign);
+  if (first < 0) return [];
+  return MONEY_HOUSES.flatMap((house) => {
+    const sign: Sign = SIGNS[(first + house - 1) % 12]!;
+    const lord = SIGN_LORDS[sign].toLowerCase();
+    const place = result.findings[`d1.planet.${lord}`];
+    const standsIn = (place?.value as { house?: number | null } | undefined)?.house;
+    if (!place || !standsIn) return [];
+    return [
+      {
+        house,
+        name: names.words[`house.${house}`]!,
+        sign: word(`sign.${sign.toLowerCase()}`),
+        lord: word(`planet.${lord}`),
+        standsIn,
+        isOnBorder: rising.certainty !== "certain" || place.certainty !== "certain",
       },
     ];
   });

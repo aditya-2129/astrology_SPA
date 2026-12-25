@@ -1466,7 +1466,7 @@
     "topic": "periods",
     "about": "lord:11",
     "priority": 110,
-    "stance": "helps",
+    "stance": "neutral",
     "chapter": "dasha_periods",
     "when": {
       "all": [
@@ -1509,6 +1509,11 @@
         "work": "brihat_jataka",
         "edition": "gretil",
         "verses": ["2.16", "2.17"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["48.7"]
       }
     ],
     "sourcesDiffer": true,
@@ -1519,7 +1524,7 @@
     "topic": "periods",
     "about": "lord:2",
     "priority": 120,
-    "stance": "helps",
+    "stance": "neutral",
     "chapter": "dasha_periods",
     "when": {
       "all": [
@@ -1559,12 +1564,17 @@
         "verses": ["20.3", "20.14"]
       },
       {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["48.2"]
+      },
+      {
         "work": "brihat_jataka",
         "edition": "gretil",
         "verses": ["2.16", "2.17"]
       }
     ],
-    "sourcesDiffer": false,
+    "sourcesDiffer": true,
     "text": "period.second"
   },
   "period.fortune": {
@@ -1624,5 +1634,5125 @@
     ],
     "sourcesDiffer": false,
     "text": "period.fortune"
+  },
+  "place.first_in_second": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:1",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_second"
+  },
+  "place.first_in_third": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:1",
+      "houses": [3]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.3"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_third"
+  },
+  "place.first_in_ninth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:1",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.9"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_ninth"
+  },
+  "place.first_in_tenth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:1",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.10"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_tenth"
+  },
+  "place.first_in_eleventh": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:1",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.11"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_eleventh"
+  },
+  "place.first_in_twelfth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:1",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:1",
+          "houses": [12]
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "test": "with",
+                "who": "lord:1",
+                "other": "benefic"
+              },
+              {
+                "test": "aspected_by",
+                "who": "lord:1",
+                "by": "benefic"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.12"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.first_in_twelfth"
+  },
+  "place.second_in_first": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [1]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.13"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_first"
+  },
+  "place.second_in_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_second"
+  },
+  "place.second_in_fourth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.16"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_fourth"
+  },
+  "place.second_in_fifth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [5]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_fifth"
+  },
+  "place.second_in_ninth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.21"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_ninth"
+  },
+  "place.second_in_tenth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:2",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.second_lord_placed"],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.second_in_tenth"
+  },
+  "place.fourth_in_second": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.38"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_second"
+  },
+  "place.fourth_in_third": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [3]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.39"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_third"
+  },
+  "place.fourth_in_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.40"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_fourth"
+  },
+  "place.fourth_in_fifth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [5]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.41"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_fifth"
+  },
+  "place.fourth_in_seventh": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "neutral",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [7]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.43"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_seventh"
+  },
+  "place.fourth_in_eighth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["home.fourth_lord_dignity"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.44"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_eighth"
+  },
+  "place.fourth_in_ninth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.45"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_ninth"
+  },
+  "place.fourth_in_tenth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.46"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_tenth"
+  },
+  "place.fourth_in_twelfth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "lord:4",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "lord:4",
+      "houses": [12]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["home.fourth_lord_dignity"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.48"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fourth_in_twelfth"
+  },
+  "place.fifth_in_second": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:5",
+    "priority": 20,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:5",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.50"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fifth_in_second"
+  },
+  "place.fifth_in_fourth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:5",
+    "priority": 20,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:5",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.52"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fifth_in_fourth"
+  },
+  "place.fifth_in_tenth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:5",
+    "priority": 20,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:5",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.58"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fifth_in_tenth"
+  },
+  "place.fifth_in_eleventh": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:5",
+    "priority": 20,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:5",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.59"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.fifth_in_eleventh"
+  },
+  "place.ninth_in_first": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [1]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.97"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_first"
+  },
+  "place.ninth_in_second": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.98"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_second"
+  },
+  "place.ninth_in_third": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [3]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.99"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_third"
+  },
+  "place.ninth_in_fourth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.100"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_fourth"
+  },
+  "place.ninth_in_fifth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [5]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.101"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_fifth"
+  },
+  "place.ninth_in_sixth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [6]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.102"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_sixth"
+  },
+  "place.ninth_in_eighth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.104"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_eighth"
+  },
+  "place.ninth_in_ninth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.105"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_ninth"
+  },
+  "place.ninth_in_tenth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "helps",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.106"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_tenth"
+  },
+  "place.ninth_in_twelfth": {
+    "schema": 1,
+    "topic": "wealth",
+    "about": "lord:9",
+    "priority": 30,
+    "stance": "limits",
+    "chapter": "strengths_weaknesses",
+    "when": {
+      "test": "in_house",
+      "who": "lord:9",
+      "houses": [12]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.108"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.ninth_in_twelfth"
+  },
+  "place.tenth_in_first": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [1]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.109"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_first"
+  },
+  "place.tenth_in_second": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.110"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_second"
+  },
+  "place.tenth_in_fourth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.112"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_fourth"
+  },
+  "place.tenth_in_fifth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [5]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.113"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_fifth"
+  },
+  "place.tenth_in_sixth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [6]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["work.tenth_lord_strong"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.114"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_sixth"
+  },
+  "place.tenth_in_eighth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["work.tenth_lord_strong"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.116"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_eighth"
+  },
+  "place.tenth_in_ninth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.117"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_ninth"
+  },
+  "place.tenth_in_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.118"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_tenth"
+  },
+  "place.tenth_in_twelfth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:10",
+      "houses": [12]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["work.tenth_lord_strong"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.120"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.tenth_in_twelfth"
+  },
+  "place.eleventh_in_first": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [1]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.eleventh_lord_placed"],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.121"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_first"
+  },
+  "place.eleventh_in_third": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [3]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.123"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_third"
+  },
+  "place.eleventh_in_fourth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.eleventh_lord_placed"],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.124"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_fourth"
+  },
+  "place.eleventh_in_eighth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["dhan.eleventh_lord_placed"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.128"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_eighth"
+  },
+  "place.eleventh_in_ninth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [9]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.eleventh_lord_placed"],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.129"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_ninth"
+  },
+  "place.eleventh_in_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.eleventh_lord_placed"],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.130"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_tenth"
+  },
+  "place.eleventh_in_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": ["dhan.eleventh_lord_placed"],
+    "together": ["care.eleventh_lord_weak"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.131"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_eleventh"
+  },
+  "place.eleventh_in_twelfth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:11",
+    "priority": 200,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "lord:11",
+      "houses": [12]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.132"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.eleventh_in_twelfth"
+  },
+  "place.twelfth_in_first": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 200,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [1]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["keep.good_spending"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.133"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.twelfth_in_first"
+  },
+  "place.twelfth_in_fourth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 200,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["keep.good_spending"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.136"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.twelfth_in_fourth"
+  },
+  "place.twelfth_in_eighth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 200,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [8]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.140"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.twelfth_in_eighth"
+  },
+  "place.twelfth_in_tenth": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:12",
+    "priority": 200,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "lord:12",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["keep.good_spending"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["24.142"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "place.twelfth_in_tenth"
+  },
+  "stands.sun_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "sun_stands",
+    "priority": 21,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "sun",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.1"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.2"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "stands.sun_second"
+  },
+  "stands.sun_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "sun_stands",
+    "priority": 21,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "sun",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.2"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.2"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.sun_fourth"
+  },
+  "stands.sun_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "sun_stands",
+    "priority": 21,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "sun",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "sun",
+            "in": ["debilitated"]
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.3", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.sun_tenth"
+  },
+  "stands.sun_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "sun_stands",
+    "priority": 221,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "sun",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "sun",
+            "in": ["debilitated"]
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.3", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.sun_eleventh"
+  },
+  "stands.moon_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "moon_stands",
+    "priority": 22,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "moon",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "moon"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.4", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.5"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.moon_second"
+  },
+  "stands.moon_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "moon_stands",
+    "priority": 22,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "moon",
+          "houses": [4]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "moon"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.4", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.6"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.moon_fourth"
+  },
+  "stands.moon_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "moon_stands",
+    "priority": 22,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "moon",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "moon"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.5", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.moon_tenth"
+  },
+  "stands.moon_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "moon_stands",
+    "priority": 222,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "moon",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "moon"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.5", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.moon_eleventh"
+  },
+  "stands.mars_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "mars_stands",
+    "priority": 23,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "mars",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mars_second"
+  },
+  "stands.mars_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "mars_stands",
+    "priority": 23,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "mars",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mars_fourth"
+  },
+  "stands.mars_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "mars_stands",
+    "priority": 23,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mars",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mars",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mars"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.10"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mars_tenth"
+  },
+  "stands.mars_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "mars_stands",
+    "priority": 223,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mars",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mars",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mars"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.10"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mars_eleventh"
+  },
+  "stands.mercury_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "mercury_stands",
+    "priority": 24,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mercury",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mercury"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.11"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mercury_second"
+  },
+  "stands.mercury_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "mercury_stands",
+    "priority": 24,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mercury",
+          "houses": [4]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mercury"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.11"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mercury_fourth"
+  },
+  "stands.mercury_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "mercury_stands",
+    "priority": 24,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mercury",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mercury"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.13"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mercury_tenth"
+  },
+  "stands.mercury_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "mercury_stands",
+    "priority": 224,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "mercury",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mercury"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.6", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.13"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.mercury_eleventh"
+  },
+  "stands.jupiter_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "jupiter_stands",
+    "priority": 25,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "jupiter",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "jupiter"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.jupiter_second"
+  },
+  "stands.jupiter_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "jupiter_stands",
+    "priority": 25,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "jupiter",
+          "houses": [4]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "jupiter"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.jupiter_fourth"
+  },
+  "stands.jupiter_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "jupiter_stands",
+    "priority": 25,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "jupiter",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "jupiter"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.16"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.jupiter_tenth"
+  },
+  "stands.jupiter_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "jupiter_stands",
+    "priority": 225,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "jupiter",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "jupiter"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.16"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.jupiter_eleventh"
+  },
+  "stands.venus_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "venus_stands",
+    "priority": 26,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "venus",
+          "houses": [2]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "venus"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7-8", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.venus_second"
+  },
+  "stands.venus_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "venus_stands",
+    "priority": 26,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "venus",
+          "houses": [4]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "venus"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7-8", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.17"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.venus_fourth"
+  },
+  "stands.venus_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "venus_stands",
+    "priority": 26,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "venus",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "venus"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7-8", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.19"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.venus_tenth"
+  },
+  "stands.venus_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "venus_stands",
+    "priority": 226,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "venus",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "venus"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.7-8", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.19"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.venus_eleventh"
+  },
+  "stands.saturn_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "saturn_stands",
+    "priority": 27,
+    "stance": "neutral",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "saturn",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.9"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.21"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "stands.saturn_second"
+  },
+  "stands.saturn_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "saturn_stands",
+    "priority": 27,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "saturn",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.9"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.saturn_fourth"
+  },
+  "stands.saturn_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "saturn_stands",
+    "priority": 27,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "saturn",
+          "houses": [10]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "saturn",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "saturn"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.9", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.24"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.saturn_tenth"
+  },
+  "stands.saturn_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "saturn_stands",
+    "priority": 227,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "saturn",
+          "houses": [11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "saturn",
+            "in": ["debilitated"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "saturn"
+          }
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["20.9", "20.11"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.24"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.saturn_eleventh"
+  },
+  "stands.rahu_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "rahu_stands",
+    "priority": 28,
+    "stance": "neutral",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "rahu",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.25"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.rahu_second"
+  },
+  "stands.rahu_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "rahu_stands",
+    "priority": 28,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "rahu",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.27"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.rahu_tenth"
+  },
+  "stands.rahu_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "rahu_stands",
+    "priority": 228,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "rahu",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.27"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.rahu_eleventh"
+  },
+  "stands.ketu_second": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "ketu_stands",
+    "priority": 29,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "in_house",
+      "who": "ketu",
+      "houses": [2]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.28"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.ketu_second"
+  },
+  "stands.ketu_fourth": {
+    "schema": 1,
+    "topic": "home",
+    "about": "ketu_stands",
+    "priority": 29,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "in_house",
+      "who": "ketu",
+      "houses": [4]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.ketu_fourth"
+  },
+  "stands.ketu_tenth": {
+    "schema": 1,
+    "topic": "work",
+    "about": "ketu_stands",
+    "priority": 29,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "ketu",
+      "houses": [10]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.32"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.ketu_tenth"
+  },
+  "stands.ketu_eleventh": {
+    "schema": 1,
+    "topic": "work",
+    "about": "ketu_stands",
+    "priority": 229,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "in_house",
+      "who": "ketu",
+      "houses": [11]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["8.33"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "stands.ketu_eleventh"
+  },
+  "work.kind_sun": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["sun"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.2"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.2"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_sun"
+  },
+  "work.kind_moon": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["moon"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.2"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.3"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_moon"
+  },
+  "work.kind_mars": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["mars"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.2"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.4"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_mars"
+  },
+  "work.kind_mercury": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["mercury"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.2"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.5"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_mercury"
+  },
+  "work.kind_jupiter": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["jupiter"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.3"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.6"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_jupiter"
+  },
+  "work.kind_venus": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["venus"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.3"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.7"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_venus"
+  },
+  "work.kind_saturn": {
+    "schema": 1,
+    "topic": "work",
+    "about": "kind_of_work",
+    "priority": 40,
+    "stance": "neutral",
+    "chapter": "income_career",
+    "when": {
+      "test": "d9_lord_is",
+      "who": "lord:10",
+      "is": ["saturn"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "brihat_jataka",
+        "edition": "gretil",
+        "verses": ["10.1", "10.3"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["5.1", "5.8"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "work.kind_saturn"
+  },
+  "points.second_many": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "points_second",
+    "priority": 35,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "points_total",
+      "house": 2,
+      "is": "many"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.second_many"
+  },
+  "points.second_few": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "points_second",
+    "priority": 35,
+    "stance": "limits",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "points_total",
+      "house": 2,
+      "is": "few"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.second_few"
+  },
+  "points.fourth_many": {
+    "schema": 1,
+    "topic": "home",
+    "about": "points_fourth",
+    "priority": 35,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "points_total",
+      "house": 4,
+      "is": "many"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.fourth_many"
+  },
+  "points.fourth_few": {
+    "schema": 1,
+    "topic": "home",
+    "about": "points_fourth",
+    "priority": 35,
+    "stance": "limits",
+    "chapter": "property_vehicles",
+    "when": {
+      "test": "points_total",
+      "house": 4,
+      "is": "few"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.fourth_few"
+  },
+  "points.tenth_many": {
+    "schema": 1,
+    "topic": "work",
+    "about": "points_tenth",
+    "priority": 35,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "points_total",
+      "house": 10,
+      "is": "many"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.tenth_many"
+  },
+  "points.tenth_few": {
+    "schema": 1,
+    "topic": "work",
+    "about": "points_tenth",
+    "priority": 35,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "points_total",
+      "house": 10,
+      "is": "few"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.tenth_few"
+  },
+  "points.eleventh_many": {
+    "schema": 1,
+    "topic": "work",
+    "about": "points_eleventh",
+    "priority": 235,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "test": "points_total",
+      "house": 11,
+      "is": "many"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.eleventh_many"
+  },
+  "points.eleventh_few": {
+    "schema": 1,
+    "topic": "work",
+    "about": "points_eleventh",
+    "priority": 235,
+    "stance": "limits",
+    "chapter": "income_career",
+    "when": {
+      "test": "points_total",
+      "house": 11,
+      "is": "few"
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["72.3-7"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "points.eleventh_few"
+  },
+  "keep.second_lord_dignity": {
+    "schema": 1,
+    "topic": "keeping",
+    "about": "lord:2",
+    "priority": 15,
+    "stance": "helps",
+    "chapter": "keeping_money",
+    "when": {
+      "test": "dignity",
+      "who": "lord:2",
+      "in": ["own", "exalted"]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": ["care.second_lord_away"],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["13.10"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "keep.second_lord_dignity"
+  },
+  "work.tenth_lord_benefic": {
+    "schema": 1,
+    "topic": "work",
+    "about": "lord:10",
+    "priority": 15,
+    "stance": "helps",
+    "chapter": "income_career",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:10",
+          "houses": [1, 4, 5, 7, 9, 10]
+        },
+        {
+          "test": "with",
+          "who": "lord:10",
+          "other": "benefic"
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["21.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "work.tenth_lord_benefic"
+  },
+  "home.fourth_tenth_together": {
+    "schema": 1,
+    "topic": "home",
+    "about": "combination",
+    "priority": 15,
+    "stance": "helps",
+    "chapter": "property_vehicles",
+    "when": {
+      "all": [
+        {
+          "test": "in_house",
+          "who": "lord:4",
+          "houses": [1, 4, 5, 7, 9, 10]
+        },
+        {
+          "test": "with",
+          "who": "lord:4",
+          "other": "lord:10"
+        }
+      ]
+    },
+    "onBorder": "with_note",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["15.4"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "home.fourth_tenth_together"
+  },
+  "period.sun_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "sun_period",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "sun"
+        },
+        {
+          "test": "in_house",
+          "who": "sun",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "sun",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "sun",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "sun",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "sun",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.7-11", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.6", "19.18", "20.14"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.sun_good"
+  },
+  "period.sun_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "sun_period",
+    "priority": 10,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "sun"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "sun",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "sun",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "sun",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "sun",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "sun",
+                    "in": ["debilitated"]
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "sun"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.12-15"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.5", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.sun_hard"
+  },
+  "period.moon_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "moon_period",
+    "priority": 11,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "moon"
+        },
+        {
+          "any": [
+            {
+              "test": "dignity",
+              "who": "moon",
+              "in": ["own", "exalted"]
+            },
+            {
+              "any": [
+                {
+                  "test": "with",
+                  "who": "moon",
+                  "other": "benefic"
+                },
+                {
+                  "test": "aspected_by",
+                  "who": "moon",
+                  "by": "benefic"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "test": "in_house",
+          "who": "moon",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "moon"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "moon",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "moon",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "moon",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.17-22", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.7-8", "20.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.moon_good"
+  },
+  "period.moon_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "moon_period",
+    "priority": 11,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "moon"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "moon",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "moon",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "moon",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "moon",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "moon",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "moon"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "moon"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.23-26"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.19", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.moon_hard"
+  },
+  "period.mars_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "mars_period",
+    "priority": 12,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "mars"
+        },
+        {
+          "any": [
+            {
+              "test": "dignity",
+              "who": "mars",
+              "in": ["own", "exalted"]
+            },
+            {
+              "any": [
+                {
+                  "test": "with",
+                  "who": "mars",
+                  "other": "benefic"
+                },
+                {
+                  "test": "aspected_by",
+                  "who": "mars",
+                  "by": "benefic"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "test": "in_house",
+          "who": "mars",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mars",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mars"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "mars",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "mars",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "mars",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.28-32", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.9", "19.20", "20.14"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.mars_good"
+  },
+  "period.mars_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "mars_period",
+    "priority": 12,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "mars"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mars",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "mars",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "mars",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "mars",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "mars",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "mars"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "mars"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.33"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.20", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.mars_hard"
+  },
+  "period.mercury_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "mercury_period",
+    "priority": 13,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "mercury"
+        },
+        {
+          "test": "in_house",
+          "who": "mercury",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "mercury"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "mercury",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "mercury",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "mercury",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.62-65", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.24", "20.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.mercury_good"
+  },
+  "period.mercury_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "mercury_period",
+    "priority": 13,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "mercury"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "mercury",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "mercury",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "mercury",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "mercury",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "mercury",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "mercury"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "mercury"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.66-68"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.10", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.mercury_hard"
+  },
+  "period.jupiter_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "jupiter_period",
+    "priority": 14,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "jupiter"
+        },
+        {
+          "test": "in_house",
+          "who": "jupiter",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "jupiter"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "jupiter",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "jupiter",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "jupiter",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.45-49", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.22", "20.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.jupiter_good"
+  },
+  "period.jupiter_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "jupiter_period",
+    "priority": 14,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "jupiter"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "jupiter",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "jupiter",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "jupiter",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "jupiter",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "jupiter",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "jupiter"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "jupiter"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.49-51"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.11", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.jupiter_hard"
+  },
+  "period.venus_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "venus_period",
+    "priority": 15,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "venus"
+        },
+        {
+          "test": "in_house",
+          "who": "venus",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "venus"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "venus",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "venus",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "venus",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.79-87", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.12", "20.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.venus_good"
+  },
+  "period.venus_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "venus_period",
+    "priority": 15,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "venus"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "venus",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "venus",
+              "houses": [6, 8]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "venus",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "venus",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "venus",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "venus"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "venus"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.83-84"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.26", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.venus_hard"
+  },
+  "period.saturn_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "saturn_period",
+    "priority": 16,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "saturn"
+        },
+        {
+          "any": [
+            {
+              "test": "dignity",
+              "who": "saturn",
+              "in": ["own", "exalted"]
+            },
+            {
+              "test": "in_house",
+              "who": "saturn",
+              "houses": [9, 11]
+            },
+            {
+              "any": [
+                {
+                  "test": "with",
+                  "who": "saturn",
+                  "other": "benefic"
+                },
+                {
+                  "test": "aspected_by",
+                  "who": "saturn",
+                  "by": "benefic"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "test": "in_house",
+          "who": "saturn",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "saturn",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "saturn"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "saturn",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "saturn",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "saturn",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.53-60", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.13-14", "20.14"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.saturn_good"
+  },
+  "period.saturn_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "saturn_period",
+    "priority": 16,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "saturn"
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "saturn",
+            "in": ["own", "exalted"]
+          }
+        },
+        {
+          "any": [
+            {
+              "test": "in_house",
+              "who": "saturn",
+              "houses": [6, 8, 12]
+            },
+            {
+              "all": [
+                {
+                  "test": "in_house",
+                  "who": "saturn",
+                  "houses": [2, 3]
+                },
+                {
+                  "test": "dignity",
+                  "who": "saturn",
+                  "in": ["debilitated", "enemy"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "test": "dignity",
+                    "who": "saturn",
+                    "in": ["debilitated"]
+                  },
+                  {
+                    "test": "is_combust",
+                    "who": "saturn"
+                  }
+                ]
+              },
+              {
+                "test": "same_sign_d9",
+                "who": "saturn"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.57-58"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.13-14", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.saturn_hard"
+  },
+  "period.rahu_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "rahu_period",
+    "priority": 17,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "rahu"
+        },
+        {
+          "test": "in_house",
+          "who": "rahu",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "any": [
+            {
+              "test": "with",
+              "who": "rahu",
+              "other": "benefic"
+            },
+            {
+              "test": "aspected_by",
+              "who": "rahu",
+              "by": "benefic"
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "rahu",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "rahu",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "rahu",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.36-39", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.15-16", "20.14"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.rahu_good"
+  },
+  "period.rahu_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "rahu_period",
+    "priority": 17,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "rahu"
+        },
+        {
+          "test": "in_house",
+          "who": "rahu",
+          "houses": [8, 12]
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.40-43"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.rahu_hard"
+  },
+  "period.ketu_good": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "ketu_period",
+    "priority": 18,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "ketu"
+        },
+        {
+          "test": "in_house",
+          "who": "ketu",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "any": [
+            {
+              "test": "with",
+              "who": "ketu",
+              "other": "benefic"
+            },
+            {
+              "test": "aspected_by",
+              "who": "ketu",
+              "by": "benefic"
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "ketu",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "ketu",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "ketu",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.5", "47.72-75", "48.18"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.17", "20.14"]
+      }
+    ],
+    "sourcesDiffer": true,
+    "text": "period.ketu_good"
+  },
+  "period.ketu_hard": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "ketu_period",
+    "priority": 18,
+    "stance": "limits",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "ketu"
+        },
+        {
+          "test": "in_house",
+          "who": "ketu",
+          "houses": [2, 8, 12]
+        },
+        {
+          "any": [
+            {
+              "test": "with",
+              "who": "ketu",
+              "other": "malefic"
+            },
+            {
+              "test": "aspected_by",
+              "who": "ketu",
+              "by": "malefic"
+            }
+          ]
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["47.6", "47.76-77"]
+      },
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["19.25", "20.14", "20.22"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.ketu_hard"
+  },
+  "period.first": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:1",
+    "priority": 90,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:1"
+        },
+        {
+          "test": "in_house",
+          "who": "lord:1",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:1",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:1"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "lord:1",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "lord:1",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "lord:1",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.2", "20.1", "20.14"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["48.2", "48.8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.first"
+  },
+  "period.fourth": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:4",
+    "priority": 95,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:4"
+        },
+        {
+          "test": "in_house",
+          "who": "lord:4",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:4",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:4"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "lord:4",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "lord:4",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "lord:4",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.5", "20.1", "20.14"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["48.3", "48.8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.fourth"
+  },
+  "period.tenth": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "lord:10",
+    "priority": 98,
+    "stance": "helps",
+    "chapter": "dasha_periods",
+    "when": {
+      "all": [
+        {
+          "test": "period_of",
+          "who": "lord:10"
+        },
+        {
+          "test": "in_house",
+          "who": "lord:10",
+          "houses": [1, 4, 5, 7, 9, 10, 11]
+        },
+        {
+          "not": {
+            "test": "dignity",
+            "who": "lord:10",
+            "in": ["debilitated", "enemy"]
+          }
+        },
+        {
+          "not": {
+            "test": "is_combust",
+            "who": "lord:10"
+          }
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "test": "in_house",
+                "who": "lord:10",
+                "houses": [11]
+              },
+              {
+                "any": [
+                  {
+                    "test": "with",
+                    "who": "lord:10",
+                    "other": "lord:3"
+                  },
+                  {
+                    "test": "with",
+                    "who": "lord:10",
+                    "other": "lord:6"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.11", "20.1", "20.14"]
+      },
+      {
+        "work": "bphs",
+        "edition": "els-97",
+        "verses": ["48.6", "48.8"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "period.tenth"
+  },
+  "sub.second": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_second",
+    "priority": 10,
+    "stance": "helps",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [2],
+      "friendly": true
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.28-29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.second"
+  },
+  "sub.fourth": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_fourth",
+    "priority": 11,
+    "stance": "helps",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [4],
+      "friendly": true
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.28-29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.fourth"
+  },
+  "sub.tenth": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_tenth",
+    "priority": 12,
+    "stance": "helps",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [10],
+      "friendly": true
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.28-29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.tenth"
+  },
+  "sub.eleventh": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_eleventh",
+    "priority": 13,
+    "stance": "helps",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [11],
+      "friendly": true
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.28-29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.eleventh"
+  },
+  "sub.easy": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_easy",
+    "priority": 14,
+    "stance": "helps",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [1, 3, 5, 7, 9],
+      "friendly": true
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.28-29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.easy"
+  },
+  "sub.patience": {
+    "schema": 1,
+    "topic": "periods",
+    "about": "shorter_patience",
+    "priority": 15,
+    "stance": "limits",
+    "chapter": "outlook",
+    "when": {
+      "test": "sub_period",
+      "houses": [6, 8, 12],
+      "friendly": false
+    },
+    "onBorder": "leave_out",
+    "replaces": [],
+    "together": [],
+    "sources": [
+      {
+        "work": "phaladeepika",
+        "edition": "bengali-web",
+        "verses": ["20.29"]
+      }
+    ],
+    "sourcesDiffer": false,
+    "text": "sub.patience"
   }
 }

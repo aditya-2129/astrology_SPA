@@ -43,7 +43,7 @@ export const CONTENT_ACTIVATION_KEY = "content.activation";
 const RELEASE_KEY = "content.release";
 const REQUEST_KEY = "content.request";
 const GUARD_KEY = "content.guard";
-const MAX_PARTS = 16;
+const MAX_PARTS = 28;
 const PART_STRIDE = 32;
 const MAX_ATTEMPTS = 4;
 /** Two operations for each, inside the 100 of one transaction. */

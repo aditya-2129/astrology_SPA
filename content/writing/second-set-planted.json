@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "groups": [
+    [
+      "place.first_in_third",
+      "place.second_in_ninth",
+      "stands.sun_eleventh",
+      "place.tenth_in_first",
+      "points.second_few",
+      "stands.saturn_tenth",
+      "keep.second_lord_dignity",
+      "stands.moon_second"
+    ],
+    [
+      "period.mercury_good",
+      "period.jupiter_hard",
+      "sub.patience",
+      "work.kind_venus",
+      "place.twelfth_in_eighth",
+      "stands.ketu_eleventh",
+      "place.fifth_in_tenth",
+      "points.tenth_many"
+    ]
+  ],
+  "mistakes": [
+    {
+      "key": "place.first_in_third",
+      "language": "hi",
+      "from": "तीसरे भाव यानी पराक्रम के भाव में है",
+      "to": "आठवें भाव यानी पराक्रम के भाव में है"
+    },
+    {
+      "key": "stands.sun_eleventh",
+      "language": "hi",
+      "from": "यह परंपरागत कथन है, किसी रकम का अनुमान नहीं।",
+      "to": "यह परंपरागत कथन है।"
+    },
+    { "key": "points.second_few", "language": "hi", "from": "पच्चीस से कम", "to": "पच्चीस से अधिक" },
+    {
+      "key": "keep.second_lord_dignity",
+      "language": "hi",
+      "from": "श्लोक धन की मात्रा की बात नहीं करता।",
+      "to": "श्लोक धन की मात्रा की बात करता है।"
+    },
+    {
+      "key": "period.mercury_good",
+      "language": "hi",
+      "from": "व्यापार से मिले धन",
+      "to": "विरासत से मिले धन"
+    },
+    { "key": "period.jupiter_hard", "language": "hi", "from": "अधिकतर आरंभ में", "to": "अधिकतर अंत में" },
+    { "key": "sub.patience", "language": "hi", "from": "चिंता का नहीं", "to": "चिंता का भी" },
+    { "key": "work.kind_venus", "language": "hi", "from": "चाँदी", "to": "सोना" }
+  ]
+}

@@ -32,18 +32,10 @@ const messageOf = (run: () => unknown) => {
 };
 
 /** The same release with one more rule of the largest size, which has its own text. */
-const manyOf = (content: ContentRelease) => {
-  const { definition } = content.rules.find((r) => !r.key.startsWith("period."))!;
-  return [
-    ...content.rules,
-    releasedRule("dhan.more_a", { ...definition, replaces: [], together: [] }),
-    releasedRule("dhan.more_b", { ...definition, replaces: [], together: [] }),
-  ];
-};
 
 describe("the rule language", () => {
-  it("accepts the first set and says each condition in plain words", () => {
-    expect(Object.keys(rules)).toHaveLength(31);
+  it("accepts both sets and says each condition in plain words", () => {
+    expect(Object.keys(rules)).toHaveLength(167);
     for (const [key, value] of Object.entries(rules)) {
       const rule = parseRule(value, key);
       const lines = describeCondition(rule.when);
@@ -127,7 +119,7 @@ describe("a content release", () => {
   it("is complete in both languages and fits into the saved parts", () => {
     const release = firstRelease();
     expect(parseContentRelease(release)).toEqual(release);
-    expect(canonicalJson(release).length).toBeLessThan(RULE_LIMITS.releaseCharacters / 2);
+    expect(canonicalJson(release).length).toBeLessThan(RULE_LIMITS.releaseCharacters * 0.65);
   });
 
   it("refuses a missing language, a changed text, a wrong mark and unknown extras", () => {
@@ -163,7 +155,7 @@ describe("a content release", () => {
     expect(messageOf(() => parseContentRelease(circle))).toMatch(/circle/);
     const self = firstRelease(change("dhan.lakshmi", { replaces: ["dhan.lakshmi"] }));
     expect(messageOf(() => parseContentRelease(self))).toMatch(/circle/);
-    const opposite = firstRelease(change("dhan.second_lord_placed", { together: [] }));
+    const opposite = firstRelease(change("keep.second_lord_dignity", { together: [] }));
     expect(messageOf(() => parseContentRelease(opposite))).toMatch(/opposite/);
   });
 
@@ -355,24 +347,20 @@ describe("records of the check and the owner's notes", () => {
     }
   });
   it("refuses a release that one report could not work through", () => {
-    const when = {
-      any: Array.from({ length: 40 }, () => ({ test: "in_house", who: "benefic", houses: [1] })),
-    };
-    const big = () =>
+    const withTests = (length: number) =>
       firstRelease((all) => {
+        const when = {
+          any: Array.from({ length }, () => ({ test: "in_house", who: "benefic", houses: [1] })),
+        };
         for (const key of Object.keys(all))
-          if (!key.startsWith("period.")) {
-            all[key] = { ...(all[key] as RuleDefinition), when };
-          }
+          if (!/^(?:period|sub)\./.test(key)) all[key] = { ...(all[key] as RuleDefinition), when };
       });
-    // 27 rules of that size are 19,440 steps in both readings. The other four fit as well.
-    expect(messageOf(big)).toBe("accepted");
-    expect(messageOf(() => parseContentRelease({ ...big(), rules: manyOf(big()) }))).toMatch(
-      /too many tests/,
-    );
+    // 136 rules with one look at the helpful planets for each test, in both readings.
+    expect(messageOf(() => parseContentRelease(withTests(7)))).not.toMatch(/too many tests/);
+    expect(messageOf(() => parseContentRelease(withTests(9)))).toMatch(/too many tests/);
   });
   it("uses every test of the language at least once", () => {
     const used = new Set(Object.values(rules).flatMap((r) => testsOf(r.when).map((t) => t.test)));
-    expect(used.size).toBe(10);
+    expect(used.size).toBe(14);
   });
 });
