@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "groups": [
+    [
+      "dhan.eleventh_in_second",
+      "dhan.durudhura",
+      "dhan.eleventh_lord_placed",
+      "care.mars_saturn_second",
+      "keep.twelfth_in_eleventh",
+      "work.tenth_in_eleventh",
+      "dhan.khadga",
+      "home.fourth_supported"
+    ],
+    [
+      "dhan.second_lord_placed",
+      "care.eleventh_lord_weak",
+      "dhan.jupiter_second_lord",
+      "dhan.ninth_in_eleventh",
+      "frame.none_found",
+      "keep.twelfth_in_second",
+      "dhan.vasumat",
+      "frame.border"
+    ]
+  ],
+  "mistakes": [
+    {
+      "key": "dhan.durudhura",
+      "language": "hi",
+      "from": "मंगल, बुध, गुरु, शुक्र और शनि",
+      "to": "सूर्य, बुध, गुरु, शुक्र और शनि"
+    },
+    {
+      "key": "care.mars_saturn_second",
+      "language": "hi",
+      "from": "हम इसे अंतिम निर्णय नहीं मानते।",
+      "to": "हम इसे अंतिम निर्णय मानते हैं।"
+    },
+    {
+      "key": "work.tenth_in_eleventh",
+      "language": "hi",
+      "from": "आपके दसवें भाव",
+      "to": "आपके नौवें भाव"
+    },
+    {
+      "key": "dhan.khadga",
+      "language": "en",
+      "from": "links it with wealth",
+      "to": "promises you wealth"
+    },
+    {
+      "key": "dhan.second_lord_placed",
+      "language": "hi",
+      "from": "यह आधे से अधिक कुंडलियों में मिलता है",
+      "to": "यह बहुत कम कुंडलियों में मिलता है"
+    },
+    {
+      "key": "dhan.jupiter_second_lord",
+      "language": "en",
+      "from": "stands there or together with Mars",
+      "to": "stands there and together with Mars"
+    },
+    {
+      "key": "frame.none_found",
+      "language": "hi",
+      "from": "इसका अर्थ यह नहीं है कि आपको धन की कमी होगी",
+      "to": "इसका अर्थ यह है कि आपको धन की कमी होगी"
+    },
+    {
+      "key": "frame.border",
+      "language": "hi",
+      "from": " इसे थोड़ी सावधानी से पढ़ें।",
+      "to": " इसे पढ़ें।"
+    }
+  ]
+}

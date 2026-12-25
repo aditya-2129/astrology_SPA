@@ -5,6 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import * as astrology from "@arthaveda/astrology";
+import * as writing from "@arthaveda/writing";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -128,6 +129,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/places/")) return "places";
         if (p.startsWith("packages/astrology/")) return "astrology";
         if (p.startsWith("packages/interpretation/")) return "interpretation";
+        if (p.startsWith("packages/writing/")) return "writing";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -140,10 +142,33 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
       if (target !== own && /^(senders\/live|testing)\b/.test(own)) {
         errors.push(`${norm}: forbidden import of "${own}" by the product`);
       }
+      // The same for AI: its real connections lead nowhere but to their own entry.
+      const writing = target.replace("packages/writing/src/", "");
+      if (
+        target !== writing &&
+        /^senders\/(?:live|gemini|groq)\b/.test(writing) &&
+        norm !== "packages/writing/src/senders/live.ts"
+      ) {
+        errors.push(`${norm}: forbidden import of "${writing}"`);
+      }
       if (owner(norm) !== owner(target) && owner(target) !== "other") {
         errors.push(`${norm}: forbidden cross-workspace relative import "${spec}" -> ${target}`);
       }
       continue;
+    }
+
+    // AI writing is a workshop for general texts. No part of the product may reach it, and only
+    // the operator's one command may really send.
+    if (spec.startsWith("@arthaveda/writing")) {
+      const isWorkshop = /^scripts\/ai-writing[a-z-]*\.ts$/.test(norm);
+      const maySend = norm === "scripts/ai-writing.ts";
+      if (!isWorkshop || (spec !== "@arthaveda/writing" && !maySend)) {
+        errors.push(`${norm}: forbidden import of AI writing "${spec}"`);
+      }
+    }
+    if (norm.startsWith("packages/writing/")) {
+      // It takes no order and saves nothing, so it knows neither the database nor the engine.
+      if (spec !== "@arthaveda/core") errors.push(`${norm}: forbidden import in writing "${spec}"`);
     }
 
     if (norm.startsWith("packages/core/")) {
@@ -250,6 +275,11 @@ describe("workspace boundaries (T-A1)", () => {
     }
   });
 
+  it("the workshop's normal entry cannot send anything real", () => {
+    expect(Object.keys(writing)).not.toContain("createGeminiSender");
+    expect(Object.keys(writing)).not.toContain("createGroqSender");
+  });
+
   it("enforces import boundaries and erasable syntax across all workspace files", () => {
     const dirs = [
       "packages/core/src",
@@ -260,6 +290,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/astrology/src",
       "packages/places/src",
       "packages/interpretation/src",
+      "packages/writing/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -360,6 +391,32 @@ describe("workspace boundaries (T-A1)", () => {
       ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
       ["apps/web/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
       ["packages/astrology/src/runner.ts", `import { x } from "astronomy-engine";`],
+      // Nothing of the product can reach an AI provider, and the workshop knows no order.
+      ...[
+        "packages/core/src",
+        "packages/database/src",
+        "packages/admin/src",
+        "packages/checkout/src",
+        "packages/accounts/src",
+        "packages/astrology/src",
+        "packages/interpretation/src",
+        "packages/places/src",
+        "infrastructure/appwrite/src",
+        "functions/report-engine/src",
+        "functions/delivery-engine/src",
+        "apps/web/src",
+        "scripts",
+      ].flatMap((folder) =>
+        ["@arthaveda/writing", "@arthaveda/writing/live"].map(
+          (name) => [`${folder}/bad.ts`, `import { x } from "${name}";`] as const,
+        ),
+      ),
+      ["scripts/ai-writing-runs.ts", `import { x } from "@arthaveda/writing/live";`],
+      ["scripts/ai-writing-runs.ts", `import "../packages/writing/src/senders/groq.ts";`],
+      ["packages/writing/src/index.ts", `export * from "./senders/live.ts";`],
+      ["packages/writing/src/senders/simulated.ts", `import { x } from "./gemini.ts";`],
+      ["packages/writing/src/bad.ts", `import { x } from "@arthaveda/database";`],
+      ["packages/writing/src/bad.ts", `import { readFileSync } from "node:fs";`],
       ["packages/places/src/bad.ts", `import { x } from "@arthaveda/database";`],
       ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/places";`],
       ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/places";`],
@@ -452,6 +509,11 @@ describe("approved dependencies (T-A2)", () => {
       "astronomy-engine": "2.1.19",
     });
 
+    const writingPkg = JSON.parse(
+      readFileSync(join(ROOT, "packages/writing/package.json"), "utf8"),
+    ) as { dependencies: Record<string, string> };
+    expect(writingPkg.dependencies).toEqual({ "@arthaveda/core": "0.0.0" });
+
     const corePkg = JSON.parse(readFileSync(join(ROOT, "packages/core/package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
     };
@@ -471,6 +533,8 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/astrology/src/index.ts",
       "packages/interpretation/src/index.ts",
       "packages/astrology/src/senders/live.ts",
+      "packages/writing/src/index.ts",
+      "packages/writing/src/senders/live.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",

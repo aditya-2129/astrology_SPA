@@ -15,6 +15,10 @@ const serverOnly = [
   "x-astrologyapi-key",
   "ASTROLOGY_API_KEY",
   "ARTHAVEDA_ASTROLOGY",
+  "arthaveda-simulated-writing",
+  "generativelanguage.googleapis.com",
+  "api.groq.com",
+  "x-goog-api-key",
   "@example.test",
   "node-appwrite",
 ];
@@ -28,7 +32,7 @@ const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "bu
   },
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
-// The website's own server has no reason to know the calculation service either.
+// The website's own server has no reason to know the calculation service or an AI provider.
 const serverFiles = readdirSync("apps/web/.next/server", { recursive: true, withFileTypes: true });
 for (const file of serverFiles.filter((e) => e.isFile() && /\.[cm]?js$/.test(e.name))) {
   const code = readFileSync(join(file.parentPath, file.name));
@@ -36,6 +40,9 @@ for (const file of serverFiles.filter((e) => e.isFile() && /\.[cm]?js$/.test(e.n
     "json.astrologyapi.com",
     "x-astrologyapi-key",
     "arthaveda-simulated-astrology",
+    "arthaveda-simulated-writing",
+    "generativelanguage.googleapis.com",
+    "api.groq.com",
   ])
     if (code.includes(text)) throw new Error(`"${text}" found in the website server: ${file.name}`);
 }
