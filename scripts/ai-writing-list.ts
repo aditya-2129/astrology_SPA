@@ -23,7 +23,19 @@ export const STEPS = ["L1", "L2", "L3", "L4", "L5"] as const;
 export type Step = (typeof STEPS)[number];
 const MODELS = Object.keys(FREE_MODELS) as FreeModel[];
 /** The smaller Google model is asked for samples only. */
-const READERS: readonly FreeModel[] = ["gemini-3.8-flash", "openai/gpt-oss-120b"];
+const READERS: readonly FreeModel[] = ["gemini-helium", "openai/gpt-oss-120b"];
+/** Its first request failed three times. It is never asked again, and Helium has its tasks. */
+const CLOSED: FreeModel = "gemini-3.8-flash";
+
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, at) => from + at);
+/** Every place belongs to one model, the three used ones of 3.8 Flash too. First the lines in their order, then the reserve. */
+const PLACES: Readonly<Record<FreeModel, readonly number[]>> = {
+  "gemini-3.8-flash": [1, 20, 21],
+  "gemini-helium": [...range(2, 19), 22, 32, 33, 53],
+  "gemini-3.5-flash-lite": range(23, 31),
+  "openai/gpt-oss-120b": [...range(34, 52), 54, 55],
+};
 
 export interface Sample {
   readonly birth: string;
@@ -143,19 +155,16 @@ export function approvedList(
       : []),
   ];
 
-  let first = 1;
   const lines: Line[] = [];
-  const reserve = {} as Record<FreeModel, number[]>;
+  const reserve = {} as Record<FreeModel, readonly number[]>;
   for (const model of MODELS) {
-    const drafts = draftsOf(model);
-    const end = first + MOST_REQUESTS[model];
-    if (first + drafts.length > end) throw new Error("More lines than approved places");
-    lines.push(...drafts.map((d, at) => ({ ...d, no: first + at, provider: FREE_MODELS[model] })));
-    reserve[model] = Array.from(
-      { length: end - first - drafts.length },
-      (_, at) => first + drafts.length + at,
-    );
-    first = end;
+    const drafts = model === CLOSED ? [] : draftsOf(model);
+    const places = PLACES[model];
+    if (drafts.length > places.length || places.length !== MOST_REQUESTS[model]) {
+      throw new Error("More lines than approved places");
+    }
+    lines.push(...drafts.map((d, at) => ({ ...d, no: places[at]!, provider: FREE_MODELS[model] })));
+    reserve[model] = places.slice(drafts.length);
   }
   return { lines, reserve };
 }

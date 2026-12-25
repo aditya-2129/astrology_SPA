@@ -114,23 +114,25 @@ describe("the approved list", () => {
     expect(sent).toHaveLength(0);
     expect(await run({ fault: () => "answer_unusable" })).toBe("partly");
     expect(sent.every((s) => isHello(s.request))).toBe(true);
-    expect(sent).toHaveLength(6);
+    // The smaller Google model has no reserve.
+    expect(sent).toHaveLength(5);
+    expect(of("gemini-3.8-flash")).toBe(0);
   });
 });
 
 describe("when something goes wrong", () => {
   it("lost, slow and broken answers get one more try from the reserve", async () => {
-    const lite = "gemini-3.5-flash-lite";
+    const main = "gemini-helium";
     const quick = { ...settings, waitSeconds: 0.02 };
     let n = 0;
     const fault: Fault = (r) =>
-      r.model === lite && r.input.includes('"chapter"') && !isHello(r) && (n += 1) === 1
+      r.model === main && r.input.includes('"chapter"') && !isHello(r) && (n += 1) === 1
         ? "slow"
         : undefined;
     expect(await run({ steps: ["L1", "L2"], settings: quick, fault })).toBe("complete");
-    expect(of(lite)).toBe(8);
+    expect(of(main)).toBe(8);
     expect(taken()).toContain("32.json");
-    const first = JSON.parse(readFileSync(join(places(), "24.json"), "utf8")) as object;
+    const first = JSON.parse(readFileSync(join(places(), "03.json"), "utf8")) as object;
     expect(first).toMatchObject({ outcome: "lost" });
   });
 
@@ -142,7 +144,7 @@ describe("when something goes wrong", () => {
         : copiedAnswer(r);
     expect(await run({ steps: ["L1", "L2"], answer })).toBe("partly");
     const broken = saved().filter((s) => s.result === null);
-    expect(broken.map((s) => s.no)).toEqual([35, 53]);
+    expect(broken.map((s) => s.no)).toEqual([35, 54]);
     expect(of("openai/gpt-oss-120b")).toBe(8);
   });
 
@@ -155,10 +157,9 @@ describe("when something goes wrong", () => {
   });
 
   it("a used-up quota stops this provider for the day, and no other model steps in", async () => {
-    const fault: Fault = (r) =>
-      r.model === "gemini-3.8-flash" && !isHello(r) ? "quota" : undefined;
+    const fault: Fault = (r) => (r.model === "gemini-helium" && !isHello(r) ? "quota" : undefined);
     expect(await run({ steps: ["L1", "L2"], fault })).toBe("partly");
-    expect(of("gemini-3.8-flash")).toBe(2);
+    expect(of("gemini-helium")).toBe(2);
     expect(of("gemini-3.5-flash-lite")).toBe(0);
     expect(of("openai/gpt-oss-120b")).toBe(7);
     const before = sent.length;
@@ -168,14 +169,14 @@ describe("when something goes wrong", () => {
     await run({ steps: ["L1", "L2"] });
     expect(of("gemini-3.5-flash-lite")).toBe(7);
     // The line that was refused is not lost. It takes a place of the reserve.
-    expect(of("gemini-3.8-flash")).toBe(8);
-    expect(taken()).toContain("20.json");
+    expect(of("gemini-helium")).toBe(8);
+    expect(taken()).toContain("32.json");
   });
 
   it("any sign of billing stops everything, also the other provider and later runs", async () => {
-    const fault: Fault = (r) => (r.model === "gemini-3.8-flash" ? "billing" : undefined);
+    const fault: Fault = (r) => (r.model === "gemini-helium" ? "billing" : undefined);
     expect(await run({ fault })).toBe("stopped");
-    expect(of("gemini-3.8-flash")).toBe(1);
+    expect(of("gemini-helium")).toBe(1);
     expect(of("openai/gpt-oss-120b")).toBeLessThanOrEqual(1);
     const before = sent.length;
     time += 7 * 86_400_000;
@@ -193,15 +194,15 @@ describe("when something goes wrong", () => {
   });
 
   it("a provider that was down may be asked by a later run, from the reserve only", async () => {
-    const fault: Fault = (r) => (r.model === "gemini-3.8-flash" ? "unavailable" : undefined);
+    const fault: Fault = (r) => (r.model === "gemini-helium" ? "unavailable" : undefined);
     for (let day = 0; day < 6; day += 1) await run({ steps: ["L1"], fault });
     // Its own place and the three of the reserve.
-    expect(of("gemini-3.8-flash")).toBe(4);
+    expect(of("gemini-helium")).toBe(4);
     rmSync(places(), { recursive: true });
     sent = [];
     await run({ steps: ["L1"], fault });
     expect(await run({ steps: ["L1"] })).toBe("complete");
-    expect(of("gemini-3.8-flash")).toBe(3);
+    expect(of("gemini-helium")).toBe(3);
   });
 
   it("a refused key, a wrong request and a withdrawn model stop the provider at once", async () => {
@@ -227,21 +228,21 @@ describe("when something goes wrong", () => {
     await run({ steps: ["L1"] });
     const lockFile = join(places(), "running.txt");
     writeFileSync(lockFile, "999999999");
-    const started = { no: 2, line: list.lines[1]!.id, startedAt: new Date(time).toISOString() };
-    writeFileSync(join(places(), "02.json"), JSON.stringify(started));
-    const kept = readFileSync(join(places(), "02.json"), "utf8");
+    const started = { no: 3, line: list.lines[1]!.id, startedAt: new Date(time).toISOString() };
+    writeFileSync(join(places(), "03.json"), JSON.stringify(started));
+    const kept = readFileSync(join(places(), "03.json"), "utf8");
     await expect(run({ steps: ["L2"] })).rejects.toThrow("another run is at work");
     expect(sent).toHaveLength(3);
     rmSync(lockFile);
     expect(await run({ steps: ["L2"] })).toBe("complete");
-    expect(readFileSync(join(places(), "02.json"), "utf8")).toBe(kept);
-    expect(taken()).toContain("20.json");
+    expect(readFileSync(join(places(), "03.json"), "utf8")).toBe(kept);
+    expect(taken()).toContain("32.json");
   });
 
   it("a stop holds when its file cannot be written, for both providers and later runs", async () => {
     await run({ steps: ["L1"] });
     const fault: Fault = (r) => {
-      if (r.model !== "gemini-3.8-flash") return undefined;
+      if (r.model !== "gemini-helium") return undefined;
       // A folder stands where the file should go, so writing it fails.
       mkdirSync(join(places(), "stopped.txt"));
       return "billing";
@@ -259,16 +260,16 @@ describe("when something goes wrong", () => {
   it("a stop that cannot be written anywhere keeps the lock", async () => {
     await run({ steps: ["L1"] });
     const fault: Fault = (r) => {
-      if (r.model !== "gemini-3.8-flash") return undefined;
+      if (r.model !== "gemini-helium") return undefined;
       mkdirSync(join(places(), "stopped.txt"));
-      rmSync(join(places(), "02.json"));
-      mkdirSync(join(places(), "02.json"));
+      rmSync(join(places(), "03.json"));
+      mkdirSync(join(places(), "03.json"));
       return "billing";
     };
     expect(await run({ fault })).toBe("stopped");
     const after = sent.length;
     rmSync(join(places(), "stopped.txt"), { recursive: true });
-    rmSync(join(places(), "02.json"), { recursive: true });
+    rmSync(join(places(), "03.json"), { recursive: true });
     await expect(run()).rejects.toThrow("Refused");
     expect(sent).toHaveLength(after);
   });
@@ -303,10 +304,10 @@ describe("when something goes wrong", () => {
   it("settings can lower the limits and never raise them", async () => {
     const lower = {
       ...settings,
-      requestsAtMost: { ...MOST_REQUESTS, "gemini-3.8-flash": 3 },
+      requestsAtMost: { ...MOST_REQUESTS, "gemini-helium": 3 },
     };
     expect(await run({ settings: lower })).toBe("partly");
-    expect(of("gemini-3.8-flash")).toBe(3);
+    expect(of("gemini-helium")).toBe(3);
   });
 });
 

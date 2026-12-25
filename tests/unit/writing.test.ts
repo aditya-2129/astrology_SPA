@@ -493,11 +493,19 @@ describe("the approved list", () => {
       list.reserve[m as keyof typeof FREE_MODELS].length,
     ]);
     expect(table).toEqual([
-      ["gemini-3.8-flash", 1, 6, 2, 2, 8, 3],
-      ["gemini-3.5-flash-lite", 1, 6, 2, 0, 0, 2],
-      ["openai/gpt-oss-120b", 1, 6, 2, 2, 8, 3],
+      ["gemini-3.8-flash", 0, 0, 0, 0, 0, 3],
+      ["gemini-helium", 1, 6, 2, 2, 8, 3],
+      ["gemini-3.5-flash-lite", 1, 6, 2, 0, 0, 0],
+      ["openai/gpt-oss-120b", 1, 6, 2, 2, 8, 2],
     ]);
     expect(new Set(list.lines.map((l) => l.id)).size).toBe(47);
+    // The places used before Helium joined still belong to the same lines.
+    const placeOf = (id: string) => list.lines.find((l) => l.id === id)?.no;
+    expect(placeOf("L1 gemini-3.5-flash-lite")).toBe(23);
+    expect(placeOf("L3 R9 wealth_combinations hi gemini-3.5-flash-lite")).toBe(31);
+    expect(placeOf("L1 openai/gpt-oss-120b")).toBe(34);
+    expect(placeOf("L5 group 8 openai/gpt-oss-120b")).toBe(52);
+    expect(list.reserve["gemini-3.8-flash"]).toEqual([1, 20, 21]);
     expect(keys).toHaveLength(55);
   });
 
@@ -534,7 +542,7 @@ describe("the settings file", () => {
       { ...settings, waitSeconds: 61 },
       { ...settings, requestsAMinute: { gemini: 6, groq: 1 } },
       { ...settings, requestsAMinute: { gemini: 0, groq: 1 } },
-      { ...settings, requestsAtMost: { ...MOST_REQUESTS, "gemini-3.8-flash": 23 } },
+      { ...settings, requestsAtMost: { ...MOST_REQUESTS, "gemini-helium": 23 } },
       { ...settings, requestsAtMost: { ...MOST_REQUESTS, "gemini-3.8-pro": 1 } },
       { ...settings, prompts: { ...settings.prompts, chapter: "../../x" } },
     ]) {
