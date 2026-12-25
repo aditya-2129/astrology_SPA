@@ -53,7 +53,7 @@ export interface OperationDefinition {
 const birth = {
   input: "birth",
   costMicros: 100_000,
-  needs: ["timezone_with_dst"],
+  needs: [],
   needsBirthTime: true,
   validFor: "always",
   languages: "eight",
@@ -110,6 +110,7 @@ export const OPERATIONS = {
     ...birth,
     path: "planets",
     output: "Nine planets and the ascendant",
+    checkVersion: 2,
     check: checkPlanets,
   },
   horo_chart_d2: chart("D2"),
@@ -120,6 +121,7 @@ export const OPERATIONS = {
     ...english,
     path: "shadbala",
     output: "Strength of seven planets",
+    checkVersion: 2,
     check: checkShadbala,
   },
   bhavabala: {
@@ -132,6 +134,7 @@ export const OPERATIONS = {
     ...birth,
     path: "sarvashtak",
     output: "Points of twelve signs",
+    checkVersion: 2,
     check: checkSarvashtak,
   },
   major_vdasha: {
@@ -145,7 +148,7 @@ export const OPERATIONS = {
     path: "sub_vdasha/:md",
     input: "period",
     output: "Nine sub-periods of one main period",
-    needs: ["timezone_with_dst", "major_vdasha"],
+    needs: ["major_vdasha"],
     check: checkSubPeriods,
   },
 } as const satisfies Record<string, OperationDefinition>;

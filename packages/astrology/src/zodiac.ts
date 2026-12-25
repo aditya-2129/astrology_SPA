@@ -1,6 +1,4 @@
 /** Fixed facts of Vedic astrology that answers are checked against. */
-import { birthMs, daysSince2000, expectedAyanamsha, type BirthMoment } from "@arthaveda/core";
-
 export { ascendantDegree, expectedAyanamsha, type BirthMoment } from "@arthaveda/core";
 
 export const SIGNS = [
@@ -91,18 +89,6 @@ export function dashaOrderFrom(planet: Planet): readonly (readonly [Planet, numb
 
 export const nakshatraLordOf = (degree: number): Planet =>
   DASHA_YEARS[Math.floor(degree / NAKSHATRA_DEGREES) % 9]![0];
-
-const RADIANS = Math.PI / 180;
-const siderealFrom = (tropical: number, birth: BirthMoment) =>
-  (((tropical - expectedAyanamsha(birth.year, birth.month)) % 360) + 360) % 360;
-
-/** Where the Sun stands in the Lahiri zodiac, good to a few hundredths of a degree. */
-export function sunDegree(birth: BirthMoment): number {
-  const days = daysSince2000(birthMs(birth));
-  const turn = (357.528 + 0.9856003 * days) * RADIANS;
-  const mean = 280.46 + 0.9856474 * days;
-  return siderealFrom(mean + 1.915 * Math.sin(turn) + 0.02 * Math.sin(2 * turn), birth);
-}
 
 /** The shorter way around the circle. */
 export function degreesApart(a: number, b: number): number {

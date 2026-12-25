@@ -27,7 +27,7 @@ export const daysSince2000 = (utcMs: number) => (utcMs - Date.UTC(2000, 0, 1, 12
 
 /** The Lahiri value for a year, good to about a hundredth of a degree. */
 export const expectedAyanamsha = (year: number, month: number) =>
-  23.853 + (year + (month - 0.5) / 12 - 2000) * 0.01397;
+  23.8571 + (year + (month - 0.5) / 12 - 2000) * 0.01397;
 
 /**
  * What rises in the east at that moment and place, in the Lahiri zodiac. It moves a degree in

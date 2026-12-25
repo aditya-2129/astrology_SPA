@@ -1,14 +1,22 @@
 /**
- * Made-up answers in the documented form. Every value follows from the request, so the same birth
- * always gets the same chart, and the parts fit together. It is not astronomy: only the Sun
- * and the ascendant are near their real places, and every row made from it is marked as simulated.
+ * Simulated answers in the documented form. Every value follows from the request, so the same birth
+ * always gets the same chart, and the parts fit together. The planets, periods and points are where
+ * our own sky has them. Most strengths and the sunrise are made up. Every row made from it is marked
+ * as simulated.
  */
-import { canonicalJson, digest } from "@arthaveda/core";
+import { birthMs, canonicalJson, digest } from "@arthaveda/core";
 import type { ProviderRequest } from "../catalogue.ts";
 import { MAX_ANSWER_BYTES, SendFailure, type ProviderReply, type Sender } from "../connection.ts";
-import { dividedSign, type DIVISIONS } from "../fit.ts";
 import {
-  ASHTAKVARGA_TOTALS,
+  ashtakavargaOf,
+  dividedSign,
+  exaltationStrength,
+  naturalStrength,
+  signIndex,
+  type DividedChart,
+} from "../rules.ts";
+import { skyAt } from "../sky.ts";
+import {
   DASHA_YEAR_DAYS,
   NAKSHATRA_DEGREES,
   PADA_DEGREES,
@@ -21,7 +29,6 @@ import {
   expectedAyanamsha,
   nakshatraLordOf,
   signOf,
-  sunDegree,
   type Planet,
 } from "../zodiac.ts";
 
@@ -113,10 +120,8 @@ function numbersFrom(body: ProviderRequest["body"]) {
 
 function chartOf(body: ProviderRequest["body"]) {
   const random = numbersFrom(body);
-  const degrees = Object.fromEntries(
-    ["Ascendant", ...PLANETS].map((name) => [name, random(name) * 359.999]),
-  ) as Record<Planet | "Ascendant", number>;
-  degrees.Ketu = (degrees.Rahu + 180) % 360;
+  const degrees = {} as Record<Planet | "Ascendant", number>;
+  const speeds = {} as Record<Planet, number>;
   const at = (key: string) => Number(body[key]);
   // Place and offset questions have no birth, and no chart either.
   if (body.year !== undefined) {
@@ -130,10 +135,14 @@ function chartOf(body: ProviderRequest["body"]) {
       latitude: at("lat"),
       longitude: at("lon"),
     };
-    degrees.Sun = sunDegree(birth);
+    const sky = skyAt(birthMs(birth));
+    for (const planet of PLANETS) {
+      degrees[planet] = sky[planet].degree;
+      speeds[planet] = sky[planet].speed;
+    }
     degrees.Ascendant = ascendantDegree(birth);
   }
-  return { random, degrees };
+  return { random, degrees, speeds };
 }
 
 function periodsOf(body: ProviderRequest["body"], moon: number) {
@@ -171,14 +180,14 @@ function moment(ms: number): string {
 }
 
 function answerFor({ path, body }: ProviderRequest): unknown {
-  const { random, degrees } = chartOf(body);
+  const { random, degrees, speeds } = chartOf(body);
   const [name, part] = path.split("/") as [string, string?];
   const nakshatra = (degree: number) => ({
     name: NAKSHATRAS[Math.floor(degree / NAKSHATRA_DEGREES)]!,
     lord: nakshatraLordOf(degree),
     pada: (Math.floor(degree / PADA_DEGREES) % 4) + 1,
   });
-  const ascendant = signOf(degrees.Ascendant);
+  const ascendant = signOf(degrees.Ascendant ?? 0);
 
   switch (name) {
     case "geo_details":
@@ -253,14 +262,13 @@ function answerFor({ path, body }: ProviderRequest): unknown {
         const sign = signOf(degree);
         const star = nakshatra(degree);
         const isPoint = planet === "Ascendant";
-        const back = planet === "Rahu" || planet === "Ketu";
         return {
           id,
           name: planet,
           fullDegree: degree,
           normDegree: degree % 30,
-          speed: isPoint ? 0 : back ? -0.05 : six(random(`${planet}:speed`)),
-          isRetro: isPoint ? false : String(back),
+          speed: isPoint ? 0 : six(speeds[planet]),
+          isRetro: isPoint ? false : String(speeds[planet] < 0),
           sign,
           signLord: SIGN_LORDS[sign],
           nakshatra: star.name,
@@ -272,7 +280,7 @@ function answerFor({ path, body }: ProviderRequest): unknown {
         };
       });
     case "horo_chart": {
-      const key = `horo_chart_${part!.toLowerCase()}` as keyof typeof DIVISIONS;
+      const key = `horo_chart_${part!.toLowerCase()}` as DividedChart;
       const inChart = (degree: number) => dividedSign(key, degree);
       return SIGNS.map((_, step) => {
         const sign = (inChart(degrees.Ascendant) + step) % 12;
@@ -307,13 +315,14 @@ function answerFor({ path, body }: ProviderRequest): unknown {
           kendradi: 30,
           ojayugma: 15,
           saptavargaja: size("saptavargaja", 150),
-          uccha: size("uccha", 60),
+          uccha: six(exaltationStrength(planet, degrees[planet])),
         });
+        const natural = six(naturalStrength(planet));
         const components = {
           cheshta_bala: size("cheshta", 60),
           dig_bala: size("dig", 60),
           drik_bala: six(size("drik", 40) - 20),
-          naisargika_bala: 30,
+          naisargika_bala: natural,
           kala_bala: kala,
           sthana_bala: sthana,
         };
@@ -321,7 +330,7 @@ function answerFor({ path, body }: ProviderRequest): unknown {
           components.cheshta_bala +
             components.dig_bala +
             components.drik_bala +
-            30 +
+            natural +
             kala.total! +
             sthana.total!,
         );
@@ -373,18 +382,16 @@ function answerFor({ path, body }: ProviderRequest): unknown {
       };
     }
     case "sarvashtak": {
-      const givers = Object.entries(ASHTAKVARGA_TOTALS);
-      const rows = SIGNS.map(() => ({ ascendant: 0, total: 0 }) as Record<string, number>);
-      for (const [giver, points] of givers) {
-        rows.forEach((row) => (row[giver] = 0));
-        for (let left = points, step = 0; left > 0; step += 1) {
-          const row = rows[Math.floor(random(`${giver}:${step}`) * 12)]!;
-          if (row[giver]! >= 8) continue;
-          row[giver]! += 1;
-          row.total! += 1;
-          left -= 1;
-        }
-      }
+      const own = ashtakavargaOf(
+        [...VISIBLE_PLANETS, "Ascendant" as const].map((point) => signIndex(degrees[point])),
+      );
+      const rows = SIGNS.map((_, sign) => {
+        const points = Object.fromEntries(
+          Object.entries(own).map(([giver, row]) => [giver, row[sign]!]),
+        );
+        const total = Object.values(points).reduce((x, y) => x + y, 0);
+        return { ascendant: 0, total, ...points };
+      });
       return {
         ashtak_varga: {
           type: "Sarvashtak",
