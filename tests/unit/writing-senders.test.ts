@@ -282,6 +282,13 @@ describe("what comes back", () => {
     },
   );
 
+  it("asks Helium at its own address, with little thinking", async () => {
+    const { calls, sender } = setup("gemini", async () => json(geminiGood));
+    await sender.send(ask("gemini-helium"), new AbortController().signal);
+    expect(calls[0]!.url).toMatch(/\/v1beta\/models\/gemini-helium:generateContent$/);
+    expect(calls[0]!.init.body).toContain('"thinkingLevel":"LOW"');
+  });
+
   it("does not take our own house of spending for a sign of cost", async () => {
     const error = {
       message: "Failed to generate JSON.",

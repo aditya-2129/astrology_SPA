@@ -84,6 +84,23 @@ describe("the approved list", () => {
     expect(existsSync(join(places(), "running.txt"))).toBe(false);
   });
 
+  it("goes on from the 31 places used before Helium joined", async () => {
+    mkdirSync(places(), { recursive: true });
+    const startedAt = new Date(time - 3_600_000).toISOString();
+    const put = (no: number, line: string, outcome: string) => {
+      const name = `${String(no).padStart(2, "0")}.json`;
+      writeFileSync(join(places(), name), JSON.stringify({ no, line, startedAt, outcome }));
+    };
+    for (const no of [1, 20, 21]) put(no, "L1 gemini-3.8-flash", "lost");
+    const isOld = (no: number) => (no >= 23 && no <= 31) || (no >= 34 && no <= 52);
+    for (const { no, id } of list.lines.filter((l) => isOld(l.no))) put(no, id, "answered");
+    expect(taken()).toHaveLength(31);
+    expect(await run()).toBe("complete");
+    expect(of("gemini-helium")).toBe(19);
+    expect(sent).toHaveLength(19);
+    expect(taken()).toHaveLength(50);
+  });
+
   it("keeps the pace of each provider", async () => {
     await run({ senders: { groq: copyingSender("groq", { fault: slowly }) } });
     function slowly(request: AiRequest) {
