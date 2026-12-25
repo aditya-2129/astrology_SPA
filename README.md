@@ -4,22 +4,23 @@
 
 ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
 
-**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in and a calculation engine that runs on simulated answers.
+**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in, a calculation engine that runs on simulated answers, and an engine that turns its results into statements.
 
 ## Status
 
-| Phase | What it covers                                  | State                                                        |
-| ----- | ----------------------------------------------- | ------------------------------------------------------------ |
-| 01    | Project setup                                   | Done                                                         |
-| 02    | Appwrite database, storage, team and Functions  | Done, checked on the development project                     |
-| 03    | Configuration with review, publish and rollback | Done, checked on the development project                     |
-| 04    | Admin sign-in, roles, audit log and dashboard   | Done, checked on the development project ¹                   |
-| 05    | Guest checkout and private order pages          | Done with made-up data, checked on the development project ² |
-| 06    | Customer sign-in with a WhatsApp message        | Done with made-up messages. Real WhatsApp is not tested ³    |
-| 07    | AstrologyAPI connection, budgets, saved answers | Built with simulated answers, checked once with real ones ⁴  |
-| 08    | Birth towns, clock history, calculation engine  | Done with simulated answers, checked on the project ⁵        |
-| 09–21 | Meanings, reports, website, delivery            | Not started. Each needs approval                             |
-| 22    | Payments                                        | Locked                                                       |
+| Phase | What it covers                                   | State                                                        |
+| ----- | ------------------------------------------------ | ------------------------------------------------------------ |
+| 01    | Project setup                                    | Done                                                         |
+| 02    | Appwrite database, storage, team and Functions   | Done, checked on the development project                     |
+| 03    | Configuration with review, publish and rollback  | Done, checked on the development project                     |
+| 04    | Admin sign-in, roles, audit log and dashboard    | Done, checked on the development project ¹                   |
+| 05    | Guest checkout and private order pages           | Done with made-up data, checked on the development project ² |
+| 06    | Customer sign-in with a WhatsApp message         | Done with made-up messages. Real WhatsApp is not tested ³    |
+| 07    | AstrologyAPI connection, budgets, saved answers  | Built with simulated answers, checked once with real ones ⁴  |
+| 08    | Birth towns, clock history, calculation engine   | Done with simulated answers, checked on the project ⁵        |
+| 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
+| 10–21 | AI writing, reports, website, delivery           | Not started. Each needs approval                             |
+| 22    | Payments                                         | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
 
@@ -31,21 +32,24 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁵ Seven made-up births were compared with real answers in two small paid tests, and all fit. Real calls stay locked in the product. Correcting an order's birth details needs a developer until the admin screens exist. See [what is not done](docs/phase-08/verification.md#not-done).
 
+⁶ The rules and texts come from classical Sanskrit verses. AI wrote them and other AI agents checked them. **No astrologer or translator has read them**, and nothing is approved or published. The first set is too small for a paid report. See [what is not done](docs/phase-09/verification.md#not-done).
+
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
 ### What works today
 
-- **Admin area** at `/admin`: overview, settings, releases, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
+- **Admin area** at `/admin`: overview, settings, releases, content, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
 - **Sign-in** with email, password and an authenticator app, plus one-use recovery codes. Six roles are enforced on the server.
 - **Guest checkout**: a person orders for themselves or for family without an account, code or required email. A private page shows the order in the same browser, where they can cancel it and delete their details. It is off by default.
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
 - **Birth town and time**: the customer chooses the town from a list with district and state. We work out the clock time of that day ourselves, including India's wartime clocks. A rough time keeps only what is certain, and without a time no report is offered.
-- **Database definitions** for all 33 planned tables. Migrations `0001` to `0010` create the 21 needed so far.
+- **Database definitions** for all 33 planned tables. Migrations `0001` to `0011` create the 23 needed so far.
 - **Calculation engine**: opens the encrypted birth details of an order, compares every answer with our own astronomy, and turns it into one common format with a list of what is left out. It uses 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
+- **Interpretation engine**: 31 rules, each from a named verse, pick approved texts in English or Hindi. Every statement can be traced back to its verse and to the saved answer. A missing or uncertain finding never becomes a statement. The owner reads, approves, publishes and withdraws texts in the admin area. Every release is marked as a test and cannot reach a real customer.
 - **Two Function scaffolds**, for making and delivering reports. They run on made-up jobs only.
 
-The home page is a placeholder. Orders are recorded, but no report is made yet. No astrology, AI, WhatsApp, email or payment service is connected.
+The home page is a placeholder. Orders are recorded and statements can be worked out, but no report can be read yet. No astrology, AI, WhatsApp, email or payment service is connected.
 
 ## Get started
 

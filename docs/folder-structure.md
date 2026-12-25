@@ -13,7 +13,7 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 | packages/places | The town list from GeoNames, searching it and writing a place name. Built by `scripts/build-towns.ts`. Used by checkout only. |
 | packages/interpretation | From findings to statements: rule tests, conflicts, chapters and the trail back to each finding. Used by the report engine and scripts only. |
 | packages/astrology | AstrologyAPI on the server: allowed operations, input and answer checks, our own sky, the common result format, call plan and estimate, limits, runner, simulated answers, and the real connection as a separate entry for the live test only. |
-| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0010`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
+| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0011`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
 | functions/report-engine | Synthetic report-engine Function scaffold, environment validation, checkpointed handler and the optional calculation stage. |
 | functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
 | content | Non-secret configuration seed (`configuration/seed.json`). Rules, texts and the record of their AI check for the first report (`dhan-yog/`). |

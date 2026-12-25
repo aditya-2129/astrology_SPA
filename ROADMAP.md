@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phases 07–21 remain planned. Phase 22 is locked until explicit approval. Phase 08 built and checked with simulated answers, locally and on `arthaveda-dev`, on 25 December 2026. The second live test (at most ₹2.30) fit for all seven births.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phase 09 built and checked with test content on 25 December 2026, locally and on `arthaveda-dev`; its content was checked by AI only and is not published. Phases 10–21 remain planned. Phase 22 is locked until explicit approval. Phase 08 built and checked with simulated answers, locally and on `arthaveda-dev`, on 25 December 2026. The second live test (at most ₹2.30) fit for all seven births.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -192,14 +192,16 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 09 — Interpretation and knowledge engine
 
-- [ ] Prefer verified provider interpretations and remedies where reuse is permitted. Map product questions to their supporting evidence.
-- [ ] Record gaps requiring reviewed editorial content or approved combinations of findings. Never create unsupported facts to fill space.
-- [ ] Implement restricted rule operators, conditions, precedence, exclusions and conflict handling.
-- [ ] Store citations to internal evidence, review status, language and content release for each approved interpretation.
-- [ ] Prepare a terminology glossary and remedy review process. Reject guaranteed outcomes, pressure tactics and unsafe financial claims.
-- [ ] Define how missing or conflicting evidence changes chapter eligibility and when human review is mandatory.
+- [x] Prefer verified provider interpretations and remedies where reuse is permitted. Map product questions to their supporting evidence.
+- [x] Record gaps requiring reviewed editorial content or approved combinations of findings. Never create unsupported facts to fill space.
+- [x] Implement restricted rule operators, conditions, precedence, exclusions and conflict handling.
+- [x] Store citations to internal evidence, review status, language and content release for each approved interpretation.
+- [x] Prepare a terminology glossary and remedy review process. Reject guaranteed outcomes, pressure tactics and unsafe financial claims.
+- [x] Define how missing or conflicting evidence changes chapter eligibility and when human review is mandatory.
 
-- [ ] **Exit check** Trace sample statements back to source fields. Test contradictory inputs, unpublished content, missing data and blocked recommendations.
+- [x] **Exit check** Trace sample statements back to source fields. Test contradictory inputs, unpublished content, missing data and blocked recommendations.
+
+**Status, 25 December 2026:** built and checked with made-up births, simulated answers and test content, on this computer and on `arthaveda-dev` ([results](docs/phase-09/verification.md)). Provider texts are not used, because AstrologyAPI has not said that we may. All 141 rules and texts were written by AI and checked by other AI agents. **No astrologer, translator or other person has read them.** Nothing is approved or published, and a release for real customers is not possible yet. The first set is too small for a paid report: a second one is planned before the launch.
 
 ## Phase 10 — Free AI writing
 
