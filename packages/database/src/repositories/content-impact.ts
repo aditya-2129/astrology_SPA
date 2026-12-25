@@ -1,0 +1,48 @@
+import { ORDER_TRANSITIONS, contentRef, type OrderStatus } from "@arthaveda/core";
+import { scopedStore } from "../access.ts";
+import type { RowStore } from "../store/port.ts";
+import { listAll } from "./configuration-rows.ts";
+import { contentPinOf } from "./configured-orders.ts";
+import { loadContentRelease, type ContentItem, type ContentPin } from "./content.ts";
+
+const OPEN = (Object.keys(ORDER_TRANSITIONS) as OrderStatus[]).filter(
+  (status) => ORDER_TRANSITIONS[status].length > 0,
+);
+
+/**
+ * How many unfinished orders keep a release that holds this version. Nothing else about an order
+ * is returned. An order whose release cannot be read counts too: it waits in any case.
+ */
+export async function countOrdersUsing(
+  store: RowStore,
+  set: string,
+  item: Pick<ContentItem, "key" | "language" | "version">,
+): Promise<number> {
+  const orders = scopedStore(store, "content_impact");
+  const reader = scopedStore(store, "content_reader");
+  const rows = await Promise.all(
+    OPEN.map((status) => listAll(orders, "orders", [{ field: "status", op: "eq", value: status }])),
+  );
+  const pins = new Map<string, { pin: ContentPin; orders: number }>();
+  for (const row of rows.flat()) {
+    const pin = contentPinOf({
+      snapshotJson: String(row.snapshotJson),
+      snapshotChecksum: String(row.snapshotChecksum),
+    });
+    if (pin?.set !== set) continue;
+    const id = `${pin.release}:${pin.checksum}`;
+    pins.set(id, { pin, orders: (pins.get(id)?.orders ?? 0) + 1 });
+  }
+  const ref = contentRef(item.key, item.language, item.version);
+  const counts = await Promise.all(
+    [...pins.values()].map(async ({ pin, orders: count }) => {
+      const release = await loadContentRelease(reader, pin).catch(() => null);
+      const isIn =
+        !release ||
+        release.rules.some((rule) => contentRef(rule.key, "-", rule.version) === ref) ||
+        release.texts.some((text) => contentRef(text.key, text.language, text.version) === ref);
+      return isIn ? count : 0;
+    }),
+  );
+  return counts.reduce((sum, count) => sum + count, 0);
+}

@@ -21,7 +21,8 @@ export type ServiceIdentity =
   | "birth_correction"
   | "content_import"
   | "content_admin"
-  | "content_reader";
+  | "content_reader"
+  | "content_impact";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -255,6 +256,12 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   content_reader: {
     read: ["interpretation_rules", "knowledge_library", "settings"],
     write: [],
+  },
+  // Counting the orders that wait with a rule or text. Only the number leaves the repository.
+  content_impact: {
+    read: ["orders"],
+    write: [],
+    listBy: { orders: "status" },
   },
 };
 

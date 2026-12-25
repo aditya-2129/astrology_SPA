@@ -52,6 +52,7 @@ const LINKS = [
   ["/admin", "Overview", "overview.read"],
   ["/admin/settings", "Settings", "config.read"],
   ["/admin/releases", "Releases", "config.read"],
+  ["/admin/content", "Content", "config.read"],
   ["/admin/flags", "Feature controls", "config.read"],
   ["/admin/languages", "Languages", "config.read"],
   ["/admin/providers", "Providers", "config.read"],

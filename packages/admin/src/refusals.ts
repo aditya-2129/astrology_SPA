@@ -24,8 +24,18 @@ import type { AdminRequest } from "./guard.ts";
 import { ROW_ID } from "./input.ts";
 import type { AdminRouteName } from "./routes.ts";
 import { auditOf, configStore, membersOf } from "./runtime.ts";
+import { contentOf } from "./services/content.ts";
 
-type Target = "setting" | "release" | "flag" | "language" | "provider" | "member" | "user";
+type Target =
+  | "setting"
+  | "release"
+  | "flag"
+  | "language"
+  | "provider"
+  | "member"
+  | "user"
+  | "content"
+  | "content-release";
 
 /** The changes that have a `.refused` code. */
 type Attempted = AuditAction extends infer A
@@ -97,6 +107,16 @@ function ruleFor(route: AdminRouteName, body: unknown): Rule | null {
       return rule("config.rolled_back", "release", PUBLICATION);
     case "POST settings/revisions/[id]/retire":
       return rule("config.retired", "setting", LIVE);
+    case "POST content/approve":
+      return rule("content.approved", "content", LIVE);
+    case "POST content/items/[id]/send-back":
+      return rule("content.sent_back", "content", LIVE);
+    case "POST content/items/[id]/withdraw":
+      return rule("content.withdrawn", "content", LIVE);
+    case "POST content/publish":
+      return rule("content.published", "content-release", LIVE);
+    case "POST content/rollback":
+      return rule("content.rolled_back", "content-release", LIVE);
     case "PUT flags":
       return rule("flag.changed", "flag", LIVE);
     case "PUT languages":
@@ -154,7 +174,15 @@ async function targetOf(
   const word = (value: unknown) => (typeof value === "string" ? value : "");
 
   if (target === "user") return named(userId);
-  if (target === "release") return named("release");
+  if (target === "release" || target === "content-release") return named(target);
+  if (target === "content") {
+    const item = id
+      ? await contentOf(runtime)
+          .getItem(id)
+          .catch(() => null)
+      : null;
+    return named(item?.id ?? target);
+  }
   if (target === "setting") {
     if (id) {
       const revision = ROW_ID.test(id) ? await readRevision(configStore(runtime), id) : null;

@@ -72,3 +72,77 @@ export interface ReleaseDifference {
   readonly before: unknown;
   readonly after: unknown;
 }
+
+export type ContentStatusName = "draft" | "ai_checked" | "approved" | "withdrawn";
+
+/** One version of a rule or of a text in one language. Its words never change. */
+export interface ContentVersion {
+  readonly id: string;
+  readonly version: number;
+  readonly status: ContentStatusName;
+  readonly rev: number;
+  readonly checksum: string;
+  /** Part of the active release. */
+  readonly isLive: boolean;
+  /** The sentence, or for a rule when it is shown, one line for each step. */
+  readonly lines: readonly { readonly level: number; readonly text: string }[];
+  /** Only for the list of names. */
+  readonly words: Readonly<Record<string, string>> | null;
+  readonly sources: readonly {
+    readonly work: string;
+    readonly verses: readonly string[];
+  }[];
+  readonly sourcesDiffer: boolean;
+  /** For a practice: what was changed against the source, and why it is safe. */
+  readonly changed: string | null;
+  readonly safety: string | null;
+  readonly check: {
+    readonly checkedOn: string;
+    readonly note: string;
+    readonly share: number | null;
+  } | null;
+  readonly ownerNote: string | null;
+  readonly withdrawReason: string | null;
+}
+
+/** What is read together. Every list is newest first. */
+export interface ContentCard {
+  readonly key: string;
+  readonly rule: readonly ContentVersion[];
+  readonly en: readonly ContentVersion[];
+  readonly hi: readonly ContentVersion[];
+}
+
+export interface ContentOverview {
+  readonly activation: number;
+  readonly releaseNumber: number | null;
+  readonly publishedAt: string | null;
+  readonly publishedByName: string | null;
+  readonly chapters: readonly {
+    readonly key: string;
+    readonly cards: readonly ContentCard[];
+  }[];
+}
+
+export interface ContentPreview {
+  readonly checksum: string;
+  readonly expectedActivation: number;
+  readonly rules: number;
+  readonly texts: number;
+  readonly added: readonly string[];
+  readonly changed: readonly string[];
+  readonly removed: readonly string[];
+  /** Approved, but something that belongs to it is missing. */
+  readonly waiting: readonly string[];
+}
+
+export interface ContentReleaseEntry {
+  readonly activation: number;
+  readonly kind: "publish" | "rollback";
+  readonly releaseNumber: number;
+  readonly actorName: string | null;
+  readonly at: string;
+}
+
+/** The most rules and texts one approval may hold. */
+export const MAX_APPROVALS = 45;

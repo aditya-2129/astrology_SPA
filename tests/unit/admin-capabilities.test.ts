@@ -32,6 +32,8 @@ const EXPECTED = {
   owner: [
     ...everyone,
     ...configuration,
+    "content.approve",
+    "content.publish",
     "audit.read",
     "members.read",
     "members.manage",

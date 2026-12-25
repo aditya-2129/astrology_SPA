@@ -33,6 +33,7 @@ export {
 } from "./repositories/configuration-rows.ts";
 export { readCatalogue, readLiveControls } from "./repositories/configuration-live.ts";
 export * from "./repositories/content.ts";
+export * from "./repositories/content-impact.ts";
 export * from "./repositories/audit.ts";
 export * from "./repositories/admin-members.ts";
 export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-members.ts";

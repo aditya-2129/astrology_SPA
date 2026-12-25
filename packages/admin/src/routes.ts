@@ -7,6 +7,7 @@ import type { AdminActor, AdminRequest, FreshOptions } from "./guard.ts";
 import type { SessionCookie } from "./cookies.ts";
 import { listActivity } from "./services/activity.ts";
 import * as config from "./services/configuration.ts";
+import * as content from "./services/content.ts";
 import * as members from "./services/members.ts";
 import { overview } from "./services/overview.ts";
 import * as sessions from "./services/sessions.ts";
@@ -124,6 +125,38 @@ export const ADMIN_ROUTES = {
   "GET providers": admin("config.read", (c) => config.listProviders(c.request)),
   "PUT providers": admin("controls.write", (c, actor) =>
     config.saveProvider(c.request, c.body, actor),
+  ),
+
+  "GET content": admin("config.read", (c) => content.listContent(c.request)),
+  "GET content/releases": admin("config.read", (c) => content.contentReleases(c.request)),
+  "POST content/approve": admin(
+    "content.approve",
+    (c, actor) => content.approveContent(c.request, c.body, actor),
+    true,
+  ),
+  "POST content/items/[id]/send-back": admin("content.approve", (c, actor) =>
+    content.sendBackContent(c.request, c.body, actor, c.id),
+  ),
+  "GET content/items/[id]/use": admin("content.publish", (c) =>
+    content.contentUse(c.request, c.id),
+  ),
+  "POST content/items/[id]/withdraw": admin(
+    "content.publish",
+    (c, actor) => content.withdrawContent(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "POST content/preview": admin("content.publish", (c) =>
+    content.previewContent(c.request, c.body),
+  ),
+  "POST content/publish": admin(
+    "content.publish",
+    (c, actor) => content.publishContent(c.request, c.body, actor),
+    true,
+  ),
+  "POST content/rollback": admin(
+    "content.publish",
+    (c, actor) => content.rollbackContent(c.request, c.body, actor),
+    true,
   ),
 
   "GET members": admin("members.read", (c, actor) => members.listMembers(c.request, actor)),

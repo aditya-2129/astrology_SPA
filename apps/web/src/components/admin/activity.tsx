@@ -27,6 +27,7 @@ const GROUPS = [
   ["access", "Access"],
   ["members", "Members"],
   ["configuration", "Settings and controls"],
+  ["content", "Rules and texts"],
   ["orders", "Orders and deletion"],
   ["accounts", "Customer accounts"],
 ];
