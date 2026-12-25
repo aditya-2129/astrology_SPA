@@ -349,4 +349,18 @@ describe("the operator's command", () => {
     }
     expect(existsSync(join(dir, ".arthaveda"))).toBe(false);
   });
+
+  it("does not start while another list on the same accounts was stopped or is at work", async () => {
+    const other = join(dir, "other");
+    mkdirSync(other);
+    for (const file of ["stopped.txt", "running.txt"]) {
+      writeFileSync(join(other, file), "x");
+      await expect(run({ otherPlaces: [other] })).rejects.toThrow(/Refused: another list/);
+      expect(sent).toEqual([]);
+      rmSync(join(other, file));
+    }
+    // Our own lock was given back.
+    await run({ otherPlaces: [other] });
+    expect(sent.length).toBeGreaterThan(0);
+  });
 });

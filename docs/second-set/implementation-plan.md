@@ -2,7 +2,7 @@
 
 A step of its own between Phase 10 and Phase 11. Written 25 December 2026.
 
-**Status: waiting for the owner's approval. Nothing is built, imported, approved or published.**
+**Status: approved by the owner on 25 December 2026 as recommended, with up to 40 free Groq requests, and built.** The new texts are not approved and nothing is published. Results: [verification](verification.md), [rules and verses](rules.md), [security review](security-review.md). What came out differently is in [section 16](#16-what-was-built-differently).
 
 **One approval covers:** building this on the computer with made-up births and simulated answers, the Appwrite development steps in [section 10](#10-appwrite-steps), up to 40 free Groq requests in [section 11](#11-free-ai-requests), and the merge once GitHub's checks pass and the security review has no open high or medium finding. **It does not cover** approving or publishing texts, paid calls, accepting terms, deployment, or Phase 11.
 
@@ -284,3 +284,12 @@ Two agents that did not write this plan checked it on 25 December 2026. One read
 | "काम का भाव" can be understood as the house of desire. Some sentences sounded translated           | Reworded                                                                                         |
 
 **Not checked again:** Phaladeepika 19 for the nine planets. It was read by one agent only. The checks of [section 8](#8-checks-before-you-are-asked) cover every rule and text before anything is offered for approval.
+
+## 16. What was built differently
+
+- **Four new tests instead of five.** `sub_period` does what `sub_period_from_main` and `natural_enemy` were meant to do.
+- **Opposites cancel in 34% of charts, not in 15%.** The 48 further verses made the difference, as section 5 expected.
+- **Median 16 statements instead of 17**, because rules became stricter in the checks.
+- **Main periods in 65% of reports instead of 92%.** Where the old texts disagree or a verse has a condition that we cannot check, the report says nothing.
+- **Seven chapters have opening sentences, not six.** The sentence about helpful and difficult signs and the one about cancelling are said once in a report, not in every chapter.
+- The chapter "Strengths and weaknesses" is now called "Strengths and points for care".

@@ -6,6 +6,7 @@ import {
   blanksFor,
   digest,
   mattersOf,
+  mostSteps,
   opposedMatters,
   parseContentRelease,
   parseRule,
@@ -27,7 +28,14 @@ import {
   resultOf,
   type MadeUpChart,
 } from "./content-fixture.ts";
-import { MOST_SECOND_SET, readSecondSet, secondSetList } from "../../scripts/second-set-reading.ts";
+import {
+  MOST_SECOND_SET,
+  addReadTexts,
+  readRecord,
+  readSecondSet,
+  secondSetList,
+  unreadKeys,
+} from "../../scripts/second-set-reading.ts";
 
 const release = firstRelease();
 const read = (
@@ -116,6 +124,38 @@ describe("two verses about one planet that say opposite things", () => {
   });
 });
 
+describe("results that cancel each other, when nothing else is said there", () => {
+  it("still says once that something was left out", () => {
+    const next = randomFrom(9027);
+    let alone = 0;
+    for (let i = 0; i < 1_500; i += 1) {
+      const outcome = interpret({
+        result: resultOf(randomChart(next)),
+        content: release,
+        pin: PIN,
+        withdrawn: new Set(),
+        language: "en",
+        outlook: OUTLOOK,
+      });
+      if (outcome.status !== "done") continue;
+      const { leftOut, chapters } = outcome.interpretation;
+      const isVoid = leftOut.some((l) => l.reason === "cancelled");
+      const said = notesOf(outcome.interpretation).filter((n) => n === "frame.cancelled");
+      expect(said).toHaveLength(isVoid ? 1 : 0);
+      if (chapters.some((c) => c.reason === "cancelled" && c.state === "left_out")) alone += 1;
+    }
+    expect(alone).toBeGreaterThan(5);
+  });
+  it("and a release with only a part of the later sentences is refused", () => {
+    const without = (key: string) => ({
+      ...release,
+      texts: release.texts.filter((t) => t.key !== key),
+    });
+    expect(() => parseContentRelease(without("frame.cancelled"))).toThrow(/frame\.cancelled/);
+    expect(() => parseContentRelease(without("frame.open_outlook"))).toThrow(/frame\.open_outlook/);
+  });
+});
+
 describe("shorter periods", () => {
   // Aries rises. The main period is Jupiter's, in the 1st.
   const main = { planet: "jupiter" as const, start: "2025-01-10", end: "2041-01-10" };
@@ -146,6 +186,33 @@ describe("shorter periods", () => {
   it("are never called easy between natural enemies, but patience is still said", () => {
     expect(outlookOf(withSub("venus", 2))).toEqual([]);
     expect(outlookOf(withSub("venus", 8))).toEqual(["sub.patience"]);
+  });
+  it("say when one could not be checked, also beside others", () => {
+    const two = [main, sub("moon"), sub("mars", "2029-07-10", "2030-06-10")];
+    const half = read(
+      chartOf(0, { jupiter: 1, moon: 2, mars: 2 }, { periods: two, border: ["dasha.sub.1.3"] }),
+    );
+    expect(outlookOf(half)).toEqual(["sub.second"]);
+    expect(reasonOf(half, "sub.second")).toBe("unknown");
+    const outlook = half.chapters.find((c) => c.key === "outlook")!;
+    expect(outlook.state).toBe("shortened");
+    expect(outlook.notes.map((n) => n.key)).toContain("frame.not_all_checked");
+  });
+  it("are looked at up to a fixed number, and the rest is named", () => {
+    const many = Array.from({ length: 30 }, (_, at) =>
+      sub("moon", `2028-01-${String(at + 1).padStart(2, "0")}`, "2029-07-10"),
+    );
+    const long = read(chartOf(0, { jupiter: 1, moon: 2 }, { periods: [main, ...many] }));
+    expect(outlookOf(long)).toHaveLength(20);
+    expect(reasonOf(long, "sub.second")).toBe("unknown");
+    expect(mostSteps((readContent("rules.json")["sub.second"] as RuleDefinition).when)).toBe(22);
+  });
+  it("cannot be called easy and difficult by two rules of one release", () => {
+    const both = firstRelease((all) => {
+      const easy = all["sub.easy"] as RuleDefinition;
+      all["sub.easy"] = { ...easy, when: { test: "sub_period", houses: [5, 6], friendly: true } };
+    });
+    expect(() => parseContentRelease(both)).toThrow(/says the opposite/);
   });
   it("say nothing for a planet in its own period, or when a date stands on a border", () => {
     const own = read(chartOf(0, { jupiter: 1 }, { periods: [main, sub("jupiter")] }));
@@ -285,6 +352,23 @@ describe("the reading by a second company", () => {
     expect(list.lines.filter((l) => l.step === "L5").length).toBeLessThanOrEqual(20);
     expect(list.lines.filter((l) => l.step === "L4").length).toBeLessThanOrEqual(4);
     expect(new Set(list.lines.map((l) => digest(l.request.input))).size).toBe(list.lines.length);
+  });
+  it("counts a reading only for exactly the words that were sent", () => {
+    const line = list.lines.find((l) => l.id === "second set L5 group 1")!;
+    const answer = { line: line.id, inputChecksum: digest(line.request.input), result: {} };
+    const read = addReadTexts(files, [answer], {});
+    expect(Object.keys(read)).toHaveLength(8);
+    const all = unreadKeys(files, {}).length;
+    expect(unreadKeys(files, read)).toHaveLength(all - 8);
+    // Another text at that moment, or an answer that could not be used.
+    expect(addReadTexts(files, [{ ...answer, inputChecksum: "0".repeat(64) }], {})).toEqual({});
+    expect(addReadTexts(files, [{ ...answer, result: null }], {})).toEqual({});
+    // A text changed after its reading is unread again.
+    const [key] = Object.keys(read);
+    expect(unreadKeys(files, { ...read, [key!]: "0".repeat(64) })).toContain(key);
+  });
+  it("has seen every text in its present words", () => {
+    expect(unreadKeys(files, readRecord())).toEqual([]);
   });
   it("asks about every new text", () => {
     const asked = list.lines.filter((l) => l.step === "L5").map((l) => l.request.input);

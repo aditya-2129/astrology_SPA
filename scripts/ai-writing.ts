@@ -77,6 +77,7 @@ async function main(): Promise<void> {
       ? resolve(homedir(), ".arthaveda", "ai-writing-phase-10")
       : resolve(DIST, "ai-writing-simulated", "places"),
     answers: resolve(DIST, values.live ? "ai-writing" : "ai-writing-simulated"),
+    otherPlaces: values.live ? [resolve(homedir(), ".arthaveda", "second-set-reading")] : [],
     now: Date.now,
     sleep: values.live ? (ms) => sleep(ms) : async () => undefined,
     say: (line) => console.log(line),

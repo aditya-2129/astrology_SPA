@@ -54,7 +54,7 @@ function describeTest(test: RuleTest): string {
       return (
         `the planet of a shorter period is in sign ${either(test.houses.map(String))} counted from the planet of its main period` +
         (test.friendly
-          ? ", and is no natural enemy of that planet or of the lord of the 1st house"
+          ? ", and is no natural enemy of that planet or of the lord of the 1st house (our source names no enemies for Rahu and Ketu, so they count as none)"
           : "")
       );
   }

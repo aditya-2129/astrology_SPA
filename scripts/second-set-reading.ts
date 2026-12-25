@@ -8,13 +8,17 @@
  * node --env-file=.env.local scripts/second-set-reading.ts --live --account-shown-free --steps=L4,L5
  * node scripts/second-set-reading.ts --results [--live]
  *
+ * An answer counts only for the words that were sent. content/writing/second-set-read.json holds
+ * the checksum of the words read for each text, and every live run names what is still unread.
+ *
  * --account-shown-free: this account's own page was looked at today and shows no billing.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import { digest } from "@arthaveda/core";
 import {
   createPrompts,
   readFindings,
@@ -55,13 +59,59 @@ export function readSecondSet() {
   return { ...workshop, planted, again, prompts };
 }
 
-/** Place 1 is the greeting, then planted mistakes, then the texts, then corrected ones. */
-export function secondSetList(files: ReturnType<typeof readSecondSet>): ApprovedList {
-  const { prompts, planted, again, newKeys } = files;
+type SecondSet = ReturnType<typeof readSecondSet>;
+const READ_FILE = resolve(ROOT, "content/writing/second-set-read.json");
+export const readRecord = (): Record<string, string> =>
+  json("second-set-read.json") as Record<string, string>;
+
+/** Every text that the second company reads, in groups of eight. */
+function groupsOf({ newKeys }: SecondSet): string[][] {
   // Changed in the second set, so they are read again as well.
   const all = [...newKeys, "title.strengths_weaknesses", "period.second", "period.eleventh"];
   const groups: string[][] = [];
   for (let at = 0; at < all.length; at += IN_A_GROUP) groups.push(all.slice(at, at + IN_A_GROUP));
+  return groups;
+}
+const wordsOf = ({ library }: SecondSet, key: string) =>
+  digest(JSON.stringify([library.texts[key]!.en, library.texts[key]!.hi]));
+
+/** Texts whose present words the second company has not seen. */
+export const unreadKeys = (files: SecondSet, record: Readonly<Record<string, string>>) =>
+  groupsOf(files)
+    .flat()
+    .filter((key) => record[key] !== wordsOf(files, key));
+
+/** Adds the texts of every saved answer that was given to exactly the present request. */
+export function addReadTexts(
+  files: SecondSet,
+  answers: readonly Pick<SavedAnswer, "line" | "inputChecksum" | "result">[],
+  record: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const added = { ...record };
+  const keysOf = new Map<string, readonly string[]>([
+    ...groupsOf(files).map((keys, at) => [`second set L5 group ${at + 1}`, keys] as const),
+    ...files.again.map((keys, at) => [`second set L6 group ${at + 1}`, keys] as const),
+  ]);
+  const { lines } = secondSetList(files);
+  for (const { line, inputChecksum, result } of answers) {
+    const request = lines.find((l) => l.id === line)?.request;
+    if (!request || result === null || digest(request.input) !== inputChecksum) continue;
+    for (const key of keysOf.get(line) ?? []) added[key] = wordsOf(files, key);
+  }
+  return added;
+}
+
+const savedAnswers = (folder: string): SavedAnswer[] =>
+  existsSync(folder)
+    ? readdirSync(folder)
+        .filter((f) => /^\d\d\.json$/.test(f))
+        .map((f) => JSON.parse(readFileSync(resolve(folder, f), "utf8")) as SavedAnswer)
+    : [];
+
+/** Place 1 is the greeting, then planted mistakes, then the texts, then corrected ones. */
+export function secondSetList(files: SecondSet): ApprovedList {
+  const { prompts, planted, again } = files;
+  const groups = groupsOf(files);
   if (groups.length > MOST_READINGS || planted.groups.length > MOST_PLANTED) {
     throw new Error("More lines than approved");
   }
@@ -115,11 +165,10 @@ export function secondSetList(files: ReturnType<typeof readSecondSet>): Approved
   };
 }
 
-function showResults(folder: string, files: ReturnType<typeof readSecondSet>, list: ApprovedList) {
+function showResults(folder: string, files: SecondSet, list: ApprovedList) {
   const { planted, library } = files;
   const textOf = (key: string, language: "en" | "hi") => library.texts[key]![language];
-  for (const file of readdirSync(folder).filter((f) => /^\d\d\.json$/.test(f))) {
-    const answer = JSON.parse(readFileSync(resolve(folder, file), "utf8")) as SavedAnswer;
+  for (const answer of savedAnswers(folder)) {
     const step = list.lines.find((l) => l.id === answer.line)?.step;
     // What was made of it on the day, because corrected texts no longer fit its quotes.
     const result = answer.result as { findings?: readonly ReadingFinding[] } | true | null;
@@ -182,6 +231,7 @@ async function main(): Promise<void> {
       ? resolve(homedir(), ".arthaveda", "second-set-reading")
       : resolve(answers, "places"),
     answers,
+    otherPlaces: values.live ? [resolve(homedir(), ".arthaveda", "ai-writing-phase-10")] : [],
     now: Date.now,
     sleep: values.live ? (ms) => sleep(ms) : async () => undefined,
     say: (line) => console.log(line),
@@ -190,6 +240,13 @@ async function main(): Promise<void> {
   console.log(`${values.live ? "Real" : "Made-up"} answers: ${end}.`);
   if (end === "stopped") console.error("STOPPED: a sign of billing. Nothing more is sent.");
   if (end !== "complete") process.exitCode = 1;
+  if (!values.live) return;
+  const record = addReadTexts(files, savedAnswers(answers), readRecord());
+  writeFileSync(READ_FILE, `${JSON.stringify(record, null, 2)}\n`);
+  const unread = unreadKeys(files, record);
+  if (unread.length === 0) return;
+  console.log(`Not read in their present words (${unread.length}): ${unread.join(", ")}`);
+  process.exitCode = 1;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {

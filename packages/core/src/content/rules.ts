@@ -22,6 +22,8 @@ export const RULE_LIMITS = {
   textCharacters: 700,
   /** For one report, over both passes. */
   steps: 20_000,
+  /** Shorter periods that one rule looks at. Five years hold about ten. */
+  subPeriods: 20,
   /** What twenty-eight saved parts can carry. */
   releaseCharacters: 448_000,
 } as const;
@@ -162,6 +164,7 @@ export function mostSteps(condition: Condition): number {
     const parts = "all" in condition ? condition.all : condition.any;
     return parts.reduce((sum, part) => sum + mostSteps(part), 0);
   }
+  if (condition.test === "sub_period") return 2 + RULE_LIMITS.subPeriods;
   if (condition.test === "dignity") return 1 + condition.in.length;
   const isGroup = Object.values(condition).some((value) =>
     (PLANET_GROUPS as readonly unknown[]).includes(value),

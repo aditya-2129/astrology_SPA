@@ -20,6 +20,7 @@ import {
   opposedMatters,
   periodOf,
   placesOf,
+  RULE_LIMITS,
   subPeriodOf,
   undeclaredOpposites,
   type ClassicalSource,
@@ -135,7 +136,7 @@ export interface Chapter {
   readonly key: ReportChapter;
   readonly title: TextRef;
   readonly state: "shown" | "shortened" | "left_out";
-  readonly reason: "nothing_to_say" | "not_checked" | null;
+  readonly reason: "nothing_to_say" | "not_checked" | "cancelled" | null;
   readonly notes: readonly TextRef[];
   readonly statements: readonly Statement[];
   readonly practices: readonly TextRef[];
@@ -330,7 +331,10 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       // One statement for each shorter period that fits. Never from a border.
       const missing: string[] = [];
       const told: Statement[] = [];
-      for (const period of periods.filter(({ level }) => level === "sub")) {
+      const all = periods.filter(({ level }) => level === "sub");
+      // Five years hold about ten. Beyond the limit nothing is said, and the trail names them.
+      missing.push(...all.slice(RULE_LIMITS.subPeriods).map((period) => period.finding));
+      for (const period of all.slice(0, RULE_LIMITS.subPeriods)) {
         const main = mainOf(period, periods);
         if (!main || !near(period.start) || !near(period.end)) {
           missing.push(period.finding);
@@ -356,7 +360,10 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       }
       const isKnown = missing.length === 0 && allSubPeriodsKnown;
       if (told.length > 0) hits.push({ rule, isCertain: true, statements: told });
-      else skip(rule, isKnown ? "no" : "unknown", [...new Set(missing)]);
+      // One that could not be checked stands in the trail, also when others are told.
+      if (told.length === 0 || !isKnown) {
+        skip(rule, isKnown ? "no" : "unknown", [...new Set(missing)]);
+      }
       continue;
     }
     const whose = periodOf(definition.when);
@@ -479,7 +486,9 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   const once = (chapters: ReadonlySet<ReportChapter>) =>
     REPORT_CHAPTERS.find((key) => chapters.has(key) && said.get(key)!.length > 0);
   const saysMixed = once(mixedIn);
-  const saysCancelled = once(cancelledIn);
+  // When nothing is left in those chapters, the sentence stands below the table of houses.
+  const saysCancelled =
+    once(cancelledIn) ?? (cancelledIn.size > 0 ? ("chart_overview" as const) : undefined);
   const chapterOf = new Map(content.rules.map((rule) => [rule.key, rule.definition.chapter]));
 
   const chapters = REPORT_CHAPTERS.map((key): Chapter => {
@@ -503,6 +512,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
         houses = houseRows(result, word, texts.get("words.houses")?.definition);
         break;
       case "outlook":
+        if (isOpen) notes.push(frame("frame.not_all_checked"));
         rows = periods.map((period) => ({
           finding: period.finding,
           planet: word(`planet.${period.planet}`),
@@ -550,7 +560,13 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       key,
       title: frame(`title.${key}`),
       state: isEmpty ? "left_out" : isOpen ? "shortened" : "shown",
-      reason: isEmpty ? (isOpen ? "not_checked" : "nothing_to_say") : null,
+      reason: !isEmpty
+        ? null
+        : isOpen
+          ? "not_checked"
+          : cancelledIn.has(key)
+            ? "cancelled"
+            : "nothing_to_say",
       notes,
       statements: own,
       practices,

@@ -43,6 +43,7 @@ export const CONTENT_ACTIVATION_KEY = "content.activation";
 const RELEASE_KEY = "content.release";
 const REQUEST_KEY = "content.request";
 const GUARD_KEY = "content.guard";
+const PARTS_AT_ONCE = 6;
 const MAX_PARTS = 28;
 const PART_STRIDE = 32;
 const MAX_ATTEMPTS = 4;
@@ -300,11 +301,15 @@ export async function loadContentRelease(
     throw new AppError("not_found", "The content release does not exist", "content_missing");
   }
   if (record.releaseChecksum !== pin.checksum) throw corrupt("Another content release");
-  const rows = await Promise.all(
-    Array.from({ length: record.parts }, (_, part) =>
-      store.get("settings", settingsId(`release:${pin.set}:${pin.release}:${part}`)),
-    ),
-  );
+  // A few at a time: Appwrite drops connections when dozens of rows are read at the same moment.
+  const rows: Awaited<ReturnType<RowStore["get"]>>[] = [];
+  for (let from = 0; from < record.parts; from += PARTS_AT_ONCE) {
+    const length = Math.min(PARTS_AT_ONCE, record.parts - from);
+    const some = Array.from({ length }, (_, at) =>
+      store.get("settings", settingsId(`release:${pin.set}:${pin.release}:${from + at}`)),
+    );
+    rows.push(...(await Promise.all(some)));
+  }
   if (rows.some((row) => !row)) {
     throw new AppError("not_found", "The content release is incomplete", "content_missing");
   }

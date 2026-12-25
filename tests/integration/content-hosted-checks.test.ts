@@ -37,13 +37,6 @@ async function setup(wrap: (store: MemoryRowStore) => RowStore = (store) => stor
   return { f, before, made, run };
 }
 
-const CHECK = {
-  checker: "ai",
-  checkedAt: "2026-12-25",
-  verdict: "pass",
-  note: "Made up for this test.",
-};
-
 describe("hosted checks of content", () => {
   it("pass on a working store, touch nothing else and note every row", async () => {
     const { f, before, made, run } = await setup();
@@ -76,7 +69,7 @@ describe("hosted checks of content", () => {
       rows: f.store,
       outsider: closed,
       onRow: (row) => void made.push(row),
-      content: readContentFiles().map((item) => ({ check: CHECK, ...item })),
+      content: readContentFiles(),
     });
     expect(results.filter((r) => !r.ok)).toEqual([]);
     expect(results).toHaveLength(5);
