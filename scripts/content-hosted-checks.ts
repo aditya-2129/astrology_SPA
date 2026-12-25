@@ -6,17 +6,14 @@
  * and counts only.
  */
 import { randomBytes } from "node:crypto";
-import { createFixedClock, isAppError } from "@arthaveda/core";
+import { isAppError } from "@arthaveda/core";
 import { createSimulatedSender } from "@arthaveda/astrology";
 import {
   activeContentPin,
-  createContentRepository,
   loadContentRelease,
   readWithdrawnContent,
   scopedStore,
   type ContentImport,
-  type ContentPin,
-  type RowStore,
 } from "@arthaveda/database";
 import {
   BIRTH,
@@ -24,8 +21,10 @@ import {
   askedTwice,
   checksOn,
   type CalculationCheckInput,
+  type SyntheticExtras,
   type World,
 } from "./astrology-hosted-checks.ts";
+import { ACTOR, contentIn, definitionsIn, publishForChecks } from "./report-hosted-shared.ts";
 import { expect, observed, outcomeOf } from "./checkout-hosted-checks.ts";
 
 /** Reading them without a key must fail: the first two are new, the third holds the releases. */
@@ -35,12 +34,10 @@ export const CLOSED_TABLES = [...CONTENT_TABLES, "settings"] as const;
 export const isContentTable = (resourceKey: string) =>
   /^(table|column|index):(interpretation_rules|knowledge_library)(\.|$)/.test(resourceKey);
 
-const ACTOR = "hosted-check";
 const RULE = "dhan.second_in_eleventh";
 const NEEDED = "frame.made_by";
 /** At this minute the rising sign changes within the margin of an exact time. */
 const ON_BORDER = "15:00";
-const at = "2090-01-01T00:00:00.000Z";
 
 const codeOf = (action: Promise<unknown>): Promise<string> =>
   action.then(
@@ -51,60 +48,12 @@ const codeOf = (action: Promise<unknown>): Promise<string> =>
     },
   );
 
-/** One made-up set of content with its importer and its made-up owner. */
-function contentIn(store: RowStore, set: string) {
-  const clock = createFixedClock(at);
-  const importer = createContentRepository({
-    store: scopedStore(store, "content_import"),
-    set,
-    clock,
-  });
-  const owner = createContentRepository({
-    store: scopedStore(store, "content_admin"),
-    set,
-    clock,
-  });
-  const key = () => `hosted-content-${randomBytes(8).toString("hex")}`;
-  return {
-    importer,
-    owner,
-    reader: scopedStore(store, "content_reader"),
-    async approveAll() {
-      const waiting = (await owner.listItems()).filter((item) => item.status === "ai_checked");
-      for (let from = 0; from < waiting.length; from += 45) {
-        const items = waiting
-          .slice(from, from + 45)
-          .map(({ id, rev, checksum }) => ({ id, expectedRev: rev, checksum }));
-        await owner.approve({ items, actorId: ACTOR });
-      }
-      return waiting.length;
-    },
-    async approval(idempotencyKey = key()) {
-      const { checksum, expectedActivation } = await owner.preview();
-      return { approvedChecksum: checksum, expectedActivation, idempotencyKey, actorId: ACTOR };
-    },
-    async withdraw(name: string) {
-      const items = (await owner.listItems()).filter((item) => item.key === name);
-      for (const { id, rev } of items) {
-        await owner.withdraw({ id, expectedRev: rev, reason: "wrong", actorId: ACTOR });
-      }
-    },
-  };
-}
-
 export async function runContentChecks(
   input: CalculationCheckInput & { readonly content: readonly ContentImport[] },
 ) {
-  // The whole set, published once. Every made-up order below may read it.
-  const shared = observed(input.rows, input.onRow);
-  const prefix = `test-${randomBytes(4).toString("hex")}`;
-  const whole = contentIn(shared.store, `${prefix}-all`);
-  await whole.importer.importItems(input.content);
-  await whole.approveAll();
-  await whole.owner.publish(await whole.approval());
-  const pin = (await activeContentPin(whole.reader, `${prefix}-all`))!;
+  const { shared, prefix, pin, extras } = await publishForChecks(input, input.content);
 
-  const { check, measured, runAll } = checksOn({ ...input, isShared: shared.isMine });
+  const { check, measured, runAll } = checksOn({ ...input, isShared: shared.isMine, extras });
   measured.sharedReads = shared.use.reads;
   measured.sharedWrites = shared.use.writes;
 
@@ -117,8 +66,8 @@ export async function runContentChecks(
     await content.importer.importItems(few);
     return content;
   };
-  const run = async (w: World, birth = BIRTH, more: { content?: ContentPin } = {}) => {
-    const { order, jobId } = await w.order(birth, { content: pin, ...more });
+  const run = async (w: World, birth = BIRTH, more: SyntheticExtras = {}) => {
+    const { order, jobId } = await w.order(birth, more);
     const sender = createSimulatedSender();
     const counts = await w.run(sender);
     return { order, jobId, sender, counts };
@@ -197,6 +146,7 @@ export async function runContentChecks(
         await approveAll();
         await owner.publish(await approval());
         const mine = (await activeContentPin(reader, `${prefix}-changed`))!;
+        const definitions = await definitionsIn(w.store, `${prefix}-changed`);
         const rows = await w.rowsOf("settings");
         const part = rows.find((row) => row.settingKey === "content.release")!;
         await input.rows.commit([
@@ -207,7 +157,7 @@ export async function runContentChecks(
             data: { valueJson: `${String(part.valueJson).slice(0, -1)} ` },
           },
         ]);
-        await heldUnpaid(w, await run(w, BIRTH, { content: mine }), "content_changed");
+        await heldUnpaid(w, await run(w, BIRTH, { content: mine, definitions }), "content_changed");
       }),
     () =>
       check("K5", "An exact time: statements from the release, nothing readable", async (w) => {
@@ -240,7 +190,7 @@ export async function runContentChecks(
       check("K8", "A release that does not exist, and a missing language", async (w) => {
         const none = { ...pin, release: 9 };
         await heldUnpaid(w, await run(w, BIRTH, { content: none }), "content_missing");
-        const { jobId } = await w.order(BIRTH, { content: pin, languageCode: "mr" });
+        const { jobId } = await w.order(BIRTH, { languageCode: "mr" });
         const sender = createSimulatedSender();
         await w.run(sender);
         await heldUnpaid(w, { jobId, sender }, "language_missing");
@@ -251,12 +201,17 @@ export async function runContentChecks(
         await approveAll();
         await owner.publish(await approval());
         const mine = (await activeContentPin(reader, `${prefix}-withdrawn`))!;
+        const definitions = await definitionsIn(w.store, `${prefix}-withdrawn`);
         await withdraw(NEEDED);
-        await heldUnpaid(w, await run(w, BIRTH, { content: mine }), "content_withdrawn");
+        await heldUnpaid(
+          w,
+          await run(w, BIRTH, { content: mine, definitions }),
+          "content_withdrawn",
+        );
       }),
     () =>
       check("K10", "Two workers at the same moment: one report, every call once", async (w) => {
-        await w.order(BIRTH, { content: pin });
+        await w.order();
         const sender = createSimulatedSender();
         const both = await Promise.all([w.run(sender), w.run(sender)]);
         let done = both[0].succeeded + both[1].succeeded;

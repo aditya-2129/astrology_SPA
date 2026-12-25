@@ -29,7 +29,8 @@ import {
 import { emptiedBirth } from "./birth-details.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
-import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
+import { rowToOrder, type OrderRecord } from "./orders.ts";
+import { emptyReportOps, latestReportJob, reportRowsOf } from "./reports.ts";
 import { accountOrderId, removeLinkOps } from "./accounts.ts";
 import {
   emptyAnswerOps,
@@ -127,10 +128,12 @@ export async function cancelGuestOrder(
     if (!customer || !order.birthProfileId) throw new AppError("not_found", "Customer missing");
     // An earlier attempt whose answer was lost.
     if (order.status === "cancelled" && customer.status === "anonymised") return "cancelled";
-    const jobRow = await store.get("jobs", firstJobId(order.$id, "synthetic_report"));
+    const jobRow = await latestReportJob(store, order.$id);
     if (order.status !== "queued" || jobRow?.status !== "queued") return "too_late";
     // A held calculation that was released waits as "queued" again and can have saved answers.
     const answers = await savedAnswerRows(store, order.$id);
+    // An earlier version, when the present one is only waiting to be made.
+    const { reports, reviews } = await reportRowsOf(store, order.$id);
     const nowIso = clock.nowIso();
     const entry = {
       actorType: "customer",
@@ -146,6 +149,8 @@ export async function cancelGuestOrder(
         update("jobs", jobRow.$id, { status: "cancelled", finishedAt: nowIso }),
         ...emptyOps(customer, [order.birthProfileId], nowIso),
         ...emptyAnswerOps(answers),
+        ...emptyReportOps(reports, reviews),
+        update("orders", order.$id, { currentReportId: null }),
         revokeOp(input.tokenId, GUEST_CANCELLED, nowIso),
         {
           kind: "create",
@@ -202,6 +207,8 @@ export interface RetentionCounts {
   readonly unlinked: number;
   /** Saved calculation answers emptied. */
   readonly answers: number;
+  /** Saved reports emptied. */
+  readonly reports: number;
   /** Due, but left for the next run: work is active or someone changed the row. */
   readonly waiting: number;
 }
@@ -222,7 +229,8 @@ export async function runRetention(
   const audit = createAuditRepository({ store, clock });
   const nowIso = clock.nowIso();
   const limit = options.limit ?? 100;
-  const counts = { closed: 0, erased: 0, unlinked: 0, answers: 0, waiting: 0 };
+  const counts = { closed: 0, erased: 0, unlinked: 0, answers: 0, reports: 0, waiting: 0 };
+  /** Answers and reports, so that a preview does not count one twice. */
   const emptied = new Set<string>();
   const isPast = (iso: string) => Date.parse(iso) <= Date.parse(nowIso);
   const ago = (days: number) => daysAfter(nowIso, -days);
@@ -275,6 +283,25 @@ export async function runRetention(
       }
       for (const row of some) emptied.add(row.$id);
       counts.answers += some.length;
+    }
+    return true;
+  }
+
+  /** The same for reports, a few at a time because each is a large row. */
+  async function emptyReports(rows: readonly Row[], reviews: readonly Row[]): Promise<boolean> {
+    for (const row of rows) {
+      const own = reviews.filter((review) => review.reportId === row.$id);
+      if (options.apply) {
+        try {
+          await store.commit([unchanged("reports", row), ...emptyReportOps([row], own)]);
+        } catch (error) {
+          if (!lostRace(error)) throw error;
+          counts.waiting += 1;
+          return false;
+        }
+      }
+      emptied.add(row.$id);
+      counts.reports += 1;
     }
     return true;
   }
@@ -377,6 +404,8 @@ export async function runRetention(
       let isEmpty = true;
       for (const o of orders) {
         isEmpty = (await emptyAnswers(await savedAnswerRows(store, o.$id))) && isEmpty;
+        const { reports, reviews } = await reportRowsOf(store, o.$id);
+        isEmpty = (await emptyReports(reports, reviews)) && isEmpty;
       }
       if (!isEmpty) continue;
       const profiles = await profilesOf(customer.$id);
@@ -459,9 +488,25 @@ export async function runRetention(
     await emptyAnswers(rows.filter((row) => !emptied.has(row.$id)));
   }
 
+  /** The same for reports. The last day stands on the report itself. */
+  async function emptyExpiredReports() {
+    const rows = await all("reports", {
+      filters: [{ field: "retainUntil", op: "lte", value: nowIso }],
+      orderBy: { field: "retainUntil", direction: "asc" },
+    });
+    for (const row of rows) {
+      if (emptied.has(row.$id) || row.status === "expired") continue;
+      const reviews = await all("report_reviews", {
+        filters: [{ field: "reportId", op: "eq", value: row.$id }],
+      });
+      await emptyReports([row], reviews);
+    }
+  }
+
   await closeUnfinished();
   await erasePersonal();
   await emptyExpiredAnswers();
+  await emptyExpiredReports();
   await unlinkOrders();
   if (options.apply) {
     await audit.append({

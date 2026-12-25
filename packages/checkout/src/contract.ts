@@ -93,6 +93,11 @@ export interface Offer {
   readonly productName: string;
   readonly languages: readonly { readonly code: string; readonly name: string }[];
   readonly emailOffered: boolean;
+  /** What the form of this report asks for. */
+  readonly time: {
+    readonly precisions: readonly TimePrecisionName[];
+    readonly margins: readonly TimeMarginName[];
+  };
   readonly notice: Notice;
   readonly simulated: boolean;
 }

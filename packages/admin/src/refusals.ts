@@ -180,7 +180,7 @@ async function targetOf(
   if (target === "content") {
     const item = id
       ? await contentOf(runtime)
-          .getItem(id)
+          .then((content) => content.getItem(id))
           .catch(() => null)
       : null;
     return named(item?.id ?? target);

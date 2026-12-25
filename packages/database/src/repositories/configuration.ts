@@ -27,6 +27,7 @@ import {
 } from "@arthaveda/core";
 import type { RowData, RowOperation, RowStore, TableId } from "../store/port.ts";
 import { readCatalogue, readLiveControls } from "./configuration-live.ts";
+import { definitionsForSale } from "./definitions.ts";
 import {
   ACTIVATION_KEY,
   GUARD_KEY,
@@ -283,6 +284,31 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     });
   }
 
+  /**
+   * A new or changed product version must name its form, call plan and report, each published.
+   * Only the first release of a project may start with a version that names none. It cannot be
+   * ordered, and settings can still be changed around it.
+   */
+  async function requireDefinitions(
+    versions: ReleaseContent["productVersions"],
+    head: ActivationRecord | null,
+  ) {
+    const release = head?.releaseNumber ?? null;
+    const isFirst = release === null;
+    const active = isFirst ? [] : (await loadRelease(store, release)).content.productVersions;
+    const known = new Set(active.map((version) => canonicalJson(version)));
+    const checked = new Set<string>();
+    for (const version of versions) {
+      if (known.has(canonicalJson(version))) continue;
+      const { formDefinitionId, calculationPlanId, reportDefinitionId } = version;
+      const ids = [formDefinitionId, calculationPlanId, reportDefinitionId];
+      if (isFirst && ids.every((id) => id === undefined)) continue;
+      const name = ids.join();
+      if (!checked.has(name)) await definitionsForSale(store, version);
+      checked.add(name);
+    }
+  }
+
   async function compile(change: ReleaseChange, head: ActivationRecord | null) {
     const include = [...new Set(change.include ?? [])].sort();
     if (include.length > MAX_PUBLISH_CHANGES) {
@@ -324,12 +350,14 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     }
 
     const live = await readLiveControls(store);
+    const catalogue = await readCatalogue(store);
+    await requireDefinitions(catalogue.productVersions, head);
     const content: ReleaseContent = {
       schema: RELEASE_SCHEMA_VERSION,
       defaults: registryDefaults(),
       sources: [...slots.keys()].sort().map((k) => slots.get(k)!),
       ...live,
-      ...(await readCatalogue(store)),
+      ...catalogue,
     };
     validateReleaseContent(content);
     const json = canonicalJson(content);

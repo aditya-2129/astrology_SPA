@@ -7,14 +7,11 @@ import {
   type ContentPlanet,
   type RuleDefinition,
 } from "@arthaveda/core";
-import {
-  ChartReader,
-  interpret,
-  type InterpretInput,
-  type Interpretation,
-} from "@arthaveda/interpretation";
+import { ChartReader, interpret, type InterpretInput } from "@arthaveda/interpretation";
+import type { Interpretation } from "@arthaveda/core";
 import { describe, expect, it } from "vitest";
 import {
+  ORDERED,
   OUTLOOK,
   PIN,
   SIGN,
@@ -36,6 +33,7 @@ const outcomeOf = (chart: MadeUpChart, more: Partial<InterpretInput> = {}) =>
     withdrawn: new Set(),
     language: "en",
     outlook: OUTLOOK,
+    ...ORDERED,
     ...more,
   });
 const read = (chart: MadeUpChart, more: Partial<InterpretInput> = {}): Interpretation => {
@@ -427,12 +425,17 @@ describe("missing and uncertain findings", () => {
       { sun: 5 },
       { periods: [{ planet: "sun", start: "2026-02-01", end: "2029-06-01" }] },
     );
-    const text = statementsOf(read(chart)).find((s) => s.rule.key === "period.fortune")!;
+    const told = read(chart);
     // The Sun is never combust.
-    expect(text.text.text).toMatch(
-      /^From about February 2026 to June 2029 runs the main period of the Sun/,
-    );
-    expect(text.text.text).not.toMatch(/[{}]/);
+    const text = statementsOf(told).find((s) => s.rule.key === "period.fortune")!;
+    expect(text.text.text).not.toMatch(/[{}]|20\d\d/);
+    // The months stand once, above everything about this period.
+    const [group, ...others] = chapter(told, "dasha_periods").groups;
+    expect(others).toEqual([]);
+    expect(group!.statements).toContain(text.id);
+    expect(group!.periods).toMatchObject([
+      { planet: "The Sun", range: { text: "about February 2026 to June 2029" } },
+    ]);
     const saturn = aries(
       { saturn: 11 },
       { periods: [{ planet: "saturn", start: "2026-02-01", end: "2040-06-01" }] },
@@ -461,11 +464,13 @@ describe("missing and uncertain findings", () => {
       return outcomeOf(chart, { result: result as never, language: "hi" });
     };
     const near = set("2028-04-02");
-    expect(JSON.stringify(near)).toContain(
-      "लगभग मार्च 2028 या अप्रैल 2028 से जून 2030 तक सूर्य की महादशा है।",
-    );
+    expect(JSON.stringify(near)).toContain("लगभग मार्च 2028 या अप्रैल 2028 से जून 2030 तक");
     const wide = set("2028-09-02");
     expect(JSON.stringify(wide)).not.toContain("लगभग मार्च 2028");
+    // Not sure enough for a statement, but the table may still name the year.
+    if (wide.status !== "done") throw new Error(wide.code);
+    expect(chapter(wide.interpretation, "dasha_periods").statements).toEqual([]);
+    expect(chapter(wide.interpretation, "outlook").periods).toMatchObject([{ from: "2028" }]);
   });
 
   it("keeps a period that may touch the five years, and only that (audit 6)", () => {
@@ -558,6 +563,75 @@ describe("rules that disagree", () => {
 });
 
 describe("two opposite rules, one in place of the other", () => {
+  it("counts what is in the chart, and says 'told elsewhere' only when it is", () => {
+    const random = randomFrom(11);
+    const rules = new Map(release.rules.map((r) => [r.key, r.definition]));
+    const list = [...rules].filter(([, r]) => r.chapter === "wealth_combinations");
+    const seen = { elsewhere: 0, void: 0, absent: 0 };
+    for (let at = 0; at < 1000; at += 1) {
+      const i = read(randomChart(random));
+      const said = keysOf(i);
+      const others = (key: string) =>
+        [...rules].filter(([, rule]) => rule.replaces.includes(key)).map(([other]) => other);
+      const isCovered = (key: string): boolean =>
+        others(key).some(
+          (o) => said.includes(o) || (reasonOf(i, o) === "replaced" && isCovered(o)),
+        );
+      const { found } = chapter(i, "summary").summary!.combinations!;
+      for (const [key] of list) {
+        const reason = reasonOf(i, key);
+        // Certain and said, or its place was taken by something that is still there.
+        const isBorder = statementsOf(i).some(
+          (s) => s.rule.key === key && s.certainty === "border",
+        );
+        const isThere =
+          (said.includes(key) && !isBorder) || (reason === "replaced" && isCovered(key));
+        expect(found.includes(key), key).toBe(isThere);
+        if (reason === "replaced" && !isThere) seen.void += 1;
+        if (reason === "no" && others(key).some((o) => said.includes(o))) seen.absent += 1;
+      }
+      const isShown = notesOf(i, "wealth_combinations").includes("frame.told_elsewhere");
+      expect(isShown).toBe(found.some((key) => !said.includes(key)));
+      if (isShown) seen.elsewhere += 1;
+    }
+    expect(Object.entries(seen).filter(([, count]) => count === 0)).toEqual([]);
+  });
+
+  it("does not point elsewhere when that chapter had no room left", () => {
+    // Every rule about work holds, and those before the covering one fill the chapter.
+    const content = firstRelease((all) => {
+      const always = { test: "in_house", who: "sun", houses: [3] };
+      for (const [key, value] of Object.entries(all)) {
+        const rule = value as RuleDefinition;
+        if (rule.chapter !== "income_career" || rule.replaces.length > 0) continue;
+        all[key] = { ...rule, priority: 1, stance: "neutral", when: always };
+      }
+    });
+    const isWork = (key: string) =>
+      content.rules.find((r) => r.key === key)!.definition.chapter === "income_career";
+    const random = randomFrom(5);
+    let full = 0;
+    for (let at = 0; at < 400; at += 1) {
+      const chart = randomChart(random);
+      const outcome = outcomeOf(
+        { ...chart, signs: { ...chart.signs, sun: (chart.rising + 2) % 12 } },
+        { content },
+      );
+      if (outcome.status !== "done") continue;
+      const i = outcome.interpretation;
+      const dropped = i.leftOut.filter((l) => l.reason === "limit" && isWork(l.rule));
+      const covers = dropped.flatMap(
+        ({ rule }) => content.rules.find((r) => r.key === rule)!.definition.replaces,
+      );
+      const { found } = chapter(i, "summary").summary!.combinations!;
+      const lost = found.filter((key) => covers.includes(key) && !keysOf(i).includes(key));
+      if (lost.length === 0 || found.some((key) => !keysOf(i).includes(key) && !lost.includes(key)))
+        continue;
+      full += 1;
+      expect(notesOf(i, "wealth_combinations")).not.toContain("frame.told_elsewhere");
+    }
+    expect(full).toBeGreaterThan(0);
+  });
   it("never says both, also when a planet stands on a border", () => {
     const [special, general] = ["keep.good_spending", "keep.twelfth_in_twelfth"];
     const sure = read(aries({ jupiter: 12 }));
@@ -688,13 +762,15 @@ describe("the trail", () => {
         expect(s.text.checksum).toBe(text.checksum);
         expect(s.evidence.length).toBeGreaterThan(0);
         for (const e of s.evidence)
-          expect(e).toEqual({ finding: e.finding, ...findings[e.finding]! });
+          expect(e).toEqual({ finding: e.finding, fact: e.fact, ...findings[e.finding]! });
       }
       // Every rule ends exactly once: shown, or left out with a reason.
       const all = [...keysOf(interpretation), ...interpretation.leftOut.map((l) => l.rule)].sort();
       expect(all).toEqual(release.rules.map((r) => r.key).sort());
       const ids = new Set(statementsOf(interpretation).map((s) => s.id));
-      expect(chapter(interpretation, "summary").repeats.every((id) => ids.has(id))).toBe(true);
+      const { areas, now } = chapter(interpretation, "summary").summary!;
+      const counted = [...areas, now!].flatMap((c) => [...c.helps, ...c.limits, ...c.neutral]);
+      expect(counted.every((id) => ids.has(id))).toBe(true);
     }
   });
 

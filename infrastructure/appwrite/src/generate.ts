@@ -121,6 +121,17 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
       requires: ["0001-bootstrap", "0006-configuration"],
       tables: [getTableDefinition("interpretation_rules"), getTableDefinition("knowledge_library")],
     },
+    {
+      id: "0012-reports",
+      order: earlier.length + 7,
+      requires: ["0003-operations", "0010-astrology-provider", "0011-content"],
+      tables: [
+        getTableDefinition("form_definitions"),
+        getTableDefinition("report_definitions"),
+        getTableDefinition("reports"),
+        getTableDefinition("report_reviews"),
+      ],
+    },
   ];
 }
 

@@ -16,10 +16,12 @@ import {
   createFieldCipher,
   digest,
   parseContentRelease,
+  parseReportDefinition,
   parseRule,
   parseText,
   ruleChecksum,
   textChecksum,
+  todayInIndia,
   type BirthTown,
 } from "@arthaveda/core";
 import {
@@ -52,6 +54,11 @@ const births = (
     readFileSync(resolve(import.meta.dirname, "../tests/fixtures/reference-births.json"), "utf8"),
   ) as { births: Reference[] }
 ).births;
+
+const { report: reportFile } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../content/dhan-yog/definitions.json"), "utf8"),
+) as { report: { definition: unknown } };
+const report = parseReportDefinition(reportFile.definition);
 
 // The words as they are in the files, approved or not. Nothing here reaches a customer.
 const items = readContentFiles();
@@ -133,6 +140,10 @@ async function trace(birth: Reference): Promise<void> {
     withdrawn: new Set(),
     language: values.language,
     outlook: outlookDays(order.placedAt),
+    report,
+    today: todayInIndia(Date.parse(order.placedAt)),
+    revision: 1,
+    madeOn: todayInIndia(Date.now()),
   });
   if (outcome.status === "hold") {
     console.log(`Waits: ${outcome.code}`);

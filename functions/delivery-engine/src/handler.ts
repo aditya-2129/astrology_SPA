@@ -14,7 +14,13 @@ import {
   type Logger,
   type RawRequestLike,
 } from "@arthaveda/core";
-import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
+import {
+  createJobsRepository,
+  scopedStore,
+  type PersonalKeys,
+  type RowStore,
+} from "@arthaveda/database";
+import { deliveryProblem } from "./guard.ts";
 
 export const DELIVERY_FUNCTION_ID = "delivery-engine";
 export const DELIVERY_TIMEOUT_SECONDS = 300;
@@ -52,6 +58,8 @@ export interface DeliveryHandlerDeps {
   readonly logger?: Logger;
   readonly timeoutSeconds?: number;
   readonly budgetMarginSeconds?: number;
+  /** To open and check the report. Without them every delivery waits. */
+  readonly keys?: PersonalKeys;
   readonly wakeReportEngine?: () => Promise<void>;
   readonly scheduleRetry?: (scheduledAtIso: string) => Promise<void>;
 }
@@ -208,6 +216,7 @@ export async function handleDeliveryRequest(
       let current = claim.job;
       const done = readCompletedStages(current.checkpointJson);
       let yielded = false;
+      let isHeld = false;
       try {
         for (const stage of DELIVERY_STAGES) {
           if (done.has(stage)) continue;
@@ -246,6 +255,32 @@ export async function handleDeliveryRequest(
             yielded = true;
             break;
           }
+          const problem = await deliveryProblem(
+            { store: deps.store, ...(deps.keys ? { keys: deps.keys } : {}) },
+            current,
+          );
+          if (problem) {
+            current = await jobs.hold({
+              job: current,
+              leaseOwner,
+              errorCode: problem,
+              failureClass: "validation",
+            });
+            counts.held += 1;
+            logger.write({
+              time: clock.nowIso(),
+              level: "warn",
+              event: "job.held",
+              requestId,
+              functionId: DELIVERY_FUNCTION_ID,
+              jobId: current.$id,
+              stage,
+              attempt: current.attempt,
+              code: problem,
+            });
+            isHeld = true;
+            break;
+          }
           done.add(stage);
           const checkpointJson = JSON.stringify({ completed: [...done], synthetic: true });
           if (stage !== "record") {
@@ -278,6 +313,7 @@ export async function handleDeliveryRequest(
           });
         }
         if (yielded) break;
+        if (isHeld) continue;
         if (current.status === "failed") {
           counts.failed += 1;
           continue;

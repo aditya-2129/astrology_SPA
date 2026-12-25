@@ -283,7 +283,7 @@
         "emailOptional": false,
         "emailRequired": false,
         "paidFallback": false,
-        "retentionDays": 30,
+        "retentionDays": 180,
         "maxAttempts": 3
       },
       "isPublic": false

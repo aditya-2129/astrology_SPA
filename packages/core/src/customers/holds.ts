@@ -1,3 +1,5 @@
+import type { ReportProblem, ReviewReason } from "../report/saved.ts";
+
 /**
  * Why an order waits for a person, in plain words. The admin screen for it is Phase 18.
  * `isPaidFor`: calls may have been made before it stopped.
@@ -75,7 +77,7 @@ export const CONTENT_HOLDS = {
   },
   content_withdrawn: {
     meaning: "A text that every report needs was withdrawn after the order.",
-    next: "This order keeps its release, so it cannot be finished. Close it. A new order is possible once a corrected text is published.",
+    next: "Publish a corrected text, then make a new version with today's texts.",
     isPaidFor: true,
   },
   statements_conflict: {
@@ -100,9 +102,98 @@ export const CONTENT_HOLDS = {
   },
 } as const satisfies Record<string, HoldReason>;
 
+const DEVELOPER = "Have a developer look at it. Do not approve it before.";
+const NEW_VERSION = "Make a new version with today's texts.";
+const reason = (meaning: string, next: string): HoldReason => ({ meaning, next, isPaidFor: true });
+
+/** Found in a finished report. It cannot be approved, whoever looks at it. */
+export const REPORT_PROBLEM_TEXTS: Readonly<Record<ReportProblem, HoldReason>> = {
+  chapter_missing: reason("A chapter that every report needs is missing.", DEVELOPER),
+  chapter_empty: reason("A chapter has a title and nothing in it.", DEVELOPER),
+  text_changed: reason("A sentence is not the one that was approved.", DEVELOPER),
+  rule_changed: reason("A rule is not the one that was approved.", DEVELOPER),
+  text_withdrawn: reason("A rule or text in this report was withdrawn since.", NEW_VERSION),
+  evidence_missing: reason("A statement has no place in the chart, or no source.", DEVELOPER),
+  evidence_wrong: reason("A statement does not fit the calculation.", DEVELOPER),
+  summary_wrong: reason("The summary does not fit what the chapters say.", DEVELOPER),
+  words_blocked: reason("A sentence contains something that a report must not say.", DEVELOPER),
+  private_detail: reason("The text contains a detail about the person.", DEVELOPER),
+  statements_opposite: reason("Two statements say opposite things.", DEVELOPER),
+  said_twice: reason("The same statement or heading is there twice.", DEVELOPER),
+  costs_wrong: reason("The costs do not fit the calls that were counted.", DEVELOPER),
+  source_wrong: reason("The calculation comes from a source this order must not have.", DEVELOPER),
+  birth_replaced: reason(
+    "The birth details were corrected after this report was made.",
+    "Wait for the new version. This one stays here only for you.",
+  ),
+  versions_changed: reason(
+    "The rules, texts or chapters it was made with cannot be read, or were changed.",
+    DEVELOPER,
+  ),
+};
+/** A complete report that a person looks at before it goes out. */
+export const REVIEW_REASON_TEXTS: Readonly<Record<ReviewReason, HoldReason>> = {
+  few_statements: reason(
+    "The report says less than usual.",
+    "Read it and decide whether it is worth its price.",
+  ),
+  many_on_border: reason(
+    "Many statements depend on a planet that stands near a border.",
+    "Read it and decide whether it still says enough.",
+  ),
+  many_left_out: reason(
+    "More than half of the chapters have nothing to say.",
+    "Read it and decide whether it is worth its price.",
+  ),
+  offset_confirmed: reason(
+    "A person confirmed the clock time of the birth place.",
+    "Check that the confirmed time is right, then approve it.",
+  ),
+  all_reports: reason(
+    "Every report of this version is looked at first.",
+    "Read it, then approve it.",
+  ),
+};
+export const REPORT_HOLDS = {
+  ...REPORT_PROBLEM_TEXTS,
+  ...REVIEW_REASON_TEXTS,
+  definition_missing: {
+    meaning: "The form, calculation or chapters of the product are not published for this order.",
+    next: "Have a developer look at the versions of the product.",
+    isPaidFor: false,
+  },
+  definition_changed: {
+    meaning: "The form, calculation or chapters are not the ones the order was placed with.",
+    next: "Have a developer find out who changed them.",
+    isPaidFor: true,
+  },
+  plan_unknown: {
+    meaning: "The engine does not know the calculation this order was placed with.",
+    next: "Have a developer look at the version of the engine.",
+    isPaidFor: false,
+  },
+  engine_without_keys: {
+    meaning: "The engine runs without its keys, so it can neither make nor check a report.",
+    next: "Have a developer look at the settings of the engine.",
+    isPaidFor: false,
+  },
+  report_too_large: reason("The report is larger than any report should be.", DEVELOPER),
+  report_damaged: reason(
+    "The saved report cannot be opened: a wrong key or changed data.",
+    "Check the keys first. Otherwise make a new version.",
+  ),
+  report_missing: reason("The order has no report that could be delivered.", NEW_VERSION),
+  report_not_approved: reason("The report was not approved.", "Read it, then decide."),
+  report_rejected: reason(
+    "You kept this report back.",
+    "Make a new version, or let the order close when its time ends.",
+  ),
+} as const satisfies Record<string, HoldReason>;
+
 export const HOLD_REASONS: Readonly<Record<string, HoldReason>> = {
   ...BIRTH_HOLDS,
   ...CONTENT_HOLDS,
+  ...REPORT_HOLDS,
   answer_invalid: {
     meaning: "AstrologyAPI answered, but the answer does not fit this birth or itself.",
     next: "Have a developer look at the check that failed. Do not simply repeat it.",

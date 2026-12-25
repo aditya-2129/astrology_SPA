@@ -17,6 +17,7 @@ import {
   type CommitFault,
   type JobRecord,
   type MadeUpBirth,
+  type MemoryRowStoreSnapshot,
   type Row,
   type RowStore,
   type TableId,
@@ -49,11 +50,18 @@ export const TOWN: BirthTown = {
 /** It belongs to nobody. */
 export const BIRTH: MadeUpBirth = { birthDate: "1987-11-23", birthTime: "04:47", town: TOWN };
 
-export function astrologyFixture(options: { faults?: CommitFault[]; now?: string } = {}) {
+export interface FixtureOptions {
+  readonly faults?: CommitFault[];
+  readonly now?: string;
+  /** Rows that are there from the beginning, like published texts. */
+  readonly start?: MemoryRowStoreSnapshot;
+}
+export function astrologyFixture(options: FixtureOptions = {}) {
   const clock = createFixedClock(options.now ?? NOW);
   const store = new MemoryRowStore({
     now: () => clock.nowIso(),
     ...(options.faults ? { faultPlan: options.faults } : {}),
+    ...(options.start ? { start: options.start } : {}),
   });
   const keys = {
     cipher: createFieldCipher(new Map([[1, randomBytes(32)]])),

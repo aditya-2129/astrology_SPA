@@ -4,6 +4,7 @@
  * See docs/phase-09/implementation-plan.md sections 8 and 15.
  */
 import {
+  NEEDED_TEXTS,
   RULE_CHAPTERS,
   WITHDRAW_REASONS,
   contentProblem,
@@ -11,6 +12,7 @@ import {
   describeCondition,
   digestCanonical,
   isAppError,
+  textsNeededBy,
   type AuditAction,
   type AuditDetail,
   type ContentRelease,
@@ -24,6 +26,7 @@ import {
   countOrdersUsing,
   createContentRepository,
   loadContentRelease,
+  newestReport,
   readContentHead,
   scopedStore,
   type AuditRecord,
@@ -48,12 +51,19 @@ import { memberNames } from "./configuration.ts";
 
 const contentStore = (runtime: AdminRuntime) => scopedStore(runtime.store, "content_admin");
 
-export const contentOf = (runtime: AdminRuntime): ContentRepository =>
-  createContentRepository({
-    store: contentStore(runtime),
-    set: DHAN_YOG_CONTENT,
-    clock: runtime.clock,
-  });
+/** The report whose texts are shown here. A second product will need a choice on the page. */
+const REPORT = "dhan_yog";
+/** Its set of texts and those it cannot be without. Before its first definition: our own files. */
+async function reportTexts(runtime: AdminRuntime) {
+  const report = await newestReport(scopedStore(runtime.store, "definition_reader"), REPORT);
+  if (!report) return { set: DHAN_YOG_CONTENT, needed: NEEDED_TEXTS };
+  return { set: report.definition.contentSet, needed: textsNeededBy(report.definition) };
+}
+
+export async function contentOf(runtime: AdminRuntime): Promise<ContentRepository> {
+  const { set } = await reportTexts(runtime);
+  return createContentRepository({ store: contentStore(runtime), set, clock: runtime.clock });
+}
 
 /** Runs one change with its audit row. A repeated submission returns the earlier record. */
 async function audited<T>(
@@ -85,7 +95,8 @@ async function audited<T>(
     },
     { clock },
   );
-  const content = createContentRepository({ store: wrapped.store, set: DHAN_YOG_CONTENT, clock });
+  const { set } = await reportTexts(request.runtime);
+  const content = createContentRepository({ store: wrapped.store, set, clock });
   return wrapped.run(() => change(content));
 }
 
@@ -97,11 +108,12 @@ const refsOf = (release: ContentRelease) => [
 /** A release that cannot be used must not close the screen that replaces it. */
 async function liveContent(runtime: AdminRuntime) {
   const store = contentStore(runtime);
-  const head = await readContentHead(store, DHAN_YOG_CONTENT);
+  const { set } = await reportTexts(runtime);
+  const head = await readContentHead(store, set);
   if (!head) return { head, release: null, isBroken: false };
   try {
     const release = await loadContentRelease(store, {
-      set: DHAN_YOG_CONTENT,
+      set,
       release: head.releaseNumber,
       checksum: head.releaseChecksum,
     });
@@ -171,7 +183,7 @@ export const CONTENT_GROUPS = [...RULE_CHAPTERS, "practices", "around"] as const
 export async function listContent(request: AdminRequest): Promise<ContentOverview> {
   const { runtime } = request;
   const [items, live, nameOf] = await Promise.all([
-    contentOf(runtime).listItems(),
+    contentOf(runtime).then((content) => content.listItems()),
     liveContent(runtime),
     memberNames(runtime),
   ]);
@@ -276,7 +288,7 @@ export async function sendBackContent(
     expectedRev: integer(input.expectedRev),
     note: text(input.note, /^[\s\S]{3,500}$/).trim(),
   };
-  const item = await contentOf(request.runtime).getItem(id);
+  const item = await (await contentOf(request.runtime)).getItem(id);
   const result = await audited(
     request,
     actor,
@@ -294,16 +306,17 @@ export async function sendBackContent(
 /** How many waiting orders would lose this version. Asked just before withdrawing. */
 export async function contentUse(request: AdminRequest, id: string) {
   const { runtime } = request;
-  const item = await contentOf(runtime).getItem(id);
+  const item = await (await contentOf(runtime)).getItem(id);
+  const { set, needed } = await reportTexts(runtime);
   const [orders, { release }] = await Promise.all([
-    countOrdersUsing(runtime.store, DHAN_YOG_CONTENT, item),
+    countOrdersUsing(runtime.store, set, item),
     liveContent(runtime),
   ]);
   const ref = contentRef(item.key, item.language, item.version);
   // The same question that an order asks: could a report still be made without it?
   const stopsOrders =
     release !== null &&
-    contentProblem(release, new Set([ref]), item.language) === "content_withdrawn";
+    contentProblem(release, new Set([ref]), item.language, needed) === "content_withdrawn";
   return { orders, stopsOrders };
 }
 
@@ -322,7 +335,7 @@ export async function withdrawContent(
     reason,
     actorId: actor.userId,
   };
-  const item = await contentOf(request.runtime).getItem(id);
+  const item = await (await contentOf(request.runtime)).getItem(id);
   const result = await audited(
     request,
     actor,
@@ -342,7 +355,7 @@ export async function previewContent(
   body: unknown,
 ): Promise<ContentPreview> {
   const input = fields(body, [], ["toRelease"]);
-  const content = contentOf(request.runtime);
+  const content = await contentOf(request.runtime);
   // The candidate first: a publication in between then makes it out of date, never wrong.
   const candidate =
     input.toRelease === undefined
@@ -448,7 +461,7 @@ export async function contentReleases(
   request: AdminRequest,
 ): Promise<{ releases: ContentReleaseEntry[] }> {
   const [releases, nameOf] = await Promise.all([
-    contentOf(request.runtime).history(),
+    contentOf(request.runtime).then((content) => content.history()),
     memberNames(request.runtime),
   ]);
   return {

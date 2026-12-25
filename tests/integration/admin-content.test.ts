@@ -20,13 +20,13 @@ import {
   type AdminFixture,
   type AdminFixtureOptions,
 } from "./admin-fixture.ts";
-import { orderInput } from "./config-fixture.ts";
+import { WITHOUT_TEXTS, orderInput } from "./config-fixture.ts";
 import { contentOf, firstContent, refusedToday } from "./content-store-fixture.ts";
 
 const NOTE = "Please soften this made-up sentence";
 
 async function setup(options: AdminFixtureOptions = {}) {
-  const f = await adminFixture(options);
+  const f = await adminFixture({ ...options, store: { start: WITHOUT_TEXTS, ...options.store } });
   await contentOf(f.store, DHAN_YOG_CONTENT).importer.importItems(firstContent());
   return f;
 }

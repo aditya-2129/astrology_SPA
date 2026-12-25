@@ -26,7 +26,7 @@ import {
   tithiIndex,
   yogaIndex,
 } from "./names.ts";
-import { DHAN_YOG_PLAN } from "./plan.ts";
+import type { CallPlan } from "./plan.ts";
 import { must } from "./reading.ts";
 import { DAY_MS, dividedSign, signIndex } from "./rules.ts";
 import { ayanamshaOf, wayTo } from "./sky.ts";
@@ -56,6 +56,8 @@ export type Omission =
   | "time_unknown"
   | "changes_in_margin"
   | "needs_exact_time"
+  /** The call plan leaves the call out, because no rule or table uses it. */
+  | "not_bought"
   /** AstrologyAPI has it, and we decided not to use it. */
   | "not_supported"
   /** For a very old person: the known periods do not reach that far. */
@@ -100,7 +102,8 @@ export interface Finding {
 }
 
 export interface CalculationResult {
-  readonly schemaVersion: 1;
+  /** 2: parts that the call plan leaves out are listed as not bought. */
+  readonly schemaVersion: 2;
   readonly plan: { readonly key: string; readonly version: number };
   readonly mode: CallMode;
   readonly conventions: {
@@ -127,6 +130,8 @@ export interface SavedAnswer {
 }
 
 export interface ResultInput {
+  /** The whole plan of the order, before a rough birth time takes calls away. */
+  readonly plan: CallPlan;
   readonly answers: ReadonlyMap<string, SavedAnswer>;
   readonly window: BirthWindow;
   readonly isExact: boolean;
@@ -153,14 +158,16 @@ const NEVER: Readonly<Record<string, Omission>> = {
   transits: "not_verified",
 };
 
+const chartFindings = (chart: string): readonly string[] => [
+  `${chart}.ascendant`,
+  ...TWELVE.map((house) => `${chart}.house.${house}`),
+  ...PLANETS.map((planet) => `${chart}.planet.${low(planet)}`),
+];
+
 /** Every result a complete report has. `subLists` is 1 when the years touch one main period only. */
 export function expectedFindings(subLists: number): readonly string[] {
   return [
-    ...["d1", ...DIVIDED_CHARTS.map(chartName)].flatMap((chart) => [
-      `${chart}.ascendant`,
-      ...TWELVE.map((house) => `${chart}.house.${house}`),
-      ...PLANETS.map((planet) => `${chart}.planet.${low(planet)}`),
-    ]),
+    ...["d1", ...DIVIDED_CHARTS.map(chartName)].flatMap(chartFindings),
     ...POINTS.map((point) => `d1.nakshatra.${low(point)}`),
     ...CAN_BE_COMBUST.map((planet) => `d1.combust.${low(planet)}`),
     ...NINE.map((at) => `dasha.main.${at}`),
@@ -202,6 +209,7 @@ export function buildResult(input: ResultInput): CalculationResult {
   const findings: Record<string, Finding> = {};
   const omitted: Record<string, Omission> = { ...NEVER };
   const valueOf = <T>(slot: string) => answers.get(slot)?.value as T;
+  const isBought = (key: OperationKey) => input.plan.slots.some((s) => s.operation === key);
 
   const sourceOf = (slot: string, checked: FindingSource["checked"]): FindingSource => {
     const { calculatedAt, sourceVersion } = answers.get(slot)!;
@@ -317,6 +325,10 @@ export function buildResult(input: ResultInput): CalculationResult {
 
   // Divided charts.
   for (const key of DIVIDED_CHARTS) {
+    if (!isBought(key)) {
+      for (const id of chartFindings(chartName(key))) omitted[id] = "not_bought";
+      continue;
+    }
     const divided = valueOf<DivisionalChart>(key);
     chart(
       chartName(key),
@@ -385,7 +397,7 @@ export function buildResult(input: ResultInput): CalculationResult {
   for (const house of TWELVE) {
     const id = `strength.house.${house}`;
     if (!houses) {
-      omitted[id] = "needs_exact_time";
+      omitted[id] = isBought("bhavabala") ? "needs_exact_time" : "not_bought";
       continue;
     }
     const { virupa, percent, rank } = houses[house - 1]!;
@@ -443,8 +455,8 @@ export function buildResult(input: ResultInput): CalculationResult {
   const { ayanamsha } = valueOf<BirthFacts>("birth_details");
   must(Math.abs(wayTo(ayanamsha, ayanamshaOf(input.birthMs))) < SKY_TOLERANCE, "result_ayanamsha");
   const result: CalculationResult = {
-    schemaVersion: 1,
-    plan: { key: DHAN_YOG_PLAN.key, version: DHAN_YOG_PLAN.version },
+    schemaVersion: 2,
+    plan: { key: input.plan.key, version: input.plan.version },
     mode,
     conventions: {
       zodiac: "sidereal",

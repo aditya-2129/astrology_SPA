@@ -18,6 +18,7 @@ import {
   RULE_LIMITS,
   classicalSource,
   contentKey,
+  LATER_CHAPTERS,
   type ClassicalSource,
   type ReportChapter,
 } from "./rules.ts";
@@ -27,7 +28,25 @@ export type TextKind = (typeof TEXT_KINDS)[number];
 
 /** Filled from the glossary and from dates, never with anything a person typed. */
 export const TEXT_BLANKS = ["planet", "period", "main", "from", "to"] as const;
-export type TextBlank = (typeof TEXT_BLANKS)[number];
+/** For the sentences around the statements: numbers we counted, and names from the glossary. */
+export const REPORT_BLANKS = [
+  "helps",
+  "limits",
+  "neutral",
+  "count",
+  "total",
+  "share",
+  "planets",
+  "chapters",
+  "version",
+  "date",
+] as const;
+export type TextBlank = (typeof TEXT_BLANKS)[number] | (typeof REPORT_BLANKS)[number];
+
+type FirstChapter = Exclude<ReportChapter, (typeof LATER_CHAPTERS)[number]>;
+function isFirstChapter(chapter: ReportChapter): chapter is FirstChapter {
+  return !(LATER_CHAPTERS as readonly string[]).includes(chapter);
+}
 
 /** Every release needs these around the statements. */
 export const FRAME_KEYS = [
@@ -40,7 +59,7 @@ export const FRAME_KEYS = [
   "frame.no_period",
   "frame.practices",
   "frame.not_all_checked",
-  ...REPORT_CHAPTERS.map((chapter) => `title.${chapter}` as const),
+  ...REPORT_CHAPTERS.filter(isFirstChapter).map((chapter) => `title.${chapter}` as const),
 ] as const;
 export type FrameKey = (typeof FRAME_KEYS)[number];
 /** The chapters that begin with a sentence about what they look at. */
@@ -59,6 +78,53 @@ export const LATER_FRAME_KEYS = [
   ...OPENED_CHAPTERS.map((chapter) => `frame.open_${chapter}` as const),
 ] as const;
 export type LaterFrameKey = (typeof LATER_FRAME_KEYS)[number];
+/** Since Phase 11: the summary and what stands around a saved report, with the blanks of each. */
+export const REPORT_FRAMES = {
+  "title.report": [],
+  "title.not_told": [],
+  "title.how_made": [],
+  "frame.what_is": [],
+  "frame.short_both": [],
+  "frame.short_earning_over_keeping": [],
+  "frame.short_earning_only": [],
+  "frame.short_keeping_over_earning": [],
+  "frame.short_keeping_only": [],
+  "frame.short_care": [],
+  "frame.short_even": [],
+  "frame.short_open": [],
+  "frame.lean_clear": [],
+  "frame.lean_slight": [],
+  "frame.lean_even": [],
+  "frame.lean_care": [],
+  "frame.lean_few": [],
+  "frame.common": ["share"],
+  "frame.now_period": ["from", "helps", "limits", "neutral", "planet", "to"],
+  "frame.now_quiet": ["from", "planet", "to"],
+  "frame.now_differ": [],
+  "frame.now_unknown": [],
+  "frame.yogas_some": ["count", "total"],
+  "frame.yogas_none": ["total"],
+  "frame.yogas_open": ["count", "total"],
+  "frame.how_we_count": [],
+  "frame.told_elsewhere": [],
+  "frame.yogas_checked": ["total"],
+  "frame.quiet_periods": ["planets"],
+  "frame.not_money": [],
+  "frame.not_work": [],
+  "frame.not_home": [],
+  "frame.not_chapters": ["chapters"],
+  "frame.how_made": ["date", "version"],
+  "frame.term_points": [],
+  "frame.term_d9": [],
+  "frame.range": ["from", "to"],
+} as const satisfies Readonly<Record<string, readonly TextBlank[]>>;
+export type ReportFrameKey = keyof typeof REPORT_FRAMES;
+export const REPORT_FRAME_KEYS = Object.keys(REPORT_FRAMES) as readonly ReportFrameKey[];
+/** All of them or none: a summary without its method would mislead. */
+export const REPORT_TEXT_KEYS: readonly string[] = [...REPORT_FRAME_KEYS, "words.report"];
+const blanksOfFrame = (key: string): readonly TextBlank[] =>
+  Object.hasOwn(REPORT_FRAMES, key) ? REPORT_FRAMES[key as ReportFrameKey] : [];
+
 /** Without these an order waits. */
 export const NEEDED_FRAMES = ["frame.about", "frame.made_by"] as const satisfies FrameKey[];
 
@@ -89,6 +155,46 @@ export const GLOSSARY_KEYS: readonly string[] = [
 /** The houses of the table "your money houses", and their names. Also later, so in a text of its own. */
 export const MONEY_HOUSES = [2, 4, 5, 9, 10, 11, 12] as const;
 export const HOUSE_WORD_KEYS: readonly string[] = MONEY_HOUSES.map((house) => `house.${house}`);
+
+/** Short words of the saved report: names of areas, marks, table heads and works. */
+export const REPORT_WORD_KEYS = [
+  "area.earning",
+  "area.keeping",
+  "area.home",
+  "area.base",
+  "tag.helps",
+  "tag.limits",
+  "tag.neutral",
+  "label.now",
+  "label.combinations",
+  "label.read_more",
+  "label.in_chart",
+  "label.source",
+  "label.sources_differ",
+  "label.money_houses",
+  "label.terms",
+  "label.planet",
+  "label.sign",
+  "label.house",
+  "label.stands_for",
+  "label.lord",
+  "label.lord_in",
+  "label.period",
+  "label.from",
+  "label.to",
+  "label.points",
+  "label.strong",
+  "label.not_strong",
+  "label.combust",
+  "label.not_combust",
+  "label.d9",
+  "work.bphs",
+  "work.brihat_jataka",
+  "work.phaladeepika",
+  "work.yajnavalkya",
+  "word.and",
+] as const;
+export type ReportWordKey = (typeof REPORT_WORD_KEYS)[number];
 
 /** Words with one agreed spelling. The refused forms are often right elsewhere. */
 export const REFUSED_HINDI: readonly (readonly [refused: string, use: string])[] = [
@@ -214,11 +320,18 @@ const houseWords = object({
   words: object(Object.fromEntries(HOUSE_WORD_KEYS.map((key) => [key, safeText(40, 1)]))),
 });
 
+const reportWords = object({
+  ...base,
+  kind: oneOf(["glossary"] as const),
+  words: object(Object.fromEntries(REPORT_WORD_KEYS.map((key) => [key, safeText(40, 1)]))),
+});
+const GLOSSARIES = new Set(["words.names", "words.houses", "words.report"]);
+
 /** A key belongs to one kind of text, so that a remedy can never pass as a statement. */
 export function kindOfKey(key: string): TextKind {
   if (key.startsWith("frame.") || key.startsWith("title.")) return "frame";
   if (key.startsWith("practice.")) return "remedy";
-  return key === "words.names" || key === "words.houses" ? "glossary" : "interpretation";
+  return GLOSSARIES.has(key) ? "glossary" : "interpretation";
 }
 
 export function parseText(key: string, value: unknown, path = "text"): TextDefinition {
@@ -226,20 +339,25 @@ export function parseText(key: string, value: unknown, path = "text"): TextDefin
   const kind = kindOfKey(key);
   if (!isPlainObject(value)) return invalid(path, "expected a plain object");
   if (value.kind !== kind) return invalid(`${path}.kind`, "does not fit the key");
-  const frames: readonly string[] = [...FRAME_KEYS, ...LATER_FRAME_KEYS];
+  const frames: readonly string[] = [...FRAME_KEYS, ...LATER_FRAME_KEYS, ...REPORT_FRAME_KEYS];
   if (kind === "frame" && !frames.includes(key)) {
     return invalid(`${path}.key`, "unknown frame text");
   }
-  const shape = key === "words.houses" ? houseWords : shapes[kind];
+  const shape =
+    key === "words.houses" ? houseWords : key === "words.report" ? reportWords : shapes[kind];
   const parsed = shape(value, path) as TextDefinition;
   if (parsed.kind === "glossary") {
     for (const [word, given] of Object.entries(parsed.words)) {
       checkWording(parsed.language, given, `${path}.words.${word}`);
     }
   } else {
-    // Only a statement has blanks. The release checks that its rule can fill them.
-    const blanks = parsed.kind === "interpretation" ? TEXT_BLANKS : [];
+    // The release checks that the rule of a statement can fill its blanks.
+    const blanks = parsed.kind === "interpretation" ? TEXT_BLANKS : blanksOfFrame(key);
     checkWording(parsed.language, parsed.text, `${path}.text`, blanks);
+    // A number that the sentence leaves out would be missing in the report without a word.
+    if (parsed.kind === "frame" && blanksOf(parsed.text).join() !== [...blanks].sort().join()) {
+      return invalid(`${path}.text`, "a blank is missing");
+    }
     if (parsed.kind === "frame" && key.startsWith("title.") && parsed.text.length > 60) {
       return invalid(`${path}.text`, "too long for a title");
     }

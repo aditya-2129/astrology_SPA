@@ -37,6 +37,9 @@ const EXPECTED = {
     "audit.read",
     "members.read",
     "members.manage",
+    // Since Phase 11, section 8 of its plan.
+    "reviews.read",
+    "reviews.decide",
     ...operations,
   ],
   administrator: [...everyone, ...configuration, ...operations],

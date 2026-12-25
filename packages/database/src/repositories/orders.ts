@@ -23,6 +23,8 @@ export interface OrderRecord {
   readonly productVersionId: string;
   readonly customerId?: string;
   readonly birthProfileId?: string;
+  /** The saved report that counts. Older ones stay, but are never delivered. */
+  readonly currentReportId?: string;
   readonly languageCode: string;
   readonly priceMinor: number;
   readonly currency: string;
@@ -75,6 +77,7 @@ export function rowToOrder(row: Row): OrderRecord {
     productVersionId: String(row.productVersionId),
     ...(typeof row.customerId === "string" ? { customerId: row.customerId } : {}),
     ...(typeof row.birthProfileId === "string" ? { birthProfileId: row.birthProfileId } : {}),
+    ...(typeof row.currentReportId === "string" ? { currentReportId: row.currentReportId } : {}),
     languageCode: String(row.languageCode),
     priceMinor: Number(row.priceMinor),
     currency: String(row.currency),

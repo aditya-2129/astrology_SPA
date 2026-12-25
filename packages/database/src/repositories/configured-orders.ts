@@ -5,11 +5,13 @@ import {
   digestCanonical,
   isAppError,
   rowIdFrom,
+  textsNeededBy,
   type Clock,
   type IdSource,
 } from "@arthaveda/core";
 import type { RowStore } from "../store/port.ts";
-import { DHAN_YOG_CONTENT, contentForNewOrder, type ContentPin } from "./content.ts";
+import { contentForNewOrder, type ContentPin } from "./content.ts";
+import { definitionsForSale, pinsOf, type DefinitionIds } from "./definitions.ts";
 import {
   createConfigurationReader,
   type ConfigurationPins,
@@ -38,6 +40,25 @@ export function contentPinOf(
   return { set, release: release!, checksum };
 }
 
+/**
+ * Everything a new order is bound to besides the settings: the form, the call plan, the report and
+ * its texts. Incomplete, not published or without one needed text: there is nothing to order.
+ */
+export async function reportForNewOrder(store: RowStore, version: DefinitionIds, language: string) {
+  const all = await definitionsForSale(store, version);
+  const report = all.report.definition;
+  if (!report.languages.some((offered) => offered === language)) {
+    throw new AppError("invalid", "The report has no such language", "language_missing");
+  }
+  const content = await contentForNewOrder(
+    store,
+    report.contentSet,
+    language,
+    textsNeededBy(report),
+  );
+  return { form: all.form.definition, definitions: pinsOf(all), content };
+}
+
 export interface ConfiguredOrderInput {
   readonly idempotencyKey: string;
   readonly productId: string;
@@ -50,7 +71,7 @@ export interface ConfiguredOrderInput {
 
 export function createConfiguredOrders(deps: {
   store: RowStore;
-  /** Reads the published rules and texts. The store of a guest cannot. */
+  /** Reads the definitions, rules and texts of a report. The store of a guest cannot. */
   content?: RowStore;
   reader?: ConfigurationReader;
   clock?: Clock;
@@ -106,9 +127,9 @@ export function createConfiguredOrders(deps: {
 
     try {
       const { version, values, pins } = await reader.forNewOrder(input);
-      const content = await contentForNewOrder(
+      const { definitions, content } = await reportForNewOrder(
         deps.content ?? deps.store,
-        DHAN_YOG_CONTENT,
+        version,
         input.languageCode,
       );
       return await orders.createWithJob({
@@ -123,8 +144,9 @@ export function createConfiguredOrders(deps: {
           productVersionId: version.id,
           request: { digest: requestDigest },
           configuration: pins,
-          // The rules and texts it keeps until it is finished. Nothing yet: nothing is published.
-          ...(content ? { content } : {}),
+          // What it keeps until it is finished, whatever is published meanwhile.
+          definitions,
+          content,
         },
         jobKind: "synthetic_report",
         maxAttempts: (values["retry.jobs"] as { maxAttempts: number }).maxAttempts,

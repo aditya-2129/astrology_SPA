@@ -22,12 +22,20 @@ import {
   type CalculationResult,
   type CalculationSummary,
 } from "@arthaveda/astrology";
-import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
+import {
+  createJobsRepository,
+  deliveryJobOp,
+  revisionOf,
+  scopedStore,
+  type NewVersions,
+  type RowStore,
+} from "@arthaveda/database";
+import { composeReport, type Composed } from "./compose.ts";
 import {
   contentFor,
   interpretOrder,
   type InterpretationSummary,
-  type OrderContent,
+  type ReadyContent,
 } from "./interpretation.ts";
 
 export const REPORT_FUNCTION_ID = "report-engine";
@@ -35,8 +43,7 @@ export const REPORT_TIMEOUT_SECONDS = 900;
 export const REPORT_LEASE_SECONDS = 1_080;
 export const BUDGET_MARGIN_SECONDS = 60;
 export const SCHEDULED_RUN_LIMIT = 10;
-export const REPORT_STAGES = ["prepare", "compose", "finalise"] as const;
-/** With a calculation. Without one, jobs run as they did before Phase 07. */
+/** Without keys and a sender nothing can be made, and the job waits at the second stage. */
 export const CALCULATED_STAGES = [
   "prepare",
   "calculate",
@@ -115,17 +122,23 @@ function parseRequest(req: FunctionRequest): { version: 1; action: "drain"; limi
 
 /** What was done already, and the counts of each part if there was one. */
 function readCheckpoint(checkpointJson: string | undefined) {
-  const nothing = { done: new Set<string>(), summary: undefined, told: undefined };
+  const nothing = {
+    done: new Set<string>(),
+    summary: undefined,
+    told: undefined,
+    versions: undefined,
+  };
   if (!checkpointJson) return nothing;
   try {
-    const { completed, calculation, interpretation } = JSON.parse(checkpointJson) as {
+    const { completed, calculation, interpretation, versions } = JSON.parse(checkpointJson) as {
       completed?: unknown;
       calculation?: CalculationSummary;
       interpretation?: InterpretationSummary;
+      versions?: NewVersions;
     };
     if (!Array.isArray(completed)) return nothing;
     const done = new Set(completed.filter((s): s is string => typeof s === "string"));
-    return { done, summary: calculation, told: interpretation };
+    return { done, summary: calculation, told: interpretation, versions };
   } catch {
     return nothing;
   }
@@ -176,10 +189,14 @@ export async function handleReportRequest(
   try {
     const scoped = scopedStore(deps.store, "report_engine");
     const jobs = createJobsRepository({ store: scoped, clock });
+    // The only identity that can save a report, and it can do little else.
+    const reports = createJobsRepository({
+      store: scopedStore(deps.store, "report_writer"),
+      clock,
+    });
     const { calculation } = deps;
     // Before any order is taken: with other data, every old birth would get another hour.
     if (calculation) assertClockData();
-    const stages = calculation ? CALCULATED_STAGES : REPORT_STAGES;
     const outOfTime = () => timeoutMs - (clock.nowMs() - startMs) < marginMs;
     const wakeAt = async (nextActionAt: string, jobId: string) => {
       if (!deps.scheduleRetry) return;
@@ -230,12 +247,15 @@ export async function handleReportRequest(
       const { done } = before;
       let { summary, told } = before;
       let result: CalculationResult | undefined;
+      /** In memory only. A job that is taken up again makes it once more, without a new call. */
+      let made: Extract<Composed, { status: "done" }> | undefined;
       const notes = () =>
         JSON.stringify({
           completed: [...done],
           synthetic: true,
           ...(summary ? { calculation: summary } : {}),
           ...(told ? { interpretation: told } : {}),
+          ...(before.versions ? { versions: before.versions } : {}),
         });
       /** Nothing was paid here, and a person has to look. */
       const holdFor = async (code: string, stage: string) => {
@@ -258,41 +278,51 @@ export async function handleReportRequest(
           code,
         });
       };
+      /** Findings, chapters, checks and sealing in one go. */
+      const make = async (content: ReadyContent): Promise<Composed> => {
+        const { keys } = calculation!;
+        const store = deps.store!;
+        if (!result) {
+          const again = await rebuildResult({ store, keys, clock }, content.order);
+          if (again.status === "hold") return again;
+          result = again.result;
+        }
+        const outcome = interpretOrder(content, result, keys.lookupKey, clock.nowMs());
+        if (outcome.status === "hold") return outcome;
+        told = outcome.summary;
+        const { interpretation } = outcome;
+        const composed = await composeReport(
+          { store, keys, clock },
+          content,
+          current,
+          result,
+          interpretation,
+        );
+        if (composed.status === "done") made = composed;
+        return composed;
+      };
       let yielded = false;
       let ended = false;
       let stopRun = false;
       try {
-        for (const stage of stages) {
+        for (const stage of CALCULATED_STAGES) {
           if (done.has(stage)) continue;
           let interrupted = outOfTime();
-          let content: OrderContent | undefined;
-          if (!interrupted && calculation && (stage === "calculate" || stage === "interpret")) {
-            // Before the first paid call, and once more just before it is used.
-            content = await contentFor(deps.store, current);
-            if (content.status === "hold") {
-              await holdFor(content.code, stage);
-              ended = true;
-              break;
-            }
+          if (!interrupted && stage !== "prepare" && !calculation) {
+            await holdFor("engine_without_keys", stage);
+            ended = true;
+            break;
           }
-          if (!interrupted && stage === "interpret" && content?.status === "ready") {
-            const { keys } = calculation!;
-            if (!result) {
-              const again = await rebuildResult({ store: deps.store, keys, clock }, content.order);
-              if (again.status === "hold") {
-                await holdFor(again.code, stage);
-                ended = true;
-                break;
-              }
-              result = again.result;
-            }
-            const outcome = interpretOrder(content, result, keys.lookupKey);
+          if (!interrupted && stage !== "prepare" && !made) {
+            // Before the first paid call, and once more just before it is used.
+            const content = await contentFor(deps.store, current);
+            const outcome =
+              content.status === "ready" && stage !== "calculate" ? await make(content) : content;
             if (outcome.status === "hold") {
               await holdFor(outcome.code, stage);
               ended = true;
               break;
             }
-            told = outcome.summary;
           }
           if (!interrupted && stage === "calculate" && calculation) {
             const outcome = await runCalculation(
@@ -391,18 +421,15 @@ export async function handleReportRequest(
               leaseSeconds: REPORT_LEASE_SECONDS,
             });
           } else {
-            current = await jobs.finish({
+            const { row, reviewCode } = made!;
+            current = await reports.finishReport({
               job: current,
               leaseOwner,
               stage,
               checkpointJson,
-              nextOrderStatus: "delivery_pending",
-              nextJob: {
-                queue: "delivery",
-                kind: "synthetic_delivery",
-                stage: "authorise",
-                isSynthetic: true,
-              },
+              report: row,
+              ...(reviewCode ? { reviewCode } : {}),
+              deliveryJob: deliveryJobOp(current.orderId, revisionOf(current), clock.nowIso()),
             });
           }
           logger.write({
@@ -417,8 +444,8 @@ export async function handleReportRequest(
             code:
               current.status === "failed"
                 ? (current.lastErrorCode ?? "failed")
-                : stage === "interpret" && !told
-                  ? "content_none"
+                : stage === "finalise" && made?.reviewCode
+                  ? "review"
                   : "ok",
           });
         }
@@ -429,7 +456,8 @@ export async function handleReportRequest(
           continue;
         }
         counts.succeeded += 1;
-        if (deps.wakeDeliveryEngine) {
+        // Nothing is due while a person looks at the report.
+        if (deps.wakeDeliveryEngine && !made?.reviewCode) {
           await deps.wakeDeliveryEngine().catch((wakeErr) => {
             logger.write({
               time: clock.nowIso(),

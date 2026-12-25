@@ -1,4 +1,4 @@
-import { createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
+import { createFieldCipher, createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
 import { DATABASE_ID } from "@arthaveda/database";
 import {
   createAppwriteExecutionClient,
@@ -61,6 +61,14 @@ export async function runDeliveryEngine(context: AppwriteFunctionContext) {
       clock: defaultClock,
       idSource: defaultIdSource,
       logger,
+      ...(env.keys
+        ? {
+            keys: {
+              cipher: createFieldCipher(env.keys.dataKeys),
+              lookupKey: env.keys.lookupKey,
+            },
+          }
+        : {}),
       wakeReportEngine: () =>
         execClient.wake({ functionId: "report-engine", action: "drain", limit: 10 }),
       scheduleRetry: (scheduledAt) =>

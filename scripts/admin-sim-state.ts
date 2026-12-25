@@ -11,12 +11,14 @@ import { ADMIN_TEAM_ID, type AdminMembership } from "@arthaveda/core";
 import {
   DHAN_YOG_CONTENT,
   MemoryRowStore,
+  SYNTHETIC_PRODUCT_VERSION_ID,
   createContentRepository,
   scopedStore,
 } from "@arthaveda/database";
 import { readContentFiles } from "@arthaveda/infrastructure";
 import { SIMULATED_ACCOUNTS } from "@arthaveda/admin/simulated-accounts";
 import { recordSimulatedMember } from "./admin-sim-members.ts";
+import { contentIn, definitionsIn } from "./report-hosted-shared.ts";
 
 const file = resolve(process.argv[2] ?? "dist/admin-sim-state.json");
 if (!file.split(sep).includes("dist")) throw new Error("The state file must be under dist/");
@@ -32,7 +34,34 @@ function mock(command: string, extra: string[] = []) {
   if (run.status !== 0) throw new Error(`Mock ${command} failed: ${run.stdout}`);
   return JSON.parse(run.stdout);
 }
-for (const command of ["apply", "seed", "seed-config"]) mock(command);
+for (const command of ["apply", "seed"]) mock(command);
+
+/** A made-up report with its own published texts, so that the website can take made-up orders. */
+const SET = "sim-dhan-yog";
+{
+  const saved = JSON.parse(readFileSync(file, "utf8"));
+  const store = new MemoryRowStore({ start: saved.rows });
+  const { importer, approveAll, owner, approval } = contentIn(store, SET);
+  await importer.importItems(readContentFiles());
+  await approveAll();
+  await owner.publish(await approval());
+  const pins = await definitionsIn(store, SET);
+  await store.commit([
+    {
+      kind: "update",
+      table: "product_versions",
+      rowId: SYNTHETIC_PRODUCT_VERSION_ID,
+      data: {
+        formDefinitionId: pins.form.id,
+        calculationPlanId: pins.plan.id,
+        reportDefinitionId: pins.report.id,
+      },
+    },
+  ]);
+  writeFileSync(file, JSON.stringify({ ...saved, rows: store.snapshot() }));
+}
+
+mock("seed-config");
 const preview = mock("preview-config");
 mock("publish-config", [
   "--checksum",

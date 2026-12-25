@@ -25,6 +25,8 @@ export interface MemoryRowStoreOptions {
   readonly tables?: readonly TableDefinition[];
   readonly faultPlan?: readonly CommitFault[];
   readonly now?: () => string;
+  /** Rows that are there from the beginning. */
+  readonly start?: MemoryRowStoreSnapshot;
 }
 
 export interface MemoryRowStoreSnapshot {
@@ -178,6 +180,10 @@ export class MemoryRowStore implements RowStore {
   constructor(options: MemoryRowStoreOptions = {}) {
     this.tableMap = new Map((options.tables ?? ALL_TABLES).map((t) => [t.id, t]));
     this.now = options.now ?? (() => new Date().toISOString());
+    this.sequence = options.start?.sequence ?? 0;
+    for (const [table, rows] of Object.entries(options.start?.tables ?? {})) {
+      this.data.set(table, new Map(Object.entries(rows)));
+    }
     for (const f of options.faultPlan ?? []) {
       this.faults.set(f.commitNumber, f);
     }

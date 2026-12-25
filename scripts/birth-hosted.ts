@@ -14,6 +14,7 @@ import { Refusal } from "./admin-hosted-local-server.ts";
 import { CALCULATION_TABLES } from "./astrology-hosted-checks.ts";
 import { PRIVATE_TABLES, runBirthChecks } from "./birth-hosted-checks.ts";
 import { outcomeOf } from "./checkout-hosted-checks.ts";
+import { readContentFiles } from "@arthaveda/infrastructure";
 import { openHostedSession, reportFailure } from "./hosted-session.ts";
 
 const DIST = resolve(import.meta.dirname, "../dist");
@@ -55,6 +56,7 @@ async function main(): Promise<void> {
   try {
     report = await runBirthChecks({
       rows,
+      content: readContentFiles(),
       outsider: clients.anonymous,
       onRow: (row) => appendFileSync(ROWS, `${JSON.stringify(row)}\n`),
     });

@@ -6,7 +6,6 @@ import {
   defaultClock,
   isStoreError,
   resolveFailureOutcome,
-  rowIdFrom,
   canTransitionOrder,
   valuesEqualAsInstant,
   type Clock,
@@ -492,16 +491,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     stage: string;
     checkpointJson?: string;
     nextOrderStatus?: OrderStatus;
-    nextJob?: {
-      queue: JobQueue;
-      kind: JobKind;
-      stage: string;
-      maxAttempts?: number;
-      isSynthetic: boolean;
-    };
   }): Promise<JobRecord> {
     if (input.job.status !== "leased" || input.job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for finish");
+    }
+    if (input.job.queue === "report") {
+      throw new AppError("invalid", "A report job ends only with its report");
     }
     if (input.job.pendingOperation !== undefined) {
       throw new AppError("invalid", "Cannot finish job while an operation is pending");
@@ -545,30 +540,88 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       { kind: "update", table: "jobs", rowId: input.job.$id, data },
     ];
 
-    if (input.nextJob) {
-      const nextJobKey = `${input.job.orderId}:${input.nextJob.kind}:1`;
-      const nextJobId = rowIdFrom("job_", nextJobKey);
-      ops.push({
-        kind: "create",
-        table: "jobs",
-        rowId: nextJobId,
-        data: {
-          jobKey: nextJobKey,
-          orderId: input.job.orderId,
-          queue: input.nextJob.queue,
-          kind: input.nextJob.kind,
-          status: "queued",
-          stage: input.nextJob.stage,
-          attempt: 0,
-          maxAttempts: input.nextJob.maxAttempts ?? 5,
-          nextActionAt: nowIso,
-          isSynthetic: input.nextJob.isSynthetic,
-          rev: 0,
-        },
-      });
-    }
-
     return commitJobCas(input.job, ops, data);
+  }
+
+  /**
+   * The only way a report job succeeds: the report, the order, the job and, for a report that may
+   * go out, its delivery are saved in one transaction. If a part fails, nothing is saved.
+   */
+  async function finishReport(input: {
+    job: JobRecord;
+    leaseOwner: string;
+    stage: string;
+    checkpointJson: string;
+    report: { readonly rowId: string; readonly data: RowData };
+    /** Why a person has to look first. Without it the delivery begins. */
+    reviewCode?: string;
+    deliveryJob: RowOperation;
+  }): Promise<JobRecord> {
+    const { job, report, reviewCode } = input;
+    if (job.status !== "leased" || job.leaseOwner !== input.leaseOwner) {
+      throw new AppError("lease_lost", "Caller does not hold lease for the report");
+    }
+    if (job.queue !== "report" || job.pendingOperation !== undefined) {
+      throw new AppError("invalid", "This job cannot save a report now");
+    }
+    const nowIso = clock.nowIso();
+    const orderRow = await store.get("orders", job.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    if (!order || CLOSED_ORDER_STATUSES.has(order.status)) {
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        stage: input.stage,
+        lastErrorCode: !order ? "order_missing" : "order_closed",
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
+      return commitJobCas(
+        job,
+        [revCas(job), { kind: "update", table: "jobs", rowId: job.$id, data }],
+        data,
+      );
+    }
+    const { data: row } = report;
+    if (row.orderId !== order.$id || row.birthProfileId !== order.birthProfileId) {
+      throw new AppError("invalid", "The report belongs to other details", "birth_replaced");
+    }
+    if ((row.status === "approved") !== (reviewCode === undefined)) {
+      throw new AppError("invalid", "The state of the report does not fit");
+    }
+    const status: OrderStatus = reviewCode === undefined ? "delivery_pending" : "review_hold";
+    assertOrderTransition(order.status, status);
+    const data = {
+      status: "succeeded" as const,
+      leaseOwner: null,
+      stage: input.stage,
+      checkpointJson: input.checkpointJson,
+      finishedAt: nowIso,
+    };
+    return commitJobCas(
+      job,
+      [
+        revCas(job),
+        {
+          kind: "increment",
+          table: "orders",
+          rowId: order.$id,
+          column: "rev",
+          by: 1,
+          max: order.rev + 1,
+        },
+        {
+          kind: "update",
+          table: "orders",
+          rowId: order.$id,
+          data: { status, currentReportId: report.rowId, failureCode: reviewCode ?? null },
+        },
+        { kind: "create", table: "reports", rowId: report.rowId, data: row },
+        { kind: "update", table: "jobs", rowId: job.$id, data },
+        ...(reviewCode === undefined ? [input.deliveryJob] : []),
+      ],
+      data,
+    );
   }
 
   async function retry(input: {
@@ -877,6 +930,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     checkpoint,
     yieldForBudget,
     finish,
+    finishReport,
     retry,
     hold,
     beginOperation,

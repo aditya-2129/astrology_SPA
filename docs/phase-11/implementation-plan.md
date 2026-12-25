@@ -2,7 +2,7 @@
 
 Written 25 December 2026, on the basis of commit `29ce507`.
 
-**Status: waiting for the owner's approval. Nothing is built.** A complete sample in English and Hindi exists as a page on the owner's computer (`dist/phase-11-sample-report.html`, not in Git).
+**Status: approved by the owner on 25 December 2026, with all nine recommendations and up to 20 free AI requests.** What is built and proven stands in the roadmap and the verification notes. A complete sample in English and Hindi exists as a page on the owner's computer (`dist/phase-11-sample-report.html`, not in Git).
 
 **One approval covers:** building this on the computer with made-up births and simulated answers, the Appwrite development steps in [section 16](#16-appwrite-steps), up to 20 free Groq requests in [section 17](#17-free-ai-requests), and the merge once GitHub's checks pass and the security review has no open high or medium finding.
 

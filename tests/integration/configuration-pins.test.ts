@@ -5,6 +5,7 @@ import {
   SYNTHETIC_PRODUCT_VERSION_ID,
   type ConfigurationPins,
   StoreError,
+  type Row,
   type RowStore,
 } from "@arthaveda/database";
 import {
@@ -15,10 +16,11 @@ import {
   publish,
   repositories,
   reviewed,
+  settingRows,
 } from "./config-fixture.ts";
 
 async function ordered() {
-  const context = await fixture();
+  const context = await fixture({ forSale: true });
   const { order } = await context.orders.create(orderInput());
   const { configuration: pins } = JSON.parse(order.snapshotJson) as {
     configuration: ConfigurationPins;
@@ -128,7 +130,7 @@ describe("historical source pins", () => {
   });
 
   it("resolves orders made under a rollback or a retirement activation", async () => {
-    const { repo, orders, store } = await fixture();
+    const { repo, orders, store } = await fixture({ forSale: true });
     const change = await reviewed(repo, "site.notice", "newer", { isPublic: true });
     await publish(repo, { include: [change.id] });
     await rollbackTo(repo, 1);
@@ -195,9 +197,8 @@ type StoredRelease = Record<"sources" | "products" | "productVersions", Entry[]>
 
 /** Rewrites the stored release and its recorded checksum, as a matched pair. */
 async function rewriteRelease(store: RowStore, change: (content: StoredRelease) => void) {
-  const rows = await store.list("settings", { limit: 100 });
-  const part = rows.find((r) => r.settingKey === "config.release")!;
-  const activation = rows.find((r) => r.settingKey === "config.activation")!;
+  const [part] = (await settingRows(store, "config.release")) as [Row];
+  const [activation] = (await settingRows(store, "config.activation")) as [Row];
   const content = JSON.parse(String(part.valueJson));
   change(content);
   const json = canonicalJson(content);
@@ -246,7 +247,7 @@ describe("metadata is enforced wherever a release is used", () => {
     ],
     ["version reference", "products", SYNTHETIC_PRODUCT_ID, { publishedVersionId: "missing" }],
   ])("will not publish a catalogue with a bad %s", async (_name, table, rowId, data) => {
-    const { store, repo } = await fixture();
+    const { store, repo } = await fixture({ forSale: true });
     await store.commit([{ kind: "update", table, rowId, data: data as never }]);
     const writes = store.writeCount;
     const change = { include: [] };
@@ -257,8 +258,8 @@ describe("metadata is enforced wherever a release is used", () => {
 
 /** Overwrites the activation record of a release, keeping the row checksum consistent. */
 async function rewriteActivation(store: RowStore, activation: number, data: Entry, raw = false) {
-  const row = (await store.list("settings", { limit: 100 })).find(
-    (r) => r.settingKey === "config.activation" && r.version === activation,
+  const row = (await settingRows(store, "config.activation")).find(
+    (r) => r.version === activation,
   )!;
   const json = canonicalJson({ ...(JSON.parse(String(row.valueJson)) as object), ...data });
   await store.commit([
@@ -289,9 +290,7 @@ describe("release and activation records", () => {
 
   it.each(["not-json", "null"])("reports the activation text %s as corruption", async (json) => {
     const { store, order } = await ordered();
-    const row = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "config.activation",
-    )!;
+    const row = (await settingRows(store, "config.activation"))[0]!;
     await store.commit([
       {
         kind: "update",
@@ -306,9 +305,7 @@ describe("release and activation records", () => {
 
   it("reports unreadable release bytes as corruption", async () => {
     const { store, order } = await ordered();
-    const part = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "config.release",
-    )!;
+    const part = (await settingRows(store, "config.release"))[0]!;
     await store.commit([
       { kind: "update", table: "settings", rowId: part.$id, data: { valueJson: "not-json" } },
     ]);
@@ -317,7 +314,7 @@ describe("release and activation records", () => {
   });
 
   it("refuses to roll back through an activation that records another checksum", async () => {
-    const { repo, store } = await fixture();
+    const { repo, store } = await fixture({ forSale: true });
     await rollbackTo(repo, 1);
     await rewriteActivation(store, 2, { releaseChecksum: "0".repeat(64) });
     await expect(repo.previewRollback(2)).rejects.toMatchObject(corrupt);
@@ -330,7 +327,7 @@ describe("release and activation records", () => {
     ["an extra provider field", (c) => ((c.providers as Entry[])[0]!.apiKey = "x")],
     ["an unknown section", (c) => (c.extra = [])],
   ])("refuses a release with %s", async (_name, damage) => {
-    const { store } = await fixture();
+    const { store } = await fixture({ forSale: true });
     await rewriteRelease(store, (c) => damage(c as StoredRelease & Entry));
     await expect(repositories(store).reader.current()).rejects.toMatchObject({
       detailCode: "config_invalid",
@@ -344,7 +341,7 @@ describe("release and activation records", () => {
     ["product_versions", SYNTHETIC_PRODUCT_VERSION_ID, { priceMinor: "0" }],
     ["product_versions", SYNTHETIC_PRODUCT_VERSION_ID, { currency: ["INR"] }],
   ])("does not silently drop a wrongly typed column in %s", async (table, rowId, data) => {
-    const { repo, store } = await fixture();
+    const { repo, store } = await fixture({ forSale: true });
     // The memory store enforces column types, so the damage is applied on the way out.
     const damaged: RowStore = {
       get: (t, id) => store.get(t, id),
@@ -361,7 +358,7 @@ describe("release and activation records", () => {
   });
 
   it("refuses a shadowed global source in place of the product override", async () => {
-    const { repo, reader, orders } = await fixture();
+    const { repo, reader, orders } = await fixture({ forSale: true });
     const override = await reviewed(
       repo,
       "retry.jobs",
@@ -386,7 +383,7 @@ describe("release and activation records", () => {
   });
 
   it("recovers a committed control write when a cleared column is read back as absent", async () => {
-    const { store } = await fixture({ publishSeed: false });
+    const { store } = await fixture({ forSale: true, publishSeed: false });
     const sparse: RowStore = {
       async get(table, id) {
         const row = await store.get(table, id);

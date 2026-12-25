@@ -196,7 +196,7 @@ const counts = (store: MemoryRowStore) => {
 
 describe("one transaction", () => {
   it("saves the order and everything about it together (F-02)", async () => {
-    const { store } = await fixture();
+    const { store } = await fixture({ forSale: true });
     const before = store.snapshot();
     const phases: CommitFault["phase"][] = [
       "before",
@@ -212,6 +212,7 @@ describe("one transaction", () => {
       faulty.loadSnapshot(before);
       const orders = createConfiguredOrders({
         store: scopedStore(faulty, "guest_checkout"),
+        content: scopedStore(faulty, "content_reader"),
         clock: createFixedClock(NOW),
       });
       if (phase === "before") {
@@ -237,7 +238,7 @@ describe("one transaction", () => {
   });
 
   it("saves nothing when one related row is refused", async () => {
-    const { store, orders } = await fixture();
+    const { store, orders } = await fixture({ forSale: true });
     const broken = {
       ...guestOrder,
       related: {

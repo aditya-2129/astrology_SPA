@@ -6,6 +6,7 @@ import {
   type BirthPlace,
   type BirthTown,
   type ClockChoice,
+  type DefinitionPins,
   type TimeMargin,
   type TimePrecision,
 } from "@arthaveda/core";
@@ -120,8 +121,12 @@ export function buildSyntheticBirthOrderInput(
   keys: PersonalKeys,
   idempotencyKey: string,
   birth: MadeUpBirth,
-  /** The release of rules and texts, as a real order would keep it. */
-  more: { readonly content?: ContentPin; readonly languageCode?: string } = {},
+  /** The release and the definitions, as a real order would keep them. */
+  more: {
+    readonly content?: ContentPin;
+    readonly definitions?: DefinitionPins;
+    readonly languageCode?: string;
+  } = {},
 ): CreateOrderWithJobInput {
   const { birthDate, birthTime, marginMinutes, clock, town } = birth;
   const found = placeAt(town, {
@@ -132,11 +137,12 @@ export function buildSyntheticBirthOrderInput(
   });
   if (found.kind !== "found") throw new Error("This made-up time needs a choice");
   const { customerId, birthProfileId } = guestRowIds(idempotencyKey);
-  const { content, languageCode = "en" } = more;
+  const { content, definitions, languageCode = "en" } = more;
+  const pins = { ...(content ? { content } : {}), ...(definitions ? { definitions } : {}) };
   const plain = buildSyntheticOrderInput(idempotencyKey);
   return buildSyntheticOrderInput(idempotencyKey, {
     languageCode,
-    ...(content ? { snapshot: { ...plain.snapshot, content } } : {}),
+    snapshot: { ...plain.snapshot, ...pins },
     related: {
       customerId,
       birthProfileId,

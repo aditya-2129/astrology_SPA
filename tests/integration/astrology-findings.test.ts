@@ -47,6 +47,7 @@ async function done(birth: MadeUpBirth) {
   if (outcome.status !== "done") throw new Error(JSON.stringify(outcome));
   if (settled.kind !== "ready") throw new Error(settled.code);
   const input: ResultInput = {
+    plan: DHAN_YOG_PLAN,
     ...settled,
     answers: outcome.answers,
     mode: "simulated",
@@ -86,20 +87,31 @@ const madeUp = (b: (typeof reference.births)[number]): MadeUpBirth => ({
   },
 });
 
+/** What this plan never buys, apart from what is missing for another reason. */
+const split = (omitted: Readonly<Record<string, string>>) => {
+  const all = Object.entries(omitted);
+  return {
+    bought: Object.fromEntries(all.filter(([, reason]) => reason !== "not_bought")),
+    unbought: all.filter(([, reason]) => reason === "not_bought").map(([id]) => id.split(".")[0]),
+  };
+};
+
 describe("one common format (N)", () => {
   it.each(reference.births)("holds every part for $id, $place", async (birth) => {
     const { result, sender } = await done(madeUp(birth));
     const subLists = sender.requests.filter((r) => r.startsWith("sub_vdasha")).length;
     expect(() => mustBeComplete(result, expectedFindings(subLists))).not.toThrow();
     expect(result.time).toEqual({ precision: "exact", marginMinutes: 0, offsetConfirmed: true });
-    expect(result.omitted).toEqual({
+    const { bought, unbought } = split(result.omitted);
+    expect(new Set(unbought)).toEqual(new Set(["d2", "d4", "d10", "strength"]));
+    expect(bought).toEqual({
       annual_charts: "not_supported",
       doshas: "not_supported",
       remedies: "not_supported",
       transits: "not_verified",
     });
     // Each planet stands in one house of each chart, and the house names it.
-    for (const chart of ["d1", "d2", "d4", "d9", "d10"]) {
+    for (const chart of ["d1", "d9"]) {
       const houses = Array.from({ length: 12 }, (_, at) =>
         value<{ planets: string[]; sign: string }>(result, `${chart}.house.${at + 1}`),
       );
@@ -130,7 +142,7 @@ describe("one common format (N)", () => {
       (checked[source.checked] ??= new Set()).add(id.split(".").slice(0, 2).join("."));
     }
     expect([...checked.provider_only!]).toEqual(["d1.combust"]);
-    expect([...checked.consistent!]).toEqual(["strength.planet", "strength.house"]);
+    expect([...checked.consistent!]).toEqual(["strength.planet"]);
     expect(checked.recalculated).toContain("points.sign");
   });
 
@@ -180,7 +192,7 @@ describe("never more certain than it is", () => {
         const sure = found.filter(([id, f]) => /^strength/.test(id) && f.certainty === "certain");
         expect(sure).toEqual([]);
       }
-      for (const chart of ["d1", "d2", "d4", "d9", "d10"]) {
+      for (const chart of ["d1", "d9"]) {
         for (let house = 1; house <= 12; house += 1) {
           const found = result.findings[`${chart}.house.${house}`]!;
           const { planets } = found.value as { planets: string[] };
@@ -239,15 +251,16 @@ describe("a rough time (M)", () => {
   it("leaves out the strengths, buys nothing for them and names every reason", async () => {
     const { result, sender } = await done(rough(5));
     for (const path of ["shadbala", "bhavabala"]) expect(sender.requests).not.toContain(path);
-    expect(sender.requests.length).toBeLessThanOrEqual(11);
+    expect(sender.requests.length).toBeLessThanOrEqual(8);
     expect(result.time).toEqual({
       precision: "approximate",
       marginMinutes: 5,
       offsetConfirmed: false,
     });
-    for (const id of ["strength.planet.sun", "strength.house.7", "panchang.yoga"]) {
+    for (const id of ["strength.planet.sun", "panchang.yoga"]) {
       expect(result.omitted[id]).toBe("needs_exact_time");
     }
+    expect(result.omitted["strength.house.7"]).toBe("not_bought");
     expect(result.findings["d1.ascendant"]!.certainty).toBe("certain");
     const certainties = new Set(Object.values(result.findings).map((x) => x.certainty));
     expect(certainties).not.toContain("near_border");

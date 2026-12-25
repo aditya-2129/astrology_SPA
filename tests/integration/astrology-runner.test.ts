@@ -36,6 +36,7 @@ import {
   astrologyFixture,
   type AstrologyFixture,
 } from "./astrology-fixture.ts";
+import { PUBLISHED } from "./published-fixture.ts";
 
 /** None of these may appear outside the encrypted answers. */
 const PRIVATE = ["1987", "04:47", "21.17", "72.83", '"hour"', "latitude", "Madeup Town"];
@@ -43,14 +44,17 @@ const PRIVATE = ["1987", "04:47", "21.17", "72.83", '"hour"', "latitude", "Madeu
 type Calculation = NonNullable<ReportHandlerDeps["calculation"]>;
 
 function world(options: { faults?: CommitFault[]; now?: string } = {}) {
-  const f = astrologyFixture(options);
+  const f = astrologyFixture({ ...options, start: PUBLISHED.start });
   const logs: string[] = [];
   let orders = 0;
   let runs = 0;
   const order = async (birth: MadeUpBirth = BIRTH) => {
     orders += 1;
     const key = `syn-runner-key-${String(orders).padStart(5, "0")}`;
-    return f.orders.createWithJob(buildSyntheticBirthOrderInput(f.keys, key, birth));
+    const { pin: content, definitions } = PUBLISHED;
+    return f.orders.createWithJob(
+      buildSyntheticBirthOrderInput(f.keys, key, birth, { content, definitions: definitions.pins }),
+    );
   };
   const run = async (
     sender: Calculation["sender"],
@@ -121,18 +125,23 @@ function expectSound(w: World, sender: SimulatedSender) {
 }
 
 describe("a report with calculations", () => {
-  it("asks 12 or 13 questions once, saves the answers and continues", async () => {
+  it("asks 8 or 9 questions once, saves the answers and the report, and continues", async () => {
     const w = world();
     const { order, jobId } = await w.order();
     const sender = createSimulatedSender();
     expect(await w.run(sender)).toMatchObject({ claimed: 1, succeeded: 1, held: 0 });
-    expect(sender.requests.length).toBeGreaterThanOrEqual(12);
-    expect(sender.requests.length).toBeLessThanOrEqual(13);
+    expect(sender.requests.length).toBeGreaterThanOrEqual(8);
+    expect(sender.requests.length).toBeLessThanOrEqual(9);
     expect(sender.requests[0]).toBe("birth_details");
     expect(most(sender)).toBe(1);
     expect(total(w)).toBe(sender.requests.length * 100_000);
     expect(w.rows("calculation_cache")).toHaveLength(sender.requests.length);
-    expect((await w.orders.getById(order.$id))!.status).toBe("delivery_pending");
+    // More than three statements of this birth stand near a border, so a person looks first.
+    expect(await w.orders.getById(order.$id)).toMatchObject({
+      status: "review_hold",
+      failureCode: "many_on_border",
+      currentReportId: w.rows("reports")[0]!.$id,
+    });
     expect(JSON.parse((await w.job(jobId)).checkpointJson!).completed).toEqual([
       "prepare",
       "calculate",
@@ -144,7 +153,7 @@ describe("a report with calculations", () => {
     for (const line of w.logs) {
       for (const key of Object.keys(JSON.parse(line))) expect(ALLOWED_LOG_KEYS).toContain(key);
     }
-    // The free plan counts writes: about 150 for a report.
+    // The free plan counts writes: about 110 for a report.
     expect(w.store.writeCount).toBeLessThan(170);
   });
 
@@ -200,15 +209,17 @@ describe("a report with calculations", () => {
     expect(second.summary).toEqual(first.summary);
   });
 
-  it("leaves jobs without a calculation as they were", async () => {
+  it("makes nothing without its keys, and a person sees it", async () => {
     const w = world();
-    await w.order();
+    const { jobId } = await w.order();
     const response = await handleReportRequest(
       { method: "POST", body: "" },
       { store: w.store, clock: w.clock, logger: createLogger(() => undefined) },
     );
-    expect(response.body.counts.succeeded).toBe(1);
+    expect(response.body.counts).toMatchObject({ succeeded: 0, held: 1 });
+    expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "engine_without_keys" });
     expect(w.rows("provider_usage")).toEqual([]);
+    expect(w.rows("reports")).toEqual([]);
   });
 
   it("never lets a live sender work in the product", async () => {
@@ -344,7 +355,7 @@ describe("many settings", () => {
     const sender = createSimulatedSender();
     expect(await w.run(sender)).toMatchObject({ succeeded: 1 });
     expect(total(w)).toBe((sender.requests.length + 1) * 100_000);
-    expect((await w.orders.getById(order.$id))!.status).toBe("delivery_pending");
+    expect((await w.orders.getById(order.$id))!.currentReportId).toBeDefined();
   });
 
   it("more than anyone could make go to a person, and the order does not fail", async () => {
@@ -390,21 +401,15 @@ describe("answers that belong to somebody else", () => {
       return other.send({ ...request, body }, new AbortController().signal);
     });
   };
-  it.each([
-    "astro_details",
-    "planets",
-    "horo_chart/D2",
-    "horo_chart/D4",
-    "horo_chart/D9",
-    "horo_chart/D10",
-    "bhavabala",
-    "major_vdasha",
-  ])("%s: is refused, and the report does not finish", async (path) => {
-    const w = world();
-    const { jobId } = await w.order();
-    expect(await w.run(swapped((p) => p === path))).toMatchObject({ held: 1, succeeded: 0 });
-    expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "answer_invalid" });
-  });
+  it.each(["astro_details", "planets", "horo_chart/D9", "major_vdasha"])(
+    "%s: is refused, and the report does not finish",
+    async (path) => {
+      const w = world();
+      const { jobId } = await w.order();
+      expect(await w.run(swapped((p) => p === path))).toMatchObject({ held: 1, succeeded: 0 });
+      expect(await w.job(jobId)).toMatchObject({ lastErrorCode: "answer_invalid" });
+    },
+  );
 
   it.each([
     ["the next day", { day: 24, hour: 5 }],
@@ -552,7 +557,10 @@ describe("nothing is sent", () => {
 
   it("for an order without any details", async () => {
     const w = world();
-    const { jobId } = await w.orders.createWithJob(buildSyntheticOrderInput());
+    const plain = buildSyntheticOrderInput();
+    const { pin: content, definitions } = PUBLISHED;
+    const snapshot = { ...plain.snapshot, content, definitions: definitions.pins };
+    const { jobId } = await w.orders.createWithJob({ ...plain, snapshot });
     await w.run(createSimulatedSender());
     expect((await w.job(jobId)).lastErrorCode).toBe("details_missing");
   });
@@ -566,20 +574,29 @@ describe("nothing is sent", () => {
       expect((await expectNothing(w, {}, "operation_disabled")).status).toBe("review_hold");
     }
     const w = world();
-    await setting(w, "calculation_plans", {
-      defKey: "dhan_yog",
-      maxCostMicros: 1,
-      status: "retired",
-    });
+    // The owner retires the plan that this order names.
+    const [plan] = w.rows("calculation_plans");
+    await w.store.commit([
+      {
+        kind: "update",
+        table: "calculation_plans",
+        rowId: plan!.$id,
+        data: { status: "retired" },
+      },
+    ]);
     await expectNothing(w, {}, "operation_disabled");
   });
 
   it("when a raised price or a lowered plan no longer fits the report", async () => {
     const dear = world();
-    await setting(dear, "astrology_endpoints", { ...endpoint, costMicros: 2_000_000 });
+    await setting(dear, "astrology_endpoints", { ...endpoint, costMicros: 2_500_000 });
     expect((await expectNothing(dear, {}, "budget_exhausted")).status).toBe("review_hold");
     const small = world();
-    await setting(small, "calculation_plans", { defKey: "dhan_yog", maxCostMicros: 1_200_000 });
+    await setting(small, "calculation_plans", {
+      defKey: "dhan_yog",
+      version: 2,
+      maxCostMicros: 700_000,
+    });
     expect((await expectNothing(small, {}, "budget_exhausted")).status).toBe("review_hold");
   });
 
@@ -592,13 +609,13 @@ describe("nothing is sent", () => {
 
   it("when the rest of the day is too small for a whole report, until the next Indian day", async () => {
     const w = world();
-    const limits = { dayMicros: 2_000_000 };
+    const limits = { dayMicros: 1_300_000 };
     await w.order();
     await w.order();
     const sender = createSimulatedSender();
     expect(await w.run(sender, { limits })).toMatchObject({ succeeded: 1, retried: 1 });
     const paid = sender.requests.length;
-    expect(paid).toBeLessThanOrEqual(13);
+    expect(paid).toBeLessThanOrEqual(9);
     expect(w.rows("jobs").find((j) => j.status === "retry_wait")).toMatchObject({
       lastErrorCode: "budget_exhausted",
       nextActionAt: "2026-12-24T18:30:00.000Z",
@@ -606,7 +623,7 @@ describe("nothing is sent", () => {
     });
     w.clock.advanceSeconds(6.5 * 60 * 60);
     expect(await w.run(sender, { limits })).toMatchObject({ succeeded: 1 });
-    expect(sender.requests.length).toBeGreaterThanOrEqual(paid + 12);
+    expect(sender.requests.length).toBeGreaterThanOrEqual(paid + 8);
   });
 
   it("for an order whose details are due to be deleted", async () => {
@@ -660,13 +677,13 @@ describe("two workers and interrupted runs", () => {
     const w = world();
     await w.order();
     const inner = createSimulatedSender();
-    // Each answer takes 90 seconds of the run's 15 minutes.
+    // Each answer takes 150 seconds of the run's 15 minutes.
     const slowly = aroundSimulated(inner, async (_, answer) => {
-      w.clock.advanceSeconds(90);
+      w.clock.advanceSeconds(150);
       return answer();
     });
     expect(await w.run(slowly)).toMatchObject({ succeeded: 0 });
-    expect(inner.requests.length).toBeLessThan(12);
+    expect(inner.requests.length).toBeLessThan(8);
     w.clock.advanceSeconds(1);
     expect(await w.run(slowly)).toMatchObject({ succeeded: 1 });
     expect(most(inner)).toBe(1);
@@ -678,10 +695,10 @@ describe("two workers and interrupted runs", () => {
     await w.order();
     await w.order();
     const sender = createSimulatedSender({ delayMs: 1 });
-    const limits = { dayMicros: 1_300_000 };
+    const limits = { dayMicros: 900_000 };
     await Promise.all([w.run(sender, { limits }), w.run(sender, { limits })]);
-    expect(total(w)).toBeLessThanOrEqual(1_300_000);
-    expect(sender.requests.length).toBeLessThanOrEqual(13);
+    expect(total(w)).toBeLessThanOrEqual(900_000);
+    expect(sender.requests.length).toBeLessThanOrEqual(9);
     expectSound(w, sender);
   });
 
@@ -705,7 +722,7 @@ describe("two workers and interrupted runs", () => {
       await w.run(createSimulatedSender(), {}, { store });
       return commits;
     })();
-    expect(steps).toBeGreaterThan(25);
+    expect(steps).toBeGreaterThan(20);
     let finished = 0;
     let held = 0;
     for (const phase of ["before", "during_unapplied", "after_applied"] as const) {
@@ -772,7 +789,7 @@ describe("two workers and interrupted runs", () => {
   }, 60_000);
 
   it("a worker that disappears at any request leaves the job to a person", async () => {
-    for (let number = 1; number <= 12; number += 1) {
+    for (let number = 1; number <= 8; number += 1) {
       const w = world();
       const { jobId } = await w.order();
       let gone = false;

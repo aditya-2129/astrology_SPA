@@ -13,7 +13,7 @@ const ENV = {
 };
 
 describe("enqueue and status commands", () => {
-  it("creates due jobs that both engines finish, and reports only those", async () => {
+  it("creates due jobs that the engine takes, and reports only those", async () => {
     const admin = new MemoryAdminStore();
     const rows = new MemoryRowStore();
     const deps = {
@@ -42,12 +42,19 @@ describe("enqueue and status commands", () => {
     expect(enqueued.exitCode).toBe(0);
     expect(enqueued.output.created).toHaveLength(3);
 
+    // They have no birth and no definitions. Without keys nothing is made, and nothing is paid.
     const req = { body: JSON.stringify({ version: 1, action: "drain", limit: 3 }) };
     await handleReportRequest(req, { store: rows });
-    await handleDeliveryRequest(req, { store: rows });
+    expect((await handleDeliveryRequest(req, { store: rows })).body.counts.claimed).toBe(0);
 
     const jobs = (await run("status")).output.jobs as Record<string, unknown>[];
-    expect(jobs).toHaveLength(6);
-    expect(jobs.every((j) => j.status === "succeeded" && j.orderStatus === "completed")).toBe(true);
+    expect(jobs).toHaveLength(3);
+    for (const job of jobs) {
+      expect(job).toMatchObject({
+        status: "review_hold",
+        orderStatus: "review_hold",
+        lastErrorCode: "engine_without_keys",
+      });
+    }
   });
 });

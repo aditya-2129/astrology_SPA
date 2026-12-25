@@ -22,7 +22,14 @@ export type ServiceIdentity =
   | "content_import"
   | "content_admin"
   | "content_reader"
-  | "content_impact";
+  | "content_impact"
+  | "definition_reader"
+  | "definition_import"
+  | "definition_admin"
+  | "report_writer"
+  | "report_reader"
+  | "report_check"
+  | "report_review";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -79,6 +86,9 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "service_providers",
       "products",
       "product_versions",
+      "form_definitions",
+      "calculation_plans",
+      "report_definitions",
       "audit_logs",
     ],
     write: ["settings", "feature_flags", "languages", "service_providers", "audit_logs"],
@@ -122,7 +132,16 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // A guest removing access or deleting the details of one order they can open.
   guest_privacy: {
-    read: ["orders", "jobs", "customers", "birth_profiles", "access_tokens", "calculation_cache"],
+    read: [
+      "orders",
+      "jobs",
+      "customers",
+      "birth_profiles",
+      "access_tokens",
+      "calculation_cache",
+      "reports",
+      "report_reviews",
+    ],
     write: [
       "orders",
       "jobs",
@@ -131,12 +150,19 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "consents",
       "access_tokens",
       "calculation_cache",
+      "reports",
+      "report_reviews",
       "audit_logs",
     ],
     createOnly: ["consents"],
-    changeOnly: ["calculation_cache"],
+    changeOnly: ["calculation_cache", "reports", "report_reviews"],
     byIdOnly: ["orders", "jobs", "customers", "birth_profiles"],
-    listBy: { access_tokens: "tokenHash", calculation_cache: "scopeId" },
+    listBy: {
+      access_tokens: "tokenHash",
+      calculation_cache: "scopeId",
+      reports: "orderId",
+      report_reviews: "reportId",
+    },
   },
   // The clean-up. It finds rows by date and empties them.
   retention: {
@@ -151,6 +177,8 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "account_orders",
       "calculation_cache",
       "provider_usage",
+      "reports",
+      "report_reviews",
       "audit_logs",
     ],
     write: [
@@ -164,9 +192,11 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "account_orders",
       "calculation_cache",
       "provider_usage",
+      "reports",
+      "report_reviews",
       "audit_logs",
     ],
-    changeOnly: ["calculation_cache", "provider_usage"],
+    changeOnly: ["calculation_cache", "provider_usage", "reports", "report_reviews"],
     byIdOnly: ["provider_usage"],
   },
   // Meta's calls. It can only mark a sign-in that already exists.
@@ -232,12 +262,13 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     write: [],
     byIdOnly: ["birth_profiles"],
   },
-  // A person correcting the birth details of one waiting order. It never sees a customer.
+  // A person correcting the birth details of one open order. It never sees a customer. A report
+  // made from the old details is replaced, but its words are not read.
   birth_correction: {
-    read: ["orders", "jobs", "birth_profiles", "calculation_cache"],
-    write: ["orders", "jobs", "birth_profiles", "calculation_cache", "audit_logs"],
-    changeOnly: ["orders", "jobs", "calculation_cache"],
-    byIdOnly: ["orders", "jobs", "birth_profiles"],
+    read: ["orders", "jobs", "birth_profiles", "calculation_cache", "reports"],
+    write: ["orders", "jobs", "birth_profiles", "calculation_cache", "reports", "audit_logs"],
+    changeOnly: ["orders", "calculation_cache", "reports"],
+    byIdOnly: ["orders", "jobs", "birth_profiles", "reports"],
     listBy: { calculation_cache: "scopeId" },
   },
   // Adds versions of rules and texts, as a draft or as checked by AI. It can never approve.
@@ -252,9 +283,17 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     write: ["interpretation_rules", "knowledge_library", "settings", "audit_logs"],
     changeOnly: ["interpretation_rules", "knowledge_library"],
   },
-  // The engine reading a release and what was withdrawn.
+  // What a report is made of: a release, what was withdrawn, and the definitions of a product.
+  // The engine and the order form read it. No person and no order is in these tables.
   content_reader: {
-    read: ["interpretation_rules", "knowledge_library", "settings"],
+    read: [
+      "interpretation_rules",
+      "knowledge_library",
+      "settings",
+      "form_definitions",
+      "calculation_plans",
+      "report_definitions",
+    ],
     write: [],
   },
   // Counting the orders that wait with a rule or text. Only the number leaves the repository.
@@ -262,6 +301,52 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     read: ["orders"],
     write: [],
     listBy: { orders: "status" },
+  },
+  // The form, the call plan and the chapters of a product. No person and no order is in them.
+  definition_reader: {
+    read: ["form_definitions", "calculation_plans", "report_definitions"],
+    write: [],
+  },
+  // Adds versions that wait for a person. It can never publish.
+  definition_import: {
+    read: ["form_definitions", "calculation_plans", "report_definitions"],
+    write: ["form_definitions", "calculation_plans", "report_definitions"],
+    createOnly: ["form_definitions", "calculation_plans", "report_definitions"],
+  },
+  // A person publishing or retiring a version. It can never change what the version says.
+  definition_admin: {
+    read: ["form_definitions", "calculation_plans", "report_definitions"],
+    write: ["form_definitions", "calculation_plans", "report_definitions", "audit_logs"],
+    changeOnly: ["form_definitions", "calculation_plans", "report_definitions"],
+  },
+  // The engine saving one finished report with its order and job. It never opens an older one.
+  report_writer: {
+    read: ["orders", "jobs"],
+    write: ["orders", "jobs", "reports"],
+    createOnly: ["reports"],
+    changeOnly: ["orders"],
+    byIdOnly: ["orders", "jobs"],
+  },
+  // One report of one order that the caller already opened. Nothing can be searched.
+  report_reader: {
+    read: ["reports"],
+    write: [],
+    byIdOnly: ["reports"],
+  },
+  // The last look before delivery, at the report an order points to.
+  report_check: {
+    read: ["orders", "reports"],
+    write: [],
+    byIdOnly: ["orders", "reports"],
+  },
+  // The owner reading a report and deciding about it. No customer and no birth detail.
+  report_review: {
+    read: ["orders", "jobs", "reports", "report_reviews"],
+    write: ["orders", "jobs", "reports", "report_reviews", "audit_logs"],
+    createOnly: ["report_reviews"],
+    changeOnly: ["orders", "reports"],
+    byIdOnly: ["jobs"],
+    listBy: { orders: "status", reports: "orderId", report_reviews: "reportId" },
   },
 };
 
@@ -300,6 +385,24 @@ function mayWriteContent(identity: ServiceIdentity, op: RowOperation): boolean {
     op.kind === "update" &&
     DECIDED.includes(op.data.status) &&
     Object.keys(op.data).every((field) => DECISION_FIELDS.includes(field))
+  );
+}
+
+const DEFINITION_TABLES: readonly TableId[] = [
+  "form_definitions",
+  "calculation_plans",
+  "report_definitions",
+];
+/** A version of a definition is added while it waits, and later only its status changes. */
+function mayWriteDefinition(identity: ServiceIdentity, op: RowOperation): boolean {
+  if (op.kind === "create") return op.data.status === "in_review";
+  if (op.kind === "increment") return op.column === "rev";
+  const fields = ["status", "publishedAt", "publishedBy"];
+  return (
+    identity === "definition_admin" &&
+    op.kind === "update" &&
+    (op.data.status === "published" || op.data.status === "retired") &&
+    Object.keys(op.data).every((field) => fields.includes(field))
   );
 }
 
@@ -387,6 +490,9 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
           refuse("change this row");
         }
         if (CONTENT_TABLES.includes(op.table) && !mayWriteContent(identity, op)) {
+          refuse(`write this into "${op.table}"`);
+        }
+        if (DEFINITION_TABLES.includes(op.table) && !mayWriteDefinition(identity, op)) {
           refuse(`write this into "${op.table}"`);
         }
       }

@@ -14,6 +14,7 @@ import {
   seedSyntheticFixtures,
 } from "@arthaveda/infrastructure";
 import { actorId, fixture, nextKey, publish, repositories, reviewed } from "./config-fixture.ts";
+import { publishedDefinitions } from "./published-fixture.ts";
 
 const notice = async (reader: ReturnType<typeof repositories>["reader"]) =>
   (await reader.publicView()).settings["site.notice"];
@@ -283,6 +284,7 @@ describe("configuration workflows", () => {
 
 describe("size bounds and pagination", () => {
   async function addVersions(store: MemoryRowStore, count: number) {
+    const { ids } = await publishedDefinitions(store);
     const template = (await store.get("product_versions", "syn-version-dhan-yog-v1"))!;
     const { $id, $sequence, $createdAt, $updatedAt, ...data } = template;
     void [$id, $sequence, $createdAt, $updatedAt];
@@ -292,7 +294,7 @@ describe("size bounds and pagination", () => {
           kind: "create" as const,
           table: "product_versions" as const,
           rowId: `bulk-version-${start + i}`,
-          data: { ...data, version: start + i + 2 },
+          data: { ...data, ...ids, version: start + i + 2 },
         })),
       );
     }

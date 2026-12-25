@@ -6,7 +6,7 @@ import {
   validateConfigurationSeed,
   type ConfigurationSeed,
 } from "@arthaveda/infrastructure";
-import { actorId, fixture, reviewed } from "./config-fixture.ts";
+import { actorId, fixture, reviewed, settingRows } from "./config-fixture.ts";
 
 describe("configuration seed", () => {
   it("validates the content file: English first, mock or disabled providers only", () => {
@@ -144,9 +144,7 @@ describe("configuration seed preflight", () => {
 
   it("reads and verifies existing revisions before writing anything", async () => {
     const { store } = await fixture({ publishSeed: false });
-    const row = (await store.list("settings", { limit: 100 })).find(
-      (r) => r.settingKey === "privacy.policy",
-    )!;
+    const row = (await settingRows(store, "privacy.policy"))[0]!;
     await store.commit([
       { kind: "update", table: "settings", rowId: row.$id, data: { checksum: "0".repeat(64) } },
     ]);

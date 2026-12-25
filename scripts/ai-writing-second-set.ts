@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { digest } from "@arthaveda/core";
+import { REPORT_TEXT_KEYS, digest } from "@arthaveda/core";
 import {
   createPrompts,
   readFindings,
@@ -34,11 +34,13 @@ const json = (file: string): unknown =>
 
 export function readSecondSet() {
   const workshop = readWorkshop();
+  // The texts of Phase 11 came later and have their own list.
+  const newKeys = workshop.newKeys.filter((key) => !REPORT_TEXT_KEYS.includes(key));
   const planted = json("second-set-planted.json") as PlantedFile;
   // Groups of texts that were corrected and are read once more. Only ever added to.
   const again = json("second-set-again.json") as readonly (readonly string[])[];
   const prompts = createPrompts(workshop.library, workshop.files, planted.mistakes);
-  return { ...workshop, planted, again, prompts };
+  return { ...workshop, newKeys, planted, again, prompts };
 }
 
 export type SecondSet = ReturnType<typeof readSecondSet>;

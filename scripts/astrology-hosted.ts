@@ -10,6 +10,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readContentFiles } from "@arthaveda/infrastructure";
 import { Refusal } from "./admin-hosted-local-server.ts";
 import {
   CALCULATION_TABLES,
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
   try {
     report = await runCalculationChecks({
       rows,
+      content: readContentFiles(),
       outsider: clients.anonymous,
       onRow: (row) => appendFileSync(ROWS, `${JSON.stringify(row)}\n`),
     });

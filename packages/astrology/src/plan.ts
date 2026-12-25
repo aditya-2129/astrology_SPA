@@ -24,18 +24,15 @@ export const DHAN_YOG_PLAN = Object.freeze({
   key: "dhan_yog",
   // 2: a rough birth time leaves calls out, and the towns and time offsets are our own.
   // 3: a period that may touch the coming years counts, not only one whose middle date does.
-  version: 3,
+  // 4: D2, D4, D10 and the strength of houses are not bought, because no rule or table uses them.
+  version: 4,
   slots: Object.freeze([
     // First, because it shows for one call whether our input and the Ayanamsha are understood.
     one("birth_details"),
     one("astro_details"),
     one("planets"),
-    one("horo_chart_d2"),
-    one("horo_chart_d4"),
     one("horo_chart_d9"),
-    one("horo_chart_d10"),
     one("shadbala"),
-    one("bhavabala"),
     one("sarvashtak"),
     one("major_vdasha"),
     { slot: "sub_vdasha.1", operation: "sub_vdasha", periodIndex: 0 },
@@ -48,9 +45,20 @@ export interface CallPlan {
   readonly slots: readonly PlanSlot[];
 }
 
+/** Every plan that an order can be bound to. One that was published is never changed. */
+const CALL_PLANS: readonly CallPlan[] = [DHAN_YOG_PLAN];
+
+/** Null: this code does not know the plan, so nothing may be bought for it. */
+export const callPlan = (key: string, version: number): CallPlan | null =>
+  CALL_PLANS.find((plan) => plan.key === key && plan.version === version) ?? null;
+
 /** Nothing is bought that would have to be left out. An exact time gets the whole plan. */
-export function planFor(window: BirthWindow, isExact: boolean): CallPlan {
-  if (isExact) return DHAN_YOG_PLAN;
+export function planFor(
+  window: BirthWindow,
+  isExact: boolean,
+  plan: CallPlan = DHAN_YOG_PLAN,
+): CallPlan {
+  if (isExact) return plan;
   const isUseful = ({ operation }: PlanSlot) => {
     switch (operation) {
       case "shadbala":
@@ -66,7 +74,7 @@ export function planFor(window: BirthWindow, isExact: boolean): CallPlan {
         return true;
     }
   };
-  return { ...DHAN_YOG_PLAN, slots: DHAN_YOG_PLAN.slots.filter(isUseful) };
+  return { ...plan, slots: plan.slots.filter(isUseful) };
 }
 
 function outlookEnd(fromIso: string): number {

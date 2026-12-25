@@ -32,6 +32,8 @@ import {
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
+  definitionPinsOf,
+  definitionsFor,
   readBirthOf,
   scopedStore,
   type BudgetFull,
@@ -52,10 +54,13 @@ import { AstrologyError, isAstrologyError, type CallErrorCode } from "./errors.t
 import { mustFit } from "./fit.ts";
 import { type DashaPeriod, type OperationInput } from "./input.ts";
 import {
+  DHAN_YOG_PLAN,
+  callPlan,
   estimatePlan,
   outlookIsCovered,
   outlookPeriods,
   planFor,
+  type CallPlan,
   type Estimate,
   type PlanSlot,
 } from "./plan.ts";
@@ -197,6 +202,27 @@ async function allRows(
   }
 }
 
+/**
+ * The call plan an order was placed with. An order from before the definitions takes the present
+ * one. A plan that is changed, missing or unknown to this code holds the order before any call.
+ */
+async function planOfOrder(
+  store: RowStore,
+  order: OrderRecord,
+): Promise<{ readonly plan: CallPlan } | { readonly code: string }> {
+  try {
+    const pins = definitionPinsOf(order);
+    if (!pins) return { plan: DHAN_YOG_PLAN };
+    const loaded = await definitionsFor(scopedStore(store, "definition_reader"), pins);
+    const { plan, planVersion } = loaded.plan.definition;
+    const known = callPlan(plan, planVersion);
+    return known ? { plan: known } : { code: "plan_unknown" };
+  } catch (error) {
+    if (!isAppError(error) || (error.code !== "invalid" && error.code !== "not_found")) throw error;
+    return { code: error.detailCode ?? "definition_corrupt" };
+  }
+}
+
 /** The birth details of an order, ready to calculate with, or the code of what is wrong. */
 async function openOrder(
   deps: Pick<CalculationDeps, "store" | "keys">,
@@ -224,6 +250,7 @@ function workOf(
   order: OrderRecord,
   { birth, window, isExact, offsetConfirmed }: ReadyBirth,
   mode: CallMode,
+  whole: CallPlan,
 ) {
   const answers = new Map<string, SavedAnswer>();
   const answerOf = <T>(slot: string) => answers.get(slot)?.value as T;
@@ -246,7 +273,7 @@ function workOf(
       language: "en",
       mode,
     });
-  const plan = planFor(window, isExact);
+  const plan = planFor(window, isExact, whole);
   /** Takes over what was saved. The slots that still have no answer are returned. */
   const takeSaved = (find: (match: string) => SavedAnswer | null): readonly PlanSlot[] => {
     for (const slot of plan.slots) {
@@ -267,7 +294,7 @@ function workOf(
     const at = birthMs(birth);
     const main = answerOf<readonly DashaPeriod[] | undefined>("major_vdasha");
     const coversOutlook = !main || outlookIsCovered(main, order.placedAt);
-    const about = { window, isExact, offsetConfirmed, coversOutlook };
+    const about = { plan: whole, window, isExact, offsetConfirmed, coversOutlook };
     return buildResult({ answers, ...about, mode, birthMs: at });
   };
   return { plan, answers, answerOf, comingPeriods, questionFor, matchOf, takeSaved, finish };
@@ -288,9 +315,11 @@ export async function rebuildResult(
   const clock = deps.clock ?? defaultClock;
   const ready = await openOrder(deps, order, clock.nowMs());
   if (ready.kind === "hold") return { status: "hold", code: ready.code };
+  const planned = await planOfOrder(deps.store, order);
+  if ("code" in planned) return { status: "hold", code: planned.code };
   // No other kind of answer exists in this phase.
   const mode = "simulated";
-  const work = workOf(order, ready, mode);
+  const work = workOf(order, ready, mode, planned.plan);
   const calls = createProviderCallsRepository({
     store: scopedStore(deps.store, "calculation"),
     clock,
@@ -371,7 +400,9 @@ async function calculate(
   const ready = await openOrder(deps, order, clock.nowMs());
   if (ready.kind === "hold") return hold(ready.code, "validation");
   const { birth } = ready;
-  const work = workOf(order, ready, mode);
+  const planned = await planOfOrder(deps.store, order);
+  if ("code" in planned) return hold(planned.code, "validation");
+  const work = workOf(order, ready, mode, planned.plan);
   const { plan, answers, answerOf, questionFor, matchOf } = work;
 
   // Everything that can be refused without money.

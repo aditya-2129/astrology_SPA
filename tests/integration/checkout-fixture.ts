@@ -48,7 +48,7 @@ export async function checkoutFixture(
     wrap?: (store: MemoryRowStore) => RowStore;
   } = {},
 ) {
-  const base = await fixture(options.store ?? {});
+  const base = await fixture({ forSale: true, ...options.store });
   const clock = createFixedClock(NOW);
   const logs: string[] = [];
   const keys = {

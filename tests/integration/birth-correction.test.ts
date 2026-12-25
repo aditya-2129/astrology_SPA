@@ -13,16 +13,20 @@ import {
 import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
 import { BIRTH, NOW, TOWN, astrologyFixture } from "./astrology-fixture.ts";
 import { Shopper, checkoutFixture } from "./checkout-fixture.ts";
+import { PUBLISHED } from "./published-fixture.ts";
 import { buildSyntheticBirthOrderInput, type MadeUpBirth } from "@arthaveda/database";
 
 function world() {
-  const f = astrologyFixture();
+  const f = astrologyFixture({ start: PUBLISHED.start });
   let runs = 0;
   let orders = 0;
   const logs: string[] = [];
   const order = (birth: MadeUpBirth = BIRTH) =>
     f.orders.createWithJob(
-      buildSyntheticBirthOrderInput(f.keys, `syn-correct-key-${String((orders += 1))}`, birth),
+      buildSyntheticBirthOrderInput(f.keys, `syn-correct-key-${String((orders += 1))}`, birth, {
+        content: PUBLISHED.pin,
+        definitions: PUBLISHED.definitions.pins,
+      }),
     );
   const run = async (sender: SimulatedSender, store: RowStore = f.store) => {
     runs += 1;
@@ -91,7 +95,7 @@ describe("correcting birth details (C)", () => {
     });
     expect(await w.run(first)).toMatchObject({ retried: 1 });
     const saved = w.rows("calculation_cache");
-    expect(saved.length).toBeGreaterThan(8);
+    expect(saved.length).toBeGreaterThan(4);
     await w.correct(order.$id, { birthTime: "14:20" });
     expect(await w.job(jobId)).toMatchObject({ status: "retry_wait", attempt: 0 });
     for (const row of w.rows("calculation_cache")) {
@@ -100,7 +104,7 @@ describe("correcting birth details (C)", () => {
     const second = createSimulatedSender();
     expect(await w.run(second)).toMatchObject({ succeeded: 1 });
     // Everything is asked again, and the money of both runs counts for the order.
-    expect(second.requests.length).toBeGreaterThanOrEqual(12);
+    expect(second.requests.length).toBeGreaterThanOrEqual(8);
     expect(second.requests).toContain("birth_details");
   });
 
@@ -117,7 +121,7 @@ describe("correcting birth details (C)", () => {
       paid += 1;
       await w.correct(order.$id, { birthTime });
     }
-    expect(paid).toBe(2);
+    expect(paid).toBe(3);
     expect(sender.requests.length * 100_000).toBeLessThanOrEqual(3_000_000);
     expect(await w.job(jobId)).toMatchObject({ status: "review_hold" });
   });
@@ -185,6 +189,10 @@ describe("correcting birth details (C)", () => {
     );
     await w.correct(order.$id, { birthTime: "05:10" });
     expect(await w.run(createSimulatedSender())).toMatchObject({ succeeded: 1 });
+    // Its report exists, and is not delivered yet. After the delivery nothing can be corrected.
+    await w.store.commit([
+      { kind: "update", table: "orders", rowId: order.$id, data: { status: "completed" } },
+    ]);
     expect(await refused(w.correct(order.$id, { birthTime: "06:10" }))).toBe("too_late");
 
     const late = await w.order();
@@ -218,7 +226,7 @@ describe("at the same moment (W)", () => {
     expect(await refused(w.correct(order.$id, { birthTime: "05:10" }, store))).toBe("stale");
     expect(w.rows("birth_profiles")).toHaveLength(1);
     expect(w.rows("birth_profiles")[0]!.erasedAt ?? null).toBeNull();
-    expect(w.orderRow(order.$id).status).toBe("delivery_pending");
+    expect(w.orderRow(order.$id).currentReportId).toBe(w.rows("reports")[0]!.$id);
   });
 
   it("two corrections: one is saved", async () => {

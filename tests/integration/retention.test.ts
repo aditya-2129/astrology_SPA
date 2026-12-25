@@ -38,7 +38,7 @@ const run = (f: CheckoutFixture, apply = true, store: RowStore = f.store) =>
     { apply, requestId: "cli_test" },
   );
 
-const NOTHING = { closed: 0, erased: 0, unlinked: 0, answers: 0, waiting: 0 };
+const NOTHING = { closed: 0, erased: 0, unlinked: 0, answers: 0, reports: 0, waiting: 0 };
 
 /** Every personal value or digest an order saved, taken before deletion. */
 function personalValues(f: CheckoutFixture): string[] {

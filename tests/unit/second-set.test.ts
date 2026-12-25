@@ -18,9 +18,11 @@ import {
   type ContentRelease,
   type RuleDefinition,
 } from "@arthaveda/core";
-import { interpret, type Interpretation } from "@arthaveda/interpretation";
+import type { Interpretation } from "@arthaveda/core";
+import { interpret } from "@arthaveda/interpretation";
 import { describe, expect, it } from "vitest";
 import {
+  ORDERED,
   OUTLOOK,
   PIN,
   firstRelease,
@@ -51,6 +53,7 @@ const read = (
     withdrawn: new Set(),
     language,
     outlook: OUTLOOK,
+    ...ORDERED,
   });
   if (outcome.status !== "done") throw new Error(outcome.code);
   return outcome.interpretation;
@@ -138,6 +141,7 @@ describe("results that cancel each other, when nothing else is said there", () =
         withdrawn: new Set(),
         language: "en",
         outlook: OUTLOOK,
+        ...ORDERED,
       });
       if (outcome.status !== "done") continue;
       const { leftOut, chapters } = outcome.interpretation;
@@ -196,12 +200,55 @@ describe("shorter periods", () => {
     expect(outlookOf(withSub("moon", 5))).toEqual(["sub.easy"]);
     expect(outlookOf(withSub("moon", 8))).toEqual(["sub.patience"]);
   });
-  it("name both planets and the months", () => {
-    const [said] = withSub("moon", 2).chapters.find((c) => c.key === "outlook")!.statements;
-    expect(said!.text.text).toMatch(
-      /^From about February 2028 to July 2029: the shorter period of the Moon inside the main period of Jupiter\./,
+  it("name the planet and the months in the heading, and nothing in the sentence", () => {
+    const { statements, groups } = withSub("moon", 2).chapters.find((c) => c.key === "outlook")!;
+    expect(groups).toMatchObject([
+      {
+        statements: ["sub.second"],
+        periods: [{ planet: "The Moon", range: { text: "about February 2028 to July 2029" } }],
+      },
+    ]);
+    expect(statements[0]!.text.text).not.toMatch(/[{}]|20\d\d/);
+  });
+  it("say a sentence once, below all its periods, and name the quiet ones", () => {
+    const subs = [
+      sub("moon", "2027-02-10", "2028-01-10"),
+      sub("mars", "2028-01-10", "2029-03-10"),
+      sub("venus", "2029-03-10", "2030-02-10"),
+    ];
+    const chart = chartOf(
+      0,
+      { jupiter: 1, moon: 2, mars: 2, venus: 3 },
+      { periods: [main, ...subs] },
     );
-    expect(said!.text.text).not.toMatch(/[{}]/);
+    const outlook = read(chart).chapters.find((c) => c.key === "outlook")!;
+    expect(outlook.statements.map((s) => s.id)).toEqual(["sub.second"]);
+    expect(outlook.groups.map((g) => g.periods.map((p) => p.planet))).toEqual([
+      ["The Moon", "Mars"],
+    ]);
+    // Its evidence is everything that any of its periods used, each thing once.
+    const found = outlook.statements[0]!.evidence.map((e) => e.finding);
+    expect(found).toEqual(expect.arrayContaining(["dasha.sub.1.2", "dasha.sub.1.3"]));
+    expect(new Set(found).size).toBe(found.length);
+    expect(outlook.after.map((t) => t.key)).toEqual(["frame.quiet_periods"]);
+    expect(outlook.after[0]!.text).toContain("Venus");
+    expect(outlook.after[0]!.text).not.toMatch(/Mars|Moon/);
+  });
+  it("keep the months in the sentence when the text itself names them", () => {
+    const dated = structuredClone(release) as ContentRelease;
+    for (const text of dated.texts) {
+      if (text.key !== "sub.second") continue;
+      const { definition } = text;
+      Object.assign(definition, {
+        text: `${(definition as { text: string }).text} {from} {to} {planet} {main}`,
+      });
+    }
+    const chart = chartOf(0, { jupiter: 1, moon: 2 }, { periods: [main, sub("moon")] });
+    const { statements, groups } = read(chart, { content: dated }).chapters.find(
+      (c) => c.key === "outlook",
+    )!;
+    expect(statements[0]!.text.text).toMatch(/February 2028 July 2029 the Moon Jupiter$/);
+    expect(groups).toEqual([{ periods: [], statements: [statements[0]!.id] }]);
   });
   it("are never called easy between natural enemies, but patience is still said", () => {
     expect(outlookOf(withSub("venus", 2))).toEqual([]);
@@ -226,7 +273,8 @@ describe("shorter periods", () => {
       sub("moon", `2028-01-${String(at + 1).padStart(2, "0")}`, "2029-07-10"),
     );
     const long = read(chartOf(0, { jupiter: 1, moon: 2 }, { periods: [main, ...many] }));
-    expect(outlookOf(long)).toHaveLength(20);
+    expect(outlookOf(long)).toHaveLength(1);
+    expect(long.chapters.find((c) => c.key === "outlook")!.groups[0]!.periods).toHaveLength(20);
     expect(reasonOf(long, "sub.second")).toBe("unknown");
     expect(mostSteps((readContent("rules.json")["sub.second"] as RuleDefinition).when)).toBe(22);
   });
@@ -321,19 +369,24 @@ describe("a report with the second set", () => {
       for (const made of charts) {
         // The shortest main period lasts six years, so no more than two touch these five.
         const chart = { ...made, periods: made.periods!.slice(3, 5) };
-        for (const { key, statements } of read(chart, { language }).chapters) {
+        for (const { key, statements, groups } of read(chart, { language }).chapters) {
           // The calendar is a list on purpose. The combinations are texts of the first set.
           if (key === "outlook" || key === "wealth_combinations") continue;
-          const starts = statements.map((s) => s.text.text.split(" ").slice(0, 4).join(" "));
-          for (const start of starts) {
-            expect(starts.filter((s) => s === start).length, `${key} ${start}`).toBeLessThan(3);
+          // Below different headings the same words may come again.
+          const parts = groups.length > 0 ? groups.map((g) => g.statements) : [null];
+          for (const ids of parts) {
+            const own = statements.filter((s) => !ids || ids.includes(s.id));
+            const starts = own.map((s) => s.text.text.split(" ").slice(0, 4).join(" "));
+            for (const start of starts) {
+              expect(starts.filter((s) => s === start).length, `${key} ${start}`).toBeLessThan(3);
+            }
           }
         }
       }
     }
   });
 
-  it("still reads an older release, which only says less", () => {
+  it("still reads an older release, but makes no report of the present form from it", () => {
     const first = new Set(Object.values(readContent("../writing/first-set.json")) as string[]);
     const older = parseContentRelease({
       ...release,
@@ -343,22 +396,17 @@ describe("a report with the second set", () => {
     expect(older.texts.some((t) => (LATER_FRAME_KEYS as readonly string[]).includes(t.key))).toBe(
       false,
     );
-    let said = 0;
-    for (const chart of charts) {
-      const outcome = interpret({
-        result: resultOf(chart),
-        content: older,
-        pin: PIN,
-        withdrawn: new Set(),
-        language: "en",
-        outlook: OUTLOOK,
-      });
-      if (outcome.status !== "done") continue;
-      said += 1;
-      expect(keysOf(outcome.interpretation).every((key) => first.has(key))).toBe(true);
-      expect(outcome.interpretation.chapters.flatMap((c) => c.houses)).toEqual([]);
-    }
-    expect(said).toBeGreaterThan(100);
+    // It has no sentences for the summary, so an order that needs them waits.
+    const outcome = interpret({
+      result: resultOf(charts[0]!),
+      content: older,
+      pin: PIN,
+      withdrawn: new Set(),
+      language: "en",
+      outlook: OUTLOOK,
+      ...ORDERED,
+    });
+    expect(outcome).toEqual({ status: "hold", code: "content_missing" });
   });
 });
 

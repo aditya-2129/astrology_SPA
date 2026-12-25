@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- stubs mimic untyped server responses */
 // Written by the reviewer. Do not weaken or delete these cases. See docs/phase-02/corrections-01.md.
 import { expect, it } from "vitest";
-import { createFixedClock, createSeededIdSource } from "@arthaveda/core";
+import { StoreError, createFixedClock, createSeededIdSource } from "@arthaveda/core";
 import {
   MemoryAdminStore,
   MemoryRowStore,
@@ -10,6 +10,7 @@ import {
   createOrdersRepository,
   createUsageRepository,
   type AdminPort,
+  type RowStore,
 } from "@arthaveda/database";
 import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
 import { toStagedOperation } from "../../packages/database/src/appwrite/rows.ts";
@@ -21,6 +22,7 @@ import {
 } from "../../infrastructure/appwrite/src/generate.ts";
 import { buildPlan } from "../../infrastructure/appwrite/src/plan.ts";
 import { seedSyntheticFixtures } from "../../infrastructure/appwrite/src/seed.ts";
+import { CLEAR_BIRTH, reportWorld } from "./report-fixture.ts";
 const NOW = "2026-12-23T12:00:00.000Z";
 function setup(fault: any[] = []) {
   const clock = createFixedClock(NOW);
@@ -171,14 +173,23 @@ it("R-5 budget yields do not use up attempts", async () => {
   }
 });
 it("R-6 applied-but-unknown finish is recognised as success", async () => {
-  // commits: 1 create, 2 claim, 3 prepare, 4 compose, 5 finish
-  const { clock, store, orders } = setup([{ commitNumber: 5, phase: "after_applied" }]);
-  await orders.createWithJob(buildSyntheticOrderInput("syn-key-ffffffffffffffff"));
-  const r = await handleReportRequest(
-    { method: "POST", body: "" },
-    { store, clock, idSource: createSeededIdSource("h"), logger: { write() {} } },
-  );
-  expect(r).toMatchObject({ status: 200, body: { counts: { succeeded: 1 } } });
+  // The commit that saves the report also ends the job. Its answer is lost here.
+  const { store, order, run, orderNow } = await reportWorld();
+  const { order: placed } = await order(CLEAR_BIRTH);
+  let lost = 0;
+  const finishing: RowStore = {
+    get: store.get.bind(store),
+    list: store.list.bind(store),
+    commit: async (operations) => {
+      await store.commit(operations);
+      if (!operations.some((op) => op.kind === "create" && op.table === "reports")) return;
+      lost += 1;
+      throw new StoreError("unknown_outcome", "madeup");
+    },
+  };
+  expect(await run(undefined, { store: finishing })).toMatchObject({ succeeded: 1 });
+  expect(lost).toBe(1);
+  expect((await orderNow(placed.$id)).status).toBe("delivery_pending");
 });
 it("R-7 handler accepts Appwrite request shape (parsed JSON body, bodyText)", async () => {
   const body = { version: 1, action: "drain", limit: 1 };

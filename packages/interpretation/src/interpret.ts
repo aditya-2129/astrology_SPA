@@ -1,29 +1,30 @@
 /**
- * From findings and one content release to the statements of a report, each with its full trail.
- * It never calculates and never writes. See docs/phase-09/implementation-plan.md sections 5, 6, 13.
+ * From findings, one content release and the definition of the report to its chapters, each
+ * statement with its full trail. It never calculates and never writes.
+ * See docs/phase-09/implementation-plan.md sections 5, 6, 13 and docs/phase-11 sections 4 and 9.
  */
-import type {
-  CalculationResult,
-  Certainty,
-  FindingSource,
-  FindingValue,
-} from "@arthaveda/astrology";
+import { mayTouch, type CalculationResult } from "@arthaveda/astrology";
 import {
-  AppError,
-  MONEY_HOUSES,
   OPENED_CHAPTERS,
-  REPORT_CHAPTERS,
+  SUMMARY_VERSION,
+  blanksOf,
   blockedIn,
+  commonShare,
   contentProblem,
   contentRef,
-  kindOfKey,
+  countAreas,
+  countPeriod,
+  headlineOf,
+  isRuleOf,
+  leanOf,
   opposedMatters,
   periodOf,
   placesOf,
   RULE_LIMITS,
   subPeriodOf,
+  textsNeededBy,
+  textsOf,
   undeclaredOpposites,
-  type ClassicalSource,
   type ContentLanguage,
   type ContentPlanet,
   type ContentRelease,
@@ -32,134 +33,53 @@ import {
   type ReleasedRule,
   type ReleasedText,
   type ReportChapter,
-  type TextDefinition,
-  type Topic,
+  type ReportDefinition,
+  type ReportFrameKey,
+  type Chapter,
+  type Counted,
+  type Evidence,
+  type Interpretation,
+  type LeftOut,
+  type LeftOutReason,
+  type PeriodGroup,
+  type PeriodRow,
+  type ReleasePin,
+  type Statement,
+  type Summary,
+  type TextRef,
 } from "@arthaveda/core";
-import { SIGNS, SIGN_LORDS, mayTouch, type Sign } from "@arthaveda/astrology";
+import { chartRows, factOf, houseRows } from "./chart.ts";
 import { ChartReader, type Steps } from "./evaluate.ts";
+import { createWords, isNear, type When } from "./words.ts";
 
-/** 3: periods at the edge of the five years count when they may touch them. */
-export const INTERPRETATION_VERSION = 3;
+/**
+ * 3: periods at the edge of the five years count when they may touch them.
+ * 4: the chapters come from the definition, periods have headings, and the summary counts.
+ */
+export const INTERPRETATION_VERSION = 4;
 export const MAX_STATEMENTS = 8;
-const MAX_SUMMARY = 5;
-
-export interface ContentPin {
-  /** The number and checksum of the release that the order was placed with. */
-  readonly release: number;
-  readonly checksum: string;
-}
 
 export interface InterpretInput {
   readonly result: CalculationResult;
   readonly content: ContentRelease;
-  readonly pin: ContentPin;
+  readonly pin: ReleasePin;
+  /** Which chapters the product has, and how its summary counts. */
+  readonly report: ReportDefinition;
   /** `contentRef` of every withdrawn version, read just before. */
   readonly withdrawn: ReadonlySet<string>;
   readonly language: string;
   /** The five years after the order, as days. The result does not know them. */
   readonly outlook: { readonly from: string; readonly until: string };
-}
-
-export interface TextRef {
-  readonly key: string;
-  readonly language: ContentLanguage;
-  readonly version: number;
-  readonly checksum: string;
-  readonly text: string;
-}
-
-export interface Evidence {
-  readonly finding: string;
-  readonly value: FindingValue;
-  readonly certainty: Certainty;
-  readonly source: FindingSource;
-}
-
-export interface Statement {
-  readonly id: string;
-  readonly chapter: ReportChapter;
-  readonly certainty: "certain" | "border";
-  readonly topic: Topic;
-  readonly stance: "helps" | "limits" | "neutral";
-  readonly rule: { readonly key: string; readonly version: number; readonly checksum: string };
-  readonly text: TextRef;
-  /** Only for something on a border. */
-  readonly note: TextRef | null;
-  readonly sources: readonly ClassicalSource[];
-  readonly sourcesDiffer: boolean;
-  readonly release: ContentPin;
-  readonly evidence: readonly Evidence[];
-}
-
-export type LeftOutReason =
-  | "no"
-  | "unknown"
-  | "border"
-  | "replaced"
-  /** Two verses about one planet say opposite things and are void, BPHS 24.146. */
-  | "cancelled"
-  | "withdrawn"
-  | "limit";
-export interface LeftOut {
-  readonly rule: string;
-  readonly version: number;
-  readonly reason: LeftOutReason;
-  /** The findings that were missing. */
-  readonly missing: readonly string[];
-}
-
-export interface ChartRow {
-  readonly finding: string;
-  readonly label: string;
-  readonly sign: string;
-  readonly house: number | null;
-  readonly isOnBorder: boolean;
-}
-/** One of the houses that speak of money: facts of the chart, no meaning. */
-export interface HouseRow {
-  readonly house: number;
-  readonly name: string;
-  readonly sign: string;
-  readonly lord: string;
-  readonly standsIn: number;
-  readonly isOnBorder: boolean;
-}
-export interface PeriodRow {
-  readonly finding: string;
-  readonly planet: string;
-  readonly period: string;
-  /** Months, never days: the earliest and the latest it can be. */
-  readonly from: readonly [string, string];
-  readonly to: readonly [string, string];
-}
-
-export interface Chapter {
-  readonly key: ReportChapter;
-  readonly title: TextRef;
-  readonly state: "shown" | "shortened" | "left_out";
-  readonly reason: "nothing_to_say" | "not_checked" | "cancelled" | null;
-  readonly notes: readonly TextRef[];
-  readonly statements: readonly Statement[];
-  readonly practices: readonly TextRef[];
-  readonly chart: readonly ChartRow[];
-  readonly houses: readonly HouseRow[];
-  readonly periods: readonly PeriodRow[];
-  /** IDs of statements said before. The summary says nothing new. */
-  readonly repeats: readonly string[];
-}
-
-export interface Interpretation {
-  readonly schemaVersion: 1;
-  readonly interpretationVersion: number;
-  readonly language: ContentLanguage;
-  readonly mode: CalculationResult["mode"];
-  readonly release: ContentPin;
-  readonly chapters: readonly Chapter[];
-  readonly leftOut: readonly LeftOut[];
+  /** The day that "now" means: the day of the order, so making a report again says the same. */
+  readonly today: string;
+  /** Which version of the order's report this is, and the day it is made. */
+  readonly revision: number;
+  readonly madeOn: string;
 }
 
 export type ContentHoldCode =
   | "language_missing"
+  | "content_missing"
   | "content_withdrawn"
   | "statements_conflict"
   | "blocked_statement"
@@ -168,13 +88,6 @@ export type InterpretOutcome =
   | { readonly status: "done"; readonly interpretation: Interpretation }
   | { readonly status: "hold"; readonly code: ContentHoldCode };
 
-const refOfText = (text: ReleasedText) => contentRef(text.key, text.language, text.version);
-
-interface When {
-  readonly date: string;
-  readonly earliest: string;
-  readonly latest: string;
-}
 interface Period {
   readonly finding: string;
   readonly planet: string;
@@ -210,41 +123,29 @@ function mainOf(sub: Period, periods: readonly Period[]): Period | undefined {
 }
 
 export function interpret(input: InterpretInput): InterpretOutcome {
-  const { result, content, pin, withdrawn, outlook } = input;
-  const problem = contentProblem(content, withdrawn, input.language);
+  const { result, content, pin, withdrawn, outlook, report } = input;
+  const order = report.chapters.map((chapter) => chapter.key);
+  if (!report.languages.some((language) => language === input.language)) {
+    return { status: "hold", code: "language_missing" };
+  }
+  const problem = contentProblem(content, withdrawn, input.language, textsNeededBy(report));
   if (problem) return { status: "hold", code: problem };
   const language = input.language as ContentLanguage;
-
-  const texts = new Map(
-    content.texts
-      .filter((text) => text.language === language && !withdrawn.has(refOfText(text)))
-      .map((text) => [text.key, text]),
-  );
-  const refTo = (key: string, fill: Readonly<Record<string, string>> = {}): TextRef => {
-    const { version, checksum, definition } = texts.get(key)!;
-    if (definition.kind === "glossary") throw new AppError("invalid", "Not a sentence");
-    const text = definition.text.replace(/\{([a-z]+)\}/gu, (_, blank: string) => {
-      const word = Object.hasOwn(fill, blank) ? fill[blank] : undefined;
-      if (word === undefined) throw new AppError("invalid", "A blank was not filled");
-      return word;
-    });
-    return { key, language, version, checksum, text };
-  };
-  const frame = (key: FrameKey) => refTo(key);
+  const words = createWords(content, withdrawn, language);
+  const { texts, refTo, word, monthOf } = words;
+  const frame = (
+    key: FrameKey | ReportFrameKey,
+    fill: Readonly<Record<string, string | number>> = {},
+  ) => refTo(key, fill);
   /** Texts that came with the second set. An older release does without. */
-  const laterFrame = (key: LaterFrameKey) => (texts.has(key) ? [refTo(key)] : []);
-  const glossary = texts.get("words.names")!.definition;
-  const word = (key: string): string => {
-    const found = glossary.kind === "glossary" ? glossary.words[key] : undefined;
-    if (found === undefined) throw new AppError("invalid", "A word is missing in the glossary");
-    return found;
-  };
-  const month = (day: string) => `${word(`month.${Number(day.slice(5, 7))}`)} ${day.slice(0, 4)}`;
+  const laterFrame = (key: LaterFrameKey) => (words.has(key) ? [refTo(key)] : []);
+  const range = ({ start, end }: Period) =>
+    frame("frame.range", { from: monthOf(start), to: monthOf(end) });
 
   const evidenceOf = (ids: readonly string[]): Evidence[] =>
     ids.map((finding) => {
       const { value, certainty, source } = result.findings[finding]!;
-      return { finding, value, certainty, source };
+      return { finding, value, certainty, source, fact: factOf(finding, value, words) };
     });
 
   // 1. Every rule, once with what is certain and once with what stands on a border.
@@ -273,13 +174,19 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   }
   let hits: Hit[] = [];
 
-  const ordered = [...content.rules].sort(
-    (a, b) =>
-      REPORT_CHAPTERS.indexOf(a.definition.chapter) -
-        REPORT_CHAPTERS.indexOf(b.definition.chapter) ||
-      a.definition.priority - b.definition.priority ||
-      a.key.localeCompare(b.key),
-  );
+  const ordered = content.rules
+    .filter((rule) => isRuleOf(report, rule.definition))
+    .sort(
+      (a, b) =>
+        order.indexOf(a.definition.chapter) - order.indexOf(b.definition.chapter) ||
+        a.definition.priority - b.definition.priority ||
+        a.key.localeCompare(b.key),
+    );
+  /** The periods that stand above a statement as its heading. */
+  const headings = new Map<string, readonly Period[]>();
+  /** Shorter periods that at least one rule spoke about, and those that no rule could check. */
+  const toldSubs = new Set<string>();
+  const openSubs = new Set<string>();
   for (const rule of ordered) {
     const { definition } = rule;
     if (withdrawn.has(contentRef(rule.key, "-", rule.version)) || !texts.has(definition.text)) {
@@ -311,6 +218,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       certainty: isCertain ? "certain" : "border",
       topic: definition.topic,
       stance: definition.stance,
+      about: definition.about,
       rule: { key: rule.key, version: rule.version, checksum: rule.checksum },
       text: refTo(definition.text, fill),
       note: isCertain ? null : frame("frame.border"),
@@ -319,26 +227,20 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       release: pin,
       evidence: evidenceOf(findings),
     });
-    const nextMonth = (day: string) => {
-      const [year, at] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
-      return year * 12 + at;
-    };
-    const near = ({ earliest, latest }: When) => nextMonth(latest) - nextMonth(earliest) <= 1;
-    const monthOf = ({ earliest, latest }: When) =>
-      month(earliest) === month(latest)
-        ? month(earliest)
-        : `${month(earliest)} ${word("word.or")} ${month(latest)}`;
+    const released = texts.get(definition.text)!.definition;
+    /** Older texts name their months themselves. */
+    const isDated = released.kind === "interpretation" && blanksOf(released.text).includes("from");
     const shorter = subPeriodOf(definition.when);
     if (shorter) {
       // One statement for each shorter period that fits. Never from a border.
       const missing = [...unknownSubPeriods];
-      const told: Statement[] = [];
+      const told: { readonly period: Period; readonly statement: Statement }[] = [];
       const all = periods.filter(({ level }) => level === "sub");
       // Five years hold about ten. Beyond the limit nothing is said, and the trail names them.
       missing.push(...all.slice(RULE_LIMITS.subPeriods).map((period) => period.finding));
       for (const period of all.slice(0, RULE_LIMITS.subPeriods)) {
         const main = mainOf(period, periods);
-        if (!main || !near(period.start) || !near(period.end)) {
+        if (!main || !isNear(period.start) || !isNear(period.end)) {
           missing.push(period.finding);
           continue;
         }
@@ -357,11 +259,28 @@ export function interpret(input: InterpretInput): InterpretOutcome {
             to: monthOf(period.end),
           };
           const findings = [...counted.findings, main.finding, period.finding];
-          told.push(make(`${rule.key}:${period.finding}`, fill, findings));
+          const statement = make(`${rule.key}:${period.finding}`, fill, findings);
+          told.push({ period, statement });
+          toldSubs.add(period.finding);
         }
       }
+      missing.forEach((finding) => openSubs.add(finding));
       const isKnown = missing.length === 0;
-      if (told.length > 0) hits.push({ rule, isCertain: true, statements: told });
+      if (told.length > 0 && isDated) {
+        hits.push({ rule, isCertain: true, statements: told.map((entry) => entry.statement) });
+      } else if (told.length > 0) {
+        // Said once, below the names of all its periods.
+        const findings = told.flatMap(({ statement }) => statement.evidence.map((e) => e.finding));
+        hits.push({
+          rule,
+          isCertain: true,
+          statements: [make(rule.key, {}, [...new Set(findings)])],
+        });
+        headings.set(
+          rule.key,
+          told.map((entry) => entry.period),
+        );
+      }
       // One that could not be checked stands in the trail, also when others are told.
       if (told.length === 0 || !isKnown) {
         skip(rule, isKnown ? "no" : "unknown", [...new Set(missing)]);
@@ -376,7 +295,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     // 2. One statement for each main period of that planet. The verses speak of no shorter ones.
     const { planet } = strict.planetOf(whose);
     const own = periods.filter((period) => period.level === "main" && period.planet === planet);
-    const told = own.filter(({ start, end }) => near(start) && near(end));
+    const told = own.filter(({ start, end }) => isNear(start) && isNear(end));
     if (told.length === 0) {
       if (own.length === 0 && allPeriodsKnown) skip(rule, "no");
       else
@@ -386,6 +305,9 @@ export function interpret(input: InterpretInput): InterpretOutcome {
           own.map((period) => period.finding),
         );
       continue;
+    }
+    if (!isDated) {
+      told.forEach((period) => headings.set(`${rule.key}:${period.finding}`, [period]));
     }
     hits.push({
       rule,
@@ -404,6 +326,8 @@ export function interpret(input: InterpretInput): InterpretOutcome {
       ),
     });
   }
+
+  const certain = hits.filter((hit) => hit.isCertain).map((hit) => hit.rule);
 
   // 3. A special rule takes the place of a general one, only when it is certain itself.
   const replaced = new Set(
@@ -455,8 +379,9 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   const inChapter = (key: ReportChapter): readonly Statement[] => {
     const own = hits.filter((hit) => hit.rule.definition.chapter === key);
     if (key === "dasha_periods" || key === "outlook") {
-      const start = (statement: Statement) =>
-        periods.find((period) => statement.id.endsWith(`:${period.finding}`))!.start.date;
+      const start = ({ id }: Statement) =>
+        (headings.get(id)?.[0] ?? periods.find((period) => id.endsWith(`:${period.finding}`)))!
+          .start.date;
       return own
         .flatMap((hit) => hit.statements)
         .sort((a, b) => start(a).localeCompare(start(b)) || a.id.localeCompare(b.id));
@@ -472,7 +397,7 @@ export function interpret(input: InterpretInput): InterpretOutcome {
     dropped.forEach((hit) => skip(hit.rule, "limit"));
     return own.filter((hit) => !dropped.has(hit)).flatMap((hit) => hit.statements);
   };
-  const said = new Map(REPORT_CHAPTERS.map((key) => [key, inChapter(key)]));
+  const said = new Map(order.map((key) => [key, inChapter(key)]));
   const statements = [...said.values()].flat();
   if (statements.length === 0) return { status: "hold", code: "too_little_to_say" };
 
@@ -486,69 +411,234 @@ export function interpret(input: InterpretInput): InterpretOutcome {
   );
   // Each of these two sentences is said once, where it applies first. Five times would tire.
   const once = (chapters: ReadonlySet<ReportChapter>) =>
-    REPORT_CHAPTERS.find((key) => chapters.has(key) && said.get(key)!.length > 0);
-  const saysMixed = once(mixedIn);
+    order.find((key) => chapters.has(key) && said.get(key)!.length > 0);
+  // The sentence names the chapter that counts.
+  const saysMixed = order.includes("summary") ? once(mixedIn) : undefined;
   // When nothing is left in those chapters, the sentence stands below the table of houses.
   const saysCancelled =
     once(cancelledIn) ?? (cancelledIn.size > 0 ? ("chart_overview" as const) : undefined);
-  const chapterOf = new Map(content.rules.map((rule) => [rule.key, rule.definition.chapter]));
+  const chapterOf = new Map(ordered.map((rule) => [rule.key, rule.definition.chapter]));
+  const outIn = (key: ReportChapter) => leftOut.filter((out) => chapterOf.get(out.rule) === key);
+  const isOpenIn = (key: ReportChapter) =>
+    outIn(key).some(({ reason }) => reason === "unknown" || reason === "border");
 
-  const chapters = REPORT_CHAPTERS.map((key): Chapter => {
+  // Which combinations of the list are there. One whose place a more exact statement took was
+  // found too, unless that statement is void.
+  const inPlaceOf = (key: string) =>
+    certain.filter((rule) => rule.definition.replaces.includes(key)).map((rule) => rule.key);
+  const isFound = (key: string): boolean =>
+    hits.some((hit) => hit.isCertain && hit.rule.key === key) || inPlaceOf(key).some(isFound);
+  const saidRules = new Set(statements.map((s) => s.rule.key));
+  /** What took its place can be read somewhere in this report. */
+  const isCovered = (key: string): boolean =>
+    inPlaceOf(key).some((other) => saidRules.has(other) || isCovered(other));
+  const listed = ordered.filter(
+    (rule) =>
+      rule.definition.chapter === "wealth_combinations" &&
+      !leftOut.some((out) => out.rule === rule.key && out.reason === "withdrawn"),
+  );
+  const found = listed
+    .map((rule) => rule.key)
+    .filter((key) => certain.some((rule) => rule.key === key) && isFound(key));
+  const isListOpen =
+    isOpenIn("wealth_combinations") ||
+    (said.get("wealth_combinations") ?? []).some((s) => s.certainty === "border");
+
+  const summaryOf = (): Summary => {
+    const rules = report.summary!;
+    // In the order of the reader, so that a place counted once is counted where it is first said.
+    const inOrder = order.flatMap((key) => said.get(key)!);
+    const counts = countAreas(rules, inOrder);
+    const isExact = result.time.precision === "exact";
+    const areas = rules.areas.map(({ key: area }) => {
+      const counted = counts.get(area)!;
+      const lean = leanOf(rules, counted);
+      const share = commonShare(report, area, lean, isExact);
+      const ids = new Set([...counted.helps, ...counted.limits]);
+      return {
+        area,
+        lean,
+        ...counted,
+        name: words.label(`area.${area}`),
+        says: frame(`frame.lean_${lean}`),
+        common: share === null ? null : frame("frame.common", { share }),
+        chapters: order.filter((key) => said.get(key)!.some((s) => ids.has(s.id))),
+      };
+    });
+    const leanIn = (area: "earning" | "keeping") => areas.find((a) => a.area === area)!.lean;
+    const headline = headlineOf(leanIn("earning"), leanIn("keeping"));
+    return {
+      headline,
+      says: frame(`frame.short_${headline}`),
+      areas,
+      now: order.includes("dasha_periods") ? nowOf() : null,
+      combinations: order.includes("wealth_combinations")
+        ? {
+            found,
+            total: listed.length,
+            says: isListOpen
+              ? frame("frame.yogas_open", { count: found.length, total: listed.length })
+              : found.length > 0
+                ? frame("frame.yogas_some", { count: found.length, total: listed.length })
+                : frame("frame.yogas_none", { total: listed.length }),
+          }
+        : null,
+      how: frame("frame.how_we_count"),
+    };
+  };
+  /** The main period of today. When a date is not sure, that is what it says. */
+  const nowOf = (): NonNullable<Summary["now"]> => {
+    const { today } = input;
+    const current = periods.find(
+      ({ level, start, end }) => level === "main" && start.latest <= today && today < end.earliest,
+    );
+    const none: Counted = { helps: [], limits: [], neutral: [] };
+    if (!current || !isNear(current.start) || !isNear(current.end)) {
+      return { ...none, period: null, says: [frame("frame.now_unknown")] };
+    }
+    const own = said.get("dasha_periods")!;
+    const counted = countPeriod(own, current.finding);
+    const fill = {
+      planet: word(`planet.${current.planet}`),
+      from: monthOf(current.start),
+      to: monthOf(current.end),
+    };
+    const [helps, limits, neutral] = [counted.helps, counted.limits, counted.neutral].map(
+      (ids) => ids.length,
+    ) as [number, number, number];
+    if (helps + limits + neutral === 0 && !isOpenIn("dasha_periods")) {
+      return { ...none, period: current.finding, says: [frame("frame.now_quiet", fill)] };
+    }
+    const ids = new Set([...counted.helps, ...counted.limits, ...counted.neutral]);
+    const differs = (helps > 0 && limits > 0) || own.some((s) => ids.has(s.id) && s.sourcesDiffer);
+    return {
+      ...counted,
+      period: current.finding,
+      says: [
+        frame("frame.now_period", { ...fill, helps, limits, neutral }),
+        ...(differs ? [frame("frame.now_differ")] : []),
+      ],
+    };
+  };
+
+  /** The statements of a chapter about periods, each below its heading, no heading twice. */
+  const groupsOf = (own: readonly Statement[]): PeriodGroup[] => {
+    const groups = new Map<string, { periods: readonly Period[]; statements: string[] }>();
+    for (const { id } of own) {
+      const above = headings.get(id) ?? [];
+      const key = above.length > 0 ? above.map((period) => period.finding).join() : id;
+      const group = groups.get(key) ?? { periods: above, statements: [] };
+      group.statements.push(id);
+      groups.set(key, group);
+    }
+    return [...groups.values()].map((group) => ({
+      statements: group.statements,
+      periods: group.periods.map((period) => ({
+        finding: period.finding,
+        planet: words.start(word(`planet.${period.planet}`)),
+        period: word(`period.${period.level}`),
+        range: range(period),
+      })),
+    }));
+  };
+  /** Shorter periods that every rule was asked about, and none speaks of. */
+  const quietPeriods = (): string[] => {
+    const subs = periods.filter(({ level }) => level === "sub");
+    if (!ordered.some((rule) => rule.definition.chapter === "outlook")) return [];
+    const isQuiet = ({ finding }: Period) => !toldSubs.has(finding) && !openSubs.has(finding);
+    return subs.filter(isQuiet).map((period) => {
+      const name = word(`planet.${period.planet}`);
+      const isAlone = subs.every((other) => other.planet !== period.planet || isQuiet(other));
+      return isAlone ? name : `${name} (${range(period).text})`;
+    });
+  };
+  const usesFindings = (prefix: string) =>
+    statements.some((s) => s.evidence.some((e) => e.finding.startsWith(prefix)));
+
+  const build = (key: ReportChapter, others: readonly Chapter[]): Chapter => {
     const own = said.get(key)!;
-    const outHere = leftOut.filter((entry) => chapterOf.get(entry.rule) === key);
-    const isOpen = outHere.some(({ reason }) => reason === "unknown" || reason === "border");
+    const outHere = outIn(key);
+    const isOpen = isOpenIn(key);
     const notes: TextRef[] = [];
-    let practices: readonly TextRef[] = [];
-    let chart: readonly ChartRow[] = [];
-    let houses: readonly HouseRow[] = [];
+    const after: TextRef[] = [];
+    let practices: Chapter["practices"] = [];
+    let chart: Chapter["chart"] = [];
+    let houses: Chapter["houses"] = [];
+    let terms: Chapter["terms"] = [];
     let rows: readonly PeriodRow[] = [];
-    let repeats: readonly string[] = [];
+    let summary: Summary | null = null;
     let isEmpty = false;
     switch (key) {
       case "introduction":
         notes.push(frame("frame.about"), frame("frame.made_by"));
         if (result.time.precision !== "exact") notes.push(frame("frame.rough_time"));
         break;
-      case "chart_overview":
-        chart = chartRows(result, word);
-        houses = houseRows(result, word, texts.get("words.houses")?.definition);
+      case "summary":
+        summary = summaryOf();
         break;
-      case "outlook":
+      case "chart_overview":
+        chart = chartRows(result, words);
+        houses = houseRows(result, words);
+        terms = [
+          ...(usesFindings("points.") ? [frame("frame.term_points")] : []),
+          ...(usesFindings("d9.") ? [frame("frame.term_d9")] : []),
+        ];
+        break;
+      case "outlook": {
         if (isOpen) notes.push(frame("frame.not_all_checked"));
         rows = periods.map((period) => ({
           finding: period.finding,
-          planet: word(`planet.${period.planet}`),
+          level: period.level,
+          planet: words.start(word(`planet.${period.planet}`)),
           period: word(`period.${period.level}`),
-          from: [month(period.start.earliest), month(period.start.latest)],
-          to: [month(period.end.earliest), month(period.end.latest)],
+          from: monthOf(period.start),
+          to: monthOf(period.end),
         }));
         isEmpty = rows.length === 0;
+        const quiet = quietPeriods();
+        if (quiet.length > 0) {
+          after.push(frame("frame.quiet_periods", { planets: words.joined([...new Set(quiet)]) }));
+        }
         break;
+      }
       case "practices":
         practices = [...texts.values()]
-          .filter((text) => kindOfKey(text.key) === "remedy")
           .sort((a, b) => a.key.localeCompare(b.key))
-          .map((text) => refTo(text.key));
+          .flatMap(({ key: name, definition }) =>
+            definition.kind === "remedy"
+              ? [{ text: refTo(name), sources: definition.sources }]
+              : [],
+          );
         isEmpty = practices.length === 0;
         if (!isEmpty) notes.push(frame("frame.practices"));
         break;
-      case "summary":
-        repeats = REPORT_CHAPTERS.flatMap((chapter) => {
-          const first = said.get(chapter)!.find((s) => s.certainty === "certain");
-          return first ? [first.id] : [];
-        }).slice(0, MAX_SUMMARY);
-        isEmpty = repeats.length === 0;
-        break;
       case "wealth_combinations": {
         const isSure = outHere.every(({ reason }) => reason === "no" || reason === "withdrawn");
-        if (own.length === 0 && isSure) notes.push(frame("frame.none_found"));
         if (isOpen) notes.push(frame("frame.not_all_checked"));
+        else if (own.length === 0 && isSure) notes.push(frame("frame.none_found"));
+        else if (!isListOpen) notes.push(frame("frame.yogas_checked", { total: listed.length }));
+        const isElsewhere = (key: string) => !saidRules.has(key) && isCovered(key);
+        if (found.some(isElsewhere)) notes.push(frame("frame.told_elsewhere"));
         break;
       }
       case "dasha_periods":
         // "None applies" would be wrong while something could not be checked.
         if (isOpen) notes.push(frame("frame.not_all_checked"));
         else if (own.length === 0) notes.push(frame("frame.no_period"));
+        break;
+      case "not_told": {
+        notes.push(frame("frame.not_money"), frame("frame.not_work"), frame("frame.not_home"));
+        const gone = others.filter((c) => c.state === "left_out" && c.key !== "practices");
+        if (gone.length > 0) {
+          const names = gone.map((chapter) => chapter.title.text).join(", ");
+          notes.push(frame("frame.not_chapters", { chapters: names }));
+        }
+        break;
+      }
+      case "how_made":
+        notes.push(
+          frame("frame.how_made", { version: input.revision, date: words.day(input.madeOn) }),
+        );
         break;
       default:
         isEmpty = own.length === 0;
@@ -571,81 +661,48 @@ export function interpret(input: InterpretInput): InterpretOutcome {
             : "nothing_to_say",
       notes,
       statements: own,
+      groups: key === "dasha_periods" || key === "outlook" ? groupsOf(own) : [],
+      after,
       practices,
       chart,
       houses,
+      terms,
       periods: rows,
-      repeats,
+      summary,
     };
-  });
+  };
+  const others = order.filter((key) => key !== "not_told").map((key) => build(key, []));
+  const chapters = order.map(
+    (key) => others.find((chapter) => chapter.key === key) ?? build(key, others),
+  );
+  const interpretation: Interpretation = {
+    schemaVersion: 2,
+    interpretationVersion: INTERPRETATION_VERSION,
+    summaryVersion: SUMMARY_VERSION,
+    language,
+    mode: result.mode,
+    release: pin,
+    title: frame("title.report"),
+    opening: frame("frame.what_is"),
+    labels: labelsOf(texts.get("words.report")!),
+    chapters,
+    leftOut,
+  };
 
   // 5. Once more over the finished sentences, with the blanks filled.
-  const finished = chapters.flatMap((chapter) => [
-    chapter.title,
-    ...chapter.notes,
-    ...chapter.practices,
-    ...chapter.statements.flatMap((s) => (s.note ? [s.text, s.note] : [s.text])),
-  ]);
-  if (finished.some(({ text }) => blockedIn(text).length > 0)) {
+  if (sentencesOf(interpretation).some((text) => blockedIn(text).length > 0)) {
     return { status: "hold", code: "blocked_statement" };
   }
+  return { status: "done", interpretation };
+}
+
+function labelsOf({ key, version, checksum, definition }: ReleasedText): Interpretation["labels"] {
   return {
-    status: "done",
-    interpretation: {
-      schemaVersion: 1,
-      interpretationVersion: INTERPRETATION_VERSION,
-      language,
-      mode: result.mode,
-      release: pin,
-      chapters,
-      leftOut,
-    },
+    key,
+    version,
+    checksum,
+    words: definition.kind === "glossary" ? definition.words : {},
   };
 }
 
-function chartRows(result: CalculationResult, word: (key: string) => string): ChartRow[] {
-  return Object.entries(result.findings).flatMap(([finding, { value, certainty }]) => {
-    const planet = /^d1\.planet\.([a-z]+)$/.exec(finding)?.[1];
-    if (!planet && finding !== "d1.ascendant") return [];
-    const { sign, house } = value as { sign: string; house?: number | null };
-    return [
-      {
-        finding,
-        label: word(planet ? `planet.${planet}` : "word.ascendant"),
-        sign: word(`sign.${sign}`),
-        house: planet ? (house ?? null) : 1,
-        isOnBorder: certainty !== "certain",
-      },
-    ];
-  });
-}
-
-/** The houses that speak of money, with their sign, its lord and where that planet stands. */
-function houseRows(
-  result: CalculationResult,
-  word: (key: string) => string,
-  names: TextDefinition | undefined,
-): HouseRow[] {
-  const rising = result.findings["d1.ascendant"];
-  if (!rising || names?.kind !== "glossary") return [];
-  const low = SIGNS.map((sign) => sign.toLowerCase());
-  const first = low.indexOf((rising.value as { sign: string }).sign);
-  if (first < 0) return [];
-  return MONEY_HOUSES.flatMap((house) => {
-    const sign: Sign = SIGNS[(first + house - 1) % 12]!;
-    const lord = SIGN_LORDS[sign].toLowerCase();
-    const place = result.findings[`d1.planet.${lord}`];
-    const standsIn = (place?.value as { house?: number | null } | undefined)?.house;
-    if (!place || !standsIn) return [];
-    return [
-      {
-        house,
-        name: names.words[`house.${house}`]!,
-        sign: word(`sign.${sign.toLowerCase()}`),
-        lord: word(`planet.${lord}`),
-        standsIn,
-        isOnBorder: rising.certainty !== "certain" || place.certainty !== "certain",
-      },
-    ];
-  });
-}
+const sentencesOf = (report: Interpretation) => textsOf(report).map(({ text }) => text);

@@ -38,6 +38,7 @@ import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { latestVersionRow, listAll, splitParts } from "./configuration-rows.ts";
 
 /** The content of the one product. Tests use another set, so they cannot touch this one. */
+/** The set of the files in `content/`. An order takes its set from the report definition. */
 export const DHAN_YOG_CONTENT = "dhan-yog";
 export const CONTENT_ACTIVATION_KEY = "content.activation";
 const RELEASE_KEY = "content.release";
@@ -271,22 +272,24 @@ export async function activeContentPin(store: RowStore, set: string): Promise<Co
 }
 
 /**
- * The release for a new order, only when a report can be made with it. Null: nothing was ever
- * published. After a text that every report needs was withdrawn, no order is accepted until a
- * corrected one is published.
+ * The release for a new order, only when a report can be made with it. After a text that the
+ * report needs was withdrawn, no order is accepted until a corrected one is published.
  */
 export async function contentForNewOrder(
   store: RowStore,
   set: string,
   language: string,
-): Promise<ContentPin | null> {
+  needed?: readonly string[],
+): Promise<ContentPin> {
   const pin = await activeContentPin(store, set);
-  if (!pin) return null;
+  if (!pin) {
+    throw new AppError("invalid", "No report can be made at the moment", "content_missing");
+  }
   const [content, withdrawn] = await Promise.all([
     loadContentRelease(store, pin),
     readWithdrawnContent(store, set),
   ]);
-  const problem = contentProblem(content, withdrawn, language);
+  const problem = contentProblem(content, withdrawn, language, needed);
   if (problem) throw new AppError("invalid", "No report can be made at the moment", problem);
   return pin;
 }
@@ -315,9 +318,14 @@ export async function loadContentRelease(
   }
   const json = rows.map((row) => String(row!.valueJson)).join("");
   if (digest(json) !== pin.checksum) throw corrupt("The content release was changed");
-  // The right checksum proves the same bytes, not that they are acceptable.
-  return parseContentRelease(JSON.parse(json));
+  // The right checksum proves the same bytes, not that they are acceptable. One order needs the
+  // same release several times, so these same bytes are not taken apart again.
+  if (lastParsed?.checksum !== pin.checksum) {
+    lastParsed = { checksum: pin.checksum, content: parseContentRelease(JSON.parse(json)) };
+  }
+  return lastParsed.content;
 }
+let lastParsed: { readonly checksum: string; readonly content: ContentRelease } | undefined;
 
 /** `contentRef` of every withdrawn version. Read just before each use, never remembered. */
 export async function readWithdrawnContent(
