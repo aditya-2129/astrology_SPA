@@ -20,7 +20,15 @@ An independent AI agent that did not write the code reviewed `second-set/rules` 
 
 ## Second look at the fixes
 
-SECOND_LOOK
+The same agent looked at the fixes in several rounds. **No high or medium finding is open.**
+
+- **Finding 1 is closed.** The agent first doubted 19 entries of the record, because their words of that moment were in no commit. The requests were then rebuilt from saved files, and all 19 fit their saved checksums. The agent repeated this with its own check: 148 of 148 entries rest on a real answer.
+- **Found in the fixes, and fixed too:**
+  - The Appwrite script did not refuse while texts were unread (low).
+  - A release with the places of house lords could lack the sentence about cancelled results, or keep working after that sentence was withdrawn (low).
+  - The window for withdrawing did not warn that orders stop without that sentence (low).
+  - The trail did not name shorter periods on a border, and the Appwrite script could not remove the rows of a broken run (notes).
+- **Found by our own test after that:** the reading tool broke the rule about which files may reach an AI provider. The list and the record are now in a file that cannot send. Exactly two commands may send, each with its approved list.
 
 ## Open
 

@@ -53,7 +53,19 @@ About 67% of the statements are helpful, 22% need care and 11% are both or open.
 
 ## Reading by a second company
 
-GROQ_PART
+Groq's free model `openai/gpt-oss-120b` compared English with Hindi. It got general texts only: no birth, chart, order or customer. **30 of the 40 approved requests are used, and all were answered.**
+
+| Requests | What for                                                   | Result                          |
+| -------: | ---------------------------------------------------------- | ------------------------------- |
+|        1 | Is the connection there?                                   | Yes                             |
+|        2 | 16 texts with 8 planted mistakes, to measure the reader    | 7 of 8 found                    |
+|       19 | All 148 entries                                            | 5 remarks, all of the same kind |
+|        8 | The 63 entries that were corrected later, in the new words | No remark                       |
+
+- **The missed mistake** was a taken-away sentence of caution (`stands.sun_eleventh`). So this reader can overlook something that is missing.
+- **The five remarks** say that Hindi calls the fourth house "घर और सुख" (home and comfort) while English says "home". Kept: it is the name in the word list of the first set that you approved.
+- `content/writing/second-set-read.json` holds a checksum of the words that were read. A text that changes later counts as unread, and the import on Appwrite then refuses.
+- `--results` scores the planted mistakes against today's words, so that number can change when those texts change.
 
 ## Tests
 
