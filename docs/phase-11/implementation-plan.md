@@ -12,7 +12,7 @@ Written 25 December 2026, on the basis of commit `29ce507`.
 
 - **Today an order can end as "ready" without any saved report.** The engine builds the chapters and then forgets them. This phase saves the report, and an order cannot move on without it.
 - **"In short" is empty today.** It will answer the money question by counting the signs already in the report, with fixed sentences and without AI.
-- **Eleven chapters can be supported honestly. Vastu cannot**, and exact dates of events, amounts of money and "job or business?" cannot either. The report says so itself.
+- **All planned chapters except Vastu can be supported honestly**, the five-year chapter only partly. Exact dates of events, amounts of money and "job or business?" cannot. The report says so itself.
 - **A saved report is encrypted, in one database row**, written together with the order in one step. It is emptied with the birth details: 180 days after the order closes, at the latest 210 days after ordering.
 - **Product, form, call plan and chapters become versioned definitions**, and an order keeps the versions it was placed with.
 - **One report costs less than today:** four of the 13 paid answers are used by no rule. Without them a report costs at most ₹0.90 instead of ₹1.30.
@@ -127,6 +127,7 @@ Four things become rows with a version and a checksum, like texts today. A publi
 - **The order keeps all versions:** next to today's configuration and content release, the snapshot gets `definitions: { form, plan, report }`, each with ID, version and checksum. Old orders without them stay readable, and wait for a person if they are still open.
 - **The order form, checkout, the engine and the content admin read the content set from the definition.** `DHAN_YOG_CONTENT` disappears from checkout. This closes finding 7 of the audit.
 - **A product version without complete definitions cannot be ordered or published.**
+- **Call plans:** the code keeps every published plan version, starting with version 4. An open order from before has no pinned plan and uses version 4. A pinned version the code does not know holds the order before the first call.
 - **A second product** then needs new rules, texts and definitions, and possibly a call plan, but no new engine. A test proves it with a tiny made-up definition with three chapters. No second product is built.
 - **`report.chapters` and `report.rules`** stay in the list of settings, because removing a key makes older configuration releases unreadable. They are marked "not used", and a test fails if product code reads them.
 - **Rules of the language stay in code.** Definitions contain no formulas and nothing that runs.
@@ -146,6 +147,7 @@ Report {
     statement { id, chapter, certainty, stance, rule, text { key, version, checksum, words }, sources, evidence }
   summary { headline, areas [ { area, lean, helps [ids], limits [ids], neutral [ids], sentence } ], now, commonness }
   leftOut [ { rule, reason, missing } ]
+  costs [ { slot, calls, micros } ], total
   checks [ { code, result } ]
 }
 ```
@@ -162,26 +164,29 @@ Report {
 
 **Review decision:** its own row in `report_reviews`: which report, reason, decision, who, when, a code. A note is optional and refuses numbers, dates, links and emails, as today.
 
+**States.** When a report is saved, the job is done, also if the report must be reviewed: then the order goes to `review_hold` without an open job. Two steps are new in the list of allowed changes: `review_hold` to `delivery_pending`, only through an approval that checks the report again, and `delivery_pending` to `queued`, only for a new version. Jobs for a new version get the revision in their key, and an open delivery job is cancelled in the same transaction.
+
 **An order never counts as finished without a complete report**
 
 1. `compose` builds the report and runs all checks. It reads its own encrypted result back and compares it before saving.
 2. `finalise` writes in **one transaction**: the report, the order (`currentReportId`, new status), the job and, only for an approved report, the delivery job. If any part fails, nothing is saved.
 3. The general "finish" refuses report jobs. There is no second way out.
-4. Delivery looks again: does the current report exist, is it approved, does the checksum fit, is it the current revision? If not, the order waits.
+4. Delivery looks again: does the current report exist, is it approved, does the checksum fit, is it the current revision, does it belong to the **current birth details**, and is no text in it withdrawn? If not, the order waits.
 5. Every row has a fixed ID made from order and revision. Two workers cannot save two reports.
 
 ## 7. Making it again, and corrections
 
-| Case                                           | What happens                                                                                                                                             | New paid calls |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Worker stops before saving                     | The next one builds it from the saved answers and the pinned release                                                                                     | None           |
-| Report opened or printed later                 | The saved report is used. It is never rebuilt for reading                                                                                                | None           |
-| Same order built again                         | Same words, same order, same counts. A test compares the whole content without the time stamps                                                           | None           |
-| Release, settings or definitions changed since | The order keeps its versions                                                                                                                             | None           |
-| Owner asks for a new version                   | New revision with the **current** texts, chosen by the owner and recorded. This also frees orders that wait because a text was withdrawn                 | None           |
-| Birth details corrected                        | New birth version, answers emptied, new calculation, new revision. The old revision becomes `superseded` and stays readable for the owner until deletion | Up to ₹0.90    |
+| Case                                                | What happens                                                                                                                                                                                                                 | New paid calls |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Worker stops before saving                          | The next one builds it from the saved answers and the pinned release                                                                                                                                                         | None           |
+| Report opened or printed later                      | The saved report is used. It is never rebuilt for reading                                                                                                                                                                    | None           |
+| Same order built again                              | Same words, same order, same counts. A test compares the whole content without the time stamps                                                                                                                               | None           |
+| Release, settings or definitions changed since      | The order keeps its versions                                                                                                                                                                                                 | None           |
+| Owner asks for a **new version with today's texts** | New revision with the texts and chapters published now, chosen by the owner and recorded. It frees orders that wait because a text was withdrawn. Refused if it would need an answer that is not saved                       | None           |
+| Birth details corrected                             | New birth version, old details and answers emptied, new job, new calculation, new revision. The old revision becomes `superseded`. The owner can read it until deletion, with the note that the birth details were corrected | Up to ₹0.90    |
 
-- A correction before completion works as today. For a **completed** order a new job makes the next revision. The order stays completed, and the old report stays current until the new one is approved.
+- **Until the order is completed, a correction is possible**, also while a report waits for review. Today this fails once the job has ended, so it is extended. If a correction arrives while the owner is deciding, the approval is refused, because the report no longer belongs to the current birth details.
+- **Correcting a completed order is not in this phase.** It needs a second delivery and belongs to Phase 17. The saved revisions are ready for it. Until then there are only made-up orders.
 - The cap of ₹3 counts all calculations of an order. The first and two corrections cost ₹2.70. A further one waits for a person.
 - A correction still has no screen for customers. That belongs to Phases 17 and 18.
 
@@ -195,11 +200,15 @@ Report {
 | Owner with `reviews.decide`    | Decide, with a fresh authenticator code                                                |
 | Everybody else                 | The same answer as for an order that does not exist                                    |
 
-Both capabilities exist, but the owner's role lacks them today. The owner's account itself is not touched. New narrow identities in code: `report_writer` (engine), `report_reader` (one order), `report_review` (admin).
+Both capabilities exist today for the role `reviewer`, which nobody has. The code adds them to the role `owner`. The owner's account itself is not touched. New narrow identities in code: `report_writer` (engine), `report_reader` (one order), `report_review` (admin).
 
 **How long: 180 days after the order closes, at the latest 210 days after ordering**, as approved on 24 December 2026. The 30 days are an old example value that no code reads. The example becomes 180, the number in `retention.ts` stays the only truth, and a test compares them. On `arthaveda-dev` the old 30 stays visible in the settings, marked "not used".
 
-**Deletion:** `contentSealed`, checksum, quality codes and review notes are emptied and the status becomes `expired`, in the same step as the birth details. A cancelled order loses its report at once. Backups, if a later Appwrite plan makes them, are not covered by this.
+**Open orders end after 30 days**, as today, also when a report waits for review. The list of reports shows this date and puts orders with fewer than 7 days left first. Before real payments this rule needs a decision, together with refunds.
+
+**After delivery** a report is not changed when a text is withdrawn later. The customer keeps what they received.
+
+**Deletion:** `contentSealed`, checksum, quality codes and review notes are emptied and the status becomes `expired`, in the same step as the birth details. If a customer cancels, the report is emptied at once. Backups, if a later Appwrite plan makes them, are not covered by this.
 
 ## 9. The rules of the summary
 
@@ -222,7 +231,7 @@ Both capabilities exist, but the owner's role lacks them today. The owner's acco
 | h is at least 3 higher and 3 times c | Clearly more helps            |            58% |            10% |
 | h is higher, but less than that      | Somewhat more helps           |            30% |            39% |
 
-**The old texts are generous about earning: 88% of charts lean to the helpful side.** Hiding this would flatter customers. So a helpful result that more than half of the made-up charts share is followed by the share itself: "We made charts for invented births to compare, and about nine in ten lean this way. So read it as a good base, not as something special." The shares are measured by a script and stored with the definition. For a difficult result we do not say how rare it is, because that would frighten.
+**The old texts are generous about earning: 88% of charts lean to the helpful side.** Hiding this would flatter customers. So a helpful result that more than half of the made-up charts share is followed by the share itself: "We made charts for invented births to compare, and in about nine of ten the helpful points were ahead here. So read it as a good base, not as something special." The shares are measured by a script and stored with the definition. For a difficult result we do not say how rare it is, because that would frighten.
 
 **The headline** compares earning with keeping, in eight fixed sentences:
 
@@ -241,7 +250,7 @@ Both capabilities exist, but the owner's role lacks them today. The owner's acco
 - **Now:** the main period of today with its months, how many helpful, difficult and neutral points the report has about it, and that the texts differ where they do. No verdict from one or two points. If a date is not sure: "Your birth time does not let us say this."
 - **Wealth combinations:** how many of the 14 were found, in one line.
 - **Where to read more:** each area names the chapters that hold its counted points, because a point about savings can stand in "Strengths and points for care".
-- **Always below:** how we count, that this is our own simple method and no rule of the old texts, that it does not measure money and is no forecast.
+- **Always below:** how we count and what is left out of the count, that this is our own simple method and no rule of the old texts, that it does not measure money and is no forecast.
 - **It really differs:** 1,473 made-up births gave 286 different summaries, the most common one for 3%.
 - **Stored** in the report: the IDs behind every number. A check recounts them before saving.
 
@@ -273,7 +282,7 @@ List price ₹0.10 a call, without GST. If 18% is added, multiply by 1.18.
 
 **Hard maximum: ₹3 an order**, ₹50 a day, ₹500 a month, all unchanged. A new test fails if a call is bought that no rule, table or check of the definition uses, or if a rule needs an answer that is not bought. The saved cost comes from the counted calls, not from an estimate. Payment fees, WhatsApp and hosting come later and are not included. No AI costs, because reports use no AI.
 
-Call plan version 4 leaves out `horo_chart/D2`, `D4`, `D10` and `bhavabala`. If later rules need one, a new plan version brings it back.
+Call plan version 4 leaves out `horo_chart/D2`, `D4`, `D10` and `bhavabala`. This is more than a shorter list: the calculation expects these results today. They get their own reason `not_bought`, the result format gets version 2, and tests cover both. If later rules need one, a new plan version brings it back.
 
 ## 12. Checks, review and the admin page
 
@@ -287,6 +296,7 @@ Call plan version 4 leaves out `horo_chart/D2`, `D4`, `D10` and `bhavabala`. If 
 | Statements that claim opposite facts, or a withdrawn text                                   | "All reports": the first reports of a new definition, if set so |
 | The same statement or the same period heading twice, or a chapter with only an introduction |                                                                 |
 | Costs that do not fit the counted calls, or an unsettled paid call                          |                                                                 |
+| The report belongs to replaced birth details                                                |                                                                 |
 | The calculation is not from the allowed source (`simulated` for made-up orders)             |                                                                 |
 
 **Review mode** is part of the report definition: `problems` (recommended for test orders) or `all`. **For the first real orders I recommend `all`**, until the owner has seen 25 reports. That is decided before the launch.
@@ -300,24 +310,25 @@ Call plan version 4 leaves out `horo_chart/D2`, `D4`, `D10` and `bhavabala`. If 
 | Behind a statement | Folds open: verse, place in the chart, rule and version      | The same                                               |
 | Buttons            | Fixed at the bottom, at least 48 px                          | At the top right                                       |
 
-| Decision           | Effect                                                                        | Asks first                                                   |
-| ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Approve report** | Report approved, order ready for delivery, one transaction                    | "Approve this report? The customer can then get it."         |
-| **Make it again**  | New version from the saved answers with today's published texts. No paid call | "Make a new version? The present one is kept. No new costs." |
-| **Do not send**    | Report rejected. The order keeps waiting. Refunds belong to a later phase     | "Keep this report back? The order stays open."               |
+| Decision                           | Effect                                                                                  | Asks first                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Approve report**                 | Report approved, order ready for delivery, one transaction                              | "Approve this report? The customer can then get it."                            |
+| **New version with today's texts** | New version from the saved answers with today's published texts. No paid call           | "Make a new version with today's texts? The present one is kept. No new costs." |
+| **Do not send**                    | Report rejected. The order waits until its 30 days end. Refunds belong to a later phase | "Keep this report back? The order closes on [date] if nothing else happens."    |
 
 If two people decide at once, the first one counts and the second sees the new state. A blocked report shows its reason and only the last two buttons. Empty list: "No report is waiting for you."
 
 ## 13. Texts
 
-| Texts                                                                                                                                                                                                      | Each language | Source                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------: | -------------------------------------------------------------------------------------------- |
-| **New for the summary:** 8 headlines, 5 results, 1 "most charts", 2 for the present period, 2 for the combinations, 1 "how we count", names of the areas                                                   |            20 | None about astrology. They describe our own count                                            |
-| **New for the report:** told elsewhere, how many combinations were checked, no rule for the other shorter periods, what the report does not tell, how it was made, two terms explained, two titles, labels |            11 | Own description. Point count: BPHS, chapters on Ashtakavarga, to be read again in the source |
-| **Changed:** 31 period texts without dates                                                                                                                                                                 |            31 | The same verses as today                                                                     |
-| **Changed:** "both signs"                                                                                                                                                                                  |             1 | The same                                                                                     |
-| **Changed because hard to read:** nine texts of the first set, below                                                                                                                                       |             9 | The same verses as today                                                                     |
-| **Together**                                                                                                                                                                                               |        **72** | 144 entries in both languages                                                                |
+| Texts                                                                                                                                                                                                                           | Each language | Source                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------: | -------------------------------------------------------------------------------------------- |
+| **New for the summary:** 8 headlines, 5 results, 1 "most charts", 2 for the present period, 2 for the combinations, 1 "how we count", names of the areas                                                                        |            20 | None about astrology. They describe our own count                                            |
+| **New for the report:** told elsewhere, how many combinations were checked, no rule for the other shorter periods, what the report does not tell, how it was made, two terms explained, two titles, labels, what Dhan Yog means |            11 | Own description. Point count: BPHS, chapters on Ashtakavarga, to be read again in the source |
+| **Changed:** 31 period texts without dates                                                                                                                                                                                      |            31 | The same verses as today                                                                     |
+| **Changed:** "both signs"                                                                                                                                                                                                       |             1 | The same                                                                                     |
+| **Changed because hard to read:** nine texts of the first set, below                                                                                                                                                            |             9 | The same verses as today                                                                     |
+| **Only the Hindi:** `place.twelfth_in_first`, `frame.open_wealth_combinations` sound stiff                                                                                                                                      |             2 | The same                                                                                     |
+| **Together**                                                                                                                                                                                                                    |        **74** | 146 entries: 72 in English, 74 in Hindi                                                      |
 
 **Hard to read in the first set** (sentences of 26 to 37 words, or unexplained expressions): `dhan.lakshmi`, `dhan.five_eleven`, `keep.points`, `dhan.durudhura`, `work.tenth_lord_strong`, `dhan.own_ascendant`, `dhan.sunapha`, `dhan.eleventh_lord_placed`, `home.fourth_lord_dignity`. `period.eleventh` is long too and is among the 31. "At ease by its sign" becomes "stands in a sign that suits it".
 
@@ -327,7 +338,7 @@ If two people decide at once, the first one counts and the second sees the new s
 
 ## 14. Samples and proof
 
-**Fixtures, English and Hindi:** the 12 reference births with exact time, the same with 5 and 15 minutes where allowed, and seven chosen cases: no combination, a combination told elsewhere, more care than help, too little to say in an area, a planet with opposite verses, two main periods in five years, the longest report. **Unknown time** has a test that no order, no call and no report comes out.
+**Fixtures, English and Hindi:** the 12 reference births with exact time, the same with 5 and 15 minutes where allowed, and seven chosen cases: no combination, a combination told elsewhere, more care than help, too little to say in an area, a planet with opposite verses, two main periods in five years, the longest report. **Unknown time** has no report to show. Its sample is the message on the order form in both languages, and a test proves that no order, no call and no report comes out.
 
 **Do reports really differ?** Measured today: 2,930 exact births gave 2,916 different sets of statements. Two random reports share about one statement in five, and 95 of 100 pairs share at most two in five. Some statements are common: one about shorter periods is in 62% of reports. The test after the build repeats this on 3,000 births and fails if two reports with different charts are the same or if a typical pair shares more than 35%.
 
@@ -352,9 +363,11 @@ If two people decide at once, the first one counts and the second sees the new s
 | A changed setting rewrites a running order     | Versions and checksums in the order                                                      |
 | A report survives the deletion                 | Same step as the birth details, for cancelled, closed, late and corrected orders         |
 | A definition holds something dangerous or huge | Closed lists, size limits, checksum, a person publishes                                  |
+| A chart shows nearly the birth date and time   | A report is treated like birth details: encrypted, narrow access, same deletion          |
+| Approval meets a correction                    | The approval checks the birth version in the same transaction                            |
 | Making again causes costs                      | The builder has no sender at all. Tests count zero calls                                 |
 
-**Tables (migration `0012`):** `form_definitions`, `report_definitions`, `reports`, `report_reviews`. They were designed in Phase 02 and exist nowhere, so `reports` gets its three new fields before it is created. `orders`, `jobs` and all other tables stay as they are. **No new environment variable, no new key:** the present customer data key and lookup key are used. Known limit since Phase 05: one key opens names, birth details, answers and now reports.
+**Tables (migration `0012`):** `form_definitions`, `report_definitions`, `reports`, `report_reviews`. They were designed in Phase 02 and exist nowhere, so `reports` gets its three new fields before it is created. The tables `orders`, `jobs` and all others keep their fields. Only the allowed changes of state grow ([section 6](#6-how-a-report-is-saved)). **No new environment variable, no new key:** the present customer data key and lookup key are used. Known limit since Phase 05: one key opens names, birth details, answers and now reports.
 
 **Appwrite Free plan:** 23 tables become 27. A report adds a handful of reads and writes, measured in the build. 1,000 of the largest reports would take about 100 MB of the 2 GB.
 
@@ -370,7 +383,7 @@ Only on `arthaveda-dev`, only after the local stages pass, with the `dev` key th
 | A4  | Made-up definitions, a made-up product version and made-up orders dated 2090 with throwaway keys: save, largest report, failed save, two workers, wrong checksum, hold, approve, make again, correction, delete, stranger | Test rows and counters   | A5                                                                 |
 | A5  | Delete exactly the rows that A4 noted                                                                                                                                                                                     | Test rows gone           | Cannot be undone. Only rows this run created                       |
 | A6  | Compare all row counts with A1                                                                                                                                                                                            | None                     | Not needed                                                         |
-| A7  | Import the new and changed texts as **Checked by AI**                                                                                                                                                                     | About 144 rows that stay | Withdraw, or delete exactly these rows while no release uses them  |
+| A7  | Import the new and changed texts as **Checked by AI**                                                                                                                                                                     | About 146 rows that stay | Withdraw, or delete exactly these rows while no release uses them  |
 | A8  | Import the form, plan and report definition as **in review**. Nothing is published                                                                                                                                        | 3 rows that stay         | Retire, or delete exactly these rows while no product uses them    |
 
 Activity entries stay. Expected use, estimated from Phase 09: about 3,000 reads and 2,500 writes. **Not touched:** owner, authenticator, sign-in, keys, Functions, active configuration, the 88 test orders and other existing rows. After A7 I ask separately whether the texts may be approved.
@@ -381,16 +394,16 @@ Useful, but not necessary: the only reader from a different maker. In the second
 
 | Provider and model         | Purpose                                                | Content                 |   Most |
 | -------------------------- | ------------------------------------------------------ | ----------------------- | -----: |
-| Groq `openai/gpt-oss-120b` | Compare all 72 pairs of English and Hindi, 8 at a time | General texts, no chart |      9 |
+| Groq `openai/gpt-oss-120b` | Compare all 74 pairs of English and Hindi, 8 at a time | General texts, no chart |     10 |
 | The same                   | Pairs with planted mistakes                            | Made-up                 |      2 |
-| The same                   | Corrected texts once more, and lost answers            | General texts           |      9 |
+| The same                   | Corrected texts once more, and lost answers            | General texts           |      8 |
 | **Together**               |                                                        |                         | **20** |
 
 **Zero cost:** the account is on the Free plan without payment details. Every answer is checked for signs of billing, and the first sign stops everything. A new list with numbered places in `~/.arthaveda` makes request 21 impossible. The old lists and files stay. No chart, order, sample or birth is sent. Gemini is not used.
 
 ## 18. Tests
 
-Asked for by the owner, each with at least one automatic test: missing evidence · contradicting findings · rough and unknown time · withdrawn text · a setting changed after the order · wrong checksum · half-saved report · failed save · two workers · made again without a new call · a correction · a deleted order · a stranger · a report that must be blocked.
+Asked for by the owner, each with at least one automatic test: missing evidence · contradicting findings · rough and unknown time · withdrawn text · a setting changed after the order · wrong checksum · half-saved report · failed save · two workers · made again without a new call · a correction, also during review and against an approval · a deleted order · a stranger · a report that must be blocked.
 
 Also: the summary at every limit (equal, one apart, three apart, none) · each headline and result in both languages · every chapter in every state, none empty · the old release with dates still reads · an order placed before this phase · a definition with a missing language, unknown chapter or chapter twice · a tiny second definition through the same engine · hostile text on the page · no birth detail in rows, logs or errors · admin page on phone and desktop with keyboard, focus, 200% size and both languages.
 
@@ -442,4 +455,4 @@ A local commit after each stage. No two agents write the same file, and only one
 
 ## 22. Not in this phase
 
-PDF and Typst (12) · AI writing for orders · real AstrologyAPI calls · payment, price, invoices and refunds · sales page · WhatsApp delivery and screens for customer corrections · order screens for the admin beyond reports · new rules · a second product · Vastu, transits, annual charts, Moon-only reports · publishing for real customers · updating the Functions on Appwrite.
+PDF and Typst (12) · AI writing for orders · real AstrologyAPI calls · payment, price, invoices and refunds · sales page · WhatsApp delivery, corrections of completed orders and screens for corrections · order screens for the admin beyond reports · new rules · a second product · Vastu, transits, annual charts, Moon-only reports · publishing for real customers · updating the Functions on Appwrite.
