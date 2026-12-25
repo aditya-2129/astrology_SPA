@@ -4,6 +4,13 @@ import { resolve } from "node:path";
 import { AstroTime, e_tilt } from "astronomy-engine";
 import {
   AnswerReader,
+  AstrologyError,
+  DHAN_YOG_PLAN,
+  buildResult,
+  outlookPeriods,
+  sourceVersion,
+  type DashaPeriod,
+  type SavedAnswer,
   OPERATIONS,
   PLANETS,
   SKY_TOLERANCE,
@@ -20,17 +27,11 @@ import {
   type OperationKey,
   type Positions,
 } from "@arthaveda/astrology";
-import { possibleRisingSigns, type PlacedMoment } from "@arthaveda/core";
+import { birthMs, possibleRisingSigns, type PlacedMoment } from "@arthaveda/core";
 import { getTown, townLabel } from "@arthaveda/places";
 import { describe, expect, it } from "vitest";
 import reference from "../fixtures/reference-births.json" with { type: "json" };
 
-const placed = (b: (typeof reference.births)[number]): PlacedMoment => {
-  const [year, month, day] = b.date.split("-").map(Number) as [number, number, number];
-  const [hour, minute] = b.time.split(":").map(Number) as [number, number];
-  const { latitude, longitude } = b;
-  return { year, month, day, hour, minute, latitude, longitude, timezone: b.offsetSeconds / 3600 };
-};
 const REFERENCE = new Map(reference.births.map((b) => [b.id, b]));
 
 describe("our own sky", () => {
@@ -43,9 +44,6 @@ describe("our own sky", () => {
       const theirs = birth.longitudes[planet as keyof typeof birth.longitudes] - lahiri;
       return degreesApart(sky[planet].degree, (theirs + 360) % 360);
     });
-    if (process.env.SHOW_SKY === "1") {
-      console.log(birth.id, worst.map((w) => (w * 3600).toFixed(1)).join(" "));
-    }
     // One arcminute. A paid answer may be three times as far away.
     expect(Math.max(...worst)).toBeLessThan(1 / 60);
     const town = getTown(birth.townId)!;
@@ -145,20 +143,20 @@ describe("what a rough time leaves certain (M)", () => {
 /** Paid answers of the approved test. They exist on the owner's computer only, never in Git. */
 const SAVED = resolve(import.meta.dirname, "../../dist/astrology-live-answers.jsonl");
 describe.runIf(existsSync(SAVED))("the saved real answers", () => {
-  it("fit our own sky, points and strengths", () => {
-    const rows = readFileSync(SAVED, "utf8")
+  const birth = {
+    ...{ year: 1990, month: 5, day: 10, hour: 19, minute: 55 },
+    ...{ latitude: 19.07, longitude: 72.88, timezone: 5.5 },
+  };
+  const saved = () =>
+    readFileSync(SAVED, "utf8")
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line) as { path: string; status: number; body: string });
-    const birth = {
-      ...{ year: 1990, month: 5, day: 10, hour: 19, minute: 55 },
-      ...{ latitude: 19.07, longitude: 72.88, timezone: 5.5 },
-    };
-    const read = (path: string, key: OperationKey) => {
-      const row = rows.findLast((r) => r.path === path && r.status === 200)!;
-      const question = { kind: "birth", birth } as const;
-      return OPERATIONS[key].check(JSON.parse(row.body), new AnswerReader(), question as never);
-    };
+  const read = (path: string, key: OperationKey, question: object = { kind: "birth", birth }) => {
+    const row = saved().findLast((r) => r.path === path && r.status === 200)!;
+    return OPERATIONS[key].check(JSON.parse(row.body), new AnswerReader(), question as never);
+  };
+  it("fit our own sky, points and strengths", () => {
     const planets = read("planets", "planets") as Positions;
     expect(() => mustFit("planets", planets, { birth })).not.toThrow();
     const sky = skyAt(Date.parse("1990-05-10T14:25:00.000Z"));
@@ -168,5 +166,34 @@ describe.runIf(existsSync(SAVED))("the saved real answers", () => {
     for (const key of ["shadbala", "sarvashtak", "bhavabala", "major_vdasha"] as const) {
       expect(() => mustFit(key, read(key, key), { birth, planets }), key).not.toThrow();
     }
+  });
+
+  it("become the common format, with nothing left over", () => {
+    const answers = new Map<string, SavedAnswer>();
+    const add = (slot: string, key: OperationKey, value: unknown) =>
+      answers.set(slot, { value, calculatedAt: "madeup", sourceVersion: sourceVersion(key) });
+    for (const { slot, operation } of DHAN_YOG_PLAN.slots) {
+      if (operation === "sub_vdasha") continue;
+      add(slot, operation, read(OPERATIONS[operation].path, operation));
+    }
+    const main = answers.get("major_vdasha")!.value as readonly DashaPeriod[];
+    outlookPeriods(main, "2026-12-24T12:00:00.000Z").forEach((period, at) => {
+      const path = `sub_vdasha/${period.planet.toLowerCase()}`;
+      add(
+        `sub_vdasha.${at + 1}`,
+        "sub_vdasha",
+        read(path, "sub_vdasha", { kind: "period", birth, period }),
+      );
+    });
+    let verdict = "good";
+    try {
+      const window = windowOf(birth, 0);
+      const more = { isExact: true, offsetConfirmed: false, mode: "live" } as const;
+      buildResult({ answers, window, ...more, birthMs: birthMs(birth) });
+    } catch (error) {
+      // The code of the check only, never a paid value.
+      verdict = String((error as AstrologyError).detail);
+    }
+    expect(verdict).toBe("good");
   });
 });

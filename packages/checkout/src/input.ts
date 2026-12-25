@@ -1,19 +1,16 @@
 /** Strict request bodies. Unknown fields are refused, and nothing typed is ever repeated back. */
 import {
   RELATIONS,
-  TIME_PRECISIONS,
-  checkBirthDate,
   cleanEmail,
   cleanName,
-  cleanPlace,
-  isBirthTime,
   isPlainObject,
   normalizePhone,
   type Relation,
-  type TimePrecision,
 } from "@arthaveda/core";
 import type { GuestDetails } from "@arthaveda/database";
-import { TRAP_FIELD, type DetailField, type DetailProblem } from "./contract.ts";
+import { findTowns, townLabel } from "@arthaveda/places";
+import { BIRTH_KEYS, OPTIONAL_BIRTH_KEYS, checkBirth, describeBirth } from "./birth.ts";
+import { TRAP_FIELD, type DetailField, type DetailProblem, type PlacesResult } from "./contract.ts";
 import { CheckoutError } from "./errors.ts";
 
 export const REF = /^[0-9a-f]{32}$/;
@@ -50,6 +47,23 @@ export function parseConfirm(body: unknown): void {
   if (fields(body, ["confirm"]).confirm !== true) throw refuse();
 }
 
+const MAX_PLACE_TEXT = 80;
+
+/** At most ten towns for what was typed. Neither the text nor the answer is kept or logged. */
+export function searchPlaces(body: unknown): PlacesResult {
+  const { query } = fields(body, ["query"]);
+  if (typeof query !== "string" || query.length > MAX_PLACE_TEXT) throw refuse();
+  return { towns: findTowns(query).map((town) => ({ id: town.id, label: townLabel(town) })) };
+}
+
+/** Is a report possible for this time and place? Asked before the review step. */
+export function previewBirth(body: unknown, nowMs: number) {
+  const answer = checkBirth(fields(body, BIRTH_KEYS, OPTIONAL_BIRTH_KEYS), nowMs);
+  if (!answer) throw refuse();
+  if (!answer.ok) throw new CheckoutError("invalid_details", { fields: answer.problems });
+  return describeBirth(answer.birth);
+}
+
 export interface Submission {
   readonly ref: string;
   readonly language: string;
@@ -70,8 +84,8 @@ export function parseSubmission(body: unknown, nowMs: number): Submission {
   const buyer = fields(top.buyer, ["name", "phone"], ["email"]);
   const subject = fields(
     top.subject,
-    ["relation", "birthDate", "timePrecision", "place"],
-    ["name", "birthTime"],
+    ["relation", ...BIRTH_KEYS],
+    ["name", ...OPTIONAL_BIRTH_KEYS],
   );
   const choices = fields(
     top.choices,
@@ -99,29 +113,19 @@ export function parseSubmission(body: unknown, nowMs: number): Submission {
   const phone = normalizePhone(typeof buyer.phone === "string" ? buyer.phone : "");
   if (!phone.ok) problems.phone = phone.reason;
 
-  const date = checkBirthDate(subject.birthDate, nowMs);
-  if (date !== "ok") problems.birthDate = date;
+  const answer = checkBirth(subject, nowMs);
+  if (!answer) throw refuse();
+  if (!answer.ok) Object.assign(problems, answer.problems);
 
-  const precision = need(
-    TIME_PRECISIONS.includes(subject.timePrecision as TimePrecision)
-      ? (subject.timePrecision as TimePrecision)
-      : null,
-    "timePrecision",
-  );
-  const hasTime = subject.birthTime !== undefined;
-  // A time together with "I don't know it" contradicts itself. The form never sends it.
-  if (precision === "unknown" && hasTime) throw refuse();
-  if (precision !== "unknown" && !isBirthTime(subject.birthTime)) problems.birthTime = "missing";
-
-  const place = need(cleanPlace(subject.place), "place");
   // An email that was typed and then not chosen is dropped here.
   const wantsEmail = choices.delivery_email === true;
   const email = wantsEmail ? need(cleanEmail(buyer.email), "email") : undefined;
   if (choices.data_processing !== true) problems.agreement = "missing";
 
-  if (Object.keys(problems).length > 0) {
+  if (!answer.ok || Object.keys(problems).length > 0) {
     throw new CheckoutError("invalid_details", { fields: problems });
   }
+  const { birthDate, birthTime, precision, marginMinutes, place } = answer.birth;
   return {
     ref,
     language,
@@ -135,9 +139,10 @@ export function parseSubmission(body: unknown, nowMs: number): Submission {
       subject: {
         relation,
         name: subjectName,
-        birthDate: subject.birthDate as string,
+        birthDate,
         timePrecision: precision,
-        ...(hasTime ? { birthTime: subject.birthTime as string } : {}),
+        birthTime,
+        ...(marginMinutes === null ? {} : { marginMinutes }),
         place,
       },
       choices: choices as GuestDetails["choices"],

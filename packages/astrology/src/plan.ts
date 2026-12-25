@@ -5,6 +5,7 @@
 import type { DashaPeriod } from "./input.ts";
 import { momentMs } from "./answers.ts";
 import type { OperationKey } from "./catalogue.ts";
+import type { BirthWindow } from "./window.ts";
 import { costOf, type OperationSettings } from "./settings.ts";
 
 export interface PlanSlot {
@@ -20,7 +21,8 @@ export const OUTLOOK_YEARS = 5;
 
 export const DHAN_YOG_PLAN = Object.freeze({
   key: "dhan_yog",
-  version: 1,
+  // 2: a rough birth time leaves calls out, and the towns and time offsets are our own.
+  version: 2,
   slots: Object.freeze([
     // First, because it shows for one call whether our input and the Ayanamsha are understood.
     one("birth_details"),
@@ -38,7 +40,32 @@ export const DHAN_YOG_PLAN = Object.freeze({
     { slot: "sub_vdasha.2", operation: "sub_vdasha", periodIndex: 1 },
   ] satisfies PlanSlot[]) as readonly PlanSlot[],
 });
-export type CallPlan = typeof DHAN_YOG_PLAN;
+export interface CallPlan {
+  readonly key: string;
+  readonly version: number;
+  readonly slots: readonly PlanSlot[];
+}
+
+/** Nothing is bought that would have to be left out. An exact time gets the whole plan. */
+export function planFor(window: BirthWindow, isExact: boolean): CallPlan {
+  if (isExact) return DHAN_YOG_PLAN;
+  const isUseful = ({ operation }: PlanSlot) => {
+    switch (operation) {
+      case "shadbala":
+      case "bhavabala":
+        return false;
+      case "sarvashtak":
+        return window.points;
+      case "major_vdasha":
+        return window.periodShift !== null;
+      case "sub_vdasha":
+        return window.subPeriods;
+      default:
+        return true;
+    }
+  };
+  return { ...DHAN_YOG_PLAN, slots: DHAN_YOG_PLAN.slots.filter(isUseful) };
+}
 
 /**
  * The main periods that the years after `from` touch. The shortest main period is six years, so

@@ -7,6 +7,7 @@
 import { birthMs, canonicalJson, digest } from "@arthaveda/core";
 import type { ProviderRequest } from "../catalogue.ts";
 import { MAX_ANSWER_BYTES, SendFailure, type ProviderReply, type Sender } from "../connection.ts";
+import { KARANAS, TITHIS, YOGAS, karanaIndex, tithiIndex, yogaIndex } from "../names.ts";
 import {
   ashtakavargaOf,
   dividedSign,
@@ -109,6 +110,12 @@ const HOUSES = [
   "Vyaya",
 ];
 
+/** As they write it: "Krishna Dwadashi". */
+const shown = (name: string) =>
+  name
+    .split("_")
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(" ");
 const six = (value: number) => Math.round(value * 1e6) / 1e6;
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -247,9 +254,9 @@ function answerFor({ path, body }: ProviderRequest): unknown {
         Naksahtra: moon.name,
         NaksahtraLord: moon.lord,
         Charan: moon.pada,
-        Yog: "Vaidhriti",
-        Karan: "Kaulav",
-        Tithi: "Krishna Dwadashi",
+        Yog: shown(YOGAS[yogaIndex(degrees.Sun, degrees.Moon)]!),
+        Karan: shown(KARANAS[karanaIndex(degrees.Sun, degrees.Moon)]!),
+        Tithi: shown(TITHIS[tithiIndex(degrees.Sun, degrees.Moon)]!),
         yunja: "Madhya",
         tatva: "Earth",
         name_alphabet: "Pa",

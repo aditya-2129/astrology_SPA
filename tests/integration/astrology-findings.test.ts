@@ -1,0 +1,287 @@
+/** Answers become one common format: groups N and F of the Phase 08 plan. No network. */
+import { describe, expect, it } from "vitest";
+import {
+  AstrologyError,
+  DHAN_YOG_PLAN,
+  KARANAS,
+  NAKSHATRAS,
+  TITHIS,
+  YOGAS,
+  buildResult,
+  createSimulatedSender,
+  expectedFindings,
+  mustBeComplete,
+  mustNotNameAnother,
+  omittedWithoutTime,
+  runCalculation,
+  settleBirth,
+  type CalculationResult,
+  type Finding,
+  type ResultInput,
+  type SavedAnswer,
+} from "@arthaveda/astrology";
+import { birthMs, type TimeMargin } from "@arthaveda/core";
+import { readBirthOf, scopedStore, type MadeUpBirth } from "@arthaveda/database";
+import reference from "../fixtures/reference-births.json" with { type: "json" };
+import { BIRTH, LEASE, TOWN, astrologyFixture } from "./astrology-fixture.ts";
+
+async function calculate(birth: MadeUpBirth) {
+  const f = astrologyFixture();
+  const c = await f.claimed("w1", birth);
+  const sender = createSimulatedSender();
+  const { store, keys, clock } = f;
+  const outcome = await runCalculation({ store, sender, keys, leaseSeconds: LEASE, clock }, c);
+  const reader = { store: scopedStore(store, "birth_reader"), cipher: keys.cipher };
+  const settled = settleBirth(await readBirthOf(reader, c.order), clock.nowMs());
+  return { f, c, sender, outcome, settled };
+}
+async function done(birth: MadeUpBirth) {
+  const all = await calculate(birth);
+  const { outcome, settled } = all;
+  if (outcome.status !== "done") throw new Error(JSON.stringify(outcome));
+  if (settled.kind !== "ready") throw new Error(settled.code);
+  const input: ResultInput = {
+    ...settled,
+    answers: outcome.answers,
+    mode: "simulated",
+    birthMs: birthMs(settled.birth),
+  };
+  return { ...all, outcome, input, result: outcome.result };
+}
+const value = <T>(result: CalculationResult, id: string) => result.findings[id]!.value as T;
+const detailOf = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    return (error as AstrologyError).detail;
+  }
+  return "accepted";
+};
+const rough = (marginMinutes: TimeMargin, over: Partial<MadeUpBirth> = {}): MadeUpBirth => ({
+  ...BIRTH,
+  precision: "approximate",
+  marginMinutes,
+  ...over,
+});
+const madeUp = (b: (typeof reference.births)[number]): MadeUpBirth => ({
+  birthDate: b.date,
+  birthTime: b.time,
+  clock: "first",
+  place: { offsetStatus: "confirmed" },
+  town: {
+    ...TOWN,
+    latitude: b.latitude,
+    longitude: b.longitude,
+    zone:
+      { R9: "America/New_York", R10: "Europe/London", R11: "Asia/Kathmandu" }[b.id] ??
+      (b.id === "R12" ? "Australia/Sydney" : "Asia/Kolkata"),
+  },
+});
+
+describe("one common format (N)", () => {
+  it.each(reference.births)("holds every part for $id, $place", async (birth) => {
+    const { result, sender } = await done(madeUp(birth));
+    const subLists = sender.requests.filter((r) => r.startsWith("sub_vdasha")).length;
+    expect(() => mustBeComplete(result, expectedFindings(subLists))).not.toThrow();
+    expect(result.time).toEqual({ precision: "exact", marginMinutes: 0, offsetConfirmed: true });
+    expect(result.omitted).toEqual({
+      annual_charts: "not_supported",
+      doshas: "not_supported",
+      remedies: "not_supported",
+      transits: "not_verified",
+    });
+    // Each planet stands in one house of each chart, and the house names it.
+    for (const chart of ["d1", "d2", "d4", "d9", "d10"]) {
+      const houses = Array.from({ length: 12 }, (_, at) =>
+        value<{ planets: string[]; sign: string }>(result, `${chart}.house.${at + 1}`),
+      );
+      expect(houses.flatMap((h) => h.planets)).toHaveLength(9);
+      expect(houses[0]!.sign).toBe(value<{ sign: string }>(result, `${chart}.ascendant`).sign);
+      const sun = value<{ house: number; sign: string }>(result, `${chart}.planet.sun`);
+      expect(houses[sun.house - 1]).toMatchObject({ sign: sun.sign });
+      expect(houses[sun.house - 1]!.planets).toContain("sun");
+    }
+    // Text from the provider is never a finding, and nothing tells the birth.
+    const text = JSON.stringify(result);
+    for (const word of [birth.date, `"${birth.time}"`, "latitude", "Nakshatra", "Sun"]) {
+      expect(text).not.toContain(word);
+    }
+  });
+
+  it("says for each finding where it came from and how it was checked", async () => {
+    const { result, f } = await done(BIRTH);
+    const checked: Record<string, Set<string>> = {};
+    for (const [id, finding] of Object.entries<Finding>(result.findings)) {
+      const { source } = finding;
+      expect(source).toMatchObject({
+        calculatedAt: f.clock.nowIso(),
+        mode: "simulated",
+        mappingVersion: 1,
+      });
+      expect(DHAN_YOG_PLAN.slots.map((s) => s.operation)).toContain(source.operation);
+      (checked[source.checked] ??= new Set()).add(id.split(".").slice(0, 2).join("."));
+    }
+    expect([...checked.provider_only!]).toEqual(["d1.combust"]);
+    expect([...checked.consistent!]).toEqual(["strength.planet", "strength.house"]);
+    expect(checked.recalculated).toContain("points.sign");
+  });
+
+  it("is the same again from the same answers, in any order", async () => {
+    const { input, result } = await done(BIRTH);
+    expect(buildResult(input)).toEqual(result);
+    const answers = new Map([...input.answers].reverse());
+    expect(buildResult({ ...input, answers })).toEqual(result);
+  });
+
+  it("marks what one minute would change", async () => {
+    const all = await Promise.all(reference.births.map((b) => done(madeUp(b))));
+    const near = all.flatMap(({ result, input }) =>
+      Object.entries(result.findings).filter(([id, { certainty }]) => {
+        if (id === "d9.ascendant") {
+          const stays = input.window.divided("horo_chart_d9", "Ascendant");
+          expect(certainty).toBe(stays ? "certain" : "near_border");
+        }
+        return certainty === "near_border";
+      }),
+    );
+    expect(near.length).toBeGreaterThan(0);
+    for (const { result } of all) {
+      const { start } = value<{ start: Record<string, string> }>(result, "dasha.main.2");
+      expect(start.earliest! <= start.date! && start.date! <= start.latest!).toBe(true);
+    }
+  });
+});
+
+describe("a rough time (M)", () => {
+  it("leaves out the strengths, buys nothing for them and names every reason", async () => {
+    const { result, sender } = await done(rough(5));
+    for (const path of ["shadbala", "bhavabala"]) expect(sender.requests).not.toContain(path);
+    expect(sender.requests.length).toBeLessThanOrEqual(11);
+    expect(result.time).toEqual({
+      precision: "approximate",
+      marginMinutes: 5,
+      offsetConfirmed: false,
+    });
+    for (const id of ["strength.planet.sun", "strength.house.7", "panchang.yoga"]) {
+      expect(result.omitted[id]).toBe("needs_exact_time");
+    }
+    expect(result.findings["d1.ascendant"]!.certainty).toBe("certain");
+    const certainties = new Set(Object.values(result.findings).map((x) => x.certainty));
+    expect(certainties).not.toContain("near_border");
+  });
+
+  it("keeps only what is the same at every minute of the margin", async () => {
+    let compared = 0;
+    for (const birthTime of ["04:47", "09:30", "13:15", "18:40", "22:05"]) {
+      for (const margin of [5, 15] as const) {
+        const about = await calculate(rough(margin, { birthTime }));
+        if (about.outcome.status !== "done") continue;
+        const { findings } = about.outcome.result;
+        for (const by of [-margin, margin]) {
+          const [hour, minute] = birthTime.split(":").map(Number) as [number, number];
+          const at = hour * 60 + minute + by;
+          const other = `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+          const { result } = await done({ ...BIRTH, birthTime: other });
+          for (const [id, { value: is, certainty }] of Object.entries(findings)) {
+            const was = result.findings[id]!.value as Record<string, unknown>;
+            const now = is as Record<string, unknown>;
+            if (certainty === "range") {
+              const start = now.start as Record<string, string>;
+              const { date } = was.start as Record<string, string>;
+              expect(start.earliest! <= date! && date! <= start.latest!, id).toBe(true);
+              continue;
+            }
+            for (const [key, part] of Object.entries(now)) {
+              if (["degree", "within", "isRetrograde", "isComplete"].includes(key)) continue;
+              if (key === "house" && part === null) continue;
+              if (key === "planets" && now.isComplete === false) {
+                expect(was.planets, id).toEqual(expect.arrayContaining(part as string[]));
+              } else expect(was[key], `${id}.${key} ${birthTime} ${by}`).toEqual(part);
+              compared += 1;
+            }
+          }
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(1_000);
+  });
+
+  it("makes no report when two signs may have been rising, and none without a time", async () => {
+    const wide = await calculate(rough(60));
+    expect(wide.outcome).toMatchObject({ status: "held", code: "birth_time_needed" });
+    expect(wide.sender.requests).toEqual([]);
+    const left = omittedWithoutTime();
+    expect(left["d1.ascendant"]).toBe("time_unknown");
+    expect(left.transits).toBe("not_verified");
+  });
+});
+
+describe("answers that contradict each other (F)", () => {
+  const changed = (input: ResultInput, slot: string, change: (value: never) => unknown) => {
+    const before = input.answers.get(slot)!;
+    const after: SavedAnswer = {
+      ...before,
+      value: change(structuredClone(before.value) as never),
+    };
+    return { ...input, answers: new Map([...input.answers, [slot, after]]) };
+  };
+
+  it("are refused, and never picked from", async () => {
+    const { input } = await done(BIRTH);
+    const names = (word: string) =>
+      changed(input, "astro_details", (v: { tithi: string }) => ({ ...v, tithi: word }));
+    // Another word for the same day is no contradiction.
+    expect(detailOf(() => buildResult(names("Something Else")))).toBe("accepted");
+    const own = value<string>(buildResult(input), "panchang.tithi");
+    const other = TITHIS.find((t) => t !== own)!;
+    expect(detailOf(() => buildResult(names(other)))).toBe("day_name");
+    const ayanamsha = changed(input, "birth_details", (v: object) => ({ ...v, ayanamsha: 22.4 }));
+    expect(detailOf(() => buildResult(ayanamsha))).toBe("result_ayanamsha");
+    const version = {
+      ...input,
+      answers: new Map([...input.answers].map(([k, v]) => [k, { ...v, sourceVersion: "x" }])),
+    };
+    expect(detailOf(() => buildResult(version))).toBe("result_source");
+  });
+
+  it("a missing or additional part is never passed over", async () => {
+    const { result, sender } = await done(BIRTH);
+    const lists = sender.requests.filter((r) => r.startsWith("sub_vdasha")).length;
+    const expected = expectedFindings(lists);
+    const findings = { ...result.findings };
+    delete findings["points.sign.leo"];
+    const refused = (part: Partial<CalculationResult>) =>
+      detailOf(() => mustBeComplete({ ...result, ...part }, expected));
+    expect(refused({ findings })).toBe("result_incomplete");
+    expect(refused({ omitted: { ...result.omitted, "d1.ascendant": "time_unknown" } })).toBe(
+      "result_incomplete",
+    );
+    expect(refused({ omitted: { ...result.omitted, transit: "not_verified" } })).toBe(
+      "result_unknown_part",
+    );
+  });
+});
+
+describe("names", () => {
+  it("are complete and different", () => {
+    expect([NAKSHATRAS, TITHIS, YOGAS, KARANAS].map((n) => new Set(n).size)).toEqual([
+      27, 30, 27, 11,
+    ]);
+    expect(KARANAS).toHaveLength(60);
+  });
+
+  it("accept the spellings of AstrologyAPI and refuse another name", () => {
+    const at = (name: (typeof NAKSHATRAS)[number]) => NAKSHATRAS.indexOf(name);
+    for (const [word, name] of [
+      ["Bharni", "bharani"],
+      ["Uttra Shadha", "uttara_ashadha"],
+      ["Purva Shadha", "purva_ashadha"],
+      ["Ashwini", "ashwini"],
+      ["Sravana", "shravana"],
+    ] as const) {
+      const other = at(name) === 5 ? 6 : 5;
+      expect(detailOf(() => mustNotNameAnother(word, NAKSHATRAS, at(name), "x"))).toBe("accepted");
+      expect(detailOf(() => mustNotNameAnother(word, NAKSHATRAS, other, "x"))).toBe("x");
+    }
+  });
+});

@@ -5,6 +5,7 @@ import { ORDER_NOTICE } from "@arthaveda/checkout";
 import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
+  MUMBAI,
   OTHER_NUMBER,
   PERSONAL_TABLES,
   Shopper,
@@ -24,8 +25,10 @@ const family = {
     relation: "parent" as const,
     name: "Madeup Parent",
     birthDate: "1961-02-03",
-    timePrecision: "unknown" as const,
-    place: "Madeup Village",
+    timePrecision: "approximate" as const,
+    birthTime: "05:06",
+    marginMinutes: 5 as const,
+    placeId: MUMBAI,
   },
 };
 
@@ -89,9 +92,21 @@ describe("ordering without an account (A)", () => {
     expect(JSON.parse(subject)).toEqual({
       name: "Madeup Parent",
       birthDate: "1961-02-03",
-      birthTime: null,
+      birthTime: "05:06",
+      marginMinutes: 5,
     });
-    expect(profile).toMatchObject({ relation: "parent", timePrecision: "unknown" });
+    const place = open("birth_profiles", profile!.$id, "placeSealed", profile!.placeSealed);
+    expect(JSON.parse(place)).toMatchObject({
+      townId: MUMBAI,
+      name: "Mumbai",
+      zone: "Asia/Kolkata",
+      offsetSeconds: 19_800,
+      offsetStatus: "sure",
+    });
+    // An old offset would tell the years of birth, so the readable columns stay empty.
+    expect(profile).not.toHaveProperty("timezoneId");
+    expect(profile).not.toHaveProperty("utcOffsetMinutes");
+    expect(profile).toMatchObject({ relation: "parent", timePrecision: "approximate" });
   });
 
   it("refuses an order without the agreement, or with an old notice (A-02)", async () => {
@@ -162,7 +177,7 @@ describe("details (B)", () => {
         relation: "parent",
         birthDate: "2020-01-01",
         timePrecision: "exact",
-        place: "?",
+        placeId: "0",
       },
     });
     expect(bad.body.fields).toEqual({

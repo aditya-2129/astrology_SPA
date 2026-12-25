@@ -32,12 +32,26 @@ export type DetailField =
   | "birthDate"
   | "timePrecision"
   | "birthTime"
+  | "timeMargin"
+  | "clock"
   | "place"
   | "language"
   | "agreement";
 
 export type DetailProblem =
-  "missing" | "phone_invalid" | "phone_country" | "date_invalid" | "under_age";
+  | "missing"
+  | "phone_invalid"
+  | "phone_country"
+  | "date_invalid"
+  | "under_age"
+  /** This report cannot be made without a birth time. */
+  | "time_needed"
+  /** More than one sign may have been rising. */
+  | "margin_too_wide"
+  /** The clocks went back, so the time came twice. */
+  | "clock_twice"
+  /** The clocks went forward, so there was no such time. */
+  | "clock_never";
 
 /** Field names and codes only, never what was typed. */
 export type DetailProblems = Partial<Record<DetailField, DetailProblem>>;
@@ -58,6 +72,8 @@ export const CHECKOUT_REQUEST_HEADER = "x-arthaveda-order";
 export const TRAP_FIELD = "website";
 
 export type RelationName = "self" | "spouse" | "child" | "parent" | "sibling" | "other";
+export type TimeMarginName = 5 | 15 | 30 | 60;
+export type ClockChoiceName = "first" | "second" | "unknown";
 export type TimePrecisionName = "exact" | "approximate" | "unknown";
 
 export interface Notice {
@@ -91,19 +107,42 @@ export interface StartResult {
   readonly recent: RecentOrder | null;
 }
 
+export interface TownMatch {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** Best match first. None is ever chosen for the customer. */
+export interface PlacesResult {
+  readonly towns: readonly TownMatch[];
+}
+
+export interface BirthBody {
+  readonly birthDate: string;
+  readonly timePrecision: TimePrecisionName;
+  readonly birthTime?: string;
+  /** For a rough time: how far it may be off. */
+  readonly marginMinutes?: TimeMarginName;
+  /** From the town list. Coordinates and the time zone are never taken from a browser. */
+  readonly placeId: string;
+  /** Only after the server asked which of two equal times it was. */
+  readonly clock?: ClockChoiceName;
+}
+
+export interface BirthCheck {
+  readonly place: string;
+  readonly offsetSeconds: number;
+  /** The records about that clock time are weak, so a person looks first. */
+  readonly needsCheck: boolean;
+  readonly leftOut: readonly ("strengths" | "day_parts" | "changing")[];
+}
+
 export interface SubmitBody {
   readonly ref: string;
   readonly language: string;
   readonly noticeVersion: string;
   readonly buyer: { readonly name: string; readonly phone: string; readonly email?: string };
-  readonly subject: {
-    readonly relation: RelationName;
-    readonly name?: string;
-    readonly birthDate: string;
-    readonly timePrecision: TimePrecisionName;
-    readonly birthTime?: string;
-    readonly place: string;
-  };
+  readonly subject: BirthBody & { readonly relation: RelationName; readonly name?: string };
   readonly choices: {
     readonly data_processing: boolean;
     readonly delivery_whatsapp: boolean;
@@ -115,7 +154,7 @@ export interface SubmitBody {
 }
 
 export type OrderStage =
-  "received" | "preparing" | "almost_done" | "finished" | "problem" | "cancelled";
+  "received" | "preparing" | "checking" | "almost_done" | "finished" | "problem" | "cancelled";
 
 export interface SubmitResult {
   readonly ref: string;

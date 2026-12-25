@@ -73,6 +73,8 @@ export * from "./customers/phone.ts";
 export * from "./customers/birth.ts";
 export * from "./customers/clock.ts";
 export * from "./customers/rising.ts";
+export * from "./customers/birth-record.ts";
+export * from "./customers/holds.ts";
 export * from "./customers/retention.ts";
 export * from "./customers/limits.ts";
 export * from "./customers/accounts.ts";

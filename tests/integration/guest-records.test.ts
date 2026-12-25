@@ -1,6 +1,6 @@
 /** Rows of a guest order, and what each checkout identity may touch. Made-up details only. */
 import { describe, expect, it } from "vitest";
-import { createFieldCipher, createFixedClock, digest } from "@arthaveda/core";
+import { createFieldCipher, createFixedClock, digest, type BirthPlace } from "@arthaveda/core";
 import {
   APPROVED_TABLE_IDS,
   MemoryRowStore,
@@ -17,11 +17,21 @@ import {
   type RowOperation,
   type TableId,
 } from "@arthaveda/database";
+import { TOWN } from "./astrology-fixture.ts";
 import { NOW, fixture, orderInput } from "./config-fixture.ts";
 
 const keys = {
   cipher: createFieldCipher(new Map([[1, Buffer.alloc(32, 1)]])),
   lookupKey: Buffer.alloc(32, 2),
+};
+const PLACE: BirthPlace = {
+  form: 2,
+  ...TOWN,
+  clock: null,
+  offsetSeconds: 19_800,
+  offsetStatus: "sure",
+  doubt: null,
+  clockVersion: "test",
 };
 const details: GuestDetails = {
   buyer: { name: "Madeup Buyer", phone: "+919000000001", email: "madeup@example.test" },
@@ -31,7 +41,7 @@ const details: GuestDetails = {
     birthDate: "1961-02-03",
     timePrecision: "exact",
     birthTime: "04:05",
-    place: "Madeup Town",
+    place: PLACE,
   },
   choices: { data_processing: true, delivery_whatsapp: false, profile_saving: true },
 };
@@ -111,7 +121,8 @@ describe("rows of a guest order", () => {
       subject.name,
       subject.birthDate,
       subject.birthTime!,
-      subject.place,
+      PLACE.name,
+      PLACE.zone,
     ];
     for (const value of values) {
       // Too short to be proof on its own, so a colon time is checked as written.
@@ -138,7 +149,12 @@ describe("rows of a guest order", () => {
     );
     expect(
       JSON.parse(open("birth_profiles", birthProfileId, "subjectSealed", profile!.subjectSealed)),
-    ).toEqual({ name: "Madeup Parent", birthDate: "1961-02-03", birthTime: "04:05" });
+    ).toEqual({
+      name: "Madeup Parent",
+      birthDate: "1961-02-03",
+      birthTime: "04:05",
+      marginMinutes: null,
+    });
     expect(profile!.customerId).toBe(customerId);
   });
 

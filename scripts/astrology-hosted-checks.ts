@@ -9,13 +9,14 @@ import { randomBytes } from "node:crypto";
 import { createFieldCipher, createFixedClock, createLogger, latestEndDate } from "@arthaveda/core";
 import { HIGHEST_LIMITS, createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
-  buildSyntheticOrderInput,
+  buildSyntheticBirthOrderInput,
   createJobsRepository,
   createOrdersRepository,
   createProviderCallsRepository,
   releaseHeldCalculation,
   runRetention,
   scopedStore,
+  type MadeUpBirth,
   type Row,
   type RowData,
   type TableId,
@@ -44,15 +45,21 @@ export const isCalculationTable = (resourceKey: string) =>
   );
 
 /** Belongs to nobody. */
-const BIRTH = {
-  year: 1990,
-  month: 5,
-  day: 10,
-  hour: 19,
-  minute: 55,
-  latitude: 19.07,
-  longitude: 72.88,
-  timezone: 5.5,
+const BIRTH: MadeUpBirth = {
+  birthDate: "1990-05-10",
+  birthTime: "19:55",
+  town: {
+    townId: "1275339",
+    name: "Mumbai",
+    district: "",
+    state: "Maharashtra",
+    country: "IN",
+    near: "",
+    latitude: 19.07,
+    longitude: 72.88,
+    zone: "Asia/Kolkata",
+    townsVersion: "check",
+  },
 };
 const DAY = 86_400;
 const LEASE = 1_080;
@@ -115,9 +122,10 @@ function worldFor(input: CheckInput, tag: string, month: number) {
     logs,
     jobs,
     rowsOf,
-    async order() {
+    async order(birth: MadeUpBirth = BIRTH) {
       count += 1;
-      return orders.createWithJob(buildSyntheticOrderInput(`syn-hosted-${tag}-${month}-${count}`));
+      const key = `syn-hosted-${tag}-${month}-${count}`;
+      return orders.createWithJob(buildSyntheticBirthOrderInput(keys, key, birth));
     },
     async run(sender: SimulatedSender, over: Partial<Calculation> = {}) {
       const response = await handleReportRequest(
@@ -126,7 +134,7 @@ function worldFor(input: CheckInput, tag: string, month: number) {
           store,
           clock,
           logger: createLogger((line) => void logs.push(line)),
-          calculation: { sender, keys, birthFor: () => BIRTH, ...over },
+          calculation: { sender, keys, ...over },
         },
       );
       expect(response.status === 200, `run:${response.body.code}`);

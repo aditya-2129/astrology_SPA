@@ -11,6 +11,9 @@ export * from "./catalogue.ts";
 export * from "./settings.ts";
 export * from "./connection.ts";
 export * from "./plan.ts";
+export * from "./names.ts";
+export * from "./findings.ts";
+export * from "./birth.ts";
 export {
   SIMULATED_ASTROLOGY_MARKER,
   createSimulatedSender,

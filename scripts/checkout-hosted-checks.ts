@@ -220,10 +220,9 @@ interface Person {
 
 export function madeUpPerson(tag: string): Person {
   const name = `Madeup Buyer ${tag}`;
-  const place = `Madeup Town ${tag}`;
   const phone = "9000000001";
   return {
-    secrets: [name, place, phone, "1990-01-02"],
+    secrets: [name, phone, "1990-01-02", "Mumbai", "Asia/Kolkata"],
     body: {
       language: "en",
       noticeVersion: "order-notice.v1",
@@ -233,7 +232,8 @@ export function madeUpPerson(tag: string): Person {
         birthDate: "1990-01-02",
         timePrecision: "exact",
         birthTime: "03:04",
-        place,
+        // Mumbai
+        placeId: "1275339",
       },
       choices: { data_processing: true, delivery_whatsapp: false, profile_saving: false },
     },

@@ -30,6 +30,8 @@ export interface BirthWindow {
   readonly sky: Sky;
   /** The same result for every possible degree of this point. */
   holds(point: Point, resultOf: (degree: number) => number): boolean;
+  /** The most degrees between the point at the given time and at any possible one. */
+  reach(point: Point): number;
   readonly sign: Readonly<Record<Point, boolean>>;
   readonly nakshatra: Readonly<Record<Point, boolean>>;
   divided(chart: DividedChart, point: Point): boolean;
@@ -37,6 +39,8 @@ export interface BirthWindow {
   readonly points: boolean;
   /** Days by which the periods may begin earlier or later. Null when even their order may differ. */
   readonly periodShift: { readonly earlier: number; readonly later: number } | null;
+  /** The same days, also when the Moon stands on a border. For exact times only. */
+  readonly reachOfPeriods: { readonly earlier: number; readonly later: number };
   readonly subPeriods: boolean;
 }
 
@@ -77,18 +81,25 @@ export function windowOf(birth: PlacedMoment, marginMinutes: number): BirthWindo
     minutes / 1440 -
     (wayTo(sky.Moon.degree, other.Moon.degree) / NAKSHATRA_DEGREES) * years * 365.25;
   // Born later, the Moon had gone further, so more of the first period was over.
-  const periodShift = moonStays
-    ? { earlier: -shiftDays(after, margin), later: shiftDays(before, -margin) }
-    : null;
+  const reachOfPeriods = {
+    earlier: -shiftDays(after, margin),
+    later: shiftDays(before, -margin),
+  };
+  const periodShift = moonStays ? reachOfPeriods : null;
   return {
     marginMinutes: margin,
     sky,
     holds,
+    reach(point) {
+      const given = degrees[point][(degrees[point].length - 1) / 2]!;
+      return Math.max(...degrees[point].map((degree) => Math.abs(wayTo(given, degree))));
+    },
     sign,
     nakshatra: all((point) => holds(point, quarterIndex)),
     divided: (chart, point) => holds(point, (degree) => dividedSign(chart, degree)),
     points: [...VISIBLE_PLANETS, "Ascendant" as const].every((point) => sign[point]),
     periodShift,
+    reachOfPeriods,
     subPeriods:
       periodShift !== null &&
       Math.max(periodShift.earlier, periodShift.later) <= MAX_SUB_PERIOD_SHIFT_DAYS,

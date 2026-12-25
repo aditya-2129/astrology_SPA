@@ -43,6 +43,8 @@ export function ayanamshaAt(time: AstroTime): number {
   return 23.857092 + (5029.0966 * centuries + 1.11113 * centuries * centuries) / 3600;
 }
 
+export const ayanamshaOf = (utcMs: number) => ayanamshaAt(new AstroTime(new Date(utcMs)));
+
 /** Seen from the Earth's centre, counted from the mean equinox of the day. */
 function longitude(body: Body, time: AstroTime): number {
   const seen = RotateVector(Rotation_EQJ_ECT(time), GeoVector(body, time, true));

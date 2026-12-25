@@ -9,7 +9,7 @@ import {
   scopedStore,
   type Row,
 } from "@arthaveda/database";
-import { CALL, LEASE, astrologyFixture } from "./astrology-fixture.ts";
+import { CALL, LEASE, NOW, astrologyFixture } from "./astrology-fixture.ts";
 import { Shopper, checkoutFixture } from "./checkout-fixture.ts";
 
 const DAY = 24 * 60 * 60;
@@ -34,7 +34,7 @@ async function withAnswer(match = MATCH) {
       leaseSeconds: LEASE,
       order: c.order,
       reservation: held.reservation,
-      answer: { match: matching, sourceVersion: "v1/2026-12-24/c1", value },
+      answer: { match: matching, sourceVersion: "v1/2026-12-24/c1", calculatedAt: NOW, value },
     });
   };
   const job = await save("planets", match, ANSWER);
@@ -51,7 +51,11 @@ describe("saved answers", () => {
     expect(job.pendingOperation).toBeUndefined();
     expect(job.status).toBe("leased");
     const saved = await calls.savedAnswers(c.order.$id);
-    expect(saved.find(MATCH)).toEqual({ value: ANSWER });
+    expect(saved.find(MATCH)).toEqual({
+      value: ANSWER,
+      sourceVersion: "v1/2026-12-24/c1",
+      calculatedAt: NOW,
+    });
     expect(saved.find(`${MATCH} `)).toBeNull();
     expect(f.rows("calculation_cache")[0]).toMatchObject({
       mode: "simulated",
@@ -158,7 +162,7 @@ describe("deletion", () => {
       ...work,
       order: rowToOrder(order),
       reservation: held.reservation,
-      answer: { match: MATCH, sourceVersion: "v1", value: ANSWER },
+      answer: { match: MATCH, sourceVersion: "v1", calculatedAt: NOW, value: ANSWER },
     });
     return { g, shopper, ref, jobs, job, calls, orderId: order.$id };
   }
