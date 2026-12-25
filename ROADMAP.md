@@ -164,15 +164,17 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 07 — AstrologyAPI catalogue and integration
 
-- [ ] Check current wallet authentication, terms for branded reports and reuse of provider output. Record permission gaps before commercial launch.
-- [ ] Inventory relevant calculations, chart images, interpretations, remedies, numerology, language support and known gaps using official documentation.
-- [ ] For each operation record input and output schemas, dependencies, cost, time sensitivity, required birth inputs and provider version.
-- [ ] Create a typed server-only adapter, synthetic responses, schema checks and error mapping. Keep unverified operations disabled.
-- [ ] Design per-product call plans and a preflight cost estimate. Avoid paid requests on every location keystroke.
+- [x] Check current wallet authentication, terms for branded reports and reuse of provider output. Record permission gaps before commercial launch.
+- [x] Inventory relevant calculations, chart images, interpretations, remedies, numerology, language support and known gaps using official documentation.
+- [x] For each operation record input and output schemas, dependencies, cost, time sensitivity, required birth inputs and provider version.
+- [x] Create a typed server-only adapter, synthetic responses, schema checks and error mapping. Keep unverified operations disabled.
+- [x] Design per-product call plans and a preflight cost estimate. Avoid paid requests on every location keystroke.
 - [ ] Obtain approval for a bounded live validation budget before spending credits. Compare actual response structures and charges with estimates.
-- [ ] Implement scoped caching, usage accounting, timeouts and bounded retries. Avoid blindly retrying ambiguous billable responses.
+- [x] Implement scoped caching, usage accounting, timeouts and bounded retries. Avoid blindly retrying ambiguous billable responses.
 
-- [ ] **Exit check** Publish an endpoint coverage matrix with documented, mocked and live-verified status. Demonstrate that disabled operations and exhausted budgets stop before a request.
+- [x] **Exit check** Publish an endpoint coverage matrix with documented, mocked and live-verified status. Demonstrate that disabled operations and exhausted budgets stop before a request.
+
+**Status, 25 December 2026:** built, and all 14 operations answered as expected in the approved [live test](docs/phase-07/verification.md#live-test) with one made-up birth. The live budget item stays open until the real charge is compared with the wallet page. The terms do not clearly allow selling reports, so the product makes no real calls.
 
 ## Phase 08 — Calculation engine
 
@@ -378,6 +380,8 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 05 | 2026-12-24 | [Local build](docs/phase-05/verification.md): `packages/checkout`, order screens and endpoints, `0008`, customer rules, retention, `scripts/retention-preview.ts`. [Independent review](docs/phase-05/security-review.md). `npm.cmd run check`. | Local only, made-up data: exit 0, 817 tests in 72 files, 46 production browser tests, lint, types, mock plan, packaging and build. Ten review findings from two rounds fixed. **Open:** hosted checks, legal text, scheduled clean-up. | [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5) |
 | 05 | 2026-12-24 | [Appwrite checks](docs/phase-05/verification.md#appwrite-results) K1 to K10: migration `0008`, `scripts/checkout-hosted.ts`. | Three runs passed 10 of 10 after two faults in the check were corrected. One defect fixed: repeated reads of settings. Test rows removed. Not deployed, no real browser against Appwrite. | See `git log` |
 | 06 | 2026-12-24 | [Final local run and Appwrite checks](docs/phase-06/verification.md): `packages/accounts`, sign-in and account screens, migration `0009`, `scripts/accounts-hosted.ts`. | 914 unit and integration tests, 60 browser tests and 11 of 11 Appwrite checks passed. The first Appwrite run stopped after its checks without printing results; the second counts. Independent review: ten findings, nine fixed, one accepted. Test rows removed. Open: real WhatsApp messages. Not deployed. | See `git log` |
+| 07 | 2026-12-25 | [Final local run and Appwrite checks](docs/phase-07/verification.md): `packages/astrology`, provider repositories, migration `0010`, the calculation stage, `scripts/astrology-hosted.ts`. [Independent review](docs/phase-07/security-review.md). | Simulated answers only: 1,111 unit and integration, 60 production and 54 development browser tests, and 6 of 6 Appwrite checks passed. Twenty review findings fixed, none high. Test rows removed. **Open at that time:** no call to AstrologyAPI was made, its terms need a written answer, not deployed. | See `git log` |
+| 07 | 2026-12-25 | [Live test](docs/phase-07/verification.md#live-test) of AstrologyAPI, approved up to ₹3.00: `scripts/astrology-live-check.ts`, once, one made-up birth. | 19 requests, at most ₹1.86 at list prices. All 14 operations passed our checks. Chart rules fixed to the one they use. **Open:** real charge, written answer about selling reports, other births. | See `git log` |
 
 ### Phase 01 verification notes
 

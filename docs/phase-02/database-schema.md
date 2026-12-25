@@ -478,8 +478,10 @@ Reusable provider results. Owner: report engine. P3.
 
 ```text
 cacheHash str(64) !
+mode enum(simulated|live) !
 scopeType enum(order|customer|public) !
 scopeId str(36) !
+birthProfileId str(36) ?
 endpointId str(36) !
 status enum(fresh|stale|invalid) !
 resultSealed mtext ?
@@ -493,9 +495,10 @@ index ix_scope: scopeType, scopeId
 index ix_expires: expiresAt
 ```
 
-- **Validation:** the hash is keyed and covers scope, endpoint version, normalised input and calculation settings. Exactly one of `resultSealed` and `resultFileId` is set. `public` is for results with no personal input.
-- **Queries:** by hash; by scope for deletion; expiry sweep.
-- **Retention:** `expiresAt`, further limited by provider terms confirmed in Phase 07. Customer deletion removes every row in that scope.
+- **Validation:** the hash is keyed and covers the order, birth profile, operation, version of our check, normalised input, language and `mode`. Phase 07 uses the scope `order` and `resultSealed` only. `resultChecksum` is a digest of the encrypted text.
+- **Queries:** by order; expiry sweep.
+- **Retention:** emptied together with the birth details of the order, at the latest at `expiresAt`. The row stays with the status `invalid`, without the answer, the profile and both digests. If AstrologyAPI sets a shorter time, it wins.
+- **Changed in Phase 07:** added `mode` and `birthProfileId`.
 - **Depends on:** astrology_endpoints.
 
 ### 7.4 provider_usage (Phase 07)
@@ -504,6 +507,7 @@ One row per external operation attempt. Owner: whichever engine makes the call.
 
 ```text
 operationKey str(128) !
+mode enum(simulated|live) !
 providerKey str(64) !
 endpointId str(36) ?
 orderId str(36) ?
@@ -523,7 +527,8 @@ index ix_status_time: status, reservedAt
 index ix_order: orderId
 ```
 
-- **Validation:** `operationKey` is `jobId:stage:operation:n`. `uncertain` is settled only by a reviewer or by provider evidence.
+- **Validation:** `operationKey` is `jobId:slot:n`, where a slot is a position in the call plan. `uncertain` stays counted as spent. Only a person can let the job continue, with a new key.
+- **Changed in Phase 07:** added `mode`. Simulated and real money also have separate `usage_counters` (`astrology_simulated` and `astrology_live`, for each day and month in Indian time).
 - **Queries:** by operation; unsettled reservations; spend by provider and period; cost of an order.
 - **Retention:** 24 months (_proposed_), no personal data. **Depends on:** jobs, usage_counters, service_providers.
 

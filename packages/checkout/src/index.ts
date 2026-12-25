@@ -10,7 +10,6 @@ export {
 export {
   checkoutRuntimeFrom,
   readCheckoutSettings,
-  readKey,
   resolveCheckoutRuntime,
   type CheckoutEnvironment,
   type CheckoutSettings,

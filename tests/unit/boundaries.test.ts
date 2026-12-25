@@ -4,6 +4,7 @@ import { builtinModules } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import * as astrology from "@arthaveda/astrology";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -26,7 +27,7 @@ function listTsFiles(dir: string): string[] {
     .filter(
       (e) =>
         e.isFile() &&
-        /\.(ts|tsx|mts|mjs)$/.test(e.name) &&
+        /\.[cm]?[jt]sx?$/.test(e.name) &&
         !e.parentPath.includes("node_modules") &&
         !e.parentPath.includes(".next") &&
         !e.parentPath.includes(`${join("dist")}`),
@@ -38,22 +39,29 @@ function normalizePosix(p: string): string {
   return p.replaceAll("\\", "/");
 }
 
+/** An import whose target is only known when it runs. No rule below could judge it. */
+const UNREADABLE = "(not a fixed text)";
+
 function collectSpecifiers(sourceFile: ts.SourceFile): string[] {
   const specs: string[] = [];
   function visit(node: ts.Node) {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
+      ts.isStringLiteralLike(node.moduleSpecifier)
     ) {
       specs.push(node.moduleSpecifier.text);
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [first] = node.arguments;
+      specs.push(first && ts.isStringLiteralLike(first) ? first.text : UNREADABLE);
+    } else if (ts.isIdentifier(node) && node.text === "createRequire") {
+      specs.push(UNREADABLE);
     } else if (
       ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments[0] &&
-      ts.isStringLiteral(node.arguments[0])
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "require"
     ) {
-      specs.push(node.arguments[0].text);
+      specs.push(UNREADABLE);
     } else if (
       ts.isImportEqualsDeclaration(node) &&
       ts.isExternalModuleReference(node.moduleReference) &&
@@ -94,6 +102,18 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
   }
 
   for (const spec of collectSpecifiers(sf)) {
+    if (spec === UNREADABLE) {
+      // Operators' scripts are started by hand, and are not part of the product.
+      if (!norm.startsWith("scripts/")) errors.push(`${norm}: import of something not fixed`);
+      continue;
+    }
+    // A full address could name any file and pass every rule below.
+    if (/^(?!node:)[a-z][a-z0-9+.-]*:|^[\\/]/i.test(spec)) {
+      errors.push(`${norm}: import by full address "${spec}"`);
+    }
+    if (norm.startsWith("apps/web/") && spec.startsWith("@/") && spec.includes("..")) {
+      errors.push(`${norm}: "${spec}" leaves its folder`);
+    }
     const isRelative = spec.startsWith("./") || spec.startsWith("../");
     const isNode = spec.startsWith("node:") || NODE_BUILTINS.has(spec);
 
@@ -105,6 +125,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/admin/")) return "admin";
         if (p.startsWith("packages/checkout/")) return "checkout";
         if (p.startsWith("packages/accounts/")) return "accounts";
+        if (p.startsWith("packages/astrology/")) return "astrology";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -112,6 +133,11 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("scripts/")) return "scripts";
         return "other";
       };
+      // Only its own public entry leads to it, and only operators may use that.
+      const own = target.replace("packages/astrology/src/", "");
+      if (target !== own && /^(senders\/live|testing)\b/.test(own)) {
+        errors.push(`${norm}: forbidden import of "${own}" by the product`);
+      }
       if (owner(norm) !== owner(target) && owner(target) !== "other") {
         errors.push(`${norm}: forbidden cross-workspace relative import "${spec}" -> ${target}`);
       }
@@ -145,7 +171,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         isNode ||
         spec === "@arthaveda/core" ||
         spec === "@arthaveda/database" ||
-        spec === "@arthaveda/database/appwrite";
+        spec === "@arthaveda/database/appwrite" ||
+        // The report engine calculates. The entry that can really send is for operators only.
+        (spec === "@arthaveda/astrology" && norm.startsWith("functions/report-engine/"));
       if (!allowed) {
         errors.push(`${norm}: forbidden import in function "${spec}"`);
       }
@@ -155,7 +183,8 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/infrastructure" ||
         spec === "@arthaveda/report-engine" ||
-        spec === "@arthaveda/delivery-engine";
+        spec === "@arthaveda/delivery-engine" ||
+        spec.startsWith("@arthaveda/astrology");
       if (forbidden) {
         errors.push(`${norm}: forbidden import in apps/web "${spec}"`);
       }
@@ -179,6 +208,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database" ||
         spec === "@arthaveda/database/appwrite";
       if (!allowed) errors.push(`${norm}: forbidden import in a server package "${spec}"`);
+    } else if (norm.startsWith("packages/astrology/")) {
+      const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/database";
+      if (!allowed) errors.push(`${norm}: forbidden import in astrology "${spec}"`);
     } else if (norm.startsWith("packages/accounts/")) {
       // Accounts build on checkout, never the other way round, and know nothing about admin.
       const allowed =
@@ -195,6 +227,12 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
 }
 
 describe("workspace boundaries (T-A1)", () => {
+  it("the calculation package gives out nothing that sends, or that passes as simulated", () => {
+    for (const name of ["createLiveSender", "aroundSimulated", "asSimulated"]) {
+      expect(Object.keys(astrology), name).not.toContain(name);
+    }
+  });
+
   it("enforces import boundaries and erasable syntax across all workspace files", () => {
     const dirs = [
       "packages/core/src",
@@ -202,6 +240,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/admin/src",
       "packages/checkout/src",
       "packages/accounts/src",
+      "packages/astrology/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
       "functions/delivery-engine/src",
@@ -285,6 +324,29 @@ describe("workspace boundaries (T-A1)", () => {
       ["packages/admin/src/bad.ts", `import { x } from "@arthaveda/accounts";`],
       ["packages/accounts/src/bad.ts", `import { x } from "@arthaveda/admin";`],
       ["packages/accounts/src/bad.ts", `import { x } from "node-appwrite";`],
+      // Nothing that answers a browser can reach the astrology connection.
+      ...["core", "database", "admin", "checkout", "accounts"].map(
+        (name) =>
+          [`packages/${name}/src/bad.ts`, `import { x } from "@arthaveda/astrology";`] as const,
+      ),
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
+      ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/live";`],
+      ["infrastructure/appwrite/src/bad.ts", `import { x } from "@arthaveda/astrology";`],
+      ["packages/astrology/src/bad.ts", `import { x } from "@arthaveda/checkout";`],
+      ["packages/astrology/src/index.ts", `export * from "./senders/live.ts";`],
+      ["packages/astrology/src/senders/simulated.ts", `import { x } from "./live.ts";`],
+      ["packages/astrology/src/runner.ts", `import { x } from "./testing.ts";`],
+      ["functions/report-engine/src/bad.ts", `import { x } from "@arthaveda/astrology/testing";`],
+      ["apps/web/src/bad.ts", `import "file:///C:/x/packages/astrology/src/senders/live.ts";`],
+      ["apps/web/src/bad.ts", `import "/packages/astrology/src/senders/live.ts";`],
+      ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/astrology/live`);"],
+      ["functions/report-engine/src/bad.ts", "await import(`@arthaveda/${name}`);"],
+      ["functions/report-engine/src/bad.ts", "const n = '@arthaveda/astrology/live'; import(n);"],
+      ["functions/report-engine/src/bad.ts", `import { createRequire } from "node:module";`],
+      ["apps/web/src/bad.ts", `const x = require("@arthaveda/astrology");`],
+      ["apps/web/src/bad.ts", `import "@/../../../packages/astrology/src/senders/live.ts";`],
       [
         "apps/web/src/client.tsx",
         `"use client";\nimport { handleCheckout } from "@arthaveda/checkout";`,
@@ -366,6 +428,8 @@ describe("plain Node 24 loading (T-A3)", () => {
       "packages/admin/src/index.ts",
       "packages/checkout/src/index.ts",
       "packages/accounts/src/index.ts",
+      "packages/astrology/src/index.ts",
+      "packages/astrology/src/senders/live.ts",
       "infrastructure/appwrite/src/index.ts",
       "functions/report-engine/src/index.ts",
       "functions/delivery-engine/src/index.ts",

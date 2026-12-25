@@ -46,4 +46,26 @@ describe("function environment validation (T-F1)", () => {
       projectId: "arthaveda-dev",
     });
   });
+
+  it("needs two different keys for simulated calculations, and knows no live value", () => {
+    const key = (byte: number) => Buffer.alloc(32, byte).toString("base64");
+    const good = {
+      ARTHAVEDA_ASTROLOGY: "simulated",
+      ARTHAVEDA_DATA_KEY_V1: key(1),
+      ARTHAVEDA_LOOKUP_KEY: key(2),
+    };
+    const { calculation } = validateReportEnvironment(good);
+    expect([...calculation!.dataKeys.keys()]).toEqual([1]);
+    expect(validateReportEnvironment({ ARTHAVEDA_ASTROLOGY: "off" }).calculation).toBeUndefined();
+    for (const [change, message] of [
+      [{ ARTHAVEDA_ASTROLOGY: "live" }, "off or simulated"],
+      [{ ARTHAVEDA_DATA_KEY_V1: undefined }, "ARTHAVEDA_DATA_KEY_V1"],
+      [{ ARTHAVEDA_DATA_KEY_V2: "short-secret" }, "ARTHAVEDA_DATA_KEY_V2"],
+      [{ ARTHAVEDA_LOOKUP_KEY: "short-secret" }, "ARTHAVEDA_LOOKUP_KEY"],
+      [{ ARTHAVEDA_LOOKUP_KEY: key(1) }, "differ"],
+    ] as const) {
+      expect(() => validateReportEnvironment({ ...good, ...change })).toThrow(message);
+      expect(() => validateReportEnvironment({ ...good, ...change })).not.toThrow(/short-secret/);
+    }
+  });
 });

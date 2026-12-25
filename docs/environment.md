@@ -67,3 +67,13 @@ Read from the process environment only, never from `.env.local` ([loader](../pac
 | `ARTHAVEDA_ADMIN_SIM_SEED`, `_STATE` (see above)               | Simulated | Made-up keys and WhatsApp settings are derived from the seed                                                           |
 
 No WhatsApp access token is needed, because nothing is sent. **None of these settings exist yet.**
+
+## Phase 07 calculation variables
+
+Read by the report Function only ([loader](../functions/report-engine/src/environment.ts)). The website never reads them.
+
+| Setting                                         | Behaviour                                                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ARTHAVEDA_ASTROLOGY`                           | `off` (default) or `simulated`. Any other value stops the Function. There is no value for live use                                                                             |
+| `ARTHAVEDA_DATA_KEY_V1`, `ARTHAVEDA_LOOKUP_KEY` | Needed for `simulated`, to encrypt and find saved answers. Later the same keys as for checkout. They must differ                                                               |
+| `ASTROLOGY_API_KEY`                             | Read only by the operator's live test (`scripts/astrology-live-check.ts`), which needs the owner's separate approval for each run. The product and the Functions never read it |

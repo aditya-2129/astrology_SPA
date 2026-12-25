@@ -68,7 +68,13 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "language.changed",
     "provider.changed",
   ],
-  orders: ["order.cancelled_by_guest", "customer.erased", "retention.run"],
+  orders: [
+    "order.cancelled_by_guest",
+    // A person let a held calculation continue.
+    "order.calculation_released",
+    "customer.erased",
+    "retention.run",
+  ],
   accounts: [
     "account.created",
     "account.signed_in",
@@ -119,6 +125,8 @@ export const AUDIT_DETAIL_KEYS = [
   "challenges",
   "access",
   "accounts",
+  // Saved calculation answers emptied when their time ended.
+  "answers",
 ] as const;
 
 export type AuditDetailKey = (typeof AUDIT_DETAIL_KEYS)[number];

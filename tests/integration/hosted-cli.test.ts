@@ -90,8 +90,8 @@ describe("hosted CLI path with stubs (C3)", () => {
       { env: APPLY_ENV, hostedClientFactory: factory, pollIntervalMs: 0, retryDelayMs: 0 },
     );
     expect(apply1.exitCode).toBe(0);
-    expect(apply1.output.createdCount).toBe(20);
-    expect(apply1.output.ledgerWrites).toBe(9);
+    expect(apply1.output.createdCount).toBe(24);
+    expect(apply1.output.ledgerWrites).toBe(10);
 
     // Repeat apply -> zero writes
     const plan2 = await runCli(["plan", "--target", "hosted", "--project", "proj-stub-1"], {

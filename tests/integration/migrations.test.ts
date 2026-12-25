@@ -35,10 +35,10 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
       sleep: noSleep,
       pollIntervalMs: 0,
     });
-    expect(first.createdCount).toBe(20);
-    expect(first.ledgerWrites).toBe(9);
-    expect(admin.writeCount).toBe(20);
-    expect(rows.writeCount).toBe(9);
+    expect(first.createdCount).toBe(24);
+    expect(first.ledgerWrites).toBe(10);
+    expect(admin.writeCount).toBe(24);
+    expect(rows.writeCount).toBe(10);
 
     // Adopt matching existing resources in a fresh row store without recreating them (T-C8).
     const freshRows = new MemoryRowStore({ now: () => NOW });
@@ -55,7 +55,7 @@ describe("migrations apply, repeat, and recovery (T-C5 to T-C8, T-C12)", () => {
     });
     expect(adopted.createdCount).toBe(0);
     expect(admin.writeCount).toBe(beforeAdminWrites);
-    expect(adopted.ledgerWrites).toBe(9);
+    expect(adopted.ledgerWrites).toBe(10);
 
     const verified = verifyAgainstPlan({
       target: "mock",

@@ -80,3 +80,10 @@ export function createFieldCipher(keys: ReadonlyMap<number, Buffer>): FieldCiphe
     },
   };
 }
+
+/** Exactly 32 bytes in base64. */
+export function readKey(value: string | undefined): Buffer | null {
+  if (!value || !/^[A-Za-z0-9+/_-]{43}=?$/.test(value)) return null;
+  const bytes = Buffer.from(value, "base64");
+  return bytes.length === 32 ? bytes : null;
+}

@@ -8,6 +8,11 @@ const serverOnly = [
   "arthaveda-simulated-identity",
   "arthaveda-simulated-checkout",
   "arthaveda-simulated-accounts",
+  "arthaveda-simulated-astrology",
+  "json.astrologyapi.com",
+  "x-astrologyapi-key",
+  "ASTROLOGY_API_KEY",
+  "ARTHAVEDA_ASTROLOGY",
   "@example.test",
   "node-appwrite",
 ];
@@ -21,6 +26,17 @@ const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "bu
   },
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
+// The website's own server has no reason to know the calculation service either.
+const serverFiles = readdirSync("apps/web/.next/server", { recursive: true, withFileTypes: true });
+for (const file of serverFiles.filter((e) => e.isFile() && /\.[cm]?js$/.test(e.name))) {
+  const code = readFileSync(join(file.parentPath, file.name));
+  for (const text of [
+    "json.astrologyapi.com",
+    "x-astrologyapi-key",
+    "arthaveda-simulated-astrology",
+  ])
+    if (code.includes(text)) throw new Error(`"${text}" found in the website server: ${file.name}`);
+}
 for (const folder of ["static", "server/app"]) {
   const root = join("apps/web/.next", folder);
   const assets = readdirSync(root, { recursive: true, withFileTypes: true }).filter(

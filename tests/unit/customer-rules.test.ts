@@ -166,7 +166,10 @@ describe("sealed fields (C-06)", () => {
 
 describe("end dates and logs", () => {
   it("counts whole days", () => {
-    expect(personalEndDate("2026-01-01T00:00:00.000Z")).toBe("2026-06-30T00:00:00.000Z");
+    const first = "2026-01-01T00:00:00.000Z";
+    expect(personalEndDate(first, first)).toBe("2026-06-30T00:00:00.000Z");
+    // Held for months and ended late: the latest date still counts.
+    expect(personalEndDate("2026-07-20T00:00:00.000Z", first)).toBe("2026-07-30T00:00:00.000Z");
     expect(latestEndDate("2026-01-01T00:00:00.000Z")).toBe("2026-07-30T00:00:00.000Z");
   });
 

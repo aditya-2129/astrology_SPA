@@ -12,6 +12,7 @@ import {
   daysAfter,
   defaultClock,
   isStoreError,
+  latestEndDate,
   personalEndDate,
   rowIdFrom,
   type Clock,
@@ -29,6 +30,12 @@ import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
 import { firstJobId, rowToOrder, type OrderRecord } from "./orders.ts";
 import { accountOrderId, removeLinkOps } from "./accounts.ts";
+import {
+  emptyAnswerOps,
+  pendingUsageRow,
+  savedAnswerRows,
+  unknownResultOps,
+} from "./provider-calls.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const CLOSED: readonly OrderStatus[] = ["completed", "failed", "cancelled"];
@@ -135,6 +142,8 @@ export async function cancelGuestOrder(
     if (order.status === "cancelled" && customer.status === "anonymised") return "cancelled";
     const jobRow = await store.get("jobs", firstJobId(order.$id, "synthetic_report"));
     if (order.status !== "queued" || jobRow?.status !== "queued") return "too_late";
+    // A held calculation that was released waits as "queued" again and can have saved answers.
+    const answers = await savedAnswerRows(store, order.$id);
     const nowIso = clock.nowIso();
     const entry = {
       actorType: "customer",
@@ -149,6 +158,7 @@ export async function cancelGuestOrder(
         unchanged("jobs", jobRow),
         update("jobs", jobRow.$id, { status: "cancelled", finishedAt: nowIso }),
         ...emptyOps(customer, [order.birthProfileId], nowIso),
+        ...emptyAnswerOps(answers),
         revokeOp(input.tokenId, GUEST_CANCELLED, nowIso),
         {
           kind: "create",
@@ -203,6 +213,8 @@ export interface RetentionCounts {
   readonly erased: number;
   /** Old order records separated from their emptied rows. */
   readonly unlinked: number;
+  /** Saved calculation answers emptied. */
+  readonly answers: number;
   /** Due, but left for the next run: work is active or someone changed the row. */
   readonly waiting: number;
 }
@@ -223,7 +235,8 @@ export async function runRetention(
   const audit = createAuditRepository({ store, clock });
   const nowIso = clock.nowIso();
   const limit = options.limit ?? 100;
-  const counts = { closed: 0, erased: 0, unlinked: 0, waiting: 0 };
+  const counts = { closed: 0, erased: 0, unlinked: 0, answers: 0, waiting: 0 };
+  const emptied = new Set<string>();
   const isPast = (iso: string) => Date.parse(iso) <= Date.parse(nowIso);
   const ago = (days: number) => daysAfter(nowIso, -days);
 
@@ -259,6 +272,26 @@ export async function runRetention(
     counts[kind] += 1;
   }
 
+  /** Always before the customer, so an interrupted run finds what is left by the customer. */
+  async function emptyAnswers(rows: readonly Row[]): Promise<boolean> {
+    for (let at = 0; at < rows.length; at += 50) {
+      const some = rows.slice(at, at + 50);
+      if (options.apply) {
+        try {
+          await store.commit(emptyAnswerOps(some));
+        } catch (error) {
+          if (!lostRace(error)) throw error;
+          // The next run finds them again. The other customers do not wait for this one.
+          counts.waiting += 1;
+          return false;
+        }
+      }
+      for (const row of some) emptied.add(row.$id);
+      counts.answers += some.length;
+    }
+    return true;
+  }
+
   const isWorking = (job: JobRecord) => job.status === "leased" && !isPast(job.nextActionAt);
 
   const openJobsOf = async (orderId: string) =>
@@ -289,12 +322,22 @@ export async function runRetention(
       const order = rowToOrder(row);
       const jobs = await openJobsOf(order.$id);
       // Work in progress ends by itself, and an operation with an unknown result is settled first.
-      const active = jobs.some((job) => job.pendingOperation !== undefined || isWorking(job));
+      const usageOps: RowOperation[] = [];
+      let active = jobs.some(isWorking);
+      for (const job of jobs.filter((j) => j.pendingOperation !== undefined)) {
+        // After the latest date nobody can release it any more, so a paid call ends as unknown.
+        // Its money stays counted. Any other operation still waits for a person.
+        const usage = isPast(latestEndDate(order.placedAt))
+          ? await pendingUsageRow(store, job)
+          : null;
+        if (usage) usageOps.push(...unknownResultOps(usage, nowIso));
+        else active = true;
+      }
       if (active || !canTransitionOrder(order.status, "cancelled")) {
         counts.waiting += 1;
         continue;
       }
-      const retainUntil = personalEndDate(nowIso);
+      const retainUntil = personalEndDate(nowIso, order.placedAt);
       const profiles = order.customerId ? await profilesOf(order.customerId) : [];
       await save("closed", [
         ...cancelOrderOps(order, nowIso),
@@ -304,10 +347,12 @@ export async function runRetention(
             // An abandoned lease cannot become `cancelled`.
             status: job.status === "leased" ? "failed" : "cancelled",
             leaseOwner: null,
+            pendingOperation: null,
             finishedAt: nowIso,
             lastErrorCode: "order_closed",
           }),
         ]),
+        ...usageOps,
         ...(order.customerId ? [update("customers", order.customerId, { retainUntil })] : []),
         ...profiles.map((p) => update("birth_profiles", p.$id, { retainUntil })),
       ]);
@@ -337,9 +382,16 @@ export async function runRetention(
       let due = orders.length > 0 || pastLatest;
       for (const o of orders) {
         const ended = o.closedAt !== undefined && CLOSED.includes(o.status);
-        due &&= ended ? isPast(personalEndDate(o.closedAt!)) : pastLatest && (await isStuck(o));
+        due &&= ended
+          ? isPast(personalEndDate(o.closedAt!, o.placedAt))
+          : isPast(latestEndDate(o.placedAt)) && (await isStuck(o));
       }
       if (!due) continue;
+      let isEmpty = true;
+      for (const o of orders) {
+        isEmpty = (await emptyAnswers(await savedAnswerRows(store, o.$id))) && isEmpty;
+      }
+      if (!isEmpty) continue;
       const profiles = await profilesOf(customer.$id);
       const tokens = (
         await Promise.all(
@@ -407,8 +459,22 @@ export async function runRetention(
     }
   }
 
+  /** Answers of an order without a customer record, or missed for any other reason. */
+  async function emptyExpiredAnswers() {
+    const rows = await all("calculation_cache", {
+      filters: [
+        { field: "status", op: "in", value: ["fresh", "stale"] },
+        { field: "expiresAt", op: "lte", value: nowIso },
+      ],
+      orderBy: { field: "expiresAt", direction: "asc" },
+    });
+    // A preview empties nothing, so do not count what the customers above already counted.
+    await emptyAnswers(rows.filter((row) => !emptied.has(row.$id)));
+  }
+
   await closeUnfinished();
   await erasePersonal();
+  await emptyExpiredAnswers();
   await unlinkOrders();
   if (options.apply) {
     await audit.append({

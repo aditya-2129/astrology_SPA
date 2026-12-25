@@ -104,6 +104,17 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
         getTableDefinition("account_orders"),
       ],
     },
+    {
+      id: "0010-astrology-provider",
+      order: earlier.length + 5,
+      requires: ["0003-operations", "0004-access-usage", "0006-configuration"],
+      tables: [
+        getTableDefinition("astrology_endpoints"),
+        getTableDefinition("calculation_plans"),
+        getTableDefinition("calculation_cache"),
+        getTableDefinition("provider_usage"),
+      ],
+    },
   ];
 }
 

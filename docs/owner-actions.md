@@ -2,10 +2,10 @@
 
 ## Outstanding: Phase 04
 
-| #   | What                                                                                                                                                                                  | Why                                         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 1   | On or after 25 December 2026, look at the Appwrite Console billing page once more (C15). On 24 December: Free plan, no invoice, no payment method, about 1% of the highest limit used | The last open hosted check                  |
-| 2   | Optional: limit or replace the `dev` key ([your choice](phase-04/hosted-verification-plan.md#the-dev-key-your-choice))                                                                | It can do almost anything and never expires |
+| #   | What                                                                                                                                                                                                                                                                                                                         | Why                                         |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 1   | On or after 25 December 2026, look at the Appwrite Console billing page once more (C15). On 24 December: Free plan, no invoice, no payment method, about 1% of the highest limit used. The Phase 07 checks ran on 25 December from 00:35 to 00:39 in India, with about 920 reads and 750 writes, so they are in that reading | The last open hosted check                  |
+| 2   | Optional: limit or replace the `dev` key ([your choice](phase-04/hosted-verification-plan.md#the-dev-key-your-choice))                                                                                                                                                                                                       | It can do almost anything and never expires |
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
@@ -16,6 +16,17 @@ Nothing is needed now. Before real customers can order: your legal name, address
 ## Later: Phase 06
 
 Nothing is needed now. Before customers can sign in: a Meta business account and app, a phone number only for this, its settings and one more key on the server, a test with real phones, and a lawyer's check of the account notice. What to set up: [plan](phase-06/implementation-plan.md). Open risks: [security review](phase-06/security-review.md#open).
+
+## Later: Phase 07
+
+Nothing is needed for the simulated version. Before real calculations:
+
+| #   | What                                                                                                                                                            | Why                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1   | Send AstrologyAPI the [question about selling reports](phase-07/implementation-plan.md#may-we-sell-reports-made-from-their-answers) and keep the written answer | Their terms do not clearly allow it                                                       |
+| 2   | Open the wallet page on AstrologyAPI and note what was charged on 25 December at about 08:17 in India. Expected: ₹1.66 to ₹1.86, or up to ₹2.20 with GST        | The [live test](phase-07/verification.md#live-test) passed, but its answers show no price |
+
+Open risks: [security review](phase-07/security-review.md#open).
 
 Never send a password, key, code or secret to anyone, including the team.
 

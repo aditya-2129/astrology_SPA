@@ -115,6 +115,11 @@ export async function packageFunction(
     externalImports.add(imp);
   }
 
+  // The connection that costs money belongs to the operator's live test only.
+  if (/json\.astrologyapi\.com|x-astrologyapi-key/i.test(chunk.code)) {
+    throw new Error(`Live AstrologyAPI connection bundled into ${spec.name}`);
+  }
+
   const secretMarker = process.env.ARTHAVEDA_TEST_SECRET;
   if (secretMarker && chunk.code.includes(secretMarker)) {
     throw new Error(`Secret marker leaked into ${spec.name} bundle`);

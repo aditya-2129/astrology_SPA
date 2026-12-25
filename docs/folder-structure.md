@@ -10,13 +10,14 @@ Run npm commands from the repository root. The workspace resolves dependencies t
 | packages/admin | Admin server logic: guard, sessions, attempt limits, audited changes, endpoint table and the local identity simulator. |
 | packages/checkout | Guest order server logic: settings, input rules, cookies, notice text, placing, viewing, cancelling and the endpoint table. Never imports `packages/admin`. |
 | packages/accounts | Customer sign-in server logic: settings, WhatsApp message check, one-time codes, sessions, recovery, number change, adding older orders, notice text, QR code and the made-up WhatsApp simulator. Uses `packages/checkout`. Never imports `packages/admin`. |
-| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0009`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
-| functions/report-engine | Synthetic report-engine Function scaffold, environment validation, and checkpointed handler. |
+| packages/astrology | AstrologyAPI on the server: allowed operations, input and answer checks, call plan and estimate, limits, runner, simulated answers, and the real connection as a separate entry for the live test only. |
+| infrastructure/appwrite | Immutable migration snapshots (`0001`–`0010`), planner, ledger, apply/verify/generate/seed CLI, admin member commands, mock configuration seeding, bucket/team/function specs, and hosted gate + append-only adapter. |
+| functions/report-engine | Synthetic report-engine Function scaffold, environment validation, checkpointed handler and the optional calculation stage. |
 | functions/delivery-engine | Synthetic delivery-engine Function scaffold, environment validation, and handler. |
 | content | Non-secret configuration seed (`configuration/seed.json`). |
-| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the Appwrite checks of guest orders and customer accounts (`checkout-hosted*.ts`, `accounts-hosted*.ts`) and the made-up WhatsApp sender (`whatsapp-sim.ts`). |
+| scripts | Reusable operational commands (`package-functions.ts`), the offline `config-demo.ts` the local simulator (`admin-sim-*.ts`) and the clean-up preview for a local state file (`retention-preview.ts`) and the Appwrite checks of guest orders and customer accounts (`checkout-hosted*.ts`, `accounts-hosted*.ts`), of calculations (`astrology-hosted*.ts`), the paid live test that needs its own approval (`astrology-live-check*.ts`, run once) and the made-up WhatsApp sender (`whatsapp-sim.ts`). |
 | tests | Vitest cases, Node network guards, production output checks and Playwright browser tests. |
-| docs | Setup, architecture, developer workflow, Phase 02 to 06 design/evidence and validation guidance. |
+| docs | Setup, architecture, developer workflow, Phase 02 to 07 design/evidence and validation guidance. |
 | .github/workflows | Repeatable CI checks with no provider credentials. |
 | ROADMAP.md | Authorised scope, milestones, logical database design and evidence. |
 | AGENTS.md | Standing instructions for future coding sessions. |
@@ -28,7 +29,7 @@ Create these paths when they have real consumers. A reserved path is not a worki
 | Location | Future responsibility |
 |---|---|
 | packages/shared | Narrowly shared helpers when needed across future packages |
-| packages/astrology, packages/interpretation | Approved provider operations, normalisation and evidence |
+| packages/interpretation | Normalisation and evidence |
 | packages/ai, packages/reports, packages/pdf | Free writing providers, generic chapter assembly and Typst assets |
 | packages/delivery, packages/analytics | Messaging adapters, consent and operational measurement |
 | content (beyond configuration seeds) | Reviewed knowledge, prompts, remedies and translations |

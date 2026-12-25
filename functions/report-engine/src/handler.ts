@@ -14,7 +14,13 @@ import {
   type Logger,
   type RawRequestLike,
 } from "@arthaveda/core";
-import { createJobsRepository, scopedStore, type RowStore } from "@arthaveda/database";
+import { runCalculation, type CalculationDeps } from "@arthaveda/astrology";
+import {
+  createJobsRepository,
+  scopedStore,
+  type JobRecord,
+  type RowStore,
+} from "@arthaveda/database";
 
 export const REPORT_FUNCTION_ID = "report-engine";
 export const REPORT_TIMEOUT_SECONDS = 900;
@@ -22,6 +28,8 @@ export const REPORT_LEASE_SECONDS = 1_080;
 export const BUDGET_MARGIN_SECONDS = 60;
 export const SCHEDULED_RUN_LIMIT = 10;
 export const REPORT_STAGES = ["prepare", "compose", "finalise"] as const;
+/** With a calculation. Without one, jobs run as they did before Phase 07. */
+export const CALCULATED_STAGES = ["prepare", "calculate", "compose", "finalise"] as const;
 
 export type FunctionRequest = RawRequestLike;
 
@@ -52,6 +60,13 @@ export interface ReportHandlerDeps {
   readonly logger?: Logger;
   readonly timeoutSeconds?: number;
   readonly budgetMarginSeconds?: number;
+  readonly calculation?: Pick<
+    CalculationDeps,
+    "sender" | "keys" | "limits" | "timeoutMs" | "sleep"
+  > & {
+    /** Made-up births only in this phase. */
+    readonly birthFor: (job: JobRecord) => unknown;
+  };
   readonly wakeDeliveryEngine?: () => Promise<void>;
   readonly scheduleRetry?: (scheduledAtIso: string) => Promise<void>;
 }
@@ -145,11 +160,26 @@ export async function handleReportRequest(
   try {
     const scoped = scopedStore(deps.store, "report_engine");
     const jobs = createJobsRepository({ store: scoped, clock });
+    const { calculation } = deps;
+    const stages = calculation ? CALCULATED_STAGES : REPORT_STAGES;
+    const outOfTime = () => timeoutMs - (clock.nowMs() - startMs) < marginMs;
+    const wakeAt = async (nextActionAt: string, jobId: string) => {
+      if (!deps.scheduleRetry) return;
+      await deps.scheduleRetry(roundUpToNextMinuteIso(nextActionAt)).catch((schedErr) => {
+        logger.write({
+          time: clock.nowIso(),
+          level: "warn",
+          event: "wake.failed",
+          requestId,
+          functionId: REPORT_FUNCTION_ID,
+          jobId,
+          code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
+        });
+      });
+    };
 
     for (let i = 0; i < parsed.limit; i += 1) {
-      if (timeoutMs - (clock.nowMs() - startMs) < marginMs) {
-        break;
-      }
+      if (outOfTime()) break;
 
       const leaseOwner = `rep_${idSource.randomHex(8)}`;
       const claim = await jobs.claimNext({
@@ -180,10 +210,76 @@ export async function handleReportRequest(
       let current = claim.job;
       const done = readCompletedStages(current.checkpointJson);
       let yielded = false;
+      let ended = false;
+      let stopRun = false;
       try {
-        for (const stage of REPORT_STAGES) {
+        for (const stage of stages) {
           if (done.has(stage)) continue;
-          if (timeoutMs - (clock.nowMs() - startMs) < marginMs) {
+          let interrupted = outOfTime();
+          if (!interrupted && stage === "calculate" && calculation) {
+            const outcome = await runCalculation(
+              {
+                store: deps.store,
+                clock,
+                idSource,
+                leaseSeconds: REPORT_LEASE_SECONDS,
+                sender: calculation.sender,
+                keys: calculation.keys,
+                ...(calculation.limits ? { limits: calculation.limits } : {}),
+                ...(calculation.timeoutMs ? { timeoutMs: calculation.timeoutMs } : {}),
+                ...(calculation.sleep ? { sleep: calculation.sleep } : {}),
+              },
+              {
+                job: current,
+                leaseOwner,
+                birth: calculation.birthFor(current),
+                hasTime: () => !outOfTime(),
+                onJob: (next) => {
+                  current = next;
+                },
+                onCall: ({ slot, code, durationMs }) =>
+                  logger.write({
+                    time: clock.nowIso(),
+                    level: code.startsWith("ok") ? "info" : "warn",
+                    event: "calculation.call",
+                    requestId,
+                    functionId: REPORT_FUNCTION_ID,
+                    jobId: current.$id,
+                    stage: slot,
+                    attempt: current.attempt,
+                    durationMs,
+                    code,
+                  }),
+              },
+            );
+            current = outcome.job;
+            interrupted = outcome.status === "out_of_time";
+            if (outcome.status === "held" || outcome.status === "waiting") {
+              if (outcome.status === "held") {
+                counts.held += 1;
+                stopRun = outcome.stopRun;
+              } else {
+                counts.retried += 1;
+                const inMs = Date.parse(outcome.nextActionAt) - clock.nowMs();
+                // Later work is found by the scheduled run.
+                if (inMs <= 3_600_000) await wakeAt(outcome.nextActionAt, current.$id);
+              }
+              logger.write({
+                time: clock.nowIso(),
+                level: "warn",
+                event: outcome.status === "held" ? "job.held" : "job.waiting",
+                requestId,
+                functionId: REPORT_FUNCTION_ID,
+                jobId: current.$id,
+                stage,
+                attempt: current.attempt,
+                code: outcome.code,
+              });
+              ended = true;
+              break;
+            }
+          }
+          if (interrupted) {
             current = await jobs.yieldForBudget({
               job: current,
               leaseOwner,
@@ -202,19 +298,7 @@ export async function handleReportRequest(
               attempt: current.attempt,
               code: "budget_low",
             });
-            if (deps.scheduleRetry) {
-              await deps.scheduleRetry(roundUpToNextMinuteIso(clock.nowIso())).catch((schedErr) => {
-                logger.write({
-                  time: clock.nowIso(),
-                  level: "warn",
-                  event: "wake.failed",
-                  requestId,
-                  functionId: REPORT_FUNCTION_ID,
-                  jobId: current.$id,
-                  code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
-                });
-              });
-            }
+            await wakeAt(clock.nowIso(), current.$id);
             yielded = true;
             break;
           }
@@ -255,7 +339,8 @@ export async function handleReportRequest(
             code: current.status === "failed" ? (current.lastErrorCode ?? "failed") : "ok",
           });
         }
-        if (yielded) break;
+        if (yielded || stopRun) break;
+        if (ended) continue;
         if (current.status === "failed") {
           counts.failed += 1;
           continue;
@@ -301,19 +386,7 @@ export async function handleReportRequest(
           });
           if (updated.status === "retry_wait") {
             counts.retried += 1;
-            if (delay <= 3_600 && deps.scheduleRetry) {
-              await deps.scheduleRetry(roundUpToNextMinuteIso(nextActionAt)).catch((schedErr) => {
-                logger.write({
-                  time: clock.nowIso(),
-                  level: "warn",
-                  event: "wake.failed",
-                  requestId,
-                  functionId: REPORT_FUNCTION_ID,
-                  jobId: current.$id,
-                  code: isAppError(schedErr) ? schedErr.code : "schedule_failed",
-                });
-              });
-            }
+            if (delay <= 3_600) await wakeAt(nextActionAt, current.$id);
           } else if (updated.status === "review_hold") {
             counts.held += 1;
           } else {

@@ -192,12 +192,8 @@ export class MemoryRowStore implements RowStore {
   }
 
   private getRows(table: string): Map<string, Row> {
-    let map = this.data.get(table);
-    if (!map) {
-      map = new Map();
-      this.data.set(table, map);
-    }
-    return map;
+    // Looking at a table must not leave a trace of it.
+    return this.data.get(table) ?? new Map<string, Row>();
   }
 
   async get(table: TableId, rowId: string): Promise<Row | null> {

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { StoreError, createFixedClock, digest } from "@arthaveda/core";
+import { StoreError, createFixedClock, digest, rowIdFrom } from "@arthaveda/core";
 import {
   MemoryRowStore,
   createJobsRepository,
@@ -38,7 +38,7 @@ const run = (f: CheckoutFixture, apply = true, store: RowStore = f.store) =>
     { apply, requestId: "cli_test" },
   );
 
-const NOTHING = { closed: 0, erased: 0, unlinked: 0, waiting: 0 };
+const NOTHING = { closed: 0, erased: 0, unlinked: 0, answers: 0, waiting: 0 };
 
 /** Every personal value or digest an order saved, taken before deletion. */
 function personalValues(f: CheckoutFixture): string[] {
@@ -398,6 +398,128 @@ describe("clean-up by date", () => {
     g.clock.advanceSeconds(300 * DAY);
     expect(await run(g)).toEqual({ ...NOTHING, waiting: 1 });
     expect(g.rows("customers")[0]!.phoneSealed).toBeTruthy();
+  });
+
+  /** A paid call whose answer never came, as Phase 07 leaves it. */
+  async function heldOnCall(f: Awaited<ReturnType<typeof checkoutFixture>>) {
+    await new Shopper(f).order();
+    const [order, job] = [f.rows("orders")[0]!, f.rows("jobs")[0]!];
+    const pendingOperation = `${job.$id}:planets:1`;
+    await f.store.commit([
+      {
+        kind: "update",
+        table: "orders",
+        rowId: order.$id,
+        data: { status: "review_hold" },
+      },
+      {
+        kind: "update",
+        table: "jobs",
+        rowId: job.$id,
+        data: { status: "review_hold", pendingOperation },
+      },
+      {
+        kind: "create",
+        table: "provider_usage",
+        rowId: rowIdFrom("pus_", pendingOperation),
+        data: {
+          operationKey: pendingOperation,
+          mode: "simulated",
+          providerKey: "astrologyapi",
+          endpointId: "x",
+          orderId: order.$id,
+          jobId: job.$id,
+          status: "reserved",
+          units: 1,
+          estimatedMicros: 100_000,
+          currency: "INR",
+          reservedAt: f.clock.nowIso(),
+          rev: 0,
+        },
+      },
+    ]);
+  }
+
+  it("ends an order whose paid call was never settled, at the latest date", async () => {
+    const f = await checkoutFixture();
+    await heldOnCall(f);
+    const values = personalValues(f);
+    f.clock.advanceSeconds(210 * DAY - 1);
+    expect(await run(f)).toEqual({ ...NOTHING, waiting: 1 });
+    f.clock.advanceSeconds(1);
+    expect(await run(f)).toEqual({ ...NOTHING, closed: 1, erased: 1 });
+    expectNothingLeft(f, values);
+    expect(f.rows("jobs")[0]).toMatchObject({ status: "cancelled", pendingOperation: null });
+    expect(f.rows("orders")[0]!.status).toBe("cancelled");
+    // Nobody learnt whether it was charged, so it stays counted.
+    expect(f.rows("provider_usage")[0]).toMatchObject({
+      status: "uncertain",
+      errorCode: "result_unknown",
+      estimatedMicros: 100_000,
+    });
+    // And one year later the link goes too.
+    f.clock.advanceSeconds(366 * DAY);
+    expect(await run(f)).toEqual({ ...NOTHING, unlinked: 1 });
+  });
+
+  it("deletes the details of an order that ended late at the latest date, not 180 days on", async () => {
+    const f = await checkoutFixture();
+    await new Shopper(f).order();
+    f.clock.advanceSeconds(200 * DAY);
+    expect(await run(f)).toEqual({ ...NOTHING, closed: 1 });
+    expect(f.rows("customers")[0]!.phoneSealed).toBeTruthy();
+    f.clock.advanceSeconds(10 * DAY);
+    expect(await run(f)).toEqual({ ...NOTHING, erased: 1 });
+  });
+
+  it("goes on with other customers when answers of one are changed at the same moment", async () => {
+    const f = await checkoutFixture();
+    for (let i = 0; i < 2; i += 1) {
+      await new Shopper(f).order();
+      await finish(f, i);
+    }
+    const orders = f.rows("orders");
+    await f.store.commit(
+      orders.map((order, i) => ({
+        kind: "create" as const,
+        table: "calculation_cache" as const,
+        rowId: `cal_${i}`,
+        data: {
+          cacheHash: `h${i}`,
+          mode: "simulated",
+          scopeType: "order",
+          scopeId: order.$id,
+          endpointId: "x",
+          status: "fresh",
+          resultSealed: "s",
+          resultChecksum: "c",
+          sourceVersion: "v",
+          calculatedAt: f.clock.nowIso(),
+          expiresAt: "2030-01-01T00:00:00.000Z",
+        },
+      })),
+    );
+    f.clock.advanceSeconds(181 * DAY);
+    let lost = 0;
+    const busy = {
+      get: f.store.get.bind(f.store),
+      list: f.store.list.bind(f.store),
+      commit: async (ops: Parameters<typeof f.store.commit>[0]) => {
+        if (lost === 0 && ops.every((op) => op.table === "calculation_cache")) {
+          lost += 1;
+          throw new StoreError("conflict", "madeup");
+        }
+        return f.store.commit(ops);
+      },
+    };
+    const options = { apply: true, requestId: "cli_test" };
+    const first = await runRetention(
+      { store: scopedStore(busy, "retention"), clock: f.clock },
+      options,
+    );
+    expect(first).toEqual({ ...NOTHING, waiting: 1, answers: 1, erased: 1 });
+    // The customer whose answers are still there was not touched, so the next run finds both.
+    expect(await run(f)).toEqual({ ...NOTHING, answers: 1, erased: 1 });
   });
 
   it("is not stopped by a damaged order, and does not make it look intact", async () => {

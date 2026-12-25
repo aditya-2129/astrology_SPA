@@ -18,6 +18,8 @@ export {
 export * from "./repositories/orders.ts";
 export * from "./repositories/jobs.ts";
 export * from "./repositories/usage.ts";
+export * from "./repositories/provider-calls.ts";
+export * from "./repositories/calculation-review.ts";
 export * from "./repositories/tokens.ts";
 export * from "./fixtures/synthetic.ts";
 export * from "./repositories/configuration.ts";

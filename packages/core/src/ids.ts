@@ -16,7 +16,11 @@ export type RowIdPrefix =
   | "tok_"
   | "sgn_"
   | "acc_"
-  | "aor_";
+  | "aor_"
+  | "aep_"
+  | "cpl_"
+  | "cal_"
+  | "pus_";
 
 const ROW_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 

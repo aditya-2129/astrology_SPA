@@ -12,6 +12,10 @@ export interface UsageCounterRecord {
   readonly consumed: number;
 }
 
+const isAmount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0;
+
+/** A missing or damaged number means no room, never no limit. */
 export function rowToCounter(row: Row): UsageCounterRecord {
   return {
     $id: row.$id,
@@ -20,8 +24,8 @@ export function rowToCounter(row: Row): UsageCounterRecord {
     unit: row.unit as "count" | "micros" | "bytes",
     periodStart: String(row.periodStart),
     periodEnd: String(row.periodEnd),
-    hardLimit: Number(row.hardLimit),
-    consumed: Number(row.consumed),
+    hardLimit: isAmount(row.hardLimit) ? row.hardLimit : 0,
+    consumed: isAmount(row.consumed) ? row.consumed : Number.MAX_SAFE_INTEGER,
   };
 }
 
