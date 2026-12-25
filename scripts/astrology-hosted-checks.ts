@@ -6,6 +6,7 @@
  * Function picks up their jobs. Results hold codes and counts only.
  */
 import { randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { createFieldCipher, createFixedClock, createLogger, latestEndDate } from "@arthaveda/core";
 import { HIGHEST_LIMITS, createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
@@ -106,17 +107,31 @@ function worldFor(input: CheckInput, tag: string, month: number) {
   let count = 0;
   const orders = createOrdersRepository({ store, clock });
   const jobs = createJobsRepository({ store, clock });
+  /** Looks of this tool, not of the product. A lost connection must not fail a check. */
+  const lostReads: string[] = [];
+  const look = async (table: TableId, id: string) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await input.rows.get(table, id);
+      } catch (error) {
+        lostReads.push(reasonOf(error));
+        if (attempt === 4) throw error;
+        await delay(attempt * 500);
+      }
+    }
+  };
   const rowsOf = async (table: TableId) => {
     const found: Row[] = [];
     const ids = seen.idsOf(table);
     for (let at = 0; at < ids.length; at += 10) {
-      const some = ids.slice(at, at + 10).map((id) => input.rows.get(table, id));
+      const some = ids.slice(at, at + 10).map((id) => look(table, id));
       found.push(...(await Promise.all(some)).filter((row): row is Row => row !== null));
     }
     return found;
   };
   return {
     ...seen,
+    lostReads,
     store,
     clock,
     keys,
@@ -198,6 +213,8 @@ export function checksOn(input: CalculationCheckInput) {
     } finally {
       measured.reads = (measured.reads ?? 0) + world.use.reads;
       measured.writes = (measured.writes ?? 0) + world.use.writes;
+      measured.ownReadsRepeated = (measured.ownReadsRepeated ?? 0) + world.lostReads.length;
+      measured.productErrors = (measured.productErrors ?? 0) + world.errors.length;
     }
   }
 

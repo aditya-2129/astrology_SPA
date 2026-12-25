@@ -1,5 +1,6 @@
 /** The hosted checks of Phase 08, run here against the in-memory store only. */
 import { describe, expect, it } from "vitest";
+import { StoreError } from "@arthaveda/core";
 import type { MemoryRowStore, RowStore } from "@arthaveda/database";
 import { runBirthChecks } from "../../scripts/birth-hosted-checks.ts";
 import {
@@ -43,6 +44,24 @@ describe("hosted checks of birth details", () => {
     for (const [name, rows] of Object.entries(tables)) {
       if (name !== "audit_logs") expect(rows, name).toEqual(before[name as never] ?? {});
     }
+  });
+
+  it("look again when one of their own reads is lost", async () => {
+    let lost = 0;
+    const { run } = await setup((store) => ({
+      get: async (table, id) => {
+        if (table === "customers" && lost < 3) {
+          lost += 1;
+          throw new StoreError("unknown_outcome", "lost");
+        }
+        return store.get(table, id);
+      },
+      list: (table, query) => store.list(table, query),
+      commit: (ops) => store.commit(ops),
+    }));
+    const { results, measured } = await run();
+    expect(results.filter((r) => !r.ok)).toEqual([]);
+    expect(measured.ownReadsRepeated).toBe(3);
   });
 
   it("fail when strangers can read, or when old details are not emptied", async () => {
