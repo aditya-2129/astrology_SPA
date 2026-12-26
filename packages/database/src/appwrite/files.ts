@@ -15,7 +15,7 @@ export interface StorageLike {
     file: InputFile;
     permissions?: string[];
   }): Promise<unknown>;
-  getFileDownload(params: { bucketId: string; fileId: string }): Promise<ArrayBuffer>;
+  getFileDownload(params: { bucketId: string; fileId: string }): Promise<unknown>;
   getFile(params: { bucketId: string; fileId: string }): Promise<unknown>;
   deleteFile(params: { bucketId: string; fileId: string }): Promise<unknown>;
   listFiles(params: {
@@ -23,6 +23,19 @@ export interface StorageLike {
     queries?: string[];
     total?: boolean;
   }): Promise<{ files: { $id: string; $createdAt: string }[] }>;
+}
+
+/**
+ * The SDK promises bytes, but unpacks an answer that Appwrite calls JSON, and our file is JSON.
+ * Written back it is the same text, and the seal inside shows whether anything was changed.
+ */
+function textOf(answer: unknown): string {
+  if (typeof answer === "string") return answer;
+  if (answer instanceof ArrayBuffer) return Buffer.from(answer).toString("utf8");
+  if (ArrayBuffer.isView(answer)) {
+    return Buffer.from(answer.buffer, answer.byteOffset, answer.byteLength).toString("utf8");
+  }
+  return JSON.stringify(answer) ?? "";
 }
 
 const isGone = (error: unknown) => mapAppwriteError(error, "read").code === "not_found";
@@ -47,9 +60,10 @@ export function createAppwriteFileStore(
     },
     async read(fileId) {
       try {
-        const bytes = await storage.getFileDownload({ bucketId, fileId });
-        return Buffer.from(bytes).toString("utf8");
+        return textOf(await storage.getFileDownload({ bucketId, fileId }));
       } catch (error) {
+        // Called JSON and is not: a broken file, which the caller replaces.
+        if (error instanceof SyntaxError) return "";
         if (isBucketMissing(error)) throw bucketMissing();
         if (isGone(error)) return null;
         throw mapAppwriteError(error, "read");

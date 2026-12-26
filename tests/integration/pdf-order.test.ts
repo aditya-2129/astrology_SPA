@@ -627,6 +627,27 @@ describe("the store of Appwrite", () => {
     });
   });
 
+  it("reads the same words, whether the SDK gives bytes or unpacks the JSON", async () => {
+    const content = JSON.stringify({ schema: 1, sealed: "v1.abc" });
+    const bytes = Buffer.from(content);
+    const answers = [
+      JSON.parse(content) as unknown,
+      new Uint8Array(bytes).buffer,
+      new Uint8Array(bytes),
+      content,
+    ];
+    for (const answer of answers) {
+      const { files } = stub({ getFileDownload: async () => answer });
+      expect(await files.read("pdf_1")).toBe(content);
+    }
+    const { files } = stub({
+      getFileDownload: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    });
+    expect(await files.read("pdf_1")).toBe("");
+  });
+
   it("tells taken, missing, unknown and wrongly set up apart", async () => {
     const throwing = (error: Error) => async () => {
       throw error;

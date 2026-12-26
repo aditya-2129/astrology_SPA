@@ -8,6 +8,7 @@ import { latestEndDate } from "@arthaveda/core";
 import { createSimulatedSender } from "@arthaveda/astrology";
 import {
   correctBirthDetails,
+  decideReport,
   createOrdersRepository,
   openPdf,
   pdfFileId,
@@ -76,13 +77,28 @@ export async function runPdfChecks(
         );
         return response.body.counts;
       },
+      /** As the engine would: after a dropped connection it goes on where it stopped. */
+      async made(sender = createSimulatedSender()) {
+        for (let n = 0; n < 4; n += 1) {
+          if ((await w.run(sender)).succeeded === 1) return true;
+          w.clock.advanceSeconds(LEASE + 1);
+        }
+        return false;
+      },
+      async delivered() {
+        for (let n = 0; n < 4; n += 1) {
+          if ((await this.deliver()).succeeded === 1) return true;
+          w.clock.advanceSeconds(LEASE + 1);
+        }
+        return false;
+      },
       change: (rowId: string, data: RowData) =>
         confirmed(() => w.store.commit([{ kind: "update", table: "reports", rowId, data }])),
       /** A finished order with its PDF. */
       async finished() {
         const { order } = await w.order(CLEAR);
-        expect((await w.run(createSimulatedSender())).succeeded === 1, "not_done");
-        expect((await this.deliver()).succeeded === 1, "not_delivered");
+        expect(await this.made(), "not_done");
+        expect(await this.delivered(), "not_delivered");
         return order;
       },
       /** The same run, with something wrong in the store for files. */
@@ -103,7 +119,7 @@ export async function runPdfChecks(
         const r = on(w);
         const { order } = await w.order(CLEAR, { languageCode: "hi" });
         const startedMs = Date.now();
-        expect((await w.run(createSimulatedSender())).succeeded === 1, "not_done");
+        expect(await r.made(), "not_done");
         measured.secondsPerOrder = Math.round((Date.now() - startedMs) / 1000);
         await r.isAt(order.$id, "delivery_pending:");
         const row = await r.row(order.$id);
@@ -115,7 +131,7 @@ export async function runPdfChecks(
         expect(!saved.includes("%PDF") && !saved.includes("JVBERi"), "readable");
         const answer = await input.stranger(pdfFileId(row.$id));
         expect(answer === "refused" || answer === "hidden", `stranger:${answer}`);
-        expect((await r.deliver()).succeeded === 1, "not_delivered");
+        expect(await r.delivered(), "not_delivered");
       }),
     () =>
       check("P2", "A broken upload is found and replaced", async (w) => {
@@ -153,8 +169,7 @@ export async function runPdfChecks(
         const r = on(w);
         const one = await w.order(CLEAR);
         const two = await w.order({ ...CLEAR, birthTime: "11:47" });
-        await w.run(createSimulatedSender());
-        await w.run(createSimulatedSender());
+        expect((await r.made()) && (await r.made()), "not_done");
         const [first, second] = [await r.row(one.order.$id), await r.row(two.order.$id)];
         const theirs = (await w.files.read(pdfFileId(second.$id)))!;
         await w.files.remove(pdfFileId(first.$id));
@@ -171,7 +186,8 @@ export async function runPdfChecks(
       check("P5", "A correction gets a new PDF, and the old one never goes out", async (w) => {
         const r = on(w);
         const { order } = await w.order(CLEAR);
-        await w.run(createSimulatedSender());
+        expect(await r.made(), "not_done");
+        await r.open(order.$id);
         await confirmed(() =>
           correctBirthDetails(
             { store: scopedStore(w.store, "birth_correction"), keys: w.keys, clock: w.clock },
@@ -185,9 +201,18 @@ export async function runPdfChecks(
           ),
         );
         expect((await r.deliver()).claimed === 0, "old_went_out");
-        expect((await w.run(createSimulatedSender())).succeeded === 1, "not_made");
-        const row = await r.row(order.$id, 2);
-        expect(row.status === "review_hold" || row.pdfFileId === pdfFileId(row.$id), "second");
+        expect(await r.made(), "not_made");
+        // A second version waits for a person. Its PDF comes after the approval.
+        await confirmed(() =>
+          decideReport(
+            { store: w.store, keys: w.keys, clock: w.clock },
+            { orderId: order.$id, revision: 2, decision: "approved", actorId: ACTOR, requestId },
+          ),
+        );
+        expect(await r.made(), "no_second_pdf");
+        const [old, second] = [await r.open(order.$id), await r.open(order.$id, 2)];
+        expect(!old.equals(second), "same_pdf");
+        expect(await r.delivered(), "not_delivered");
       }),
     () =>
       check("P6", "Made again after the file was lost, without any call", async (w) => {
@@ -203,7 +228,7 @@ export async function runPdfChecks(
           ),
         );
         const sender = createSimulatedSender();
-        expect((await w.run(sender)).succeeded === 1, "not_made");
+        expect(await r.made(sender), "not_made");
         expect(sender.requests.length === 0, "asked");
         expect((await r.open(order.$id)).equals(before), "other_pdf");
         await r.isAt(order.$id, "completed:");
