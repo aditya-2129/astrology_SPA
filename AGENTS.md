@@ -1,6 +1,6 @@
 # Development in ArthaVeda
 
-Read [ROADMAP.md](ROADMAP.md) before implementation. Work only on the authorised phase. An unchecked task, a configured key or an available provider does not authorise a live call. Stop at the phase boundary and report unresolved checks.
+Read [HANDOFF.md](HANDOFF.md) for the present state and [ROADMAP.md](ROADMAP.md) before implementation. What must never be opened, run or deleted stands in the [handover](docs/phase-15/handover.md#never-without-a-new-yes). Work only on the authorised phase. An unchecked task, a configured key or an available provider does not authorise a live call. Stop at the phase boundary and report unresolved checks.
 
 ## Work deliberately
 
