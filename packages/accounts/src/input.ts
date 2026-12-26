@@ -1,6 +1,6 @@
 /** Strict request bodies. Unknown fields are refused, and nothing typed is ever repeated back. */
 import { isPlainObject, normalizePhone } from "@arthaveda/core";
-import type { FinishBody } from "./contract.ts";
+import type { FinishBody, ProfileSelectBody } from "./contract.ts";
 import { AccountError } from "./errors.ts";
 
 const refuse = () => new AccountError("invalid_request");
@@ -75,4 +75,17 @@ export function parseOrderId(body: unknown): string {
   const id = text(fields(body, ["order"]).order, 36);
   if (!/^[A-Za-z0-9_]{1,36}$/.test(id)) throw refuse();
   return id;
+}
+
+export function parseProfileSelect(body: unknown): ProfileSelectBody {
+  if (!isPlainObject(body)) throw refuse();
+  const keys = Object.keys(body);
+  if (keys.some((k) => k !== "selection" && k !== "product")) throw refuse();
+  if (!Object.hasOwn(body, "selection")) throw refuse();
+  const selection = text(body.selection, 1024);
+  if (!/^[A-Za-z0-9_-]{16,1024}$/.test(selection)) throw refuse();
+  if (body.product === undefined) return { selection };
+  const product = text(body.product, 100);
+  if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(product)) throw refuse();
+  return { selection, product };
 }

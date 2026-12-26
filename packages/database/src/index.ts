@@ -1,3 +1,4 @@
+export * from "./dispatch.ts";
 export * from "./schema/index.ts";
 export * from "./store/port.ts";
 export * from "./store/errors.ts";

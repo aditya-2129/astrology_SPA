@@ -22,8 +22,8 @@ import {
 } from "@arthaveda/database";
 import type { CustomerReport } from "../contract.ts";
 import { CheckoutError } from "../errors.ts";
-import { checkoutStore, limitTag, logCode, tokensOf, type CheckoutRuntime } from "../runtime.ts";
-import { orderFor, requireCookie, tokenUse } from "./access.ts";
+import { checkoutStore, limitTag, logCode, type CheckoutRuntime } from "../runtime.ts";
+import { requireOrderAccess } from "./access.ts";
 
 /** Whether an order has a report to read. Older made-up orders finished without one. */
 export const hasReport = (
@@ -35,6 +35,24 @@ export const hasReport = (
   order.closedAt !== undefined &&
   Date.parse(nowIso) < Date.parse(personalEndDate(order.closedAt, order.placedAt));
 
+/** Whether the current report has a readable, verified PDF file available. */
+export async function hasVerifiedPdf(
+  runtime: CheckoutRuntime,
+  order: OrderRecord,
+): Promise<boolean> {
+  if (!runtime.files) return false;
+  const { keys, clock } = runtime;
+  const row = await pdfRowForCustomer({ store: runtime.store, keys, clock }, order);
+  if (!row) return false;
+  try {
+    await openPdf({ files: runtime.files, keys }, row);
+    return true;
+  } catch (error) {
+    if (isAppError(error) && error.detailCode === "pdf_lost") return false;
+    throw error;
+  }
+}
+
 /** The caller has to prove first that the order may be opened. Null: nothing to read, or not yet. */
 export async function customerReport(
   runtime: CheckoutRuntime,
@@ -44,12 +62,22 @@ export async function customerReport(
   const report = await reportForCustomer(deps, order);
   if (!report) return null;
   const pdf = runtime.files ? await pdfRowForCustomer(deps, order) : null;
+  let verifiedPdf: CustomerReport["pdf"] = null;
+  if (pdf && runtime.files) {
+    try {
+      // Keep web reading available when PDF verification fails.
+      await openPdf({ files: runtime.files, keys: runtime.keys }, pdf);
+      verifiedPdf = { pages: Number(pdf.pageCount), sizeBytes: Number(pdf.sizeBytes) };
+    } catch (error) {
+      if (!isAppError(error) || error.detailCode !== "pdf_lost") throw error;
+    }
+  }
   return {
     orderNumber: order.orderNumber,
     subject: await readBirthForReport(deps, order),
     report: reportView(report),
     chart: chartDrawing(report),
-    pdf: pdf && { pages: Number(pdf.pageCount), sizeBytes: Number(pdf.sizeBytes) },
+    pdf: verifiedPdf,
   };
 }
 
@@ -115,9 +143,8 @@ export async function downloadReport(
   ref: string,
   requestId: string,
 ): Promise<DownloadFile> {
-  const cookie = requireCookie(runtime, headers, ref);
-  const token = await tokensOf(runtime).check(tokenUse(runtime, cookie));
-  return customerPdf(runtime, await orderFor(runtime, token), requestId);
+  const viewer = await requireOrderAccess(runtime, headers, ref);
+  return customerPdf(runtime, viewer.order, requestId);
 }
 
 export async function readReport(
@@ -125,9 +152,8 @@ export async function readReport(
   headers: Headers,
   ref: string,
 ): Promise<CustomerReport> {
-  const cookie = requireCookie(runtime, headers, ref);
-  const token = await tokensOf(runtime).check(tokenUse(runtime, cookie));
-  const report = await customerReport(runtime, await orderFor(runtime, token));
+  const viewer = await requireOrderAccess(runtime, headers, ref);
+  const report = await customerReport(runtime, viewer.order);
   if (!report) throw new CheckoutError("no_report");
   return report;
 }

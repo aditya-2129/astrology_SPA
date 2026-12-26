@@ -5,6 +5,7 @@
  */
 import {
   AppError,
+  validateFormForPlan,
   DEFINITION_KINDS,
   DEFINITION_PARSERS,
   canonicalJson,
@@ -160,6 +161,7 @@ export async function definitionsToShow(
   if (DEFINITION_KINDS.some((kind) => !all[kind] || !isUsable(all[kind]))) {
     throw new AppError("invalid", "A definition is missing or retired", "definition_missing");
   }
+  validateFormForPlan(all.form.definition, all.plan.definition);
   return all;
 }
 

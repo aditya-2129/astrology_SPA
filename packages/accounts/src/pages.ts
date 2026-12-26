@@ -35,6 +35,13 @@ async function page<T>(
   }
 }
 
+export async function canReuseProfile(headers: Headers) {
+  const result = await page(headers, undefined, async (runtime) =>
+    Boolean(runtime.readOrderConsents && (await sessionOf(runtime, headers))),
+  );
+  return result.ok && result.data;
+}
+
 export const signInPage = (headers: Headers, runtime?: AccountRuntime | null) =>
   page<SignInPageData>(headers, runtime, async (r) => ({
     view: viewOf(r, await currentSignin(r, headers), pageLanguage(headers)),

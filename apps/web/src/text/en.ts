@@ -30,6 +30,7 @@ export const en = {
   titles: {
     order: "Order your report",
     myOrder: "Your order",
+    openOrder: "Open your order",
     report: "Your report",
     signIn: "Sign in",
     account: "Your account",
@@ -55,6 +56,33 @@ export const en = {
     hours: "{n} hours",
     second: "1 second",
     seconds: "{n} seconds",
+  },
+  profiles: {
+    heading: "Use my birth details",
+    intro: "Choose a completed order you linked and allowed us to reuse.",
+    load: "Find my orders",
+    loading: "Finding orders",
+    hide: "Hide orders",
+    choose: "Use details",
+    applying: "Loading details",
+    clear: "Clear form",
+    empty: "No eligible orders.",
+    signedOut: "Sign in again or enter details below.",
+    unavailable: "Enter your details below.",
+    busy: "Try again later.",
+    offline: "Check your connection.",
+    expired: "Choose the order again.",
+    applied: "Check the copied details before you order.",
+    optionLabel: "{number} on {date}",
+    correctionsTitle: "Please check",
+    corrections: {
+      buyerName: "Name",
+      birthDate: "Date",
+      timePrecision: "Time accuracy",
+      birthTime: "Time",
+      timeMargin: "Time range",
+      place: "Town",
+    },
   },
   order: {
     title: "Order your report",
@@ -85,6 +113,10 @@ export const en = {
     emailCopy: "Also send a copy by email",
     email: "Your email",
     keep: "Keep these birth details for my future account",
+    reuse: "Allow reuse of my own birth details",
+    reuseHint:
+      "Only for yourself. Link this order to your account to reuse these details until the order expires.",
+    immediate: "Work may start immediately. You can only cancel while the order is queued.",
     keepHint:
       "This works only once you have an account and have confirmed your number. Until then the details are deleted on the normal date.",
     trap: "Leave this empty",
@@ -234,6 +266,7 @@ export const en = {
       "The privacy notice was updated",
       "Reload the page and read it again. You will have to enter the details again.",
     ],
+    offer_changed: ["The form changed", "Reload and review this order again."],
     price_changed: [
       "The price has changed",
       "Nothing was ordered. Reload the page to see the new price. You will have to enter the details again.",
@@ -264,23 +297,38 @@ export const en = {
     report: "Report",
     language: "Language",
     ordered: "Ordered",
-    where: "This page opens only in this browser, for 30 days. Note your order number.",
+    where:
+      "This page opens only with this browser's private access, for 30 days. Your order number is for reference only and cannot open this order in another browser.",
     again: "Check status again",
+    checkingStatus: "Checking…",
+    autoPaused: "Automatic updates paused. Use Check status again to check the latest progress.",
+    refreshFailedTitle: "Could not refresh status",
+    refreshFailedBody:
+      "Your connection or our server could not be reached. Your existing order has not changed. Check status again instead of placing a new order.",
+    retryAfter: "Next automatic retry in about {wait}.",
+    cancelWindow: "Processing starts right away. Cancelling works only before preparation begins.",
+    pdfUnavailableTitle: "The PDF is not available right now",
+    pdfUnavailableBody:
+      "You can still read your report on this website. The PDF could not be verified for download at the moment.",
+    readOnlyTitle: "Read-only access on this device",
+    readOnlyBody:
+      "You can check progress, read your report and download the PDF here. Cancelling, account linking and sharing again are available only in the original browser.",
+    readOnlyExpires: "This device's access ends on {time} (India).",
     keepIt: "Keep it",
     safeRepeat: "Press the button again. Repeating it is safe.",
   },
   forget: {
     open: "Remove access from this device",
     title: "Remove access from this device?",
-    body: "You will not be able to open this order here again. Your order is not cancelled.",
+    body: "You will not be able to open this order here again. Any access opened on another device from this browser will stop too. Your order is not cancelled.",
     confirm: "Remove access",
     doneTitle: "Access removed",
-    doneBody: "This order can't be opened in this browser any more.",
+    doneBody: "This order can't be opened in this browser or on derived devices any more.",
   },
   cancel: {
     open: "Cancel and delete my details",
     title: "Cancel this order and delete your details?",
-    body: "This cancels the order and deletes your name, number and birth details. It cannot be undone.",
+    body: "This cancels the order and deletes your name, number and birth details. Any access opened on another device will stop too. It cannot be undone.",
     confirm: "Cancel and delete",
     doneTitle: "Order cancelled",
     doneBody:
@@ -297,6 +345,74 @@ export const en = {
     finished: ["Finished", "This order is complete."],
     problem: ["There was a problem", "This order could not be completed."],
     cancelled: ["Cancelled", "This order was cancelled."],
+  },
+  progressStages: {
+    queued: ["Order received", "We have your order. Work on it has not started yet."],
+    processing: ["Being prepared", "Work on your order has started."],
+    rendering: ["Making your PDF", "Your report is being prepared as a private PDF."],
+    retry_scheduled: [
+      "Automatic retry scheduled",
+      "A temporary problem paused this step. Our system will retry the same order automatically. Do not place a second order.",
+    ],
+    review_hold: [
+      "Being checked",
+      "A check is needed before continuing. Your order is saved and you don't need to do anything now.",
+    ],
+    completed: ["Finished", "This order is complete."],
+    failed: [
+      "There was a problem",
+      "This order could not be completed. Return to the start page if you need help.",
+    ],
+    cancelled: ["Cancelled", "This order was cancelled."],
+    expired: [
+      "No longer available",
+      "The keeping period for this report has ended, so it can no longer be read or downloaded.",
+    ],
+  },
+  transfer: {
+    open: "Open on another device",
+    title: "Open this order on another device?",
+    warning: "Anyone who gets this unused reference can read the report.",
+    expiryNote:
+      "The reference works once and ends in 10 minutes (or sooner if this browser's access ends). The second device gets read-only access for up to 24 hours.",
+    parentNote:
+      "Removing access or cancelling this order in this browser also ends access on the other device.",
+    confirm: "Create one-use reference",
+    creating: "Creating…",
+    readyTitle: "Your one-use reference",
+    readyBody:
+      "This reference is shown only once. On your other device, open /my-order/open and paste it there.",
+    referenceLabel: "One-use private reference",
+    expiresAt: "Works once until {time} (India).",
+    onceNote:
+      "Closing this window hides the reference for good. If you need another one while this browser still has access, create a new reference.",
+    copy: "Copy reference",
+    copied: "Copied",
+    copyRefused: "Copying is not allowed here. Select the text instead.",
+    close: "Close",
+  },
+  clearDevice: {
+    open: "Remove access from this device",
+    title: "Remove read-only access from this device?",
+    body: "This clears access only on this device. The original browser can still open the order and the order is not cancelled.",
+    confirm: "Remove from this device",
+    doneTitle: "Access removed from this device",
+    doneBody: "You can no longer open this order here. The original browser still has access.",
+  },
+  openOrder: {
+    title: "Open your order on this device",
+    intro: "Paste the one-use private reference created in the browser where you placed the order.",
+    referenceLabel: "One-use private reference",
+    referenceHint:
+      "Never share this reference with anyone else. It is used once and never placed in the page address.",
+    submit: "Open order",
+    opening: "Opening…",
+    readOnlyNote:
+      "Access on this device is read-only for up to 24 hours (or sooner if the original browser's access ends).",
+    missing: "Paste the one-use private reference first.",
+    unavailableTitle: "This reference could not open the order",
+    unavailableBody:
+      "It may have already been used, expired, mistyped, or ended from the original browser. Create a fresh one-use reference in the original browser if it still has access.",
   },
   accountProblems: {
     phone_invalid: ["Enter a 10-digit Indian mobile number.", ""],

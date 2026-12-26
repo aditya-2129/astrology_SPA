@@ -5,6 +5,7 @@ import {
   parseFinish,
   parseForget,
   parseOrderId,
+  parseProfileSelect,
   parseRecovery,
   parseSignOut,
   parseStart,
@@ -25,6 +26,7 @@ import {
 } from "./services/account.ts";
 import { cancelSignin, signinStatus, startSignin } from "./services/challenge.ts";
 import { finishSignin, recoverAccount, type FinishContext } from "./services/finish.ts";
+import { listReusableProfiles, selectReusableProfile } from "./services/profiles.ts";
 
 export interface RouteContext extends FinishContext {
   readonly body: unknown;
@@ -59,6 +61,9 @@ export const ACCOUNT_ROUTES = {
   "GET account/orders/[ref]/pdf": (c) => accountPdf(c, c.ref),
   "POST account/orders/[ref]/link": empty((c) => linkOrder(c, c.ref)),
   "POST account/orders/unlink": (c) => unlinkOrder(c, parseOrderId(c.body)),
+  "GET account/profiles": (c) => listReusableProfiles(c.runtime, c.headers),
+  "POST account/profiles/select": (c) =>
+    selectReusableProfile(c.runtime, c.headers, parseProfileSelect(c.body)),
 } satisfies Record<string, (context: RouteContext) => Promise<unknown>>;
 
 export type AccountRouteName = keyof typeof ACCOUNT_ROUTES;

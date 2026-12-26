@@ -9,6 +9,8 @@ export type ServiceIdentity =
   | "config_admin"
   | "admin_security"
   | "admin_members"
+  | "guest_transfer"
+  | "order_progress"
   | "guest_checkout"
   | "guest_privacy"
   | "retention"
@@ -17,6 +19,7 @@ export type ServiceIdentity =
   | "account_service"
   | "calculation"
   | "calculation_review"
+  | "consent_reader"
   | "birth_reader"
   | "birth_correction"
   | "content_import"
@@ -135,6 +138,13 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // Placing and viewing a guest order. It can never see a customer, a birth profile or a choice,
   // and cannot search orders, so it cannot learn whether a number was used before.
+  order_progress: { read: ["jobs"], write: [], listBy: { jobs: "orderId" } },
+  guest_transfer: {
+    read: ["access_tokens", "orders", "usage_counters"],
+    write: ["access_tokens", "usage_counters"],
+    byIdOnly: ["orders"],
+    listBy: { access_tokens: "tokenHash" },
+  },
   guest_checkout: {
     read: [
       "settings",
@@ -287,6 +297,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     listBy: { calculation_cache: "scopeId" },
   },
   // The engine opening the birth details of the order it works on. Nothing else, and no search.
+  consent_reader: { read: ["consents"], write: [], listBy: { consents: "subjectId" } },
   birth_reader: {
     read: ["birth_profiles"],
     write: [],
@@ -536,6 +547,7 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
   return {
     async get(table: TableId, rowId: string): Promise<Row | null> {
       assertRead(table);
+      if (identity === "consent_reader") return refuse("read consent by ID");
       if (table === "settings" && !maySee(rowId)) {
         return refuse("read this row");
       }
@@ -549,6 +561,15 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
         (f) => f.field === field && f.op === "eq" && typeof f.value === "string" && f.value,
       );
       if (field && !exact) return refuse(`list table "${table}" without "${field}"`);
+      if (identity === "consent_reader") {
+        const exactValue = (name: string) =>
+          query.filters?.find((f) => f.field === name && f.op === "eq")?.value;
+        if (
+          exactValue("subjectType") !== "order" ||
+          !["data_processing", "profile_saving"].includes(String(exactValue("purpose")))
+        )
+          return refuse("read unrelated consent");
+      }
       const rows = await store.list(table, query);
       return table === "settings" ? rows.filter((row) => maySee(row.$id)) : rows;
     },

@@ -23,7 +23,6 @@ import {
 import { runAccountRetention, scopedStore, type Row, type TableId } from "@arthaveda/database";
 import {
   Browser,
-  PRODUCT,
   expect,
   madeUpPerson,
   newKeys,
@@ -164,10 +163,9 @@ export async function runAccountChecks(input: CheckInput) {
   };
   const signedIn = async (c: Customer) => (await c.on("GET account")).status === 200;
   const order = async (c: Customer) => {
-    const started = await c.call("POST checkout/start", "", { product: PRODUCT });
-    const ref = String(started.data?.ref);
+    const ref = await c.start();
     const placed = await c.submit(ref, madeUpPerson(tag));
-    expect(placed.status === 200, `order_refused:${placed.code ?? started.code}`);
+    expect(placed.status === 200, `order_refused:${placed.code}`);
     return ref;
   };
 

@@ -3,8 +3,26 @@
  * secret. Checkout knows nothing about accounts.
  */
 import type { CheckoutRuntime } from "@arthaveda/checkout";
+import type { TownMatch } from "@arthaveda/checkout/contract";
 import { codeFrom, RECOVERY_CODE_CHARS, deriveKey, keyedDigest } from "@arthaveda/core";
 import { accessRowId, phoneLookup, scopedStore, type AccessKind } from "@arthaveda/database";
+
+/** Consent evidence for one order and purpose, without unrelated tables or write rights. */
+export interface OrderConsentRow {
+  readonly subjectType: string;
+  readonly subjectId: string;
+  readonly purpose: string;
+  readonly decision: string;
+  readonly noticeVersion: string;
+  readonly languageCode: string;
+  readonly decidedAt: string;
+}
+
+export type OrderConsentPurpose = "profile_saving" | "data_processing";
+export type OrderConsentReader = (
+  orderId: string,
+  purpose: OrderConsentPurpose,
+) => Promise<readonly OrderConsentRow[]>;
 
 /** From Meta. There is deliberately no sending token: we never send a message. */
 export interface WhatsAppSettings {
@@ -21,6 +39,13 @@ export interface AccountRuntime {
   /** Keys for cookies, codes, access and limits are derived from this, each with its own label. */
   readonly secret: Buffer;
   readonly whatsapp: WhatsAppSettings;
+  /**
+   * Optional seams wired by the host / tests for self-profile reuse (Phase 15 section 3).
+   * Each seam fails closed when omitted.
+   */
+  readonly readOrderConsents?: OrderConsentReader;
+  readonly resolveTown?: (townId: string) => TownMatch | null;
+  readonly reuseNoticeVersions?: readonly string[];
 }
 
 const SALT = "arthaveda-accounts";

@@ -1,11 +1,19 @@
 /** Prepares one checkout. It saves nothing on the server. */
-import { CHECKOUT_SECONDS, MAX_ORDERS_PER_BROWSER, RECENT_ORDER_SECONDS } from "@arthaveda/core";
+import {
+  AppError,
+  pageLanguage,
+  CHECKOUT_SECONDS,
+  MAX_ORDERS_PER_BROWSER,
+  RECENT_ORDER_SECONDS,
+} from "@arthaveda/core";
 import type { RecentOrder, StartResult } from "../contract.ts";
 import { checkoutCookieHeader, clearCookieHeader, listCheckoutCookies } from "../cookies.ts";
+import { ORDER_REFUSALS } from "@arthaveda/database";
 import { CheckoutError } from "../errors.ts";
+import type { StartInput } from "../input.ts";
 import type { CheckoutRuntime } from "../runtime.ts";
 import { stateOf } from "./access.ts";
-import { findProduct, loadOffer } from "./offer.ts";
+import { resolveConsistentOffer } from "./offer.ts";
 
 /** Open forms in other tabs that keep their cookie. */
 const MAX_WAITING = 3;
@@ -15,12 +23,34 @@ const SETTLE_SECONDS = 10 * 60;
 export async function startCheckout(
   runtime: CheckoutRuntime,
   headers: Headers,
-  slug: string,
+  input: StartInput,
   setCookie: (header: string) => void,
 ): Promise<StartResult> {
-  // Only whether it can be ordered. No word of it is shown.
-  await loadOffer(runtime, slug, "en");
-  const product = await findProduct(runtime, slug);
+  const basic =
+    runtime.mode === "simulated" &&
+    runtime.fixtureStart === true &&
+    !input.language &&
+    !input.noticeLanguage &&
+    !input.offer;
+  const language = input.language ?? "en";
+  const noticeLanguage = input.noticeLanguage ?? pageLanguage(headers);
+  if (!basic && (!input.language || !input.noticeLanguage || !input.offer)) {
+    throw new CheckoutError("offer_changed");
+  }
+  const resolved = await resolveConsistentOffer(runtime, {
+    slug: input.product,
+    languageCode: language,
+    noticeLanguage,
+  }).catch((error: unknown) => {
+    if (
+      error instanceof AppError &&
+      (error.message === ORDER_REFUSALS.language || error.detailCode === "language_missing")
+    )
+      throw new CheckoutError("ordering_paused");
+    throw error;
+  });
+  if (!basic && resolved.fingerprint !== input.offer) throw new CheckoutError("offer_changed");
+  const { product, notice, fingerprint } = resolved;
   const now = runtime.clock.nowMs();
 
   const states = await Promise.all(
@@ -30,13 +60,17 @@ export async function startCheckout(
       state: cookie ? await stateOf(runtime, cookie) : ("closed" as const),
     })),
   );
+  const replaceRef = input.replace;
   const orders = states.flatMap(({ ref, state }) =>
     typeof state === "string" ? [] : [{ ref, order: state }],
   );
   const waiting = states
     .filter(
-      ({ cookie, state }) =>
-        state === "none" && cookie && now - cookie.startedAt < CHECKOUT_SECONDS * 1000,
+      ({ ref, cookie, state }) =>
+        ref !== replaceRef &&
+        state === "none" &&
+        cookie &&
+        now - cookie.startedAt < CHECKOUT_SECONDS * 1000,
     )
     .sort((a, b) => b.cookie!.startedAt - a.cookie!.startedAt)
     // Orders and forms together never pass the limit, however many forms are sent.
@@ -66,6 +100,12 @@ export async function startCheckout(
       secret: runtime.ids.randomHex(32),
       productId: product.$id,
       startedAt: now,
+      version: 2,
+      language,
+      noticeLanguage,
+      basic,
+      noticeVersion: notice.version,
+      offer: fingerprint,
     }),
   );
   return {

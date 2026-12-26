@@ -1,4 +1,5 @@
 /** Hosted mode through the real Appwrite adapter, with a made-up service behind it. */
+import { loadOffer } from "../../packages/checkout/src/services/offer.ts";
 import { describe, expect, it } from "vitest";
 import type { Row, RowFilter, RowOperation, RowStore, TableId } from "@arthaveda/database";
 import {
@@ -101,10 +102,19 @@ describe("hosted mode", () => {
       store: createAppwriteRowStore(stubFor(f.store), "arthaveda"),
     });
     const shopper = new Shopper(f, runtime);
-    const { ref } = (await shopper.start()).data;
+    const product = "syn-dhan-yog";
+    const offer = (await loadOffer(runtime, product, "en")).fingerprints.en!;
+    const { ref } = (
+      await shopper.call("POST checkout/start", "", {
+        body: { product, language: "en", noticeLanguage: "en", offer },
+      })
+    ).data;
     // Browsers accept this name only with Secure, Path=/ and no Domain.
     expect([...shopper.cookies.keys()]).toEqual([`__Host-av_order_${ref}`]);
-    const answers = await Promise.all([shopper.submit(ref), shopper.submit(ref)]);
+    const answers = await Promise.all([
+      shopper.submit(ref, { offer }),
+      shopper.submit(ref, { offer }),
+    ]);
     expect(answers.map((a) => a.status)).toEqual([200, 200]);
     expect(answers[0]!.data).toEqual(answers[1]!.data);
     expect(f.rows("orders")).toHaveLength(1);

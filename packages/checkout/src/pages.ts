@@ -1,6 +1,12 @@
 /** What the guest pages show before the browser does anything. */
+import { checkBurst } from "./read-limits.ts";
 import { pageLanguage } from "@arthaveda/core";
-import type { CheckoutErrorCode, CustomerReport, Offer, OrderView } from "./contract.ts";
+import type {
+  CheckoutErrorCode,
+  CustomerReport,
+  Offer,
+  OrderViewWithProgress,
+} from "./contract.ts";
 import { resolveCheckoutRuntime } from "./environment.ts";
 import { CheckoutError, toCheckoutError } from "./errors.ts";
 import { parseSlug } from "./input.ts";
@@ -32,6 +38,7 @@ async function page<T>(
 
 export const orderFormPage = (headers: Headers, slug: string, runtime?: CheckoutRuntime | null) =>
   page<Offer>(headers, runtime, (r) => {
+    checkBurst(r, "form");
     let known: string;
     try {
       known = parseSlug(slug);
@@ -42,7 +49,13 @@ export const orderFormPage = (headers: Headers, slug: string, runtime?: Checkout
   });
 
 export const myOrderPage = (headers: Headers, ref: string, runtime?: CheckoutRuntime | null) =>
-  page<OrderView>(headers, runtime, (r) => viewOrder(r, headers, ref));
+  page<OrderViewWithProgress>(headers, runtime, (r) => {
+    checkBurst(r, "status");
+    return viewOrder(r, headers, ref);
+  });
 
 export const myReportPage = (headers: Headers, ref: string, runtime?: CheckoutRuntime | null) =>
-  page<CustomerReport>(headers, runtime, (r) => readReport(r, headers, ref));
+  page<CustomerReport>(headers, runtime, (r) => {
+    checkBurst(r, "status");
+    return readReport(r, headers, ref);
+  });
