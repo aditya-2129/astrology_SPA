@@ -1,6 +1,7 @@
 /**
- * A program of its own, started once for each PDF with nothing around it: no keys, no way to the
- * internet, an empty folder. It takes one message on its standard input and answers on channel 3,
+ * A program of its own, started once for each PDF. It gets no keys, no internet address that
+ * works and an empty folder. That is care and not a wall: what really protects is that template,
+ * fonts and libraries are pinned by checksum. It takes one message on its standard input and answers on channel 3,
  * so nothing a library prints can get into the answer.
  *
  * The first byte of an answer says what follows: `P` a PDF, `T` the pages as JSON, `E` a code.

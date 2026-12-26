@@ -33,6 +33,34 @@ const drawnChart = ({ firstSign, houses }: NonNullable<PdfData["chart"]>) =>
     "u",
   );
 
+/** How far back a repeated group of letters may lie. */
+const NEARBY = 12;
+/**
+ * Where a name can end in the text. A PDF keeps the letters of a joined group such as "ड्डू" once
+ * for each part it draws, so a reader says the group twice, although the page shows it once. Only
+ * that is accepted: a letter with its marks, again, right after it was read.
+ */
+export function endsOf(all: string, from: number, wanted: string): number[] {
+  const ends = new Set<number>();
+  const seen = new Set<string>();
+  const open: (readonly [number, number])[] = [[from, 0]];
+  for (let next = open.pop(); next; next = open.pop()) {
+    const [at, read] = next;
+    if (seen.has(`${at} ${read}`) || at - from > wanted.length * 4) continue;
+    seen.add(`${at} ${read}`);
+    if (read === wanted.length) ends.add(at);
+    else if (all[at] === wanted[read]) open.push([at + 1, read + 1]);
+    for (let start = Math.max(0, read - NEARBY); start < read - 1; start += 1) {
+      for (let end = start + 2; end <= read; end += 1) {
+        const group = wanted.slice(start, end);
+        if (!all.startsWith(group, at)) break;
+        if (/^\p{L}.*\p{M}/u.test(group)) open.push([at + group.length, read]);
+      }
+    }
+  }
+  return [...ends].sort((a, b) => a - b);
+}
+
 export interface Difference {
   /** Which piece, counted from 0. Never its words. */
   readonly at: number;
@@ -80,8 +108,24 @@ export function findDifference(data: PdfData, pages: readonly string[]): Differe
   bodies.reduce((length, body) => (tops.add(length), length + body.length), 0);
   let from = 0;
   let isChartOpen = chart !== null;
-  for (const [at, piece] of piecesOf(data).entries()) {
-    const wanted = squeeze(piece);
+  const pieces = piecesOf(data).map(squeeze);
+  const typed = new Set(data.subject.map(([, value]) => squeeze(value)));
+  const lastTyped = pieces.indexOf(squeeze(data.words.contents));
+  for (const [at, wanted] of pieces.entries()) {
+    if (at < lastTyped && typed.has(wanted)) {
+      // What the customer typed. The words after it are ours and show where it ends.
+      const start = from + /^[·•:,]*/u.exec(all.slice(from))![0].length;
+      const end = endsOf(all, start, wanted).find((place) =>
+        all
+          .slice(place)
+          .replace(/^[·•:,]*/u, "")
+          .startsWith(pieces[at + 1]!),
+      );
+      if (end !== undefined) {
+        from = end;
+        continue;
+      }
+    }
     const found = all.indexOf(wanted, from);
     if (found < 0) return { at, kind: "missing" };
     const gap = all.slice(from, found);

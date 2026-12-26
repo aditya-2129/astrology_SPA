@@ -88,6 +88,9 @@ export const revisionOf = (job: Pick<JobRecord, "jobKey">): number => {
 };
 
 /** A job that only turns a saved report into its PDF. It has one stage and can buy nothing. */
+/** Its report is ready and paid, so the order waits for a person and never ends by itself. */
+const waitsForPerson = (job: JobRecord, order: OrderRecord | null) =>
+  isPdfJob(job) || (job.queue === "delivery" && Boolean(order?.currentReportId));
 export const isPdfJob = (job: Pick<JobRecord, "jobKey">) =>
   /:pdf(?:\.[1-9]\d?)?:[1-9]\d*$/.test(job.jobKey);
 
@@ -342,12 +345,13 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       return null;
     }
 
-    if (isPdf && observed.attempt >= observed.maxAttempts && pdfState !== null) {
-      // The report is fine and paid, so the order waits for a person and does not end.
+    const isWaiting = isPdf ? pdfState !== null : waitsForPerson(observed, order);
+    if (isWaiting && observed.attempt >= observed.maxAttempts) {
+      const failureCode = isPdf ? "pdf_failed" : "delivery_stopped";
       const data = {
         status: "review_hold" as const,
         leaseOwner: null,
-        lastErrorCode: "pdf_failed",
+        lastErrorCode: failureCode,
         lastErrorClass: "transient" as const,
       };
       try {
@@ -356,9 +360,9 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
           observed,
           [
             revCas(observed),
-            ...(pdfState === "waiting"
-              ? await tryOrderOps(observed.orderId, "review_hold", { failureCode: "pdf_failed" })
-              : []),
+            ...(isPdf && pdfState !== "waiting"
+              ? []
+              : await tryOrderOps(observed.orderId, "review_hold", { failureCode })),
             update("jobs", observed.$id, data),
           ],
           data,
@@ -790,15 +794,19 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       input.job.maxAttempts,
     );
     const isPdf = isPdfJob(input.job);
-    // A report without its PDF is not lost, so an order never ends because of one.
-    const outcome =
-      isPdf && resolved.status === "failed"
-        ? { ...resolved, status: "review_hold" as const, errorCode: input.errorCode }
-        : resolved;
-    assertJobTransition(input.job.status, outcome.status);
     const nowIso = clock.nowIso();
     const orderRow = await store.get("orders", input.job.orderId);
     const order = orderRow ? rowToOrder(orderRow) : null;
+    // Without its PDF or its delivery a report is not lost, so no order ends because of that.
+    const outcome =
+      resolved.status === "failed" && waitsForPerson(input.job, order)
+        ? {
+            ...resolved,
+            status: "review_hold" as const,
+            errorCode: isPdf ? input.errorCode : "delivery_stopped",
+          }
+        : resolved;
+    assertJobTransition(input.job.status, outcome.status);
     const pdfState = isPdf && order ? pdfOrderState(input.job, order) : null;
     const isOver = isPdf ? pdfState === null : order && CLOSED_ORDER_STATUSES.has(order.status);
     if (!order || isOver) {

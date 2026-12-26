@@ -24,7 +24,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
-import { Client, Functions } from "node-appwrite";
+import { Client, Functions, Proxy, Sites } from "node-appwrite";
 import { digest } from "@arthaveda/core";
 import { importDefinitions, scopedStore } from "@arthaveda/database";
 import {
@@ -39,7 +39,13 @@ import { outcomeOf } from "./checkout-hosted-checks.ts";
 import { CONTENT_TABLES } from "./content-hosted-checks.ts";
 import { openHostedSession, patiently, reportFailure } from "./hosted-session.ts";
 import { runPdfChecks } from "./pdf-hosted-checks.ts";
-import { TEST_FUNCTION_ID, measureOnAppwrite, removeTestFunction } from "./pdf-hosted-render.ts";
+import {
+  TEST_FUNCTION_ID,
+  measureOnAppwrite,
+  measureOnSite,
+  removeTestFunction,
+  removeTestSite,
+} from "./pdf-hosted-render.ts";
 import { REPORT_TABLES } from "./report-hosted-checks.ts";
 import { confirmed } from "./report-hosted-shared.ts";
 
@@ -68,9 +74,10 @@ async function main(): Promise<void> {
     ...REPORT_TABLES.filter((table) => table !== "pdf_templates"),
   ]);
   const { endpoint, projectId, apiKey } = clients.config;
-  const functions = new Functions(
-    new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey),
-  );
+  const client = new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey);
+  const functions = new Functions(client);
+  const sites = new Sites(client);
+  const proxy = new Proxy(client);
   const files = createAppwriteFileStore(clients.storage as unknown as StorageLike);
 
   /** Names, dates and one digest. A Function that somebody changed meanwhile is noticed. */
@@ -83,6 +90,7 @@ async function main(): Promise<void> {
     return {
       functions: found.map(({ $id }) => $id).sort(),
       functionsDigest: digest(about.sort().join("\n")).slice(0, 16),
+      sites: await patiently(async () => (await sites.list()).total).catch(() => "not readable"),
       files: total,
     };
   };
@@ -97,8 +105,8 @@ async function main(): Promise<void> {
 
   if (flags === "--clean-up") {
     const made = { files: await removeFiles(), rows: await cleanUp() };
-    const isGone = await removeTestFunction(functions);
-    console.log(`Noted and removed: ${JSON.stringify(made)}. Test Function gone: ${isGone}`);
+    const isGone = (await removeTestFunction(functions)) && (await removeTestSite(sites, proxy));
+    console.log(`Noted and removed: ${JSON.stringify(made)}. Test gone: ${isGone}`);
     if (!isGone || made.files.left + made.rows.left > 0) process.exitCode = 1;
     return;
   }
@@ -122,20 +130,24 @@ async function main(): Promise<void> {
 
   if (flags === "--render") {
     console.log("B3. One temporary Function with made-up reports ...");
-    let measured: object;
+    const measured: Record<string, object> = {};
     try {
-      measured = await measureOnAppwrite(functions);
+      measured.function = await measureOnAppwrite(functions);
     } catch (error) {
-      measured = { refused: outsideOf(error) };
+      measured.function = { refused: outsideOf(error) };
+      console.log(`   Refused (${outsideOf(error)}). The same as a temporary Site ...`);
+      measured.site = await measureOnSite(sites, proxy).catch((problem: unknown) => ({
+        refused: outsideOf(problem),
+      }));
+      console.log(JSON.stringify(measured, null, 1));
     } finally {
       console.log(`B4. Deleting ${TEST_FUNCTION_ID} ...`);
-      const isGone = await removeTestFunction(functions);
+      const isGone = (await removeTestFunction(functions)) && (await removeTestSite(sites, proxy));
       console.log(`   Gone: ${isGone}`);
       if (!isGone) process.exitCode = 1;
     }
     const after = await lookOutside();
     const isSame = JSON.stringify(after) === JSON.stringify(outside);
-    console.log(JSON.stringify(measured, null, 1));
     console.log(`   The two Functions are unchanged: ${isSame}`);
     if (!isSame) process.exitCode = 1;
     saveResult("pdf-hosted-render.json", { measured, before: outside, after });

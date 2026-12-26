@@ -59,6 +59,8 @@ export interface RetentionDeps {
   readonly clock?: Clock;
   /** Where the PDFs are. Without it no report with a PDF can be emptied. */
   readonly files?: FileStore;
+  /** Told a code when something is left for the clean-up. */
+  readonly onProblem?: (code: string) => void;
 }
 
 /** Every value that is about a person, and every digest made from one. */
@@ -105,6 +107,8 @@ const cancelOrderOps = (order: OrderRecord, nowIso: string): RowOperation[] => [
 const revokeOp = (tokenId: string, revokedCode: string, nowIso: string) =>
   update("access_tokens", tokenId, { revokedAt: nowIso, revokedCode });
 
+/** Only their IDs are read at first, so this is a guard and not a limit to reach. */
+const MAX_FILES = 100_000;
 export const GUEST_CANCELLED = "guest_cancelled";
 
 /**
@@ -194,7 +198,9 @@ export async function cancelGuestOrder(
       ]);
       // The report is empty now, so the clean-up finds whatever is left here.
       for (const report of reports) {
-        await deps.files?.remove(pdfFileId(report.$id)).catch(() => undefined);
+        await deps.files
+          ?.remove(pdfFileId(report.$id))
+          .catch(() => deps.onProblem?.("pdf_left_behind"));
       }
       return "cancelled";
     } catch (error) {
@@ -531,10 +537,10 @@ export async function runRetention(
   }
 
   /** Files that a stopped run or a late upload left behind. */
-  async function sweepFiles() {
+  async function sweepFiles(): Promise<void> {
     if (!deps.files) return;
     const ids: { readonly id: string; readonly createdAt: string }[] = [];
-    while (ids.length < MAX_ROWS) {
+    while (ids.length < MAX_FILES) {
       const last = ids.at(-1);
       const page = await deps.files.list({
         limit: MAX_QUERY_LIMIT,
@@ -562,7 +568,11 @@ export async function runRetention(
   await erasePersonal();
   await emptyExpiredAnswers();
   await emptyExpiredReports();
-  await sweepFiles();
+  // A file store that does not answer must not stop the rest.
+  await sweepFiles().catch((error: unknown) => {
+    if (!isStoreError(error)) throw error;
+    counts.waiting += 1;
+  });
   await unlinkOrders();
   if (options.apply) {
     await audit.append({

@@ -15,6 +15,7 @@ import {
   canonicalJson,
   checkBirthDate,
   cleanName,
+  isPrintable,
   defaultClock,
   isAuditCode,
   isBirthTime,
@@ -184,6 +185,8 @@ function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
       precision === "exact" ? null : (change.marginMinutes ?? old.subject.marginMinutes),
   };
   if (cleanName(subject.name) !== subject.name) throw refuse("name");
+  // Otherwise the new report would only stop at its PDF.
+  if (!isPrintable(subject.name)) throw refuse("letters_unknown");
   if (checkBirthDate(subject.birthDate, nowMs) !== "ok") throw refuse("birth_date");
   if (!isBirthTime(subject.birthTime)) throw refuse("birth_time_needed");
   if (precision === "approximate" && !isTimeMargin(subject.marginMinutes)) throw refuse("margin");

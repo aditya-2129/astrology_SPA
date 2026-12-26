@@ -174,6 +174,8 @@ describe("correcting birth details (C)", () => {
         },
         "clock_twice",
       ],
+      // The PDF could not show it.
+      [{ name: "தமிழ்" }, "letters_unknown"],
     ];
     for (const [change, code] of wrong)
       expect(await refused(w.correct(order.$id, change))).toBe(code);

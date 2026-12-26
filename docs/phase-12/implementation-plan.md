@@ -247,7 +247,7 @@ The report's own words do not change. These are new, in both languages. AI write
 ## 15. Tables, rights and keys
 
 - **Migration `0013`:** the table `pdf_templates`, designed in Phase 02. `reports` already has the fields for file, checksum, pages, size, quality and end date. No present field changes.
-- **Rights later needed at the first deployment:** the report engine reads, writes and deletes files. The clean-up reads and deletes them. The web server reads them. **They are written into the deployment notes and not given now**, because the two Functions are not updated in this phase.
+- **Rights later needed at the first deployment:** the report engine reads, writes and deletes files (`files.read`, `files.write`). The delivery engine opens each PDF before it goes out (`files.read`). The clean-up reads and deletes them. The web server reads them. **They are written into the deployment notes and not given now**, because the two Functions are not updated in this phase.
 - **Keys:** none new. **Environment variables:** none new.
 - **Package:** only the report engine gets renderer and fonts, about 27 MB instead of 0.2 MB. The delivery engine stays small, and the packing script keeps refusing these files there.
 

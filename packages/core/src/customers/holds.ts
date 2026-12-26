@@ -212,6 +212,10 @@ export const REPORT_HOLDS = {
   pdf_failed: reason("The PDF could not be made after several tries.", PDF_AGAIN),
   pdf_not_saved: reason("The PDF was made, but could not be saved.", PDF_AGAIN),
   pdf_lost: reason("The saved PDF is missing or was changed.", PDF_AGAIN),
+  delivery_stopped: reason(
+    "The report and its PDF are ready, but the delivery failed several times.",
+    "Approve the report again. The delivery then starts anew, without new costs.",
+  ),
   engine_without_pdf: reason(
     "The engine cannot make or read PDFs.",
     "Have a developer look at the settings of the engine.",

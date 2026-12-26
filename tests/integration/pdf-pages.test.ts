@@ -9,6 +9,7 @@ import {
   RENDERERS,
   SOURCE_PLACE,
   createPdfMaker,
+  endsOf,
   findDifference,
   hasAllLetters,
   lettersOf,
@@ -117,6 +118,41 @@ describe("the PDF of a report", () => {
     expect(read.length).toBeGreaterThan(pages.length + 5);
     // The head of a table stands again on each of its pages.
     expect(all.split(squeeze(table.head.join(""))).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("finds every name again, although a reader says joined letters twice", async () => {
+    const maker = createPdfMaker();
+    const names = ["गुड्डू", "बिट्टू", "सिद्धू", "लड्डू गोपाल", "जगद्गुरु", "छुट्टन लाल", "छुन्नू सिंह"];
+    names.push("मच्छू राम", "खट्वांग", "विट्ठल भट्ट", "Sarpol-e Z̄ahāb", "q̣ T̄ Ďď");
+    const made = await Promise.all(
+      names.map((name) => maker.make(hi, { ...subjectOf(birth, "hi"), name }, template)),
+    );
+    expect(made).toHaveLength(names.length);
+    const letters = [..."कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह"];
+    const pairs = letters.flatMap((a) => letters.map((b) => `${a}्${b}`));
+    const syllables = letters.flatMap((a) =>
+      [..."ािीुूृॅेैॉोौंः"].flatMap((sign) => [`${a}${sign}`, `${a}्र${sign}`, `र्${a}${sign}`]),
+    );
+    const all = [...pairs, ...syllables];
+    const parts = Array.from({ length: 12 }, (_, at) => all.filter((_x, i) => i % 12 === at));
+    const found = await Promise.all(
+      parts.map((some) =>
+        check(pdfData(en, { ...subjectOf(birth, "en"), name: some.join(" ") }, template)),
+      ),
+    );
+    expect(found.map(({ difference }) => difference)).toEqual(parts.map(() => null));
+  }, 60_000);
+
+  it("takes only joined letters twice, never other words, and no missing or changed ones", () => {
+    const full = (all: string, wanted: string) => endsOf(all, 0, wanted).includes(all.length);
+    expect(full("गुड्डूड्डू", "गुड्डू")).toBe(true);
+    for (const wrong of ["गुड्ड", "गड्डू", "गुड्डूगोड्डू", "ड्डूगुड्डू", "गुड्डूराम"]) {
+      expect(full(wrong, "गुड्डू"), wrong).toBe(false);
+    }
+    expect(full("AshaAsha", "Asha")).toBe(false);
+    // Many ways to read it, and still quick.
+    expect(full("क्क".repeat(40), "क्क".repeat(40))).toBe(true);
+    expect(full(`${"क्क".repeat(200)}x`, "क्क".repeat(80))).toBe(false);
   });
 
   it("looks different with a second version of the template, and says the same", async () => {

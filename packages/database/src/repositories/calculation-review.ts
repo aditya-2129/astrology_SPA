@@ -12,7 +12,7 @@ import {
 } from "@arthaveda/core";
 import type { RowOperation, RowStore } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
-import { rowToJob, type JobRecord } from "./jobs.ts";
+import { isPdfJob, rowToJob, type JobRecord } from "./jobs.ts";
 import { rowToOrder } from "./orders.ts";
 import {
   emptyAnswerOps,
@@ -46,7 +46,12 @@ export async function releaseHeldCalculation(
   const orderRow = await store.get("orders", job.orderId);
   if (!orderRow) throw new AppError("not_found", "Order missing");
   const order = rowToOrder(orderRow);
-  if (job.queue !== "report" || job.status !== "review_hold" || order.status !== "review_hold") {
+  if (
+    job.queue !== "report" ||
+    isPdfJob(job) ||
+    job.status !== "review_hold" ||
+    order.status !== "review_hold"
+  ) {
     throw new AppError("invalid_transition", "Only a held report can be released");
   }
   const nowIso = clock.nowIso();

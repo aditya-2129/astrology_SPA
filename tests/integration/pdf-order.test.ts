@@ -321,6 +321,63 @@ describe("when something breaks", () => {
     expect(await v.deliver()).toMatchObject({ succeeded: 1 });
   });
 
+  it.each(["unavailable", "not_found", "invalid"] as const)(
+    "a file store that fails for long (%s) stops the delivery, but never ends the order",
+    async (fault) => {
+      const { w, id } = await made();
+      const files = Object.assign(Object.create(w.files) as typeof w.files, {
+        read: async () => {
+          throw new StoreError(fault, "Made-up fault");
+        },
+      });
+      for (let n = 0; n < 7; n += 1) {
+        await w.deliver({ files });
+        w.clock.advanceSeconds(4_000);
+      }
+      expect(await w.orderNow(id)).toMatchObject({
+        status: "review_hold",
+        failureCode: "delivery_stopped",
+      });
+      await decide(w, id, "approved");
+      expect(await w.run()).toMatchObject({ succeeded: 1 });
+      expect(await w.deliver()).toMatchObject({ succeeded: 1 });
+      expect(await w.orderNow(id)).toMatchObject({ status: "completed" });
+    },
+  );
+
+  it("a delivery that stopped without a word also waits for a person", async () => {
+    const { w, id } = await made();
+    const job = w.rows("jobs").find(({ queue }) => queue === "delivery")!;
+    await w.store.commit([
+      { kind: "update", table: "jobs", rowId: job.$id, data: { attempt: job.maxAttempts! } },
+    ]);
+    await w.deliver();
+    expect(await w.orderNow(id)).toMatchObject({
+      status: "review_hold",
+      failureCode: "delivery_stopped",
+    });
+  });
+
+  it("leaves no file when the order ends while its PDF is made", async () => {
+    const { w, id } = await ordered();
+    const real = quickPdf();
+    const make = async (...given: Parameters<typeof real.make>) => {
+      const bytes = await real.make(...given);
+      await w.store.commit([
+        { kind: "update", table: "orders", rowId: id, data: { status: "cancelled" } },
+        {
+          kind: "update",
+          table: "reports",
+          rowId: reportRowId(id, 1),
+          data: { status: "expired" },
+        },
+      ]);
+      return bytes;
+    };
+    await w.run(undefined, { pdf: { maker: { make }, files: w.files } });
+    expect(w.files.files.size).toBe(0);
+  });
+
   it("never opens the file of another order", async () => {
     const { w, id } = await made();
     const { order } = await w.order({ ...CLEAR_BIRTH, birthTime: "11:47" });
@@ -417,6 +474,7 @@ describe("a PDF that is lost later", () => {
 
   it("a repair that fails leaves the finished order alone", async () => {
     const { w, id } = await finished();
+    w.files.files.clear();
     await again(w, id);
     const maker = {
       make: async () => {
@@ -427,11 +485,29 @@ describe("a PDF that is lost later", () => {
     const order = await w.orderNow(id);
     expect(order).toMatchObject({ status: "completed" });
     expect(order.failureCode ?? null).toBeNull();
-    // The old file is still the right one, and the owner may try again.
-    await open(w, id);
+    // The owner may try again. Meanwhile nobody can release it as a calculation.
+    const job = pdfJobs(w).find(({ status }) => status === "review_hold")!;
+    const orderRow = await w.store.get("orders", id);
+    await expect(w.release(job.$id)).rejects.toMatchObject({ code: "invalid_transition" });
+    expect(await w.store.get("orders", id)).toEqual(orderRow);
     w.clock.advanceSeconds(60);
     await again(w, id);
     expect(await w.run()).toMatchObject({ succeeded: 1 });
+    await open(w, id);
+  });
+
+  it("a file that is still good is kept, whatever a new PDF would look like", async () => {
+    const { w, id } = await finished();
+    const before = [...w.files.files.entries()];
+    await again(w, id);
+    const make = async () => {
+      throw new Error("It must not be made");
+    };
+    expect(await w.run(undefined, { pdf: { maker: { make }, files: w.files } })).toMatchObject({
+      succeeded: 1,
+    });
+    expect([...w.files.files.entries()]).toEqual(before);
+    await open(w, id);
   });
 
   it("is only for finished orders whose time is not over", async () => {
@@ -481,6 +557,23 @@ describe("the end of a PDF", () => {
     expect(w.files.files.size).toBe(0);
     await cleanUp(w);
     expect(await w.reportRow(id)).toMatchObject({ status: "expired", pdfFileId: null });
+  });
+
+  it("goes on with everything else when the list of files cannot be read", async () => {
+    const { w, id } = await finished();
+    w.clock.advanceSeconds(181 * DAY);
+    const files = Object.assign(Object.create(w.files) as typeof w.files, {
+      list: async () => {
+        throw new StoreError("unavailable", "Made-up fault");
+      },
+    });
+    const counts = await runRetention(
+      { store: scopedStore(w.store, "retention"), clock: w.clock, files },
+      { apply: true, requestId: "req-retention" },
+    );
+    expect(counts).toMatchObject({ reports: 1, waiting: 1 });
+    expect(await w.reportRow(id)).toMatchObject({ status: "expired" });
+    expect(w.rows("audit_logs").some((row) => row.actionCode === "retention.run")).toBe(true);
   });
 
   it("deletes a file that came too late, and only reports one that belongs to nobody", async () => {

@@ -17,6 +17,8 @@ import {
   createOrdersRepository,
   definitionsFor,
   deliveryJobOp,
+  openPdf,
+  pdfFileId,
   readBirthForReport,
   recheckReport,
   reportRowId,
@@ -27,6 +29,7 @@ import {
   type JobRecord,
   type PersonalKeys,
   type RowStore,
+  type SavedPdf,
 } from "@arthaveda/database";
 import type { PdfMaker } from "@arthaveda/pdf";
 
@@ -83,6 +86,7 @@ export async function runPdfJob(
     });
     return end(after.status === "review_hold" ? "held" : "failed", after.lastErrorCode ?? "failed");
   };
+  let savedFor: string | null = null;
   try {
     if (!ctx.hasTime) {
       const nextActionAt = clock.nowIso();
@@ -111,14 +115,34 @@ export async function runPdfJob(
       scopedStore(store, "definition_reader"),
       report.versions,
     );
-    const subject = await readBirthForReport({ store, keys }, order);
-    const made = await pdf.maker.make(report, subject, template!.definition);
-    const saved = await savePdf({ files: pdf.files, keys }, row.$id, made.bytes);
+    const files = { files: pdf.files, keys };
+    // A PDF that is still good is never replaced, so nobody can lose it that way.
+    const isGood = await openPdf(files, row).then(
+      () => true,
+      (error: unknown) => {
+        if (codeOf(error) === "pdf_lost") return false;
+        throw error;
+      },
+    );
+    let saved: SavedPdf & { readonly pages: number };
+    if (isGood) {
+      saved = {
+        fileId: String(row.pdfFileId),
+        checksum: String(row.pdfChecksum),
+        sizeBytes: Number(row.sizeBytes),
+        pages: Number(row.pageCount),
+      };
+    } else {
+      const subject = await readBirthForReport({ store, keys }, order);
+      const made = await pdf.maker.make(report, subject, template!.definition);
+      savedFor = row.$id;
+      saved = { ...(await savePdf(files, row.$id, made.bytes)), pages: made.pages };
+    }
     const writer = createJobsRepository({ store: scopedStore(store, "pdf_writer"), clock });
     const done = await writer.finishPdf({
       job,
       leaseOwner,
-      pdf: { ...saved, pages: made.pages },
+      pdf: saved,
       deliveryJob: deliveryJobOp(order.$id, revisionOf(job), clock.nowIso()),
     });
     return done.status === "succeeded"
@@ -128,7 +152,7 @@ export async function runPdfJob(
     if (isAppError(error) && error.code === "lease_lost") return end("lost", "lease_lost");
     const failureClass = classifyFailure(error);
     if (failureClass !== "transient") {
-      return hold(codeOf(error)).catch(() => end("lost", "retry_failed"));
+      return await hold(codeOf(error)).catch(() => end("lost", "retry_failed"));
     }
     const delay = computeBackoffSeconds(job.attempt, jitterUnitFrom(ctx.idSource));
     const nextActionAt = addSecondsIso(clock.nowIso(), delay);
@@ -145,5 +169,13 @@ export async function runPdfJob(
     } catch {
       return end("lost", "retry_failed");
     }
+  } finally {
+    if (savedFor && pdf) await dropIfOver(store, pdf.files, savedFor).catch(() => undefined);
   }
+}
+
+/** The order was cancelled or its time ended while the PDF was made. The clean-up is the net. */
+async function dropIfOver(store: RowStore, files: FileStore, reportId: string): Promise<void> {
+  const row = await scopedStore(store, "report_check").get("reports", reportId);
+  if (row?.status === "expired") await files.remove(pdfFileId(reportId));
 }

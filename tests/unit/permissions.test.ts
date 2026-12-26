@@ -90,6 +90,12 @@ describe("permissions, storage, team, and function settings (T-D1 to T-D6)", () 
   it("validates function definitions and reports them as pending in the planner (T-D5)", () => {
     expect(validateFunctionDefinitions(FUNCTION_DEFINITIONS)).toEqual([]);
     const [report, delivery] = FUNCTION_DEFINITIONS;
+    // Only the report engine may write files, and both need to read them.
+    expect(report!.scopes).toContain("files.write");
+    expect(delivery!.scopes).toContain("files.read");
+    expect(delivery!.scopes).not.toContain("files.write");
+    const scopes = delivery!.scopes.filter((scope) => scope !== "files.read");
+    expect(validateFunctionDefinitions([report!, { ...delivery!, scopes }])).toHaveLength(1);
     expect(report?.id).toBe("report-engine");
     expect(report?.runtime).toBe("node-24");
     expect(report?.timeoutSeconds).toBe(900);

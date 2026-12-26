@@ -13,7 +13,12 @@ export interface FunctionDefinition {
   readonly scopes: readonly string[];
 }
 
-export const REQUIRED_FUNCTION_SCOPES = ["rows.read", "rows.write", "executions.write"] as const;
+const SHARED_SCOPES = ["rows.read", "rows.write", "executions.write"] as const;
+/** The report engine saves PDFs and replaces broken ones. The delivery engine only opens them. */
+export const REQUIRED_FUNCTION_SCOPES = {
+  "report-engine": [...SHARED_SCOPES, "files.read", "files.write"],
+  "delivery-engine": [...SHARED_SCOPES, "files.read"],
+} as const;
 export const MIN_LEASE_MARGIN_SECONDS = 180;
 
 export const FUNCTION_DEFINITIONS: readonly FunctionDefinition[] = [
@@ -27,7 +32,7 @@ export const FUNCTION_DEFINITIONS: readonly FunctionDefinition[] = [
     cron: null,
     leaseSeconds: 1_080,
     execute: [],
-    scopes: [...REQUIRED_FUNCTION_SCOPES],
+    scopes: REQUIRED_FUNCTION_SCOPES["report-engine"],
   },
   {
     id: "delivery-engine",
@@ -39,7 +44,7 @@ export const FUNCTION_DEFINITIONS: readonly FunctionDefinition[] = [
     cron: null,
     leaseSeconds: 480,
     execute: [],
-    scopes: [...REQUIRED_FUNCTION_SCOPES],
+    scopes: REQUIRED_FUNCTION_SCOPES["delivery-engine"],
   },
 ];
 
@@ -55,7 +60,6 @@ export function validateFunctionDefinitions(functions: readonly FunctionDefiniti
   if (functions.length !== 2) {
     issues.push(`Expected exactly 2 functions, got ${functions.length}`);
   }
-  const expectedScopes = [...REQUIRED_FUNCTION_SCOPES].sort().join(",");
   for (const fn of functions) {
     if (fn.execute.length !== 0) {
       issues.push(`Function "${fn.id}" execute access must be empty`);
@@ -71,6 +75,7 @@ export function validateFunctionDefinitions(functions: readonly FunctionDefiniti
         `Function "${fn.id}" lease (${fn.leaseSeconds}s) must be >= timeout + ${MIN_LEASE_MARGIN_SECONDS}s`,
       );
     }
+    const expectedScopes = [...(REQUIRED_FUNCTION_SCOPES[fn.id] ?? [])].sort().join(",");
     const actualScopes = [...fn.scopes].sort().join(",");
     if (actualScopes !== expectedScopes) {
       issues.push(`Function "${fn.id}" scopes mismatch: got [${actualScopes}]`);

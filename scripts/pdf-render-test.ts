@@ -1,10 +1,11 @@
 /**
- * The temporary Function `phase12-render-test` of Phase 12, step B3. It has no key and no rights,
- * makes PDFs of made-up reports that lie beside it, and answers with numbers and checksums only.
+ * The temporary test `phase12-render-test` of Phase 12, step B3, as a Function or, if Appwrite
+ * refuses a third one, as a Site behind a random secret. It has no key and no rights, makes PDFs of made-up reports that lie beside it, and answers with numbers and checksums only.
  * Never part of the product.
  */
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import type { PdfTemplateDefinition, ReportSubject, SavedReport } from "@arthaveda/core";
 import { createPdfMaker } from "@arthaveda/pdf";
@@ -43,13 +44,39 @@ function usedMemory(): number {
   return Math.round(kilobytes / 1024);
 }
 
+interface Wanted {
+  readonly names?: readonly string[];
+}
 interface Context {
   readonly req: { readonly bodyText: string };
   readonly res: { json(body: unknown, status?: number): unknown };
 }
 export default async function renderTest({ req, res }: Context) {
+  return res.json(await measure(JSON.parse(req.bodyText || "{}") as Wanted));
+}
+
+const digestOf = (text: string) => createHash("sha256").update(text).digest();
+/** As a Site: answers only who knows the secret, and holds only its digest. */
+export function serve(secretSha256: string) {
+  createServer((req, res) => {
+    const said = digestOf(String(req.headers["x-test-secret"] ?? ""));
+    res.setHeader("content-type", "application/json");
+    res.setHeader("cache-control", "no-store");
+    res.setHeader("x-robots-tag", "noindex");
+    if (!timingSafeEqual(said, Buffer.from(secretSha256, "hex"))) {
+      res.statusCode = 404;
+      return res.end("{}");
+    }
+    const names = new URL(req.url ?? "/", "http://site").searchParams.get("names");
+    return void measure({ names: names?.split(",") ?? [] }).then(
+      (answer) => res.end(JSON.stringify(answer)),
+      () => res.end("{}"),
+    );
+  }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
+}
+
+async function measure(wanted: Wanted) {
   runs += 1;
-  const wanted = JSON.parse(req.bodyText || "{}") as { names?: string[] };
   const data = JSON.parse(
     readFileSync(join(import.meta.dirname, "data.json"), "utf8"),
   ) as RenderTestData;
@@ -73,7 +100,7 @@ export default async function renderTest({ req, res }: Context) {
     }
   }
   clearInterval(watch);
-  return res.json({
+  return {
     run: runs,
     upMs: Date.now() - START,
     node: process.version,
@@ -84,5 +111,5 @@ export default async function renderTest({ req, res }: Context) {
     memoryBeforeMb: before,
     memoryHighestMb: peak,
     pdfs,
-  });
+  };
 }
