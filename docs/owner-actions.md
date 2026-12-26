@@ -13,11 +13,11 @@
 
 Nothing is needed now. Before the first deployment:
 
-| #   | What                                                                                                       | Why                                                                        |
-| --- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1   | Decide on the PDF template and its few new words. They are "in review"                                     | Nothing can be published before                                            |
-| 2   | Allow updating the two Functions, first both of them and then the website                                  | The old ones cannot make a PDF ([order](phase-12/security-review.md#open)) |
-| 3   | Decide whether a later reviewer may open PDFs. They show name and birth details, and each opening is noted | Today only you have an account                                             |
+| #   | What                                                                                                       | Why                                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Mark the PDF template as approved on Appwrite, with your sign-in                                           | You [approved look and words](phase-12/verification.md#who-approved-look-and-words) on 26 December 2026. On Appwrite it is still "in review" |
+| 2   | Allow updating the two Functions, first both of them and then the website                                  | The old ones cannot make a PDF ([order](phase-12/security-review.md#open))                                                                   |
+| 3   | Decide whether a later reviewer may open PDFs. They show name and birth details, and each opening is noted | Today only you have an account                                                                                                               |
 
 ## Later: Phase 11
 
