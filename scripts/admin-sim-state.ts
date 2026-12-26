@@ -56,6 +56,7 @@ const SET = "sim-dhan-yog";
         formDefinitionId: pins.form.id,
         calculationPlanId: pins.plan.id,
         reportDefinitionId: pins.report.id,
+        pdfTemplateId: pins.pdf!.id,
       },
     },
   ]);

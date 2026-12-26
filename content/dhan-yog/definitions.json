@@ -88,5 +88,51 @@
       "mostOnBorder": 3,
       "review": "problems"
     }
+  },
+  "pdf": {
+    "key": "dhan_yog",
+    "version": 1,
+    "definition": {
+      "schema": 1,
+      "renderer": "typst-report-1",
+      "languages": ["en", "hi"],
+      "colours": {
+        "accent": "#5b2a4e",
+        "ink": "#1f1b22",
+        "soft": "#57515c",
+        "line": "#cfc8d2",
+        "surface": "#f6f4f7"
+      },
+      "sizes": {
+        "body": 13,
+        "summary": 12.5,
+        "table": 11.5,
+        "small": 11,
+        "foot": 10
+      },
+      "chart": "north_indian",
+      "fonts": [
+        {
+          "file": "NotoSans-Regular.ttf",
+          "sha256": "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
+        },
+        {
+          "file": "NotoSans-SemiBold.ttf",
+          "sha256": "a4e91fd530ac2b4ef5367240144ff37d7d65d66cf76f2e9a2187b93c676f92d0"
+        },
+        {
+          "file": "NotoSansDevanagari-Regular.ttf",
+          "sha256": "4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313"
+        },
+        {
+          "file": "NotoSansDevanagari-SemiBold.ttf",
+          "sha256": "943a11e02d0d282bed619951ab4dc9a4912e9fceb00441bf4aacd54fa57b6e63"
+        },
+        {
+          "file": "NotoSerif-SemiBold.ttf",
+          "sha256": "8a344d65ba56c58991ec6c3b40faf73af4e73ecd3e1db624ea640292d98b5bb6"
+        }
+      ]
+    }
   }
 }

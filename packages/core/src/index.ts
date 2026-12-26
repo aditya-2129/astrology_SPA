@@ -88,4 +88,5 @@ export * from "./report/definitions.ts";
 export * from "./report/shape.ts";
 export * from "./report/summary.ts";
 export * from "./report/saved.ts";
+export * from "./report/words.ts";
 export * from "./report/view.ts";

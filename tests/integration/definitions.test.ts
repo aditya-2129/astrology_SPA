@@ -1,5 +1,5 @@
 /** Versions of the definitions in the store: added, published, retired, and never changed. */
-import { createFixedClock } from "@arthaveda/core";
+import { DEFINITION_KINDS, createFixedClock, digest } from "@arthaveda/core";
 import {
   MemoryRowStore,
   decideDefinition,
@@ -12,12 +12,11 @@ import {
   scopedStore,
   type NewDefinition,
 } from "@arthaveda/database";
-import { digest } from "@arthaveda/core";
 import { describe, expect, it } from "vitest";
 import { readContent } from "../unit/content-fixture.ts";
 
 const NOW = "2026-12-26T09:00:00.000Z";
-const KINDS = ["form", "plan", "report"] as const;
+const KINDS = DEFINITION_KINDS;
 const file = readContent("definitions.json") as Record<
   (typeof KINDS)[number],
   Omit<NewDefinition, "kind">
@@ -27,11 +26,13 @@ const ids = {
   formDefinitionId: definitionRowId("form", file.form.key, 1),
   calculationPlanId: definitionRowId("plan", file.plan.key, 1),
   reportDefinitionId: definitionRowId("report", file.report.key, 1),
+  pdfTemplateId: definitionRowId("pdf", file.pdf.key, 1),
 };
 const idOf = {
   form: ids.formDefinitionId,
   plan: ids.calculationPlanId,
   report: ids.reportDefinitionId,
+  pdf: ids.pdfTemplateId,
 };
 const code = (detailCode: string) => expect.objectContaining({ detailCode }) as Error;
 
@@ -50,6 +51,16 @@ async function world() {
 }
 
 describe("definitions in the store", () => {
+  it("are not enough for a sale without the PDF template", async () => {
+    const { reader, decide } = await world();
+    for (const kind of KINDS) if (kind !== "pdf") await decide(kind, "published");
+    await expect(definitionsForSale(reader, ids)).rejects.toThrow(code("definition_missing"));
+    await decide("pdf", "published");
+    expect((await definitionsForSale(reader, ids)).pdf?.definition.renderer).toBe("typst-report-1");
+    const { pdfTemplateId: _none, ...without } = ids;
+    await expect(definitionsForSale(reader, without)).rejects.toThrow(code("definition_missing"));
+  });
+
   it("wait for a person, are then sold, and stay readable for old orders", async () => {
     const { store, adding, reader, decide } = await world();
     expect((await importDefinitions(adding, items)).created).toEqual([]);
@@ -88,6 +99,10 @@ describe("definitions in the store", () => {
     await expect(definitionsFor(reader, wrong)).rejects.toThrow(code("definition_corrupt"));
     const gone = { ...pins, form: { ...pins.form, id: "frm_not_there" } };
     await expect(definitionsFor(reader, gone)).rejects.toThrow(code("definition_missing"));
+    // An order from before the PDF names no template, and gets none.
+    const { pdf, ...older } = pins;
+    expect(pdf).toMatchObject({ version: 1 });
+    expect((await definitionsFor(reader, older)).pdf).toBeNull();
     const row = (await store.get("report_definitions", ids.reportDefinitionId))!;
     await store.commit([
       {

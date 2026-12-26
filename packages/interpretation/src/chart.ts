@@ -14,6 +14,7 @@ export function chartRows(result: CalculationResult, { word, start }: Words): Ch
         finding,
         label: start(word(planet ? `planet.${planet}` : "word.ascendant")),
         sign: word(`sign.${sign}`),
+        signNumber: SIGNS.findIndex((name) => name.toLowerCase() === sign) + 1,
         house: planet ? (house ?? null) : 1,
         isOnBorder: certainty !== "certain",
       },

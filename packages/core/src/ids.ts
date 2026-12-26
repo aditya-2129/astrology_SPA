@@ -11,6 +11,7 @@ export type RowIdPrefix =
   | "rrv_"
   | "frm_"
   | "rdf_"
+  | "pdt_"
   | "aud_"
   | "adm_"
   | "cus_"

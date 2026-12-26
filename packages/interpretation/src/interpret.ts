@@ -56,7 +56,7 @@ import { createWords, isNear, type When } from "./words.ts";
  * 3: periods at the edge of the five years count when they may touch them.
  * 4: the chapters come from the definition, periods have headings, and the summary counts.
  */
-export const INTERPRETATION_VERSION = 4;
+export const INTERPRETATION_VERSION = 5;
 export const MAX_STATEMENTS = 8;
 
 export interface InterpretInput {

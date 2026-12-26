@@ -1,0 +1,14 @@
+{
+  "name": "@arthaveda/pdf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arthaveda/core": "0.0.0",
+    "@hyzyla/pdfium": "3.0.1",
+    "@myriaddreamin/typst-ts-node-compiler": "0.7.0"
+  }
+}

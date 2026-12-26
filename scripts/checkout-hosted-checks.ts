@@ -64,6 +64,7 @@ export const REMOVABLE: readonly TableId[] = [
   "knowledge_library",
   "form_definitions",
   "report_definitions",
+  "pdf_templates",
   "reports",
   "report_reviews",
 ];

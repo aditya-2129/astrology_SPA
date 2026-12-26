@@ -10,6 +10,7 @@
     "@arthaveda/astrology": "0.0.0",
     "@arthaveda/core": "0.0.0",
     "@arthaveda/database": "0.0.0",
-    "@arthaveda/interpretation": "0.0.0"
+    "@arthaveda/interpretation": "0.0.0",
+    "@arthaveda/pdf": "0.0.0"
   }
 }

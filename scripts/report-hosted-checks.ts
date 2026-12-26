@@ -42,16 +42,17 @@ import {
 import { expect, outcomeOf } from "./checkout-hosted-checks.ts";
 import { confirmed, publishForChecks } from "./report-hosted-shared.ts";
 
-/** The tables of migration 0012. */
+/** The tables of the migrations 0012 and 0013. */
 export const REPORT_TABLES = [
   "form_definitions",
   "report_definitions",
+  "pdf_templates",
   "reports",
   "report_reviews",
 ] as const;
 /** Everything the plan may create. Anything else in it stops the run. */
 export const isReportTable = (resourceKey: string) =>
-  /^(table|column|index):(form_definitions|report_definitions|reports|report_reviews)(\.|$)/.test(
+  /^(table|column|index):(form_definitions|report_definitions|pdf_templates|reports|report_reviews)(\.|$)/.test(
     resourceKey,
   );
 const ACTOR = "hosted-check";

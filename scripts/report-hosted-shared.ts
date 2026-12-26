@@ -98,7 +98,7 @@ export async function definitionsIn(store: RowStore, set: string): Promise<Defin
       },
     );
   }
-  const idOf = (kind: "form" | "plan" | "report") => {
+  const idOf = (kind: "form" | "plan" | "report" | "pdf") => {
     const item = items.find((entry) => entry.kind === kind)!;
     return definitionRowId(kind, item.key, item.version);
   };
@@ -107,6 +107,7 @@ export async function definitionsIn(store: RowStore, set: string): Promise<Defin
       formDefinitionId: idOf("form"),
       calculationPlanId: idOf("plan"),
       reportDefinitionId: idOf("report"),
+      pdfTemplateId: idOf("pdf"),
     }),
   );
 }

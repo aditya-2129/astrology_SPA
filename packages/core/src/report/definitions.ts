@@ -28,7 +28,7 @@ import {
 } from "../content/rules.ts";
 import { FRAME_KEYS, REPORT_FRAME_KEYS } from "../content/texts.ts";
 
-export const DEFINITION_KINDS = ["form", "plan", "report"] as const;
+export const DEFINITION_KINDS = ["form", "plan", "report", "pdf"] as const;
 export type DefinitionKind = (typeof DEFINITION_KINDS)[number];
 
 /** The inputs that the code of the order form knows. */
@@ -90,6 +90,23 @@ export interface ReportDefinition {
   readonly review: ReviewMode;
 }
 
+/** Renderers in the code. A definition can only name one, and can never hold a template. */
+export const PDF_RENDERERS = ["typst-report-1"] as const;
+export type PdfRenderer = (typeof PDF_RENDERERS)[number];
+export const PDF_COLOURS = ["accent", "ink", "soft", "line", "surface"] as const;
+/** In points. */
+export const PDF_SIZES = ["body", "summary", "table", "small", "foot"] as const;
+export interface PdfTemplateDefinition {
+  readonly schema: 1;
+  readonly renderer: PdfRenderer;
+  readonly languages: readonly ContentLanguage[];
+  readonly colours: Readonly<Record<(typeof PDF_COLOURS)[number], string>>;
+  readonly sizes: Readonly<Record<(typeof PDF_SIZES)[number], number>>;
+  readonly chart: "north_indian" | "none";
+  /** The exact fonts it was looked at with. Another file under the same name is refused. */
+  readonly fonts: readonly { readonly file: string; readonly sha256: string }[];
+}
+
 const slug = matching(/^[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)*$/, "a short name");
 const shortSlug: Parser<string> = (value, path) =>
   typeof value === "string" && value.length <= 64 ? slug(value, path) : invalid(path, "too long");
@@ -149,6 +166,31 @@ const reportShape = object({
   review: oneOf(REVIEW_MODES),
 });
 
+const colour = matching(/^#[0-9a-f]{6}$/, "a colour such as #5b2a4e");
+const size = (least: number, most: number) => (value: unknown, path: string) =>
+  typeof value === "number" && value >= least && value <= most && Number.isInteger(value * 2)
+    ? value
+    : invalid(path, `needs ${least} to ${most} points in steps of a half`);
+const pdfShape = object({
+  schema: integer(1, 1) as Parser<1>,
+  renderer: oneOf(PDF_RENDERERS),
+  languages: list(oneOf(CONTENT_LANGUAGES), { min: 1, max: 10, unique: true }),
+  colours: object({ accent: colour, ink: colour, soft: colour, line: colour, surface: colour }),
+  // Nothing smaller than what can be read in print.
+  sizes: object({
+    body: size(12, 18),
+    summary: size(12, 18),
+    table: size(10, 16),
+    small: size(10, 16),
+    foot: size(9, 14),
+  }),
+  chart: oneOf(["north_indian", "none"] as const),
+  fonts: list(
+    object({ file: matching(/^[A-Za-z0-9]+-[A-Za-z]+\.ttf$/, "a font file"), sha256: sha256Hex }),
+    { min: 1, max: 20 },
+  ),
+});
+
 export function parseFormDefinition(value: unknown, path = "form"): FormDefinition {
   const form = formShape(value, path);
   if (form.precisions.includes("approximate") !== form.margins.length > 0) {
@@ -158,6 +200,13 @@ export function parseFormDefinition(value: unknown, path = "form"): FormDefiniti
 }
 export const parsePlanDefinition = (value: unknown, path = "plan"): PlanDefinition =>
   planShape(value, path);
+
+export function parsePdfTemplate(value: unknown, path = "pdf"): PdfTemplateDefinition {
+  const template = pdfShape(value, path);
+  const files = template.fonts.map(({ file }) => file);
+  if (new Set(files).size !== files.length) return invalid(`${path}.fonts`, "duplicate font");
+  return template;
+}
 
 /** What the reader is always told, whatever the chart says. */
 export const REQUIRED_CHAPTERS = [
@@ -195,6 +244,7 @@ export interface DefinitionOf {
   readonly form: FormDefinition;
   readonly plan: PlanDefinition;
   readonly report: ReportDefinition;
+  readonly pdf: PdfTemplateDefinition;
 }
 export const DEFINITION_PARSERS: {
   readonly [K in DefinitionKind]: (value: unknown, path?: string) => DefinitionOf[K];
@@ -202,6 +252,7 @@ export const DEFINITION_PARSERS: {
   form: parseFormDefinition,
   plan: parsePlanDefinition,
   report: parseReportDefinition,
+  pdf: parsePdfTemplate,
 };
 
 /** What an order is bound to. */
@@ -217,10 +268,15 @@ export interface DefinitionPin {
   readonly version: number;
   readonly checksum: string;
 }
-export type DefinitionPins = { readonly [K in DefinitionKind]: DefinitionPin };
+/** Orders from before the PDF have no template. Nothing is guessed for them. */
+export type DefinitionPins = { readonly [K in Exclude<DefinitionKind, "pdf">]: DefinitionPin } & {
+  readonly pdf?: DefinitionPin;
+};
 
 const pinShape = object({ id: configId, version: integer(1, 999_999), checksum: sha256Hex });
-const pinsShape = object({ form: pinShape, plan: pinShape, report: pinShape });
+const pinsShape = object({ form: pinShape, plan: pinShape, report: pinShape, pdf: pinShape }, [
+  "pdf",
+]);
 /** Pins come from a stored snapshot, so their shape is not assumed. */
 export function parseDefinitionPins(value: unknown): DefinitionPins {
   if (!isPlainObject(value)) throw new AppError("invalid", "Not pins", "definition_corrupt");
