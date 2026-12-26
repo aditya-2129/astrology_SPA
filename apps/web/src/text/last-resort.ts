@@ -16,3 +16,17 @@ export const LAST_RESORT = [
     again: "फिर कोशिश करें",
   },
 ] as const;
+
+/** For an address where nothing stands. The page may not know more than the address itself. */
+export const MISSING = {
+  en: {
+    title: "This page does not exist",
+    text: "The address may be old or mistyped.",
+    home: "Go to the start page",
+  },
+  hi: {
+    title: "यह पेज मौजूद नहीं है",
+    text: "हो सकता है कि पता पुराना हो या गलत लिखा गया हो।",
+    home: "पहले पेज पर जाएँ",
+  },
+} as const;

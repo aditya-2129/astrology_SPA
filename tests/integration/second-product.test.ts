@@ -10,6 +10,7 @@ import {
   type RuleDefinition,
 } from "@arthaveda/core";
 import {
+  SYNTHETIC_PRODUCT_ID,
   SYNTHETIC_PRODUCT_VERSION_ID,
   activeContentPin,
   createContentRepository,
@@ -197,14 +198,19 @@ describe("a product that is not complete", () => {
         { kind: "create", table: "product_versions", rowId, data: { ...data, version, ...more } },
       ]);
     await add("version-bare", 2, {});
-    await expect(f.repo.preview({})).rejects.toMatchObject({ detailCode: "definition_missing" });
+    // A version nobody chose changes nothing.
+    expect((await f.repo.preview({})).content.productVersions).toHaveLength(1);
+    const products = [{ id: SYNTHETIC_PRODUCT_ID, versionId: "version-bare" }];
+    const missing = { detailCode: "definition_missing" };
+    await expect(f.repo.preview({ products })).rejects.toMatchObject(missing);
     const { ids } = await publishedDefinitions(f.store);
     const fill = (rowId: string, more: object) =>
       f.store.commit([{ kind: "update", table: "product_versions", rowId, data: { ...more } }]);
     await fill("version-bare", { ...ids, reportDefinitionId: null });
-    await expect(f.repo.preview({})).rejects.toMatchObject({ detailCode: "definition_missing" });
+    await expect(f.repo.preview({ products })).rejects.toMatchObject(missing);
     await fill("version-bare", ids);
-    expect((await f.repo.preview({})).content.productVersions).toHaveLength(2);
+    const { content } = await f.repo.preview({ products });
+    expect(content.productVersions).toMatchObject([{ id: "version-bare" }]);
   });
 });
 

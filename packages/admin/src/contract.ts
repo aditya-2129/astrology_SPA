@@ -2,7 +2,10 @@
  * Request, response and error types for the admin API. No runtime import, safe for the browser.
  * The endpoint list is in docs/phase-04/admin-api.md.
  */
-import type { ReportView } from "@arthaveda/core";
+import type { ReportView, SitePage } from "@arthaveda/core";
+
+/** Types only, so a screen can use them without the code behind them. */
+export type { Field as SiteField, OwnerPart, SiteFinding, SitePage } from "@arthaveda/core";
 
 export const ADMIN_ERROR_STATUS = {
   invalid_request: 400,
@@ -18,6 +21,8 @@ export const ADMIN_ERROR_STATUS = {
   fixed_off: 409,
   self_approval: 403,
   last_owner: 403,
+  /** Policies, notices, contact details, prices and pages without approval. */
+  owner_only: 403,
   not_found: 404,
   stale: 409,
   idempotency_mismatch: 409,
@@ -28,7 +33,13 @@ export const ADMIN_ERROR_STATUS = {
   report_blocked: 409,
   /** Nothing is published that a new version could be made with. */
   nothing_published: 409,
+  /** The website would have no pages. The owner has to say so expressly. */
+  no_pages: 409,
   config_invalid: 422,
+  /** The checks of the website found something that stops the publication. */
+  site_problems: 422,
+  /** Form, call plan, report or PDF template is missing. */
+  product_incomplete: 422,
   limit: 422,
   throttled: 429,
   service_refused: 502,
@@ -69,10 +80,112 @@ export interface Me {
   readonly simulated: boolean;
 }
 
+export type SiteStatus = "draft" | "in_review" | "published" | "retired";
+export interface SitePageVersion {
+  readonly version: number;
+  /** "published": the owner approved the words. Visitors see it only when `isLive`. */
+  readonly status: SiteStatus;
+  readonly rev: number;
+  readonly isLive: boolean;
+  readonly updatedAt: string | null;
+  readonly authorName: string | null;
+}
+export interface SitePageEntry {
+  readonly key: string;
+  readonly type: string;
+  readonly isNotice: boolean;
+  /** Null: visitors do not see it. */
+  readonly liveVersion: number | null;
+  readonly newest: SitePageVersion | null;
+  /** The newest one that was handed in and is not on the website. A release can take it. */
+  readonly waiting: SitePageVersion | null;
+  readonly isDamaged: boolean;
+}
+export interface SitePageList {
+  readonly pages: readonly SitePageEntry[];
+  /** Categories that a link can lead to. */
+  readonly topics: readonly { readonly slug: string; readonly name: string }[];
+}
+export interface SitePageDetail {
+  readonly key: string;
+  readonly type: string;
+  readonly versions: readonly SitePageVersion[];
+  /** The version that was asked for, or the newest one. */
+  readonly shown: {
+    readonly version: number;
+    readonly status: SiteStatus;
+    readonly rev: number;
+    readonly words: { readonly en: SitePage; readonly hi: SitePage };
+    readonly checksums: { readonly en: string; readonly hi: string };
+  } | null;
+  readonly may: { readonly write: boolean; readonly approve: boolean };
+}
+
+export interface CatalogueView {
+  /** The highest price that the settings allow. */
+  readonly maxPriceMinor: number;
+  readonly products: readonly {
+    readonly id: string;
+    readonly slug: string;
+    readonly kind: string;
+    readonly status: string;
+    readonly categoryId: string | null;
+    readonly sortOrder: number;
+    readonly rev: number;
+    readonly liveVersionId: string | null;
+    /** Its category or place in the list differs from the active release. */
+    readonly isChanged: boolean;
+    readonly versions: readonly {
+      readonly id: string;
+      readonly version: number;
+      readonly status: string;
+      readonly priceMinor: number;
+      readonly currency: string;
+      readonly languageCodes: readonly string[];
+      readonly report: string;
+      /** What it was made with, to start the next version from. */
+      readonly definitions: {
+        readonly formDefinitionId: string;
+        readonly calculationPlanId: string;
+        readonly reportDefinitionId: string;
+        readonly pdfTemplateId: string;
+      };
+    }[];
+  }[];
+  readonly categories: readonly {
+    readonly id: string;
+    readonly slug: string;
+    readonly labels: { readonly en: string; readonly hi: string };
+    readonly status: string;
+    readonly sortOrder: number;
+    readonly rev: number;
+    readonly isLive: boolean;
+    /** Its names or its place differ from the active release. */
+    readonly isChanged: boolean;
+  }[];
+  /** Complete sets that a product version can be made with. */
+  readonly definitions: readonly DefinitionChoice[];
+}
+export interface DefinitionChoice {
+  readonly kind: "form" | "plan" | "report" | "pdf";
+  readonly id: string;
+  readonly key: string;
+  readonly version: number;
+  readonly status: string;
+}
+
 export type SelfApproval = "none" | "allowed" | "refused";
 
 export interface ReleaseDifference {
-  readonly kind: "setting" | "flag" | "language" | "provider" | "product" | "productVersion";
+  readonly kind:
+    | "setting"
+    | "flag"
+    | "language"
+    | "provider"
+    | "product"
+    | "productVersion"
+    | "category"
+    | "page";
   readonly ref: string;
   readonly scope?: string;
   readonly scopeId?: string;

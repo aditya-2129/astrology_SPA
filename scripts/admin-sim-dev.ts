@@ -17,6 +17,7 @@ for (const name of Object.keys(env)) {
   if (name.startsWith("APPWRITE_") || name.startsWith("ARTHAVEDA_INFRA_")) env[name] = "";
 }
 env.ARTHAVEDA_ADMIN_IDENTITY = "simulated";
+env.ARTHAVEDA_SITE = "simulated";
 env.ARTHAVEDA_CHECKOUT = "simulated";
 env.ARTHAVEDA_ACCOUNTS = "simulated";
 env.ARTHAVEDA_ADMIN_SIM_SEED = LOCAL_SIM_SEED;
@@ -29,6 +30,7 @@ const prepared = spawnSync(process.execPath, ["scripts/admin-sim-state.ts", stat
 if (prepared.status !== 0) process.exit(prepared.status ?? 1);
 
 console.log("Admin (made-up accounts): open /admin on the address shown below.");
+console.log("Website with the draft texts: open / or /hi");
 console.log("Order form (made-up details): open /order/syn-dhan-yog");
 console.log("Customer sign-in (made-up numbers): open /sign-in");
 console.log('  then: node scripts/whatsapp-sim.ts --from 9000000001 --text "CODE" --port PORT');

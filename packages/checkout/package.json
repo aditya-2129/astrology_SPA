@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts",
+    "./site": "./src/site/index.ts",
     "./simulated": "./src/simulated/runtime.ts"
   },
   "dependencies": {

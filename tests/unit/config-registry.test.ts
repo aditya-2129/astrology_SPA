@@ -49,12 +49,24 @@ const source = (
 
 const content = (overrides: Partial<ReleaseContent> = {}): ReleaseContent => ({
   schema: RELEASE_SCHEMA_VERSION,
+  mark: "test",
+  categories: [],
+  pages: [],
   defaults: registryDefaults(),
   sources: [],
   flags: [],
   languages: [language("en")],
   providers: [],
-  products: [{ id: "p1", status: "active", publishedVersionId: "v1" }],
+  products: [
+    {
+      id: "p1",
+      status: "active",
+      publishedVersionId: "v1",
+      slug: "one",
+      kind: "birth_report",
+      sortOrder: 0,
+    },
+  ],
   productVersions: [
     {
       id: "v1",

@@ -67,6 +67,7 @@ export default defineConfig({
       ARTHAVEDA_TEST_SECRET: "private-fixture-never-public",
       ARTHAVEDA_DATA_TARGET: "none",
       ARTHAVEDA_ADMIN_IDENTITY: "simulated",
+      ARTHAVEDA_SITE: "simulated",
       ARTHAVEDA_CHECKOUT: "simulated",
       ARTHAVEDA_ACCOUNTS: "simulated",
       ARTHAVEDA_ADMIN_SIM_SEED: seed,

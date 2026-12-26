@@ -6,4 +6,5 @@ export { requireAdmin, type AdminActor, type AdminRequest } from "./guard.ts";
 export { ADMIN_API_HEADERS, handleAdmin, type HandlerOptions } from "./handler.ts";
 export { ADMIN_ROUTES, type AdminRoute, type AdminRouteName } from "./routes.ts";
 export { adminStatus, authStep, authorizePage, type AuthStep, type PageAccess } from "./pages.ts";
+export { previewSitePage, type SitePreview } from "./preview.ts";
 export type { Capability } from "@arthaveda/core";

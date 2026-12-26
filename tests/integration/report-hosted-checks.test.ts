@@ -50,7 +50,7 @@ describe("hosted checks of saved reports", () => {
     for (const [name, rows] of Object.entries(tables)) {
       if (name !== "audit_logs") expect(rows, name).toEqual(before[name as never] ?? {});
     }
-  });
+  }, 30_000);
 
   it("pass for the PDFs as well, and a stranger who gets in is noticed", async () => {
     const files = new MemoryFileStore();

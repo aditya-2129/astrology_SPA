@@ -40,10 +40,20 @@ const version: ReleaseProductVersion = {
   currency: "INR",
   languageCodes: ["en"],
 };
-const product: ReleaseProduct = { id: "p1", status: "active", publishedVersionId: "v1" };
+const product: ReleaseProduct = {
+  id: "p1",
+  status: "active",
+  publishedVersionId: "v1",
+  slug: "one",
+  kind: "birth_report",
+  sortOrder: 0,
+};
 
 const content = (overrides: Partial<ReleaseContent> = {}): ReleaseContent => ({
   schema: RELEASE_SCHEMA_VERSION,
+  mark: "test",
+  categories: [],
+  pages: [],
   defaults: registryDefaults(),
   sources: [source()],
   flags: [],
@@ -137,7 +147,10 @@ describe("release catalogue metadata", () => {
     expect(() =>
       validateReleaseContent(
         content({
-          products: [product, { id: "p2", status: "paused", publishedVersionId: "gone" }],
+          products: [
+            product,
+            { ...product, id: "p2", slug: "two", status: "paused", publishedVersionId: "gone" },
+          ],
           productVersions: [
             {
               ...version,
@@ -167,7 +180,7 @@ describe("release catalogue metadata", () => {
   it("refuses a product that publishes another product's version", () => {
     rejects(
       content({
-        products: [product, { id: "p2", status: "paused", publishedVersionId: "v1" }],
+        products: [product, { ...product, id: "p2", slug: "two", status: "paused" }],
       }),
     );
   });

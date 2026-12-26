@@ -72,11 +72,11 @@ function LanguageLink() {
 type Closed = "links" | "all";
 
 function Header({ closed }: { closed: Closed | undefined }) {
-  const { t, hasAccounts } = useSite();
+  const { t, hasAccounts, home } = useSite();
   const ready = useReady();
   const [open, setOpen] = useState(false);
   const links = [
-    { href: "/", text: t.frame.home },
+    { href: home, text: t.frame.home },
     ...(hasAccounts ? [{ href: "/account", text: t.frame.account }] : []),
   ];
   const hasMenu = !closed && links.length > 1;
@@ -95,7 +95,7 @@ function Header({ closed }: { closed: Closed | undefined }) {
         {closed ? (
           <p className={brandClass}>{brand}</p>
         ) : (
-          <a href="/" className={brandClass}>
+          <a href={home} className={brandClass}>
             {brand}
           </a>
         )}
@@ -183,8 +183,16 @@ export function Frame({
   closed?: Closed | undefined;
   children: ReactNode;
 }) {
-  const { t } = useSite();
+  const { t, links, isTest } = useSite();
   const ready = useReady();
+  const note =
+    strip === "orders"
+      ? t.frame.simulatedOrders
+      : strip === "signIn"
+        ? t.frame.simulatedSignIn
+        : isTest
+          ? t.site.test
+          : null;
   return (
     <div className="flex min-h-dvh flex-col print:block">
       <a
@@ -193,10 +201,10 @@ export function Frame({
       >
         {t.frame.skip}
       </a>
-      {strip ? (
+      {note ? (
         <p className="type-small flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 font-semibold text-info print:hidden">
           <FlaskConical size={16} aria-hidden className="shrink-0" />
-          {strip === "orders" ? t.frame.simulatedOrders : t.frame.simulatedSignIn}
+          {note}
         </p>
       ) : null}
       <Header closed={closed} />
@@ -211,9 +219,21 @@ export function Frame({
         </fieldset>
       </main>
       <footer className="border-t border-border print:hidden">
-        <p className="type-small mx-auto max-w-5xl px-5 py-6 text-muted-foreground">
-          {t.frame.footer}
-        </p>
+        <div className="mx-auto max-w-5xl px-5 py-6">
+          {links.length > 0 ? (
+            <ul className="mb-3 flex flex-wrap gap-x-6">
+              {links.map(({ href, text }) => (
+                <li key={href}>
+                  {/* A new tab, because a half-filled form would be lost. */}
+                  <a href={href} target="_blank" rel="noopener" className={headerLink}>
+                    {text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="type-small text-muted-foreground">{t.frame.footer}</p>
+        </div>
       </footer>
     </div>
   );

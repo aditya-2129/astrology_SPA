@@ -14,6 +14,7 @@ import {
   safeText,
   type Parser,
 } from "./validate.ts";
+import { NO_CONTACT, siteContact } from "../site/contact.ts";
 
 export const CONFIG_SCOPES = ["global", "product", "product_version"] as const;
 export type ConfigScope = (typeof CONFIG_SCOPES)[number];
@@ -152,7 +153,20 @@ export interface ConfigKeyDefinition {
   readonly publicAllowed: boolean;
   readonly defaultValue: unknown;
   readonly parse: Parser<unknown>;
+  /** The release format that first knew this key. Older releases do not hold it. */
+  readonly since: 1 | 2;
 }
+
+export const SITE_COLOURS = ["plum", "indigo", "teal", "slate"] as const;
+export type SiteColour = (typeof SITE_COLOURS)[number];
+export const START_LOOKS = ["plum", "white"] as const;
+export type StartLook = (typeof START_LOOKS)[number];
+/** A note at the top of every public page. Empty: none. Never in one language only. */
+const banner: Parser<{ en: string; hi: string }> = (value, path) => {
+  const out = object({ en: safeText(300), hi: safeText(300) })(value, path);
+  if ((out.en === "") !== (out.hi === "")) invalid(path, "the note needs both languages");
+  return out;
+};
 
 const ALL = CONFIG_SCOPES;
 const GLOBAL = ["global"] as const;
@@ -164,8 +178,9 @@ function define(
   publicAllowed: boolean,
   defaultValue: unknown,
   parse: Parser<unknown>,
+  since: 1 | 2 = 1,
 ): ConfigKeyDefinition {
-  return { key, valueType, scopes, publicAllowed, defaultValue, parse };
+  return { key, valueType, scopes, publicAllowed, defaultValue, parse, since };
 }
 
 /** Code defaults are deliberately conservative. Business values come from seeds and releases. */
@@ -243,6 +258,10 @@ export const CONFIG_KEYS: readonly ConfigKeyDefinition[] = [
     },
     privacyPolicy,
   ),
+  define("site.banner", "json", GLOBAL, true, { en: "", hi: "" }, banner, 2),
+  define("site.contact", "json", GLOBAL, true, { ...NO_CONTACT }, siteContact, 2),
+  define("look.colour", "string", GLOBAL, true, "plum", oneOf(SITE_COLOURS), 2),
+  define("look.start", "string", GLOBAL, true, "plum", oneOf(START_LOOKS), 2),
 ];
 
 const BY_KEY = new Map(CONFIG_KEYS.map((d) => [d.key, d]));

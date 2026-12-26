@@ -7,11 +7,11 @@ import { buttonClass } from "@/components/ui/button-class";
 import { orderProblem } from "@/lib/page-text";
 
 export function Stopped({ code, simulated }: { code: CheckoutErrorCode; simulated: boolean }) {
-  const { t } = useSite();
+  const { t, home } = useSite();
   const [title, text] = orderProblem(t, { code }, "none");
   return (
     <PlainPage title={title} text={text} strip={simulated ? "orders" : null}>
-      <a href="/" className={`${buttonClass("secondary")} self-start`}>
+      <a href={home} className={`${buttonClass("secondary")} self-start`}>
         {t.frame.toHome}
       </a>
     </PlainPage>

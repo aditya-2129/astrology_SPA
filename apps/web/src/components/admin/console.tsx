@@ -51,6 +51,8 @@ export function useConsole(): Console {
 const LINKS = [
   ["/admin", "Overview", "overview.read"],
   ["/admin/settings", "Settings", "config.read"],
+  ["/admin/pages", "Pages", "config.read"],
+  ["/admin/products", "Products", "catalogue.manage"],
   ["/admin/releases", "Releases", "config.read"],
   ["/admin/content", "Content", "config.read"],
   ["/admin/reports", "Reports", "reviews.read"],

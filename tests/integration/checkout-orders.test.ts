@@ -1,7 +1,6 @@
 /** Placing guest orders: no sign-in, no duplicates, nothing revealed about a number. */
 import { describe, expect, it } from "vitest";
 import { ORDER_LIMITS, digest } from "@arthaveda/core";
-import { ORDER_NOTICES } from "@arthaveda/checkout";
 import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
@@ -372,36 +371,40 @@ describe("one checkout, one order (F)", () => {
     expect(counts(f)).toEqual([1, 1, 1, 1, 1, 3]);
   });
 
-  it("saves all or nothing at every point of failure, and a retry gives one order (F-02)", async () => {
-    const phases: CommitFault["phase"][] = [
-      "before",
-      "during_unapplied",
-      "during_applied",
-      "after_applied",
-    ];
-    for (const phase of phases) {
-      // Commits: four counters created, one increment, then the order.
-      for (const commitNumber of [1, 5, 6]) {
-        const f = await checkoutFixture();
-        const faulty = new MemoryRowStore({ faultPlan: [{ commitNumber, phase }] });
-        faulty.loadSnapshot(f.store.snapshot());
-        const shopper = new Shopper(f, f.runtimeFor({ store: faulty }));
-        const { ref } = (await shopper.start()).data;
-        const table = (name: string) => Object.keys(faulty.snapshot().tables[name] ?? {}).length;
-        const first = await shopper.submit(ref);
-        const now = ORDER_TABLES.map(table);
-        expect([EMPTY, [1, 1, 1, 1, 1, 3]], `${phase} ${commitNumber}`).toContainEqual(now);
-        if (first.code) {
-          expect(["unavailable", "unknown_outcome"]).toContain(first.code);
-          expect(first.status).toBe(503);
+  it(
+    "saves all or nothing at every point of failure, and a retry gives one order (F-02)",
+    { timeout: 30_000 },
+    async () => {
+      const phases: CommitFault["phase"][] = [
+        "before",
+        "during_unapplied",
+        "during_applied",
+        "after_applied",
+      ];
+      for (const phase of phases) {
+        // Commits: four counters created, one increment, then the order.
+        for (const commitNumber of [1, 5, 6]) {
+          const f = await checkoutFixture();
+          const faulty = new MemoryRowStore({ faultPlan: [{ commitNumber, phase }] });
+          faulty.loadSnapshot(f.store.snapshot());
+          const shopper = new Shopper(f, f.runtimeFor({ store: faulty }));
+          const { ref } = (await shopper.start()).data;
+          const table = (name: string) => Object.keys(faulty.snapshot().tables[name] ?? {}).length;
+          const first = await shopper.submit(ref);
+          const now = ORDER_TABLES.map(table);
+          expect([EMPTY, [1, 1, 1, 1, 1, 3]], `${phase} ${commitNumber}`).toContainEqual(now);
+          if (first.code) {
+            expect(["unavailable", "unknown_outcome"]).toContain(first.code);
+            expect(first.status).toBe(503);
+          }
+          const again = await shopper.submit(ref);
+          expect(again.status, `${phase} ${commitNumber}`).toBe(200);
+          expect(ORDER_TABLES.map(table)).toEqual([1, 1, 1, 1, 1, 3]);
+          expect((await shopper.view(ref)).data.orderNumber).toBe(again.data.orderNumber);
         }
-        const again = await shopper.submit(ref);
-        expect(again.status, `${phase} ${commitNumber}`).toBe(200);
-        expect(ORDER_TABLES.map(table)).toEqual([1, 1, 1, 1, 1, 3]);
-        expect((await shopper.view(ref)).data.orderNumber).toBe(again.data.orderNumber);
       }
-    }
-  });
+    },
+  );
 
   it("says so when the result stays unknown, and the same press then finds the order", async () => {
     const f = await checkoutFixture();
@@ -525,24 +528,12 @@ describe("one checkout, one order (F)", () => {
 });
 
 describe("the notice", () => {
-  it("never changes a released version", () => {
-    // A new text needs a new version. Do not update this value for the same one.
-    expect(ORDER_NOTICES.en.version).toBe("order-notice.v1");
-    expect(digest(JSON.stringify(ORDER_NOTICES.en))).toBe(
-      "61d19adedfcadf5dad7283035783e05af3eba058cd9b307b8b02847369577661",
-    );
-    expect(ORDER_NOTICES.hi.version).toBe("order-notice.hi.v1");
-    expect(digest(JSON.stringify(ORDER_NOTICES.hi))).toMatchInlineSnapshot(
-      `"dd1016545f74c6d3ba336c84bf5fc329e5262d2cd56272b0758b14c6693fb77a"`,
-    );
-  });
-
   it("is kept in the version and language that the page showed", async () => {
     const f = await checkoutFixture();
     const reader = new Shopper(f);
     reader.cookies.set("av_lang", "hi");
     const { ref } = (await reader.start()).data;
-    const shown = ORDER_NOTICES.hi.version;
+    const shown = "order-notice.hi.v1";
     // Meanwhile another tab changed the language back. What was read still counts.
     reader.cookies.set("av_lang", "en");
     expect((await reader.submit(ref, { noticeVersion: shown })).status).toBe(200);

@@ -113,6 +113,7 @@ export interface AccountView {
 
 export interface SignInPageData {
   readonly view: SignInView;
-  readonly notice: Notice;
+  /** Null: none is published, so no new account can be created. Signing in still works. */
+  readonly notice: Notice | null;
   readonly signedIn: boolean;
 }

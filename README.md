@@ -8,23 +8,24 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ## Status
 
-| Phase | What it covers                                   | State                                                        |
-| ----- | ------------------------------------------------ | ------------------------------------------------------------ |
-| 01    | Project setup                                    | Done                                                         |
-| 02    | Appwrite database, storage, team and Functions   | Done, checked on the development project                     |
-| 03    | Configuration with review, publish and rollback  | Done, checked on the development project                     |
-| 04    | Admin sign-in, roles, audit log and dashboard    | Done, checked on the development project ¹                   |
-| 05    | Guest checkout and private order pages           | Done with made-up data, checked on the development project ² |
-| 06    | Customer sign-in with a WhatsApp message         | Done with made-up messages. Real WhatsApp is not tested ³    |
-| 07    | AstrologyAPI connection, budgets, saved answers  | Built with simulated answers, checked once with real ones ⁴  |
-| 08    | Birth towns, clock history, calculation engine   | Done with simulated answers, checked on the project ⁵        |
-| 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
-| 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
-| 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. Not published ⁸                      |
-| 12    | The report as a private PDF                      | Done with made-up data. Not deployed ⁹                       |
-| 13    | One look for the website, in English and Hindi   | Done with made-up data. Hindi read by AI only ¹⁰             |
-| 14–21 | Start page, delivery and more                    | Not started. Each needs approval                             |
-| 22    | Payments                                         | Locked                                                       |
+| Phase | What it covers                                    | State                                                        |
+| ----- | ------------------------------------------------- | ------------------------------------------------------------ |
+| 01    | Project setup                                     | Done                                                         |
+| 02    | Appwrite database, storage, team and Functions    | Done, checked on the development project                     |
+| 03    | Configuration with review, publish and rollback   | Done, checked on the development project                     |
+| 04    | Admin sign-in, roles, audit log and dashboard     | Done, checked on the development project ¹                   |
+| 05    | Guest checkout and private order pages            | Done with made-up data, checked on the development project ² |
+| 06    | Customer sign-in with a WhatsApp message          | Done with made-up messages. Real WhatsApp is not tested ³    |
+| 07    | AstrologyAPI connection, budgets, saved answers   | Built with simulated answers, checked once with real ones ⁴  |
+| 08    | Birth towns, clock history, calculation engine    | Done with simulated answers, checked on the project ⁵        |
+| 09    | Rules, texts and statements in English and Hindi  | Built with test content. Checked by AI only, not published ⁶ |
+| 10    | Free AI: a workshop to check our own texts        | Built and tried with free requests. Off for reports ⁷        |
+| 11    | The complete Dhan Yog report, saved and reviewed  | Done with made-up data. Not published ⁸                      |
+| 12    | The report as a private PDF                       | Done with made-up data. Not deployed ⁹                       |
+| 13    | One look for the website, in English and Hindi    | Done with made-up data. Hindi read by AI only ¹⁰             |
+| 14    | Start page, report pages, rules, and editing them | Done with made-up data. All texts are drafts ¹¹              |
+| 15–21 | Ordering in full, delivery and more               | Not started. Each needs approval                             |
+| 22    | Payments                                          | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
 
@@ -45,6 +46,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 ⁹ The program that makes the PDF ran on Appwrite's own Linux in a temporary test, with the same result as here. The two Functions there are not updated. Bengali, Telugu, Punjabi and Tamil do not pass our check yet. See [what is not proven](docs/phase-12/verification.md#not-proven).
 
 ¹⁰ Tested on this computer and on GitHub, in one browser type. No person has read the new Hindi, and both notices are drafts. See [what is not proven](docs/phase-13/verification.md#not-proven).
+
+¹¹ Tested on this computer and on GitHub, not on Appwrite. AI wrote the texts, no lawyer has read the rules, and there is no price. The program refuses to publish for real customers. See [what is not proven](docs/phase-14/verification.md#not-proven).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 

@@ -1,6 +1,6 @@
 # ArthaVeda | Development roadmap
 
-**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phase 09 built and checked with test content on 25 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 13](https://github.com/aditya-2129/astrology_SPA/pull/13); its content was checked by AI only and is not published. Phases 13–21 remain planned. Phase 22 is locked until explicit approval. Phase 08 built and checked with simulated answers, locally and on `arthaveda-dev`, on 25 December 2026. The second live test (at most ₹2.30) fit for all seven births. Phase 09 built, checked and merged on 25 December 2026 with test content that only AI has read; its texts are approved on `arthaveda-dev`, and nothing is published. Phase 10 built and tried with free AI requests on 25 December 2026; reports use approved texts only. Phase 11 built and checked with simulated answers on 26 December 2026, locally and on `arthaveda-dev`; the owner approved the texts and one sample in each language on the word of AI, and nothing is published. Phase 12 built and checked with simulated answers on 26 December 2026: every report also becomes an encrypted PDF, and the program ran on Appwrite's Linux in a temporary test.
+**Status** Phase 01 verified locally on 23 December 2026. Phase 02 closed on 23 December 2026 with all 14 hosted checks passed. The owner chose to retain the existing `dev` key. No separate temporary migration key was identified. Phase 03 completed and verified locally on synthetic data on 23 December 2026; hosted checks on `arthaveda-dev` passed and the phase is closed. Phase 04 built and checked locally and on `arthaveda-dev` on 24 December 2026, and merged through [pull request 3](https://github.com/aditya-2129/astrology_SPA/pull/3); one check outside this checklist is open (C15, the next-day reading of usage and cost; no charge on 24 December). Phase 05 built and checked with made-up data on 24 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 5](https://github.com/aditya-2129/astrology_SPA/pull/5). Phase 06 built and checked with made-up numbers and simulated WhatsApp messages on 24 December 2026, locally and on `arthaveda-dev`; real WhatsApp sign-in is not tested. Phase 09 built and checked with test content on 25 December 2026, locally and on `arthaveda-dev`, and merged through [pull request 13](https://github.com/aditya-2129/astrology_SPA/pull/13); its content was checked by AI only and is not published. Phase 13 built and checked with made-up data on 26 December 2026. Phase 14 built and checked with made-up data on 26 December 2026, not on Appwrite. Phases 15–21 remain planned. Phase 22 is locked until explicit approval. Phase 08 built and checked with simulated answers, locally and on `arthaveda-dev`, on 25 December 2026. The second live test (at most ₹2.30) fit for all seven births. Phase 09 built, checked and merged on 25 December 2026 with test content that only AI has read; its texts are approved on `arthaveda-dev`, and nothing is published. Phase 10 built and tried with free AI requests on 25 December 2026; reports use approved texts only. Phase 11 built and checked with simulated answers on 26 December 2026, locally and on `arthaveda-dev`; the owner approved the texts and one sample in each language on the word of AI, and nothing is published. Phase 12 built and checked with simulated answers on 26 December 2026: every report also becomes an encrypted PDF, and the program ran on Appwrite's Linux in a temporary test.
 
 **Phase 02 step 7** Keep `dev` and the local `APPWRITE_API_KEY` entry intact. Their association could not be verified. No key was revoked. The owner’s decision supersedes earlier cleanup instructions for these credentials.
 
@@ -261,14 +261,16 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 14 — Homepage and configurable product pages
 
-- [ ] Build homepage, categories, product listings and one dynamic landing route using published product slugs.
-- [ ] Render product-specific galleries, pricing, content blocks, forms, FAQs and sample downloads from approved configuration.
-- [ ] Use only genuine authorised testimonials and accurate delivery promises. Keep synthetic samples clearly identified and free of private information.
-- [ ] Create contact, support, privacy, consent, delivery and other applicable policy pages.
-- [ ] Configure metadata, canonical URLs, sitemap and indexing rules. Keep private, admin and draft pages out of search.
-- [ ] Add preview and publication checks for broken links, missing translations, unpublished assets and unsupported products.
+**Built and checked on 26 December 2026 with made-up data** ([plan](docs/phase-14/implementation-plan.md), [verification](docs/phase-14/verification.md), [security review](docs/phase-14/security-review.md)). It was tested on this computer and on GitHub, **not on Appwrite**: the steps there need the owner's separate yes. All page texts are drafts by AI. **No lawyer has read the rules**, no person has read the Hindi, and there is no price.
 
-- [ ] **Exit check** Publish and roll back a sample product in development without code edits. Confirm drafts are hidden and a second configured slug works through the same route.
+- [x] Build homepage, categories, product listings and one dynamic landing route using published product slugs.
+- [x] Render product-specific galleries, pricing, content blocks, forms, FAQs and sample downloads from approved configuration. *The page says what the form asks and leads to the present form. A form built from settings belongs to Phase 15.*
+- [x] Use only genuine authorised testimonials and accurate delivery promises. Keep synthetic samples clearly identified and free of private information.
+- [x] Create contact, support, privacy, consent, delivery and other applicable policy pages. *As drafts with marked gaps. They are not finished legally.*
+- [x] Configure metadata, canonical URLs, sitemap and indexing rules. Keep private, admin and draft pages out of search.
+- [x] Add preview and publication checks for broken links, missing translations, unpublished assets and unsupported products.
+
+- [x] **Exit check** Publish and roll back a sample product in development without code edits. Confirm drafts are hidden and a second configured slug works through the same route. *Shown locally. On `arthaveda-dev` it waits for the owner's yes to step A4.*
 
 ## Phase 15 — Ordering and report processing
 
@@ -316,6 +318,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 - [ ] Show job failures, provider usage, estimated and actual costs, quota warnings and available recovery actions.
 - [ ] Audit sensitive actions, restrict role access and require confirmation for destructive changes or credit-consuming operations.
 - [ ] Validate dependency integrity before retiring any configuration used by an existing order.
+- [ ] Left by Phase 14: list what each release changed, preview colour and banner before publishing, upload pictures, show names instead of internal codes.
 
 - [ ] **Exit check** Create a new test product using existing capabilities entirely through admin. Confirm its version is reproducible and a restricted user cannot publish it.
 
@@ -361,6 +364,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 - [ ] Measure Free plan headroom with realistic synthetic loads. Recheck commercial permissions, usage limits, privacy notices and data handling.
 - [ ] Prepare encrypted backups and test restoration in an isolated environment. Document rollback, incident handling and support contacts.
 - [ ] Confirm domain ownership, HTTPS, DNS and production environment separation. Do not purchase a domain or enable paid services automatically.
+- [ ] Before a release can be marked for real customers: refuse every order without a decided price, and open search engines only with the owner's yes ([why](docs/phase-14/security-review.md#accepted)).
 - [ ] Review launch readiness with the owner. Deploy publicly only after authorisation, then verify core flows and rollback readiness.
 
 - [ ] **Exit check** Produce a release record with evidence, unresolved blockers, rollback steps and explicit sign-off. Do not claim production readiness for untested integrations. Payments remain disabled.

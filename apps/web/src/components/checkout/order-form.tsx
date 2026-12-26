@@ -17,7 +17,7 @@ import { Frame, StepTitle, useReady } from "@/components/site/frame";
 import { useSite } from "@/components/site/texts";
 import { Button } from "@/components/ui/button";
 import { buttonClass } from "@/components/ui/button-class";
-import { Facts } from "@/components/ui/content";
+import { Facts, PriceLine, rupees } from "@/components/ui/content";
 import { Check, Choice, Field, FieldError, Group, inputClass } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { PrivacyNotice } from "@/components/site/privacy-notice";
@@ -175,6 +175,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
       toBody(form, {
         ref: started.ref,
         noticeVersion: offer.notice.version,
+        priceMinor: offer.priceMinor,
         agreed,
         emailOffered: offer.emailOffered,
       }),
@@ -257,6 +258,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
         {offer.productName}
       </h2>
       {only ? <p>{fill(t.order.summaryLanguage, { name: only.name })}</p> : null}
+      <PriceLine paise={offer.priceMinor} words={t.product} />
       <p>{t.order.noAccount}</p>
       <p>{t.order.noPayment}</p>
     </aside>
@@ -286,6 +288,10 @@ export function OrderForm({ offer }: { offer: Offer }) {
         <Facts
           rows={[
             [t.review.report, offer.productName],
+            [
+              t.product.price,
+              offer.priceMinor === null ? t.product.noPrice : rupees(offer.priceMinor),
+            ],
             [t.review.language, language],
             [t.review.relation, t.relations[form.relation as RelationName]],
             [t.review.buyerName, form.buyerName.trim()],

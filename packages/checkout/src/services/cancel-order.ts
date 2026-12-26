@@ -3,7 +3,6 @@ import { isAppError, pageLanguage } from "@arthaveda/core";
 import { cancelGuestOrder, guestRowIds } from "@arthaveda/database";
 import { clearCookieHeader, type CheckoutCookie } from "../cookies.ts";
 import { CheckoutError } from "../errors.ts";
-import { ORDER_NOTICES } from "../notice.ts";
 import {
   checkoutSecrets,
   privacyStore,
@@ -12,6 +11,7 @@ import {
   logCode,
 } from "../runtime.ts";
 import { requireCookie, tokenUse } from "./access.ts";
+import { noticeForWithdrawal } from "./notices.ts";
 
 /** Access ended because this very order was cancelled: a repeat after a lost answer. */
 async function alreadyDone(runtime: CheckoutRuntime, cookie: CheckoutCookie): Promise<boolean> {
@@ -33,7 +33,7 @@ export async function cancelOrder(
   const store = privacyStore(runtime);
   // The notice of the page on which the agreement is withdrawn. The one agreed to stays with the
   // order: cancelling may write consents, but never read them.
-  const notice = ORDER_NOTICES[pageLanguage(headers)];
+  const notice = await noticeForWithdrawal(runtime.store, "order-notice", pageLanguage(headers));
   try {
     const token = await tokensOf(runtime, store).consume(tokenUse(runtime, cookie));
     if (!token.orderId) throw new CheckoutError("order_unavailable");

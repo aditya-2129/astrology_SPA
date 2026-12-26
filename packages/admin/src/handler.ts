@@ -1,5 +1,11 @@
 /** One place for the guard, errors, headers and logging of every admin endpoint. */
-import { DownloadFile, backToPage, downloadResponse, isPageVisit } from "@arthaveda/core";
+import {
+  MAX_PAGE_BODY_BYTES,
+  DownloadFile,
+  backToPage,
+  downloadResponse,
+  isPageVisit,
+} from "@arthaveda/core";
 import { cookieNames, serializeCookie } from "./cookies.ts";
 import { resolveAdminRuntime } from "./environment.ts";
 import { AdminError, toAdminError } from "./errors.ts";
@@ -47,6 +53,10 @@ function idFrom(name: string, url: URL): string {
   return id;
 }
 
+/** Only the two routes that carry the words of a page take more than usual. */
+const limitOf = (name: AdminRouteName) =>
+  name === "POST pages" || name === "PATCH pages/[id]" ? MAX_PAGE_BODY_BYTES : undefined;
+
 async function dispatch(
   name: AdminRouteName,
   request: AdminRequest,
@@ -58,7 +68,7 @@ async function dispatch(
   if (request.method !== "GET") assertSameOrigin(request.headers, request.runtime.origin);
   const context = async () => ({
     request,
-    body: request.method === "GET" ? {} : await readJsonBody(raw),
+    body: request.method === "GET" ? {} : await readJsonBody(raw, limitOf(name)),
     query: url.searchParams,
     id: idFrom(name, url),
     setCookie: (header: string) => cookies.push(header),

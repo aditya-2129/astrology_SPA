@@ -5,7 +5,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { en, type Texts } from "../../apps/web/src/text/en.ts";
 import { hi } from "../../apps/web/src/text/hi.ts";
-import { LAST_RESORT } from "../../apps/web/src/text/last-resort.ts";
+import { LAST_RESORT, MISSING } from "../../apps/web/src/text/last-resort.ts";
 import { fill } from "../../apps/web/src/lib/fill.ts";
 import {
   accountProblem,
@@ -57,6 +57,10 @@ describe("both languages", () => {
     for (const { language, title, text, again } of LAST_RESORT) {
       const { frame } = { en, hi }[language];
       expect([title, text, again]).toEqual([frame.errorTitle, frame.errorBody, frame.again]);
+    }
+    for (const [language, { title, text, home }] of Object.entries(MISSING)) {
+      const { frame } = { en, hi }[language as "en"];
+      expect([title, text, home]).toEqual([frame.missingTitle, frame.missingBody, frame.toHome]);
     }
   });
 });

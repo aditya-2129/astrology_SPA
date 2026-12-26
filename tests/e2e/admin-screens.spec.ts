@@ -8,12 +8,11 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   simulatedAuthenticatorSecret,
-  simulatedEmail,
   simulatedPassword,
 } from "../../packages/admin/src/simulated/accounts.ts";
 import { totpCode } from "../../packages/admin/src/simulated/totp.ts";
+import { enterCode, passwordStep, seed, title } from "./admin.ts";
 
-const seed = process.env.ARTHAVEDA_ADMIN_SIM_SEED!;
 const SHOTS = "generated/qa/frontend";
 
 test.describe.configure({ mode: "serial" });
@@ -61,33 +60,6 @@ function watch(page: Page) {
     );
   });
 }
-
-/**
- * A code is accepted once, so try the neighbouring time steps the server also accepts. If the
- * half-minute turns over between two tries, all three can be used up or too old. The last try then
- * takes the code that has just become valid. The server ends a session after five wrong codes.
- */
-async function enterCode(page: Page, secret: string, label: string | RegExp, button: string) {
-  for (const step of [0, 1, -1, 1]) {
-    const field = page.getByLabel(label);
-    await field.fill(totpCode(secret, Date.now() + step * 30_000));
-    const answered = page.waitForResponse((r) => r.url().includes("/api/admin/"));
-    await page.getByRole("button", { name: button, exact: true }).click();
-    if ((await answered).ok()) return;
-    // The screen empties the field after a refusal. A code typed before that would be lost.
-    await expect(field).toHaveValue("");
-  }
-  throw new Error("No code was accepted");
-}
-
-async function passwordStep(page: Page, name: string) {
-  await page.getByLabel("Email").fill(simulatedEmail(name));
-  await page.getByLabel("Password", { exact: true }).fill(simulatedPassword(seed, name));
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-}
-
-const title = (page: Page, name: string | RegExp) =>
-  expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
 async function noSidewaysScroll(page: Page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -331,6 +303,8 @@ test("every dashboard page fits the screen", async ({}, info) => {
     ["Members", "Authenticator app:"],
     ["Activity", "Signed in with a code"],
     ["My account", "Your role"],
+    ["Pages", "Start page"],
+    ["Products", "dhan-yog"],
     ["Releases", "Choose what to publish"],
   ] as const) {
     await go(page, link);
@@ -341,6 +315,10 @@ test("every dashboard page fits the screen", async ({}, info) => {
     "report.chapters",
     "report.rules",
     "delivery.policy",
+    "site.contact",
+    "site.banner",
+    "look.colour",
+    "look.start",
     "language.policy",
     "commerce.currencies",
     "spend.policy",

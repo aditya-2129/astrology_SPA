@@ -77,10 +77,14 @@ export function contentIn(store: RowStore, set: string) {
 }
 
 /** The definitions of the repository under a made-up name, for a made-up set of texts. */
-export async function definitionsIn(store: RowStore, set: string): Promise<DefinitionPins> {
+export async function definitionsIn(
+  store: RowStore,
+  set: string,
+  name = set,
+): Promise<DefinitionPins> {
   const items = readDefinitionFile().map((item) => ({
     ...item,
-    key: set,
+    key: name,
     ...(item.kind === "report"
       ? { definition: { ...(item.definition as object), contentSet: set } }
       : {}),

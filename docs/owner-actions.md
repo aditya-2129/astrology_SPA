@@ -9,6 +9,15 @@
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
+## Later: Phase 14
+
+| #   | What                                                                                                       | Why                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1   | Allow or refuse the [steps on Appwrite](phase-14/implementation-plan.md#11-database-and-appwrite) A1 to A5 | Until then the new pages exist only on this computer                                  |
+| 2   | Decide the company question, contact details and the price                                                 | They are gaps in [brackets]. The program does not publish for real customers with one |
+| 3   | A lawyer or tax adviser reads terms, privacy, refunds, consent and both notices                            | AI wrote the drafts. Nobody else has read them                                        |
+| 4   | A person you trust reads the Hindi of the new pages                                                        | Only AI has read it                                                                   |
+
 ## Later: Phase 13
 
 | #   | What                                                                       | Why                                                                                     |

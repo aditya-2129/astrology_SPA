@@ -6,17 +6,13 @@ import { resolve, sep } from "node:path";
 import { createFieldCipher, createLogger, readKey, type Logger } from "@arthaveda/core";
 import { DATABASE_ID } from "@arthaveda/database";
 import { createCheckoutRuntime, type CheckoutRuntime } from "./runtime.ts";
+import { appwriteReader } from "./site/readers.ts";
 
 export type CheckoutEnvironment = Readonly<Record<string, string | undefined>>;
 
 export type CheckoutSettings =
   | { readonly mode: "off"; readonly code: string | null }
-  | {
-      readonly mode: "simulated";
-      readonly seed: string;
-      readonly stateFile: string;
-      readonly origin: string;
-    }
+  | SimulatedPlace
   | {
       readonly mode: "appwrite";
       readonly dataKeys: ReadonlyMap<number, Buffer>;
@@ -32,8 +28,18 @@ export type CheckoutSettings =
 const off = (code: string | null): CheckoutSettings => ({ mode: "off", code });
 const LOOPBACK_HOST = /^(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
 
+export interface SimulatedPlace {
+  readonly mode: "simulated";
+  readonly seed: string;
+  readonly stateFile: string;
+  readonly origin: string;
+}
 /** The same refusals as the simulated admin area, whose made-up state it shares. */
-function simulatedSettings(env: CheckoutEnvironment, headers: Headers): CheckoutSettings {
+export function simulatedPlace(
+  env: CheckoutEnvironment,
+  headers: Headers,
+): SimulatedPlace | { readonly mode: "off"; readonly code: string } {
+  const off = (code: string) => ({ mode: "off", code }) as const;
   const real = Object.entries(env).some(
     ([name, value]) =>
       (name.startsWith("APPWRITE_") || name.startsWith("ARTHAVEDA_INFRA_")) && Boolean(value),
@@ -95,7 +101,7 @@ function appwriteSettings(env: CheckoutEnvironment, headers: Headers): CheckoutS
 export function readCheckoutSettings(env: CheckoutEnvironment, headers: Headers): CheckoutSettings {
   const mode = env.ARTHAVEDA_CHECKOUT || "off";
   if (mode === "off") return off(null);
-  if (mode === "simulated") return simulatedSettings(env, headers);
+  if (mode === "simulated") return simulatedPlace(env, headers);
   if (mode === "appwrite") return appwriteSettings(env, headers);
   return off("checkout_mode_unknown");
 }
@@ -121,6 +127,9 @@ export async function checkoutRuntimeFrom(
       apiKey,
       databaseId: DATABASE_ID,
     }),
+    site: appwriteReader(settings, (code) =>
+      logger.write({ time: new Date().toISOString(), level: "error", event: "site", code }),
+    ),
     files: createAppwriteFileStoreFromConfig({ endpoint, projectId, apiKey }),
     keys: { cipher: createFieldCipher(settings.dataKeys), lookupKey: settings.lookupKey },
     guestSecret: settings.guestSecret,

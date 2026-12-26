@@ -1,0 +1,657 @@
+{
+  "subject": {
+    "name": "Asha Sample",
+    "birthDate": "1995-12-21",
+    "birthTime": "22:45",
+    "marginMinutes": null,
+    "place": "Made-up town, India"
+  },
+  "report": {
+    "language": "en",
+    "mode": "simulated",
+    "revision": 1,
+    "title": "Your Dhan Yog report",
+    "opening": "Dhan Yog means a pattern in the birth chart that the tradition links with wealth.",
+    "labels": {
+      "inChart": "In your chart",
+      "source": "Source",
+      "readMore": "Read more in",
+      "helps": "Helpful",
+      "limits": "Needs care"
+    },
+    "chapters": [
+      {
+        "key": "introduction",
+        "title": "Before you read",
+        "summary": null,
+        "notes": [
+          "Astrology is a traditional belief system, not a proven science. This report tells you what classical texts say about patterns in your chart. It does not promise money or any other result, and it is not financial, medical or legal advice. Three words come up often. A house is one of twelve areas of life. The lord of a house is the planet that rules its sign. The ascendant is the sign that was rising in the east at your birth.",
+          "This report is prepared by software. Its wording was written by AI and checked by AI. No astrologer has reviewed it."
+        ],
+        "tables": [],
+        "blocks": [],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "summary",
+        "title": "In short",
+        "summary": {
+          "says": "There are helpful signs for earning. About keeping money we can say little.",
+          "areas": [
+            {
+              "name": "Work and income",
+              "says": "Somewhat more points help than need care.",
+              "common": "We made charts for invented births to compare. In about 9 of every 10 of them, the helpful points were ahead as well. So this is common, not something special.",
+              "helps": 3,
+              "limits": 1,
+              "chapters": [
+                {
+                  "key": "wealth_combinations",
+                  "title": "Wealth combinations"
+                },
+                {
+                  "key": "income_career",
+                  "title": "Work and income"
+                }
+              ]
+            },
+            {
+              "name": "Keeping money",
+              "says": "Our rules found too little here to say which side is ahead.",
+              "common": null,
+              "helps": 1,
+              "limits": 0,
+              "chapters": [
+                {
+                  "key": "keeping_money",
+                  "title": "Keeping money"
+                }
+              ]
+            },
+            {
+              "name": "Home and vehicles",
+              "says": "Our rules found too little here to say which side is ahead.",
+              "common": null,
+              "helps": 1,
+              "limits": 0,
+              "chapters": [
+                {
+                  "key": "property_vehicles",
+                  "title": "Home and vehicles"
+                }
+              ]
+            },
+            {
+              "name": "You and your fortune",
+              "says": "Points that help and points that need care are even.",
+              "common": null,
+              "helps": 1,
+              "limits": 1,
+              "chapters": [
+                {
+                  "key": "wealth_combinations",
+                  "title": "Wealth combinations"
+                },
+                {
+                  "key": "strengths_weaknesses",
+                  "title": "Strengths and points for care"
+                }
+              ]
+            }
+          ],
+          "now": {
+            "label": "Now",
+            "says": [
+              "The main period of Venus is running, from about April 2007 to April 2027. Points about it in this report: helpful 2, needing care 0, neutral 1.",
+              "The signs in your chart, or the old texts, do not fully agree about this period, so read what is said about it with care."
+            ]
+          },
+          "combinations": {
+            "label": "Wealth combinations",
+            "says": "Found in your chart: 2 of the 14 combinations in our list."
+          },
+          "how": "How we count: every point marked \"Helpful\" or \"Needs care\" counts once. Points of the same kind that rest on the same places in your chart count together as one. We leave out neutral points, points about time periods, and points that a tiny difference in birth time could change. This is our own simple count, not a rule from the old texts, which leave the weighing to careful judgement. It does not measure money, and it is not a forecast of your income."
+        },
+        "notes": [],
+        "tables": [],
+        "blocks": [],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "chart_overview",
+        "title": "Your chart at a glance",
+        "summary": null,
+        "notes": [],
+        "tables": [
+          {
+            "title": null,
+            "head": ["Planet", "Sign", "House"],
+            "rows": [
+              ["Ascendant", "Cancer", "1"],
+              ["The Sun", "Sagittarius", "6"],
+              ["The Moon", "Scorpio", "5"],
+              ["Mars", "Sagittarius", "6"],
+              ["Mercury", "Sagittarius", "6"],
+              ["Jupiter", "Sagittarius", "6"],
+              ["Venus", "Capricorn", "7"],
+              ["Saturn", "Aquarius", "8"],
+              ["Rahu", "Virgo", "3"],
+              ["Ketu", "Pisces", "9"]
+            ]
+          },
+          {
+            "title": "Your money houses",
+            "head": ["House", "Stands for", "Sign", "Its lord", "Lord stands in house"],
+            "rows": [
+              ["2", "Savings", "Leo", "The Sun", "6"],
+              ["4", "Home", "Libra", "Venus", "7"],
+              ["5", "Learning", "Scorpio", "Mars", "6"],
+              ["9", "Fortune", "Pisces", "Jupiter", "6"],
+              ["10", "Work", "Aries", "Mars", "6"],
+              ["11", "Gains", "Taurus", "Venus", "7"],
+              ["12", "Spending", "Gemini", "Mercury", "6"]
+            ]
+          }
+        ],
+        "blocks": [],
+        "after": [],
+        "practices": [],
+        "terms": {
+          "title": "Terms that come up later",
+          "texts": [
+            "Point count (Ashtakavarga): an old method that gives every house a number of points. All twelve houses together have 337, so 28 is about the average. More than 30 points are counted as many, fewer than 25 as few.",
+            "D9 chart (navamsha): a finer chart in which every sign is divided into nine parts."
+          ]
+        }
+      },
+      {
+        "key": "wealth_combinations",
+        "title": "Wealth combinations",
+        "summary": null,
+        "notes": [
+          "This chapter looks for patterns that classical texts connect with money. The texts add that a strong planet gives its full result and a weak one only a part. We do not measure that part, so read each point as a tendency, not as a measured result.",
+          "Our list has 14 such combinations, and we checked all of them in your chart."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [],
+            "statements": [
+              {
+                "id": "s1",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "At least one of Mars, Mercury, Jupiter, Venus and Saturn stands in the sign after your Moon. None of them stands in the sign before it. Classical texts call this Sunapha and link it with good judgement and with wealth earned by one's own effort.",
+                "note": null,
+                "inChart": "The Moon: Scorpio, house 5; Mars: Sagittarius, house 6; Mercury: Sagittarius, house 6; Jupiter: Sagittarius, house 6; Venus: Capricorn, house 7; Saturn: Aquarius, house 8",
+                "source": "Brihat Jataka 13.3, 13.5; Phaladeepika 6.5-6",
+                "sourcesDiffer": null,
+                "origin": null
+              },
+              {
+                "id": "s2",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "The lord of your eleventh house, the house of gains, is well placed by the rule of a classical text. The text links this with good gains. We made charts for 10,000 invented births in India to see how common it is. About half of them had it too, so it is a helpful sign, not a rare one.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Venus: Capricorn, house 7; Venus: not too close to the Sun",
+                "source": "Brihat Parashara Hora Shastra 22.2, 22.11",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "strengths_weaknesses",
+        "title": "Strengths and points for care",
+        "summary": null,
+        "notes": [
+          "This chapter gathers what our rules find about you, about learning and about fortune. Points that ask for some care stand here too, also from other houses.",
+          "Your chart has both helpful and difficult signs. A classical text leaves the weighing to careful judgement. We only count them, in the chapter \"In short\". Read them side by side."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [],
+            "statements": [
+              {
+                "id": "s3",
+                "tone": "limits",
+                "tag": "Needs care",
+                "text": "Your ninth house is the house of fortune. Its lord stands in the sixth house, the house of obstacles. A classical text sees only a little help from fortune here, and opposition from others. We take it as a sign for patience, not as a verdict.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Jupiter: Sagittarius, house 6",
+                "source": "Brihat Parashara Hora Shastra 24.102",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "keeping_money",
+        "title": "Keeping money",
+        "summary": null,
+        "notes": [
+          "Earning is one thing, keeping is another. This chapter looks at the second house, which stands for savings, and at the twelfth, which stands for spending."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [],
+            "statements": [
+              {
+                "id": "s4",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "An old method, the Ashtakavarga, gives every house a number of points. In your chart the house of gains has more points than the houses of work and of spending. Your ascendant also has more than the house of spending. Two classical texts link this pattern with enjoying what one earns.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Taurus: 33 points; Aries: 32 points; Gemini: 22 points; Cancer: 27 points",
+                "source": "Phaladeepika 24.38; Brihat Parashara Hora Shastra 72.7-8",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "income_career",
+        "title": "Work and income",
+        "summary": null,
+        "notes": [
+          "Here we look at the tenth house, which stands for work, and at the eleventh, which stands for gains. The old texts describe the working world of their own time, so read their words in today's sense."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [],
+            "statements": [
+              {
+                "id": "s5",
+                "tone": "limits",
+                "tag": "Needs care",
+                "text": "Your planet of work, the lord of the tenth house, stands in the sixth house, the house of obstacles. A classical text speaks of a clever person who is still short of money and meets opposition. We do not read it as a verdict. It asks for patience at work.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Mars: Sagittarius, house 6",
+                "source": "Brihat Parashara Hora Shastra 24.114",
+                "sourcesDiffer": null,
+                "origin": null
+              },
+              {
+                "id": "s6",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "Your house of work has more than thirty points in the traditional point count (Ashtakavarga). A classical text counts this as much and says that such a house prospers.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Aries: 32 points",
+                "source": "Brihat Parashara Hora Shastra 72.3-7",
+                "sourcesDiffer": null,
+                "origin": null
+              },
+              {
+                "id": "s7",
+                "tone": "neutral",
+                "tag": "Neutral",
+                "text": "One old method picks a planet for your work with the help of a second, finer chart, called D9 (navamsha). For you it is Venus: music, silver, cloth, milk and perfume. This is one of several old methods, and no advice to choose or change a job.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Mars, D9 chart: Libra",
+                "source": "Brihat Jataka 10.1, 10.3; Phaladeepika 5.1, 5.7",
+                "sourcesDiffer": "The sources differ.",
+                "origin": null
+              },
+              {
+                "id": "s8",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "Your house of gains has more than thirty points in the traditional point count (Ashtakavarga). That is much, says a classical text, and such a house prospers.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Taurus: 33 points",
+                "source": "Brihat Parashara Hora Shastra 72.3-7",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "property_vehicles",
+        "title": "Home and vehicles",
+        "summary": null,
+        "notes": [
+          "Home, land and vehicles belong to the fourth house. This chapter shows what the old texts say about it in your chart.",
+          "One planet rules two houses of your chart, and the old verses about it say opposite things about the same matter. A classical text says that such results cancel each other. So we leave them out of this report."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [],
+            "statements": [
+              {
+                "id": "s9",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "The traditional point count (Ashtakavarga) gives your house of home more than thirty points. That is much, says a classical text, and such a house prospers.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Libra: 41 points",
+                "source": "Brihat Parashara Hora Shastra 72.3-7",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "dasha_periods",
+        "title": "Your planetary periods",
+        "summary": null,
+        "notes": [
+          "In this tradition the planets take turns, and each one leads a stretch of years. Such a stretch is called a main period. This chapter looks at the ones that touch the next five years, and speaks only where one of our rules applies."
+        ],
+        "tables": [],
+        "blocks": [
+          {
+            "headings": [
+              {
+                "name": "Venus (main period)",
+                "when": "about April 2007 to April 2027"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s10",
+                "tone": "neutral",
+                "tag": "Neutral",
+                "text": "This planet rules your house of gains. A classical text links its time with prosperity and with meeting dear ones and relatives. Another verse of the same text sees the period of this lord as less favourable. A second old text does too, and speaks of hurdles in gains. So read this with some caution.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Venus: Capricorn, house 7; Venus: not too close to the Sun",
+                "source": "Phaladeepika 20.12, 20.14, 20.41; Brihat Jataka 2.16, 2.17; Brihat Parashara Hora Shastra 48.7",
+                "sourcesDiffer": "The sources differ.",
+                "origin": null
+              },
+              {
+                "id": "s11",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "This planet rules your house of home. Two old texts link the period of this lord, when it is well placed, with comfort from house and land. One adds vehicles and success in farming.",
+                "note": null,
+                "inChart": "Ascendant: Cancer; Venus: Capricorn, house 7; Venus: not too close to the Sun",
+                "source": "Phaladeepika 20.5, 20.1, 20.14; Brihat Parashara Hora Shastra 48.3, 48.8",
+                "sourcesDiffer": null,
+                "origin": null
+              },
+              {
+                "id": "s12",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "This planet is well placed in your chart. The old texts link such a time with vehicles, fine clothes, honour, money and a good house. One verse even speaks of lost wealth that returns.",
+                "note": null,
+                "inChart": "Venus: Capricorn, house 7; Venus: not too close to the Sun",
+                "source": "Brihat Parashara Hora Shastra 47.5, 47.79-87, 48.18; Phaladeepika 19.12, 20.14",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "headings": [
+              {
+                "name": "The Sun (main period)",
+                "when": "about April 2027 to April 2033"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s13",
+                "tone": "limits",
+                "tag": "Needs care",
+                "text": "This planet has a difficult place in your chart. The old texts speak of less money, of a good name that needs care and of time away from home. They mean a theme, not a certain event. A steady plan and patience suit such years.",
+                "note": null,
+                "inChart": "The Sun: Sagittarius, house 6",
+                "source": "Brihat Parashara Hora Shastra 47.6, 47.12-15; Phaladeepika 19.5, 20.14, 20.22",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "outlook",
+        "title": "The next five years",
+        "summary": null,
+        "notes": [
+          "Each main period is divided into shorter ones, called sub-periods (antardasha). We count from the planet of the main period to the planet of the shorter one and see which house it takes. The house number in this count can differ from the one in your chart. It shows the mood of a stretch of time, never a fixed event."
+        ],
+        "tables": [
+          {
+            "title": null,
+            "head": ["Period", "From about", "To about"],
+            "rows": [
+              ["Venus (main period)", "April 2007", "April 2027"],
+              ["Ketu (shorter period)", "February 2026", "April 2027"],
+              ["The Sun (main period)", "April 2027", "April 2033"],
+              ["The Sun (shorter period)", "April 2027", "July 2027 or August 2027"],
+              [
+                "The Moon (shorter period)",
+                "July 2027 or August 2027",
+                "January 2028 or February 2028"
+              ],
+              ["Mars (shorter period)", "January 2028 or February 2028", "May 2028 or June 2028"],
+              ["Rahu (shorter period)", "May 2028 or June 2028", "April 2029 or May 2029"],
+              ["Jupiter (shorter period)", "April 2029 or May 2029", "February 2030"],
+              ["Saturn (shorter period)", "February 2030", "January 2031 or February 2031"],
+              [
+                "Mercury (shorter period)",
+                "January 2031 or February 2031",
+                "November 2031 or December 2031"
+              ],
+              ["Ketu (shorter period)", "November 2031 or December 2031", "April 2032"]
+            ]
+          }
+        ],
+        "blocks": [
+          {
+            "headings": [
+              {
+                "name": "Ketu (shorter period)",
+                "when": "about February 2026 to April 2027"
+              },
+              {
+                "name": "Mars (shorter period)",
+                "when": "about January 2028 or February 2028 to May 2028 or June 2028"
+              },
+              {
+                "name": "Jupiter (shorter period)",
+                "when": "about April 2029 or May 2029 to February 2030"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s14",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the easier houses. An old text expects comfort from such a time, but does not mention money.",
+                "note": null,
+                "inChart": "Venus: Capricorn, house 7; Ketu: Pisces, house 9; Ascendant: Cancer; The Sun: Sagittarius, house 6; Mars: Sagittarius, house 6; Jupiter: Sagittarius, house 6",
+                "source": "Phaladeepika 20.28-29",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "headings": [
+              {
+                "name": "The Moon (shorter period)",
+                "when": "about July 2027 or August 2027 to January 2028 or February 2028"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s15",
+                "tone": "limits",
+                "tag": "Needs care",
+                "text": "Counted from the planet of the main period, the planet of the shorter period stands in one of the three difficult houses. An old text expects some difficulty and less ease. We take it as a time for patience, not for worry.",
+                "note": null,
+                "inChart": "The Sun: Sagittarius, house 6; The Moon: Scorpio, house 5; Ascendant: Cancer",
+                "source": "Phaladeepika 20.29",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "headings": [
+              {
+                "name": "Rahu (shorter period)",
+                "when": "about May 2028 or June 2028 to April 2029 or May 2029"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s16",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "Counted from the planet of the main period, the planet of the shorter period stands in the tenth house, the one for work. An old text expects comfort in these matters in such a time.",
+                "note": null,
+                "inChart": "The Sun: Sagittarius, house 6; Rahu: Virgo, house 3; Ascendant: Cancer",
+                "source": "Phaladeepika 20.28-29",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "headings": [
+              {
+                "name": "Ketu (shorter period)",
+                "when": "about November 2031 or December 2031 to April 2032"
+              }
+            ],
+            "statements": [
+              {
+                "id": "s17",
+                "tone": "helps",
+                "tag": "Helpful",
+                "text": "Counted from the planet of the main period, the planet of the shorter period stands in the fourth house, the one for home and comfort. An old text expects comfort in these matters in such a time.",
+                "note": null,
+                "inChart": "The Sun: Sagittarius, house 6; Ketu: Pisces, house 9; Ascendant: Cancer",
+                "source": "Phaladeepika 20.28-29",
+                "sourcesDiffer": null,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "after": [
+          "Where none of our rules applies to a shorter period, we say nothing about it. Here that is so for the shorter periods of: the Sun, Saturn and Mercury."
+        ],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "practices",
+        "title": "Traditional practices",
+        "summary": null,
+        "notes": [
+          "These practices are optional. They are the same for everyone, and it is perfectly fine to skip them. We do not claim that they bring money or change anything in your chart, and none needs a purchase."
+        ],
+        "tables": [],
+        "blocks": [],
+        "after": [],
+        "practices": [
+          {
+            "text": "If you like, sit quietly for a few minutes with a flower, or a lamp if you already have one. Never leave a flame unattended.",
+            "source": "Brihat Parashara Hora Shastra 84.15; Yajnavalkya Smriti 1.295, 1.298"
+          },
+          {
+            "text": "If you can, share a little food with someone who needs it. Give only what fits your means, and never borrow for it.",
+            "source": "Brihat Parashara Hora Shastra 84.24"
+          },
+          {
+            "text": "If prayer is part of your life, say a short one in your own words or your own tradition. No number and no fixed day is needed.",
+            "source": "Brihat Parashara Hora Shastra 84.16-20"
+          }
+        ],
+        "terms": null
+      },
+      {
+        "key": "not_told",
+        "title": "What this report does not tell you",
+        "summary": null,
+        "notes": [
+          "An amount of money, or the date on which something happens.",
+          "Whether a job or your own business suits you better, or where to put your money.",
+          "How to arrange your home (Vastu). The old texts disagree, and we do not know your home."
+        ],
+        "tables": [],
+        "blocks": [],
+        "after": [],
+        "practices": [],
+        "terms": null
+      },
+      {
+        "key": "how_made",
+        "title": "How this report was made",
+        "summary": null,
+        "notes": [
+          "Version 1 of this report, made on 26 December 2026. Zodiac: sidereal, Lahiri. Every point marked \"Helpful\", \"Needs care\" or \"Neutral\" names the places in your chart and the verses it rests on."
+        ],
+        "tables": [],
+        "blocks": [],
+        "after": [],
+        "practices": [],
+        "terms": null
+      }
+    ]
+  },
+  "chart": {
+    "firstSign": 4,
+    "houses": [
+      [],
+      [],
+      ["rahu"],
+      [],
+      ["moon"],
+      ["sun", "mars", "mercury", "jupiter"],
+      ["venus"],
+      ["saturn"],
+      ["ketu"],
+      [],
+      [],
+      []
+    ]
+  },
+  "pdf": {
+    "pages": 13,
+    "sizeBytes": 144403
+  }
+}

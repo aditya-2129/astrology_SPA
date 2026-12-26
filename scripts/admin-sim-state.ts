@@ -14,12 +14,14 @@ import {
   MemoryRowStore,
   SYNTHETIC_PRODUCT_VERSION_ID,
   createContentRepository,
+  importDefinitions,
   scopedStore,
 } from "@arthaveda/database";
-import { readContentFiles } from "@arthaveda/infrastructure";
+import { readContentFiles, readDefinitionFile } from "@arthaveda/infrastructure";
 import { SIMULATED_ACCOUNTS } from "@arthaveda/admin/simulated-accounts";
 import { recordSimulatedMember } from "./admin-sim-members.ts";
 import { addSimulatedReports } from "./admin-sim-reports.ts";
+import { addSimulatedSite } from "./admin-sim-site.ts";
 import { contentIn, definitionsIn } from "./report-hosted-shared.ts";
 
 const file = resolve(process.argv[2] ?? "dist/admin-sim-state.json");
@@ -47,7 +49,7 @@ const SET = "sim-dhan-yog";
   await importer.importItems(readContentFiles());
   await approveAll();
   await owner.publish(await approval());
-  const pins = await definitionsIn(store, SET);
+  const pins = await definitionsIn(store, SET, "dhan_yog");
   await store.commit([
     {
       kind: "update",
@@ -94,6 +96,9 @@ for (const account of SIMULATED_ACCOUNTS) {
   await recordSimulatedMember(rows, account, now);
 }
 
+// The website with its notices. Without a notice nobody could order.
+await addSimulatedSite(rows);
+
 // Made-up orders with reports, for the pages that show one. Their keys come from the seed.
 const seed = process.env.ARTHAVEDA_ADMIN_SIM_SEED;
 const reports = seed ? await addSimulatedReports(rows, files, seed, SET) : [];
@@ -103,6 +108,13 @@ await createContentRepository({
   store: scopedStore(rows, "content_import"),
   set: DHAN_YOG_CONTENT,
 }).importItems(readContentFiles());
+// The report that uses them is in review, so the Content page shows these and not the made-up set.
+await importDefinitions(
+  scopedStore(rows, "definition_import"),
+  readDefinitionFile()
+    .filter(({ kind }) => kind === "report")
+    .map((item) => ({ ...item, version: item.version + 1 })),
+);
 
 writeFileSync(
   file,

@@ -145,7 +145,11 @@ export function Questions({
   );
 }
 
-/** In rupees with Indian grouping. Null: nobody has decided a price, and the page says so. */
+/** In rupees with Indian grouping. */
+export const rupees = (paise: number) =>
+  `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 === 0 ? 0 : 2 })}`;
+
+/** Null: nobody has decided a price, and the page says so. */
 export function PriceLine({
   paise,
   words,
@@ -153,14 +157,11 @@ export function PriceLine({
   paise: number | null;
   words: { readonly price: string; readonly noPrice: string };
 }) {
-  const whole = paise !== null && paise % 100 === 0;
   return (
     <p>
       <span className="text-muted-foreground">{words.price}: </span>
       <span className={paise === null ? "" : "type-sub font-semibold tabular-nums"}>
-        {paise === null
-          ? words.noPrice
-          : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2 })}`}
+        {paise === null ? words.noPrice : rupees(paise)}
       </span>
     </p>
   );
@@ -172,16 +173,19 @@ export function ProductCard({
   facts,
   price,
   action,
+  level: Title = "h3",
 }: {
   title: string;
   text: string;
   facts: readonly string[];
   price: ReactNode;
   action: ReactNode;
+  /** Below which heading it stands. */
+  level?: "h2" | "h3" | "h4";
 }) {
   return (
     <article className="flex min-w-0 flex-col items-start gap-3 border border-t-4 border-border border-t-primary bg-background p-5">
-      <h3 className="type-sub wrap-anywhere">{title}</h3>
+      <Title className="type-sub wrap-anywhere">{title}</Title>
       <p className="wrap-anywhere">{text}</p>
       <ul className="text-muted-foreground">
         {facts.map((fact) => (

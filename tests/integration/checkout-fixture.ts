@@ -8,6 +8,7 @@ import {
 } from "@arthaveda/checkout";
 import type { MemoryRowStore, Row, RowOperation, RowStore } from "@arthaveda/database";
 import { NOW, fixture } from "./config-fixture.ts";
+import { publishNotices } from "./notices-fixture.ts";
 import { filesOf } from "./pdf-fixture.ts";
 
 export const ORIGIN = "http://127.0.0.1:3187";
@@ -47,9 +48,13 @@ export async function checkoutFixture(
   options: {
     store?: Parameters<typeof fixture>[0];
     wrap?: (store: MemoryRowStore) => RowStore;
+    /** False: a website from before the pages, where nobody can order. */
+    notices?: boolean;
   } = {},
 ) {
   const base = await fixture({ forSale: true, ...options.store });
+  if (options.notices !== false && options.store?.publishSeed !== false)
+    await publishNotices(base.store);
   const clock = createFixedClock(NOW);
   const logs: string[] = [];
   const keys = {
@@ -90,6 +95,7 @@ export interface CallOptions {
 export const details = (over: Partial<SubmitBody> = {}): Omit<SubmitBody, "ref"> => ({
   language: "en",
   noticeVersion: "order-notice.v1",
+  priceMinor: null,
   buyer: { name: "Madeup Buyer", phone: KNOWN_NUMBER },
   subject: {
     relation: "self",

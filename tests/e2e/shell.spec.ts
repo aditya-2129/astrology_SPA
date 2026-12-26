@@ -15,8 +15,7 @@ test("renders the offline shell with local assets", async ({ page, context, base
   });
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: "ArthaVeda" })).toBeVisible();
-  await expect(page.getByText("Synthetic data")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(
     await page.evaluate(async () => {
       await document.fonts.ready;

@@ -23,6 +23,7 @@ import {
 import type { Row, RowData, RowStore, TableId } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import type { OrderRecord } from "./orders.ts";
+import { listAll } from "./configuration-rows.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const TABLES = {
@@ -135,18 +136,39 @@ export interface DefinitionIds {
   readonly pdfTemplateId?: string;
 }
 
-/** For a new order: complete, unchanged and published, or there is nothing to sell. */
-export async function definitionsForSale(
-  store: RowStore,
-  version: DefinitionIds,
-): Promise<LoadedDefinitions> {
+async function definitionsOf(store: RowStore, version: DefinitionIds) {
   const ids = {
     form: version.formDefinitionId,
     plan: version.calculationPlanId,
     report: version.reportDefinitionId,
     pdf: version.pdfTemplateId,
   };
-  const all = await readAll(store, (kind) => ids[kind]);
+  return readAll(store, (kind) => ids[kind]);
+}
+
+/**
+ * For a page about a report: complete and unchanged, but it may still wait for a person. That
+ * lets a product be seen and tried. Nobody can order it, because an order asks the next function.
+ */
+export async function definitionsToShow(
+  store: RowStore,
+  version: DefinitionIds,
+): Promise<LoadedDefinitions> {
+  const all = await definitionsOf(store, version);
+  const isUsable = ({ status }: { status: string }) =>
+    status === "published" || status === "in_review";
+  if (DEFINITION_KINDS.some((kind) => !all[kind] || !isUsable(all[kind]))) {
+    throw new AppError("invalid", "A definition is missing or retired", "definition_missing");
+  }
+  return all;
+}
+
+/** For a new order: complete, unchanged and published, or there is nothing to sell. */
+export async function definitionsForSale(
+  store: RowStore,
+  version: DefinitionIds,
+): Promise<LoadedDefinitions> {
+  const all = await definitionsOf(store, version);
   if (DEFINITION_KINDS.some((kind) => all[kind]?.status !== "published")) {
     throw new AppError("invalid", "A definition is not published", "definition_missing");
   }
@@ -169,6 +191,22 @@ export async function newestReport(
   });
   const row = rows.find(({ status }) => (only ? status === only : status !== "retired"));
   return row ? readRow("report", row) : null;
+}
+
+/** For the choice of a new product version. The words themselves are not read here. */
+export async function listDefinitions(store: RowStore) {
+  const all = await Promise.all(
+    DEFINITION_KINDS.map(async (kind) =>
+      (await listAll(store, TABLES[kind])).map((row) => ({
+        kind,
+        id: row.$id,
+        key: String(row.defKey),
+        version: Number(row.version),
+        status: String(row.status),
+      })),
+    ),
+  );
+  return all.flat().sort((a, b) => a.key.localeCompare(b.key) || b.version - a.version);
 }
 
 /** The versions an order was placed with, also when they were retired since. */

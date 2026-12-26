@@ -1,10 +1,9 @@
 /** What the account pages show before the browser does anything. */
 import { pageLanguage } from "@arthaveda/core";
-import type { CustomerReport } from "@arthaveda/checkout";
+import { publishedNotice, type CustomerReport } from "@arthaveda/checkout";
 import type { AccountErrorCode, AccountView, SignInPageData } from "./contract.ts";
 import { resolveAccountRuntime } from "./environment.ts";
 import { AccountError, toAccountError } from "./errors.ts";
-import { ACCOUNT_NOTICES } from "./notice.ts";
 import { logCode, type AccountRuntime } from "./runtime.ts";
 import { sessionOf } from "./services/access.ts";
 import {
@@ -39,7 +38,12 @@ async function page<T>(
 export const signInPage = (headers: Headers, runtime?: AccountRuntime | null) =>
   page<SignInPageData>(headers, runtime, async (r) => ({
     view: viewOf(r, await currentSignin(r, headers), pageLanguage(headers)),
-    notice: ACCOUNT_NOTICES[pageLanguage(headers)],
+    notice: await publishedNotice(
+      r.checkout.store,
+      "account-notice",
+      pageLanguage(headers),
+      // Someone with an account can still sign in.
+    ).catch(() => null),
     signedIn: (await sessionOf(r, headers)) !== null,
   }));
 

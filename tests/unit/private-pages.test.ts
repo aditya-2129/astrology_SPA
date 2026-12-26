@@ -5,9 +5,14 @@ import { describe, expect, it } from "vitest";
 
 const APP = resolve(import.meta.dirname, "../../apps/web/src/app");
 /** All others are about a person, an order or the admin site. The webhook answers only with codes. */
-const PUBLIC = ["/", "/api/health", "/api/webhooks/whatsapp"];
-/** Answers every unknown address, and only with "This page does not exist". */
-const MISSING = "/abc";
+const PUBLIC = [
+  // Every public page of the website. It shows published pages and nothing about a person.
+  "/abc",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/api/health",
+  "/api/webhooks/whatsapp",
+];
 interface Config {
   headers(): Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
 }
@@ -38,8 +43,6 @@ describe("private pages", () => {
       expect.arrayContaining(["X-Frame-Options", "Content-Security-Policy", "Referrer-Policy"]),
     );
     expect(addresses).toContain("/account/orders/abc/report");
-    expect(addresses.filter((a) => !isCovered(a) && a !== MISSING && !PUBLIC.includes(a))).toEqual(
-      [],
-    );
+    expect(addresses.filter((a) => !isCovered(a) && !PUBLIC.includes(a))).toEqual([]);
   });
 });

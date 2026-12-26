@@ -5,7 +5,7 @@
  * word on every value: these only help the person.
  */
 import { useState } from "react";
-import { CONDITION_NAMES } from "@/lib/admin-text";
+import { COLOUR_NAMES, CONDITION_NAMES, CONTACT_NAMES, START_NAMES } from "@/lib/admin-text";
 import type { Language } from "./load";
 import { Button, Check, Field, FieldError, StatusLabel, inputClass } from "./ui";
 
@@ -23,7 +23,10 @@ export type Form =
   | { default: string; supported: string[] }
   | { default: string; offered: string[] }
   | { primary: string; emailOptional: boolean; retentionDays: string; maxAttempts: string }
-  | { maxAttempts: string; baseBackoffSeconds: string; maxBackoffSeconds: string };
+  | { maxAttempts: string; baseBackoffSeconds: string; maxBackoffSeconds: string }
+  | Texts;
+/** Several texts, each under the name it is saved with. */
+type Texts = { texts: Record<string, string> };
 
 type Obj = Record<string, unknown>;
 export type Errors = Record<string, string>;
@@ -31,6 +34,9 @@ export type Errors = Record<string, string>;
 export function toForm(key: string, value: unknown): Form {
   const v = value as Obj;
   switch (key) {
+    case "site.banner":
+    case "site.contact":
+      return { texts: { ...(value as Record<string, string>) } };
     case "commerce.maxPriceMinor":
       return String(Number(value) / 100);
     case "limits.familyProfiles":
@@ -66,8 +72,15 @@ export function toForm(key: string, value: unknown): Form {
 }
 
 const PRIVATE = /[^\s@]+@[^\s@]+\.[^\s@]+|https?:|www\.|\d[\d\s-]{8,}\d|sk[-_][A-Za-z0-9]{8,}/i;
+const EMAIL = /^[a-z0-9][a-z0-9._+-]*@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+const PHONE = /^\+?\d[\d ]{6,18}\d$/;
 const SHORT_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 const FIELD_PATH = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*){0,4}$/;
+
+const trimmed = (form: Form) =>
+  Object.fromEntries(
+    Object.entries((form as Texts).texts).map(([field, text]) => [field, text.trim()]),
+  );
 
 /** The value to send, or what is wrong with each field. */
 export function readForm(key: string, form: Form): { value: unknown; errors: Errors } {
@@ -90,6 +103,28 @@ export function readForm(key: string, form: Form): { value: unknown; errors: Err
     case "site.notice":
       plain("f-value", form as string, 500);
       break;
+    case "site.banner": {
+      const { en = "", hi = "" } = trimmed(form);
+      plain("f-en", en, 300);
+      plain("f-hi", hi, 300);
+      if (Boolean(en) !== Boolean(hi)) errors[en ? "f-hi" : "f-en"] = "Write it in both languages.";
+      value = { en, hi };
+      break;
+    }
+    case "site.contact": {
+      const texts = trimmed(form);
+      for (const [field, text] of Object.entries(texts)) {
+        const most = field === "address" ? 300 : 120;
+        if (text.length > most) errors[`f-${field}`] = `Use ${most} characters or fewer.`;
+        else if (/[<>`\n]/.test(text)) errors[`f-${field}`] = "Use plain text on one line.";
+        else if (text && /email/i.test(field) && !EMAIL.test(text))
+          errors[`f-${field}`] = "Enter an email address, or leave it empty.";
+        else if (text && /phone/i.test(field) && !PHONE.test(text))
+          errors[`f-${field}`] = "Use only digits and spaces, with + at the start if you like.";
+      }
+      value = texts;
+      break;
+    }
     case "commerce.maxPriceMinor": {
       const raw = (form as string).replace(/,/g, "");
       const amount = Number(raw);
@@ -287,6 +322,69 @@ export function SettingControls({
             onBlur={onBlur}
           />
         );
+      case "site.banner":
+      case "site.contact": {
+        const { texts } = form as Texts;
+        const isBanner = settingKey === "site.banner";
+        const names: Record<string, string> = isBanner
+          ? { en: "English", hi: "Hindi" }
+          : CONTACT_NAMES;
+        return (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {isBanner
+                ? "Every visitor sees it at the top of every page. Leave both empty for no note."
+                : "Everybody can read these on the website. Enter only what is true. A page shows a gap as missing."}
+            </p>
+            {Object.entries(names).map(([field, label]) => (
+              <Field
+                key={field}
+                id={`f-${field}`}
+                label={label}
+                lang={field === "hi" ? "hi" : undefined}
+                multiline={isBanner || field === "address"}
+                value={texts[field] ?? ""}
+                error={errors[`f-${field}`]}
+                onChange={(e) => onChange({ texts: { ...texts, [field]: e.target.value } })}
+                onBlur={onBlur}
+              />
+            ))}
+          </>
+        );
+      }
+      case "look.colour":
+      case "look.start": {
+        const isColour = settingKey === "look.colour";
+        return (
+          <fieldset>
+            <legend className="sr-only">
+              {isColour ? "Main colour" : "Top of the start page"}
+            </legend>
+            {Object.entries(isColour ? COLOUR_NAMES : START_NAMES).map(([value, label], at) => (
+              <Check
+                key={value}
+                id={at === 0 ? "f-value" : undefined}
+                type="radio"
+                name="look"
+                label={
+                  <span className="inline-flex items-center gap-3">
+                    {isColour ? (
+                      <span
+                        aria-hidden
+                        data-main={value}
+                        className="size-6 rounded border border-input bg-primary"
+                      />
+                    ) : null}
+                    {label}
+                  </span>
+                }
+                checked={form === value}
+                onChange={() => onChange(value)}
+              />
+            ))}
+          </fieldset>
+        );
+      }
       case "commerce.maxPriceMinor":
       case "limits.familyProfiles":
         return (

@@ -15,6 +15,10 @@ export const createSimulatedCheckout = (
   return { ...simulatedCheckoutOn(store, settings, logger), files };
 };
 
+/** The public pages see what is published in the simulated admin area. */
+export const simulatedSiteStore = (seed: string, stateFile: string): RowStore =>
+  loadSimulatedState(seed, stateFile).store;
+
 /** Also for the script that puts made-up orders into the state file. */
 export function simulatedCheckoutOn(
   store: RowStore,

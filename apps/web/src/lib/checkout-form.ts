@@ -121,12 +121,19 @@ export const birthBody = (form: OrderForm): BirthBody => ({
 
 export function toBody(
   form: OrderForm,
-  input: { ref: string; noticeVersion: string; agreed: boolean; emailOffered: boolean },
+  input: {
+    ref: string;
+    noticeVersion: string;
+    priceMinor: number | null;
+    agreed: boolean;
+    emailOffered: boolean;
+  },
 ): SubmitBody {
   return {
     ref: input.ref,
     language: form.language,
     noticeVersion: input.noticeVersion,
+    priceMinor: input.priceMinor,
     buyer: {
       name: form.buyerName,
       phone: form.phone,

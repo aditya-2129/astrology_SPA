@@ -2,8 +2,8 @@
 
 /** Press a house and read what it stands for. */
 import { useState } from "react";
-import { useSite } from "@/components/site/texts";
 import { fill } from "@/lib/fill";
+import type { Texts } from "@/text/en";
 import { CHART, HOUSES } from "./chart";
 
 /** Where the name of each house stands, in quarters of the square. */
@@ -22,16 +22,15 @@ const NAMES: readonly (readonly [number, number])[] = [
   [3, 0.42],
 ];
 
-export function HouseChart({ first = 2 }: { first?: number }) {
-  const { t } = useSite();
+export function HouseChart({ first = 2, texts }: { first?: number; texts: Texts["houses"] }) {
   const [open, setOpen] = useState(first);
-  const words = (house: number) => t.houses[`h${house}` as "h1"];
+  const words = (house: number) => texts[`h${house}` as "h1"];
   const [name, about] = words(open);
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
       <svg
         role="group"
-        aria-label={t.houses.label}
+        aria-label={texts.label}
         viewBox={`-3 -3 ${CHART + 6} ${CHART + 6}`}
         className="block h-auto w-full text-primary"
       >
@@ -45,7 +44,7 @@ export function HouseChart({ first = 2 }: { first?: number }) {
               role="button"
               tabIndex={0}
               aria-pressed={isOpen}
-              aria-label={fill(t.houses.house, { n: house, name: words(house)[0] })}
+              aria-label={fill(texts.house, { n: house, name: words(house)[0] })}
               className="group cursor-pointer outline-none"
               onClick={() => setOpen(house)}
               onKeyDown={(event) => {
@@ -74,8 +73,9 @@ export function HouseChart({ first = 2 }: { first?: number }) {
           );
         })}
       </svg>
+      <p className="type-small">{texts.press}</p>
       <div aria-live="polite" className="min-h-28">
-        <h3 className="type-sub">{fill(t.houses.house, { n: open, name })}</h3>
+        <p className="font-heading type-sub">{fill(texts.house, { n: open, name })}</p>
         <p>{about}</p>
       </div>
     </div>

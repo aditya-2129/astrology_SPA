@@ -127,6 +127,8 @@ function Editor({
   const summaryRef = useRef<HTMLDivElement>(null);
   const warningRef = useRef<HTMLDivElement>(null);
 
+  // Made to be shown, so there is nothing to choose.
+  const isAlwaysShown = /^(look\.|site\.(banner|contact)$)/.test(settingKey);
   const editable = setting.canDraft && settingKey !== "report.renderer";
   const inReview = edit.revision?.status === "in_review";
   const dirty = editable && !inReview && snapshot(edit.form, edit.isPublic) !== edit.base;
@@ -191,7 +193,10 @@ function Editor({
     const { value, errors: wrong } = readForm(settingKey, edit.form);
     setErrors(wrong);
     if (Object.keys(wrong).length) return setSummary((n) => n + 1);
-    const common = { value, isPublic: setting.publicAllowed && edit.isPublic };
+    const common = {
+      value,
+      isPublic: isAlwaysShown || (setting.publicAllowed && edit.isPublic),
+    };
     void action.run<{ revision: Revision }>({
       request:
         over?.status === "draft"
@@ -398,7 +403,7 @@ function Editor({
             languages={languages}
             disabled={action.locked}
           />
-          {setting.publicAllowed ? (
+          {setting.publicAllowed && !isAlwaysShown ? (
             <Check
               label="Visitors may see this value"
               hint="Without this, the value is used by the system only."

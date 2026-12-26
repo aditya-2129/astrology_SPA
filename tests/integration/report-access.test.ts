@@ -20,6 +20,7 @@ import {
 } from "./admin-fixture.ts";
 import { ORIGIN, Shopper, details } from "./checkout-fixture.ts";
 import { OWNER, SET, contentOf } from "./content-store-fixture.ts";
+import { publishNotices } from "./notices-fixture.ts";
 import { filesOf, quickPdf } from "./pdf-fixture.ts";
 
 /** Made up. The first goes out by itself, the second has too much near a border. */
@@ -183,6 +184,7 @@ describe("a customer", () => {
 
 async function setup(options: AdminFixtureOptions = {}) {
   const f = await adminFixture({ ...options, store: { forSale: true, ...options.store } });
+  await publishNotices(f.store);
   const runtime = createCheckoutRuntime({
     mode: "simulated",
     store: f.store,

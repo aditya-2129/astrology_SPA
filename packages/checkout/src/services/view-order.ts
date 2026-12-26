@@ -5,7 +5,7 @@ import { clearCookieHeader } from "../cookies.ts";
 import { checkoutStore, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
 import { orderFor, requireCookie, tokenUse } from "./access.ts";
 import { hasReport } from "./read-report.ts";
-import { languageName, languageRow, productName } from "./offer.ts";
+import { languageName, languageRow, productNames } from "./offer.ts";
 
 const STAGES: Record<OrderStatus, OrderStage> = {
   submitted: "received",
@@ -36,7 +36,7 @@ export async function viewOrder(
   ]);
   return {
     orderNumber: order.orderNumber,
-    product: productName(product, pageLanguage(headers)),
+    product: await productNames(runtime, pageLanguage(headers))(product),
     language: languageName(language, order.languageCode),
     placedAt: order.placedAt,
     status: stageOf(order.status),

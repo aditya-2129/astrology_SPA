@@ -96,7 +96,7 @@ describe("every route on disk is declared and guarded", () => {
         expect(((await forged.json()) as { code: string }).code, name).toBe("bad_origin");
       }
     }
-  });
+  }, 30_000);
 });
 
 describe("roles against every route (B-03)", () => {

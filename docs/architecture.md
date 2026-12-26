@@ -108,6 +108,20 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
 - No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).
 
+## Phase 14 Public pages from published settings (made-up data only, not deployed)
+
+- **One page file for everything public:** `app/(public)/[[...path]]`. The address says the language: English at `/`, Hindi at `/hi`. Which pages exist is decided by the active release, not by code. Unknown addresses cause no reading of the database.
+- **A release names pages by key, language, version and checksum** (second format, `schema: 2`). The words stand once in `page_content` and never change after they are handed in. The first format is still read, for old orders and for going back.
+- **The next release is built from the active one plus the chosen changes.** Before, products were taken from their own rows, which could undo a return to an older release.
+- **Visitors read from a copy in memory** (`site-reader.ts`): the head at most once a minute, pauses and switches every five minutes, the last good copy for a day. An identity of its own, `site_reader`, can read neither customers nor orders, and writes nothing.
+- **What someone agrees to or pays is read live:** the notice and the price come from the database when the order form opens. The order carries the notice version and the price of the screen, and is refused if either has changed.
+- **Checks before publishing** (`core/src/site/checks.ts`) have three levels: `stop`, `later` (stops real customers, not a test) and `note`. Every release is marked as a test. No code can mark one for real customers yet.
+- **The owner alone** publishes policies, notices, contact details, prices and names of categories, and approves the words of every page. Administrators publish what is approved.
+- **Preview** (`app/(preview)`) goes through the same code as the public page, needs an admin session, and is never stored or listed.
+- **Search engines** need two locks to open: a release for real customers, and `ARTHAVEDA_SITE_SEARCH=open` on the server.
+- **Samples** are files made from the made-up birth by `scripts/make-samples.ts`. A test makes them again and compares.
+- Migration `0014` adds `product_categories` and `page_content`. It is **not applied on Appwrite**. See the [plan](phase-14/implementation-plan.md), [verification](phase-14/verification.md) and [security review](phase-14/security-review.md).
+
 ## Phase 13 Look and language of the website (made-up data only, not deployed)
 
 - **Two frames.** `app/(site)/layout.tsx` is for customers and sets the language of the page. `app/admin/layout.tsx` is for the admin area, which stays English and keeps its look.

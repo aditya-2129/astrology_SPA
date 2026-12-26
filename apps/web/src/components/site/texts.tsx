@@ -13,6 +13,12 @@ interface Site {
   readonly t: Texts;
   /** Whether customers can sign in here at all. */
   readonly hasAccounts: boolean;
+  /** The start page in the language of this page. */
+  readonly home: "/" | "/hi";
+  /** Published pages that someone may want to read here, such as the contact. */
+  readonly links: readonly { readonly href: string; readonly text: string }[];
+  /** The published settings are a test and not for customers. */
+  readonly isTest: boolean;
 }
 const SiteContext = createContext<Site | null>(null);
 
@@ -20,14 +26,23 @@ export function SiteProvider({
   language,
   texts,
   hasAccounts,
+  links = [],
+  isTest = false,
   children,
 }: {
   language: "en" | "hi";
   texts: Texts;
   hasAccounts: boolean;
+  links?: Site["links"];
+  isTest?: boolean;
   children: ReactNode;
 }) {
-  return <SiteContext value={{ language, t: texts, hasAccounts }}>{children}</SiteContext>;
+  const home = language === "hi" ? ("/hi" as const) : ("/" as const);
+  return (
+    <SiteContext value={{ language, t: texts, hasAccounts, home, links, isTest }}>
+      {children}
+    </SiteContext>
+  );
 }
 
 export function useSite(): Site {

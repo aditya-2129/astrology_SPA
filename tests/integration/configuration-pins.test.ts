@@ -247,7 +247,8 @@ describe("metadata is enforced wherever a release is used", () => {
     ],
     ["version reference", "products", SYNTHETIC_PRODUCT_ID, { publishedVersionId: "missing" }],
   ])("will not publish a catalogue with a bad %s", async (_name, table, rowId, data) => {
-    const { store, repo } = await fixture({ forSale: true });
+    // Only a first release takes the catalogue from the rows.
+    const { store, repo } = await fixture({ forSale: true, publishSeed: false });
     await store.commit([{ kind: "update", table, rowId, data: data as never }]);
     const writes = store.writeCount;
     const change = { include: [] };
@@ -341,7 +342,7 @@ describe("release and activation records", () => {
     ["product_versions", SYNTHETIC_PRODUCT_VERSION_ID, { priceMinor: "0" }],
     ["product_versions", SYNTHETIC_PRODUCT_VERSION_ID, { currency: ["INR"] }],
   ])("does not silently drop a wrongly typed column in %s", async (table, rowId, data) => {
-    const { repo, store } = await fixture({ forSale: true });
+    const { repo, store } = await fixture({ forSale: true, publishSeed: false });
     // The memory store enforces column types, so the damage is applied on the way out.
     const damaged: RowStore = {
       get: (t, id) => store.get(t, id),

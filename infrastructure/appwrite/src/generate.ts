@@ -138,6 +138,12 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
       requires: ["0012-reports"],
       tables: [getTableDefinition("pdf_templates")],
     },
+    {
+      id: "0014-pages",
+      order: earlier.length + 9,
+      requires: ["0002-catalogue", "0006-configuration"],
+      tables: [getTableDefinition("product_categories"), getTableDefinition("page_content")],
+    },
   ];
 }
 

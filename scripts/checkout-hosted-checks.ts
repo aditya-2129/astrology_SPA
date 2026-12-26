@@ -239,6 +239,7 @@ export function madeUpPerson(tag: string): Person {
     body: {
       language: "en",
       noticeVersion: "order-notice.v1",
+      priceMinor: null,
       buyer: { name, phone },
       subject: {
         relation: "self",

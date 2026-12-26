@@ -1,20 +1,9 @@
 /** Codes, QR codes, browser names and settings of customer accounts. */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import {
-  ACCOUNT_NOTICES,
-  qrGrid,
-  readAccountSettings,
-  resolveAccountRuntime,
-} from "@arthaveda/accounts";
+import { qrGrid, readAccountSettings, resolveAccountRuntime } from "@arthaveda/accounts";
 import { messageText } from "../../packages/accounts/src/services/challenge.ts";
-import {
-  browserLabel,
-  cleanRecoveryCode,
-  codeFrom,
-  digestCanonical,
-  findSigninCode,
-} from "@arthaveda/core";
+import { browserLabel, cleanRecoveryCode, codeFrom, findSigninCode } from "@arthaveda/core";
 
 describe("codes", () => {
   it("uses 32 letters without look-alikes, five random bits each", () => {
@@ -103,17 +92,6 @@ describe("QR code", () => {
   it("refuses a text that is too long", () => {
     expect(() => qrGrid("x".repeat(900))).toThrow(RangeError);
   });
-});
-
-it("never changes a released notice", () => {
-  expect(ACCOUNT_NOTICES.en.version).toBe("account-notice.v1");
-  expect(digestCanonical(ACCOUNT_NOTICES.en)).toMatchInlineSnapshot(
-    `"ca2cd41b0f16c94ffea0091a39ecfefa112cdb4184104fc4fe145e32bd9e58ec"`,
-  );
-  expect(ACCOUNT_NOTICES.hi.version).toBe("account-notice.hi.v1");
-  expect(digestCanonical(ACCOUNT_NOTICES.hi)).toMatchInlineSnapshot(
-    `"98fd3c0351b4f393b440b8a49cc9e532df8503aa2559d092a88537fb930ca24b"`,
-  );
 });
 
 describe("settings", () => {

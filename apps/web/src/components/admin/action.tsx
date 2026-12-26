@@ -236,6 +236,7 @@ export function ActionDialog<T>({
           >
             {action.problem?.code === "unknown_outcome" ? "Check result" : confirm}
           </Button>
+          {ready ? null : <span className="self-center text-sm">Tick the box first</span>}
           <Button onClick={() => !busy && onClose()}>Cancel</Button>
         </>
       }

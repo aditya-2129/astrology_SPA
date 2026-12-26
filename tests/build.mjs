@@ -25,6 +25,9 @@ const serverOnly = [
   "x-goog-api-key",
   "@example.test",
   "node-appwrite",
+  // The complete sample and the published pages are sent as pages, never as a program.
+  "arthaveda-site-readers",
+  "Asha Sample",
 ];
 // Without this path Node runs nothing, reports success, and an old build would be checked.
 if (!process.env.npm_execpath) throw new Error("Start this through npm, so that it really builds.");

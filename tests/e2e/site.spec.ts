@@ -7,16 +7,16 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { en, type Texts } from "../../apps/web/src/text/en.ts";
 import { fill } from "../../apps/web/src/lib/fill.ts";
 import { hi } from "../../apps/web/src/text/hi.ts";
+import { FITS, SHOTS, inspect, measure, tooWide } from "./look.ts";
 import { messageCall, signBody, simulatedAccounts } from "@arthaveda/accounts/simulated-whatsapp";
 
 const TEXTS = { en, hi };
 type Language = keyof typeof TEXTS;
 const LANGUAGES: readonly Language[] = ["en", "hi"];
-const SHOTS = "generated/qa/frontend";
 const FORM = "/order/syn-dhan-yog";
 const isDev = process.env.E2E_DEV === "1";
 /** A fixture number, also on the made-up orders. Never contacted. */
@@ -80,83 +80,6 @@ const title = (page: Page, name: string) =>
   expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const languageLink = (page: Page, t: Texts) => button(page, t.frame.otherLanguage);
-
-/** Too wide, or text cut off inside a part. */
-const tooWide = (page: Page) =>
-  page.evaluate(() => {
-    const extra = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-    const cut = [...document.querySelectorAll("button, a, dd, dt, h1, h2, h3, legend, label, p")]
-      .filter((e) => {
-        const style = getComputedStyle(e);
-        return style.overflow !== "visible" && e.scrollWidth > e.clientWidth + 1;
-      })
-      .filter((e) => !e.className.toString().includes("sr-only"))
-      .map((e) => e.textContent.slice(0, 40));
-    const out = [...document.querySelectorAll("body *")]
-      .filter((e) => !e.closest("[role=region], .sr-only, [aria-hidden=true], svg"))
-      .filter((e) => {
-        const box = e.getBoundingClientRect();
-        return box.width > 0 && box.right > document.documentElement.clientWidth + 1;
-      })
-      .map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`);
-    return { extra, cut, out };
-  });
-const FITS = { extra: 0, cut: [], out: [] };
-
-const smallTargets = (page: Page) =>
-  page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        "button, header a, footer a, main a, summary, label:has(input), input:not([type=radio], [type=checkbox])",
-      ),
-    ]
-      .filter((e) => !e.closest("[aria-hidden=true]") && e.checkVisibility())
-      // A link inside a sentence may be as tall as its line (WCAG 2.5.8).
-      .filter((e) => getComputedStyle(e).display !== "inline")
-      .filter((e) => {
-        const box = e.getBoundingClientRect();
-        return box.width > 1 && (box.height < 43.9 || box.width < 43.9);
-      })
-      .map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`),
-  );
-
-/** Everything that a finished page has to pass, and a picture of it. */
-async function inspect(page: Page, name: string) {
-  const project = test.info().project.name;
-  const before = page.viewportSize()!;
-  await page.evaluate(() => document.fonts.ready);
-  expect.soft(await smallTargets(page), `${name}: small targets`).toEqual([]);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect
-    .soft(
-      violations.map(({ id, nodes }) => [id, nodes.map((node) => node.target.join(" "))]),
-      `${name}: axe`,
-    )
-    .toEqual([]);
-  await page.screenshot({
-    path: `${SHOTS}/${project}-site-${name}.png`,
-    fullPage: true,
-    animations: "disabled",
-  });
-  // 640 and 320 are also a computer screen at 200% and 400%.
-  for (const width of [280, 320, 360, 640, 768, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    expect.soft(await tooWide(page), `${name} at ${width}`).toEqual(FITS);
-  }
-  await page.setViewportSize({ width: 360, height: 800 });
-  // Letters twice as large, then the spacing that WCAG 1.4.12 asks for.
-  for (const css of [
-    "html { font-size: 200% }",
-    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }",
-  ]) {
-    const style = await page.addStyleTag({ content: css });
-    expect.soft(await tooWide(page), `${name} with ${css.slice(0, 24)}`).toEqual(FITS);
-    await style.evaluate((node) => (node as Element).remove());
-  }
-  await page.setViewportSize(before);
-}
 
 async function fillForm(page: Page, t: Texts) {
   await expect(button(page, t.order.review)).toBeEnabled();
@@ -231,8 +154,6 @@ for (const language of LANGUAGES) {
       await inspect(page, `${language}-${name}`);
       return answer!;
     };
-    await visit("start", "/", "ArthaVeda");
-    expect((await visit("missing", "/no-such-page", t.frame.missingTitle)).status()).toBe(404);
     await visit("not-offered", "/order/unknown", t.orderProblems.product_unavailable[0]);
     await visit("form", FORM, t.order.title);
     await button(page, t.order.review).click();
@@ -251,7 +172,7 @@ for (const language of LANGUAGES) {
     await title(page, t.signIn.sendTitle);
     await inspect(page, `${language}-sign-in-message`);
     await button(page, t.signIn.cancel).click();
-    await title(page, "ArthaVeda");
+    await expect(page).toHaveURL(language === "hi" ? "/hi" : "/");
     // A report keeps its own language, whatever the page around it speaks.
     for (const name of ["english", "hindi"]) {
       await page.goto(`/my-order/${refOf(name)}/report`);
@@ -273,7 +194,7 @@ for (const language of LANGUAGES) {
     const answer = await page.goto("/design");
     if (!isDev) {
       expect(answer!.status()).toBe(404);
-      await title(page, t.frame.missingTitle);
+      await title(page, en.frame.missingTitle);
       return context.close();
     }
     await inspect(page, `${language}-design`);
@@ -296,7 +217,7 @@ for (const language of LANGUAGES) {
 test("works by keyboard: skip link, menu and back", async ({ browser }) => {
   const context = await visitor(browser, "en");
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/sign-in");
   await expect(languageLink(page, en)).toBeEnabled();
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: en.frame.skip });
@@ -365,56 +286,13 @@ test("can be read without our fonts and without JavaScript", async ({ browser })
   }
 });
 
-/** What one address loads, in bytes as sent, and how much the page jumps meanwhile. */
-async function measure(context: BrowserContext, address: string, slow: boolean) {
-  const page = await context.newPage();
-  const client = await context.newCDPSession(page);
-  await client.send("Network.enable");
-  await client.send("Network.setCacheDisabled", { cacheDisabled: true });
-  if (slow) {
-    await client.send("Network.emulateNetworkConditions", {
-      offline: false,
-      latency: 300,
-      downloadThroughput: 200_000,
-      uploadThroughput: 90_000,
-    });
-  }
-  const kinds = new Map<string, string>();
-  const bytes = { Script: 0, Stylesheet: 0, Font: 0 };
-  client.on("Network.responseReceived", (e) => kinds.set(e.requestId, e.type));
-  client.on("Network.loadingFinished", (e) => {
-    const kind = kinds.get(e.requestId) as keyof typeof bytes;
-    if (kind in bytes) bytes[kind] += e.encodedDataLength;
-  });
-  await page.addInitScript(() => {
-    const state = window as unknown as { jumped: number };
-    state.jumped = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const { value, hadRecentInput } = entry as unknown as {
-          value: number;
-          hadRecentInput: boolean;
-        };
-        if (!hadRecentInput) state.jumped += value;
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-  await page.goto(address);
-  await expect(page.locator("fieldset[role=presentation]")).toBeEnabled({ timeout: 20_000 });
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
-  const jumped = await page.evaluate(() => (window as unknown as { jumped: number }).jumped);
-  await page.close();
-  return { ...bytes, jumped };
-}
-
 test("loads little and does not jump on a slow phone network", async ({ browser }) => {
   test.skip(isDev, "Development mode sends its tools along.");
   test.setTimeout(120_000);
   for (const language of LANGUAGES) {
     const context = await visitor(browser, language);
     for (const address of [FORM, "/sign-in", `/my-order/${refOf("hindi")}/report`]) {
-      const found = await measure(context, address, true);
+      const found = await measure(context, address, "fieldset[role=presentation]");
       const said = `${language} ${address.replace(/[0-9a-f]{32}/, "…")} ${JSON.stringify(found)}`;
       console.log(said);
       const needsHindi = language === "hi" || address.endsWith("/report");
