@@ -1,6 +1,6 @@
 # Phase 11 | Verification
 
-**Status, 26 December 2026: built and checked with made-up births and simulated answers.** An order now ends with one complete, saved report in English or Hindi. AI wrote and checked the new texts. **No astrologer, translator or other person has read them. They wait for the owner's approval, and nothing is published.** Real AstrologyAPI calls stay locked, AI writing for orders stays fixed to off, and there is no PDF yet. [Plan](implementation-plan.md) · [Security review](security-review.md)
+**Status, 26 December 2026: built and checked with made-up births and simulated answers.** An order now ends with one complete, saved report in English or Hindi. AI wrote and checked the new texts. **No astrologer, translator or other person has read them. They are approved on the word of AI, and nothing is published.** Real AstrologyAPI calls stay locked, AI writing for orders stays fixed to off, and there is no PDF yet. [Plan](implementation-plan.md) · [Security review](security-review.md)
 
 ## Roadmap items
 
@@ -13,7 +13,7 @@
 | Evidence for each | The definition names the answers a chapter needs. If the order's call plan does not buy them, the order waits before anything is paid. The five years name months at most, and the chapter says what it cannot know     |
 | Samples           | 12 made-up births and 7 chosen cases, with exact and rough times, in both languages. Without a birth time there is no order, only an explanation                                                                        |
 | Saved report      | One encrypted field, saved together with order and job, with texts, sources, evidence, versions, costs and checks. A person decides where our checks are unsure. A blocked report can be neither approved nor delivered |
-| Exit check        | A new version keeps the order's birth details and saved answers, and makes no call: counted. **The approval of one sample in each language is the owner's, and still open**                                             |
+| Exit check        | A new version keeps the order's birth details and saved answers, and makes no call: counted. The owner approved one sample in each language, [on the word of AI](#who-approved-the-texts)                               |
 
 ## How reports differ
 
@@ -76,6 +76,16 @@ Steps A1 to A8 of the plan ran on `arthaveda-dev` on 26 December 2026, with `scr
 **It took four runs.** In each of the first three, one connection to Appwrite broke at a bad moment, and one of the 8 checks failed: a different one each time. Every order stayed safe, but one cause was ours: when the answer was lost while the spending counter of a day was created, the order waited a minute instead of looking again. That is fixed. The other was the test tool, which now tries again as a person would. All test rows of these runs are removed. Together about 9,000 reads and 11,000 writes, more than planned, and about 5% of the free month.
 
 One report takes about 160 reads, 100 writes and 35 seconds there with simulated answers. To undo A7 and A8: withdraw the texts and retire the definitions, or delete exactly these rows while nothing uses them.
+
+## Who approved the texts
+
+**The owner said yes on the word of AI.** On 26 December 2026 the owner got two complete samples, one in each language, and a page with all 38 new and 68 changed texts, and chose "Approve all": texts and samples, on the word of AI, publish nothing. The admin page asks "You confirm that you have read them in both languages". The owner had not said so. So "approved" here means "passed the AI checks", not "read by a person".
+
+- **How:** the owner allowed opening the local admin page, and signed in with password and authenticator code. The assistant then clicked the approvals on `/admin/content`: 106 texts, 187 language versions.
+- **Checked before:** the waiting texts were exactly the ones on the page the owner got. **Checked afterwards, read only:** the newest version of all 643 entries is approved, with exactly the words of `content/dhan-yog`. 8 older versions stay as history. **Nothing is published.**
+- **Not approved:** the form, the call plan and the report definition are still "in review".
+- **For these minutes only:** email and password sign-in was on, and a stranger could not create an account. The key had four permissions and ends by itself after 60 minutes. The page is stopped and sign-in is off again.
+- **Seen again:** once the page said that it could not check the access, and showed nothing. Loading it again helped.
 
 ## What differs from the plan
 

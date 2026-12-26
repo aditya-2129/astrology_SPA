@@ -9,16 +9,17 @@
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
-## Now: Phase 11
+## Later: Phase 11
 
-| #   | What                                                                                                                                                                  | Why                                           |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1   | Read the two sample reports, one in English and one in Hindi, and say whether you approve them                                                                        | The last open check of this phase             |
-| 2   | Decide about the new and changed texts. They are on `arthaveda-dev` as "Checked by AI". You can read them on the local admin page, or say yes on the word of AI again | Without a yes they cannot be used in a report |
-| 3   | Later: the final price. Recommended were ₹199 to ₹399 with taxes, ₹299 first                                                                                          | It is not set anywhere                        |
-| 4   | Before the first sale: ask a lawyer or tax adviser whether you need a company, and about the privacy notice                                                           | Both decide what the website has to say       |
+You approved the texts and both samples on 26 December 2026, [on the word of AI](phase-11/verification.md#who-approved-the-texts). Nothing is published. You can withdraw any text on the local admin page, under Content. Before real customers:
 
-Nothing is published, also after your yes to the texts. Open risks: [security review](phase-11/security-review.md#open).
+| #   | What                                                                                 | Why                                     |
+| --- | ------------------------------------------------------------------------------------ | --------------------------------------- |
+| 1   | The final price. Recommended were ₹199 to ₹399 with taxes, ₹299 first                | It is not set anywhere                  |
+| 2   | Ask a lawyer or tax adviser whether you need a company, and about the privacy notice | Both decide what the website has to say |
+| 3   | Have a person you trust read the Hindi                                               | Only AI has read it                     |
+
+Open risks: [security review](phase-11/security-review.md#open).
 
 ## Later: Phase 05
 
