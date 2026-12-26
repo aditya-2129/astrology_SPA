@@ -1,6 +1,7 @@
 /** The hosted checks of Phase 11, run here against the in-memory store only. */
 import { describe, expect, it } from "vitest";
-import type { MemoryRowStore, RowStore } from "@arthaveda/database";
+import { MemoryFileStore, type MemoryRowStore, type RowStore } from "@arthaveda/database";
+import { runPdfChecks } from "../../scripts/pdf-hosted-checks.ts";
 import { runReportChecks } from "../../scripts/report-hosted-checks.ts";
 import {
   removeRows,
@@ -50,4 +51,25 @@ describe("hosted checks of saved reports", () => {
       if (name !== "audit_logs") expect(rows, name).toEqual(before[name as never] ?? {});
     }
   });
+
+  it("pass for the PDFs as well, and a stranger who gets in is noticed", async () => {
+    const files = new MemoryFileStore();
+    const noted: string[] = [];
+    const run = (answer: string) =>
+      runPdfChecks({
+        rows: astrologyFixture().store,
+        content: firstContent(),
+        outsider: closed,
+        files,
+        onRow: () => undefined,
+        onFile: (id) => void noted.push(id),
+        stranger: async () => answer,
+      });
+    const { results } = await run("refused");
+    expect(results.filter((r) => !r.ok)).toEqual([]);
+    expect(results.map((r) => r.id).join()).toBe("P1,P2,P3,P4,P5,P6,P7");
+    // Whatever is left is on the list of the clean-up.
+    expect([...files.files.keys()].filter((id) => !noted.includes(id))).toEqual([]);
+    expect((await run("open")).results.filter((r) => !r.ok).map((r) => r.id)).toEqual(["P1"]);
+  }, 60_000);
 });

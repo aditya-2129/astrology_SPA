@@ -110,7 +110,8 @@ export async function checkoutRuntimeFrom(
     const { createSimulatedCheckout } = await import("./simulated/runtime.ts");
     return createSimulatedCheckout(settings, logger);
   }
-  const { createAppwriteRowStoreFromConfig } = await import("@arthaveda/database/appwrite");
+  const { createAppwriteFileStoreFromConfig, createAppwriteRowStoreFromConfig } =
+    await import("@arthaveda/database/appwrite");
   const { endpoint, projectId, apiKey } = settings;
   return createCheckoutRuntime({
     mode: "appwrite",
@@ -120,6 +121,7 @@ export async function checkoutRuntimeFrom(
       apiKey,
       databaseId: DATABASE_ID,
     }),
+    files: createAppwriteFileStoreFromConfig({ endpoint, projectId, apiKey }),
     keys: { cipher: createFieldCipher(settings.dataKeys), lookupKey: settings.lookupKey },
     guestSecret: settings.guestSecret,
     origin: settings.origin,

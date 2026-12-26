@@ -57,7 +57,7 @@ describe("definitions in the store", () => {
     await expect(definitionsForSale(reader, ids)).rejects.toThrow(code("definition_missing"));
     await decide("pdf", "published");
     expect((await definitionsForSale(reader, ids)).pdf?.definition.renderer).toBe("typst-report-1");
-    const { pdfTemplateId: _none, ...without } = ids;
+    const without = { ...ids, pdfTemplateId: undefined };
     await expect(definitionsForSale(reader, without)).rejects.toThrow(code("definition_missing"));
   });
 

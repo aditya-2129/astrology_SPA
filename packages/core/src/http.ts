@@ -58,6 +58,38 @@ export async function readLimitedJson(request: Request, maxBytes: number): Promi
   }
 }
 
+/** What an endpoint gives back when its answer is a file and not JSON. */
+export class DownloadFile {
+  readonly name: string;
+  readonly bytes: Uint8Array;
+  constructor(name: string, bytes: Uint8Array) {
+    if (!/^[A-Za-z0-9-]{1,100}\.pdf$/.test(name)) throw new AppError("invalid", "Bad file name");
+    this.name = name;
+    this.bytes = bytes;
+  }
+}
+
+export function downloadResponse(file: DownloadFile, base: Readonly<Record<string, string>>) {
+  const headers = new Headers(base);
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Content-Length", String(file.bytes.length));
+  headers.set("Content-Disposition", `attachment; filename="${file.name}"`);
+  headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+  return new Response(new Uint8Array(file.bytes), { status: 200, headers });
+}
+
+/** A person pressed a link, as opposed to a script that asked. */
+export const isPageVisit = (headers: Headers) =>
+  headers.get("sec-fetch-mode") === "navigate" ||
+  (headers.get("accept") ?? "").includes("text/html");
+
+/** Then they see a page that says what happened, and never a bare code. */
+export function backToPage(path: string, code: string, base: Readonly<Record<string, string>>) {
+  const headers = new Headers(base);
+  headers.set("Location", `${path}?pdf=${code}`);
+  return new Response(null, { status: 303, headers });
+}
+
 /** An IPv6 address counts by its /64 network. */
 export function networkOf(address: string): string {
   const value = address.trim().toLowerCase().split("%")[0]!;

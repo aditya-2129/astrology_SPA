@@ -13,6 +13,7 @@ import type {
 } from "@arthaveda/admin/contract";
 import type { Problem } from "@/lib/admin-client";
 import { codeText, formatTime } from "@/lib/admin-text";
+import { fileSize } from "@/lib/report-text";
 import { ReportBody } from "@/components/report/report-body";
 import { cn } from "@/lib/utils";
 import { ActionDialog } from "./action";
@@ -190,13 +191,26 @@ function Entries({
   );
 }
 
-export function ReportScreen({ id, version }: { id: string; version: string | null }) {
+export function ReportScreen({
+  id,
+  version,
+  pdfFailed,
+}: {
+  id: string;
+  version: string | null;
+  pdfFailed: boolean;
+}) {
   const load = useLoad<ReportDetail>(`reports/${id}${version ? `?version=${version}` : ""}`);
   return (
     <>
       <Link href="/admin/reports" className={cn(linkClass, "self-start")}>
         All reports
       </Link>
+      {pdfFailed ? (
+        <Notice type="warning" role="alert" title="The PDF could not be opened">
+          Try again. If it stays like this and the report is delivered, make the PDF again.
+        </Notice>
+      ) : null}
       {load.data ? (
         <Detail id={id} version={version} data={load.data} reload={load.reload} />
       ) : (
@@ -209,7 +223,7 @@ export function ReportScreen({ id, version }: { id: string; version: string | nu
   );
 }
 
-type Asking = "approve" | "remake" | "keep";
+type Asking = "approve" | "remake" | "keep" | "pdf";
 
 /** After these the dialog closes and the page shows what is true now. */
 const READ_AGAIN = [
@@ -250,7 +264,11 @@ function Detail({
   const showNewest = () => (version ? router.push(`/admin/reports/${id}`) : void reload());
 
   const onProblem = (problem: Problem) => {
-    if (["invalid_request", "config_invalid"].includes(problem.code) && asking !== "remake") {
+    if (
+      ["invalid_request", "config_invalid"].includes(problem.code) &&
+      asking !== "remake" &&
+      asking !== "pdf"
+    ) {
       setRefused(true);
       return true;
     }
@@ -303,7 +321,8 @@ function Detail({
   });
 
   const hasActions =
-    can("reviews.decide") && (may.approve || may.reject || may.remakeAfter !== null);
+    can("reviews.decide") &&
+    (may.approve || may.reject || may.remakePdf || may.remakeAfter !== null);
   return (
     <>
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
@@ -325,6 +344,14 @@ function Detail({
                 onClick={() => ask("remake")}
               >
                 New version with today&apos;s texts
+              </Button>
+            ) : null}
+            {may.remakePdf ? (
+              <Button
+                className={cn("min-h-12", may.remakeAfter === null && "col-span-2")}
+                onClick={() => ask("pdf")}
+              >
+                Make the PDF again
               </Button>
             ) : null}
             {may.reject ? (
@@ -413,6 +440,21 @@ function Detail({
           {noteField}
         </ActionDialog>
       ) : null}
+      {asking === "pdf" ? (
+        <ActionDialog
+          title="Make the PDF again? The words stay the same. The order stays delivered. No new costs."
+          confirm="Make the PDF"
+          needsCode
+          request={{ method: "POST", path: `reports/${id}/pdf`, body: {} }}
+          onClose={() => setAsking(null)}
+          onProblem={onProblem}
+          onSuccess={() => {
+            setAsking(null);
+            toast("The PDF is being made");
+            void reload();
+          }}
+        />
+      ) : null}
       {asking === "remake" && may.remakeAfter !== null ? (
         <ActionDialog<{ version: number }>
           title="Make a new version with today's texts? It waits here until you approve it. No new costs."
@@ -492,6 +534,14 @@ function Facts({ id, data: { shown, versions, decisions } }: { id: string; data:
         ["Paid calls", String(shown.calls)],
         ["Release of texts", String(shown.textsRelease ?? "Not known")],
         ["Version of chapters", String(shown.chaptersVersion ?? "Not known")],
+        [
+          "PDF",
+          shown.isPdfBeingMade
+            ? "Being made"
+            : shown.pdf
+              ? `${shown.pdf.pages} pages, ${fileSize(shown.pdf.sizeBytes)}`
+              : "None",
+        ],
       ] as const)
     : [];
   return (
@@ -505,6 +555,15 @@ function Facts({ id, data: { shown, versions, decisions } }: { id: string; data:
             </div>
           ))}
         </dl>
+      ) : null}
+      {shown?.pdf ? (
+        // The server sends the file, or comes back to this page.
+        <a
+          href={`/api/admin/reports/${id}/pdf?version=${shown.revision}`}
+          className={cn(buttonClass("secondary"), "self-start")}
+        >
+          Open the PDF
+        </a>
       ) : null}
       {others.length ? (
         <div>

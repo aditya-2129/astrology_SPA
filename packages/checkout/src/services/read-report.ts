@@ -3,11 +3,25 @@
  * account. The report itself holds no name and no birth detail, so the head of the page gets them
  * from their own row.
  */
-import { personalEndDate, reportView } from "@arthaveda/core";
-import { readBirthForReport, reportForCustomer, type OrderRecord } from "@arthaveda/database";
+import {
+  DownloadFile,
+  PDF_DOWNLOAD_LIMIT,
+  isAppError,
+  personalEndDate,
+  reportView,
+} from "@arthaveda/core";
+import {
+  attemptCounter,
+  openPdf,
+  pdfRowForCustomer,
+  readBirthForReport,
+  reportForCustomer,
+  takeAttempts,
+  type OrderRecord,
+} from "@arthaveda/database";
 import type { CustomerReport } from "../contract.ts";
 import { CheckoutError } from "../errors.ts";
-import { tokensOf, type CheckoutRuntime } from "../runtime.ts";
+import { checkoutStore, limitTag, logCode, tokensOf, type CheckoutRuntime } from "../runtime.ts";
 import { orderFor, requireCookie, tokenUse } from "./access.ts";
 
 /** Whether an order has a report to read. Older made-up orders finished without one. */
@@ -28,11 +42,76 @@ export async function customerReport(
   const deps = { store: runtime.store, keys: runtime.keys, clock: runtime.clock };
   const report = await reportForCustomer(deps, order);
   if (!report) return null;
+  const pdf = runtime.files ? await pdfRowForCustomer(deps, order) : null;
   return {
     orderNumber: order.orderNumber,
     subject: await readBirthForReport(deps, order),
     report: reportView(report),
+    pdf: pdf && { pages: Number(pdf.pageCount), sizeBytes: Number(pdf.sizeBytes) },
   };
+}
+
+/** "ArthaVeda-Dhan-Yog-AV-2026-0001.pdf". Never the name or the birth of the person. */
+export function pdfFileName(slug: unknown, orderNumber: string): string {
+  const words = String(slug ?? "report")
+    .replace(/^syn-/, "")
+    .split("-")
+    .filter(Boolean)
+    .map((word) => word[0]!.toUpperCase() + word.slice(1));
+  return `ArthaVeda-${[...words, orderNumber].join("-").replace(/[^A-Za-z0-9-]/g, "")}.pdf`;
+}
+
+/**
+ * The PDF of an order that the caller has proven to be allowed to open. Everything is decided
+ * again here, and the file is checked before a byte of it leaves the server.
+ */
+export async function customerPdf(
+  runtime: CheckoutRuntime,
+  order: OrderRecord,
+  requestId: string,
+): Promise<DownloadFile> {
+  const { keys, files, clock } = runtime;
+  const row = await pdfRowForCustomer({ store: runtime.store, keys, clock }, order);
+  if (!row || !files) {
+    throw new CheckoutError(hasReport(order, clock.nowIso()) ? "no_pdf" : "no_report");
+  }
+  const store = checkoutStore(runtime);
+  const taken = await takeAttempts(
+    store,
+    [
+      attemptCounter({
+        prefix: "pdf",
+        metric: "pdf_downloads",
+        name: "orderHour",
+        subject: limitTag(runtime, `order:${order.$id}`),
+        limit: PDF_DOWNLOAD_LIMIT,
+        nowMs: clock.nowMs(),
+      }),
+    ],
+    () => clock.nowMs(),
+  );
+  if (!taken.ok) throw new CheckoutError("busy", { retryAfter: taken.retryAfter });
+  try {
+    const bytes = await openPdf({ files, keys }, row);
+    const product = await store.get("products", order.productId);
+    return new DownloadFile(pdfFileName(product?.slug, order.orderNumber), bytes);
+  } catch (error) {
+    if (!isAppError(error) || error.detailCode !== "pdf_lost") throw error;
+    // The owner can have it made again from the saved report.
+    logCode(runtime, "pdf_lost", requestId);
+    throw new CheckoutError("no_pdf");
+  }
+}
+
+export async function downloadReport(
+  runtime: CheckoutRuntime,
+  headers: Headers,
+  ref: string,
+  requestId: string,
+): Promise<DownloadFile> {
+  const cookie = requireCookie(runtime, headers, ref);
+  const token = await tokensOf(runtime).check(tokenUse(runtime, cookie));
+  return customerPdf(runtime, await orderFor(runtime, token), requestId);
 }
 
 export async function readReport(

@@ -4,6 +4,7 @@
  * See docs/phase-11/implementation-plan.md sections 8 and 12.
  */
 import {
+  DownloadFile,
   HOLD_REASONS,
   RETENTION_DAYS,
   daysAfter,
@@ -18,10 +19,13 @@ import {
   MAX_QUERY_LIMIT,
   closesOn,
   decideReport,
+  isPdfBeingMade,
   newVersionOf,
+  openPdf,
   openReport,
   readQuality,
   recheckReport,
+  remakePdf,
   remakeReport,
   reportRowId,
   isReportOver,
@@ -67,6 +71,7 @@ const STATES: Partial<Record<OrderStatus, ReportEntry["state"]>> = {
   queued: "preparing",
   processing: "preparing",
   review_hold: "waiting",
+  report_ready: "approved",
   delivery_pending: "approved",
   completed: "delivered",
 };
@@ -96,14 +101,15 @@ export async function listReports(request: AdminRequest): Promise<ReportList> {
       orderBy: { field: "placedAt", direction },
       limit,
     });
-  const [held, approved, delivered] = await Promise.all([
+  const [held, ready, approved, delivered] = await Promise.all([
     inStatus("review_hold", "asc", MAX_QUERY_LIMIT),
+    inStatus("report_ready", "desc", 25),
     inStatus("delivery_pending", "desc", 25),
     inStatus("completed", "desc", 25),
   ]);
   return {
     waiting: held.map(entryOf),
-    others: [...approved, ...delivered].map(entryOf).filter(({ hasReport }) => hasReport),
+    others: [...ready, ...approved, ...delivered].map(entryOf).filter(({ hasReport }) => hasReport),
     isCut: held.length === MAX_QUERY_LIMIT,
   };
 }
@@ -121,7 +127,7 @@ function versionOf(row: Row, order: OrderRecord): ReportVersion {
     if (!isPresent) return "replaced";
     if (row.status === "failed") return "kept_back";
     if (order.status === "completed") return "delivered";
-    return order.status === "delivery_pending" ? "approved" : "waiting";
+    return STATES[order.status] === "approved" ? "approved" : "waiting";
   })();
   return { revision: Number(row.revision), state, isPresent };
 }
@@ -138,6 +144,8 @@ async function contentsOf(runtime: AdminRuntime, order: OrderRecord, row: Row) {
     return { report: null, blocked: ["report_damaged"] };
   }
 }
+
+const hasPdf = (row: Row) => row.status !== "expired" && typeof row.pdfFileId === "string";
 
 export async function openSavedReport(
   request: AdminRequest,
@@ -192,6 +200,11 @@ export async function openSavedReport(
       calls: report?.costs.calls.reduce((sum, { calls }) => sum + calls, 0) ?? 0,
       textsRelease: report?.versions.content.release ?? null,
       chaptersVersion: report?.versions.report.version ?? null,
+      pdf: hasPdf(wanted)
+        ? { pages: Number(wanted.pageCount), sizeBytes: Number(wanted.sizeBytes) }
+        : null,
+      isPdfBeingMade:
+        version.isPresent && (await isPdfBeingMade(store, order.$id, version.revision)),
     };
   }
 
@@ -219,6 +232,8 @@ export async function openSavedReport(
       approve: isDecidable && shown?.state === "waiting" && shown.blocked.length === 0,
       reject: isDecidable && (shown?.state === "waiting" || shown?.state === "approved"),
       remakeAfter: mayDecide && newest?.isPossible ? newest.after : null,
+      remakePdf:
+        isDecidable && shown?.state === "delivered" && shown.pdf !== null && !shown.isPdfBeingMade,
     },
   };
 }
@@ -257,6 +272,54 @@ export async function decide(
     },
   );
   return { decision: status };
+}
+
+/** The same file the customer gets. Every opening is written down first. */
+export async function downloadPdf(
+  request: AdminRequest,
+  query: URLSearchParams,
+  actor: AdminActor,
+  id: string,
+): Promise<DownloadFile> {
+  const { runtime, requestId } = request;
+  const { order } = await orderOf(runtime, id);
+  const revision = query.get("version") ?? "";
+  if (!/^[1-9]\d?$/.test(revision) || [...query.keys()].length !== 1) {
+    throw new AdminError("invalid_request");
+  }
+  const keys = keysOf(runtime);
+  if (!runtime.files) throw new AdminError("reports_closed");
+  const row = await reviewStore(runtime).get("reports", reportRowId(order.$id, Number(revision)));
+  const isOpen = row && hasPdf(row) && !isReportOver(order, row, runtime.clock.nowIso());
+  if (!isOpen) throw new AdminError("not_found");
+  await auditOf(runtime).append({
+    actorType: "admin",
+    actorId: actor.userId,
+    actionCode: "report.pdf_opened",
+    resourceType: "order",
+    resourceId: order.$id,
+    outcome: "success",
+    detail: { revision: Number(revision) },
+    requestId,
+  });
+  const bytes = await openPdf({ files: runtime.files, keys }, row);
+  return new DownloadFile(`ArthaVeda-Report-${order.orderNumber}-V${revision}.pdf`, bytes);
+}
+
+/** From the saved report, so the words are the same and it costs nothing. */
+export async function remakeSavedPdf(
+  request: AdminRequest,
+  body: unknown,
+  actor: AdminActor,
+  id: string,
+): Promise<Record<string, never>> {
+  const { runtime, requestId } = request;
+  fields(body, []);
+  await remakePdf(
+    { store: runtime.store, clock: runtime.clock },
+    { orderId: id, actorId: actor.userId, requestId },
+  );
+  return {};
 }
 
 /** Made from the saved answers with the texts of today, so it costs nothing. */

@@ -2,6 +2,7 @@ import { createFieldCipher, createLogger, defaultClock, defaultIdSource } from "
 import { DATABASE_ID } from "@arthaveda/database";
 import {
   createAppwriteExecutionClient,
+  createAppwriteFileStoreFromConfig,
   createAppwriteRowStoreFromConfig,
 } from "@arthaveda/database/appwrite";
 import { validateDeliveryEnvironment } from "./environment.ts";
@@ -61,6 +62,11 @@ export async function runDeliveryEngine(context: AppwriteFunctionContext) {
       clock: defaultClock,
       idSource: defaultIdSource,
       logger,
+      files: createAppwriteFileStoreFromConfig({
+        endpoint: env.endpoint!,
+        projectId: env.projectId!,
+        apiKey,
+      }),
       ...(env.keys
         ? {
             keys: {

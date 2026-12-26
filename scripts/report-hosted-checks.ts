@@ -107,6 +107,7 @@ export async function runReportChecks(
             store: w.store,
             clock: w.clock,
             keys: w.keys,
+            files: w.files,
             logger: createLogger((line) => void w.logs.push(line)),
           },
         );
@@ -282,6 +283,7 @@ export async function runReportChecks(
         ]);
         expect(both.filter((c) => c === "accepted").length === 1, `both:${both.join()}`);
         expect((await w.rowsOf("report_reviews")).length === 1, "reviews");
+        expect((await w.run(createSimulatedSender())).succeeded === 1, "pdf_not_made");
         expect((await r.deliver()).succeeded === 1, "not_delivered");
         expect((await r.read(order.$id)) !== null, "not_readable");
       }),
@@ -304,6 +306,8 @@ export async function runReportChecks(
         await r.isAt(order.$id, "review_hold", "new_version");
         expect((await r.deliver()).claimed === 0, "went_out_unread");
         await r.decide(order.$id, "approved", 2);
+        expect((await w.run(sender)).succeeded === 1, "pdf_not_made");
+        expect(sender.requests.length === asked, "asked_for_pdf");
         expect((await r.deliver()).succeeded === 1, "not_delivered");
         expect((await r.read(order.$id))?.revision === 2, "revision");
       }),
@@ -332,7 +336,7 @@ export async function runReportChecks(
         w.clock.advanceSeconds(Math.ceil((lastDate - w.clock.nowMs()) / 1000) + 1);
         await confirmed(() =>
           runRetention(
-            { store: scopedStore(w.store, "retention"), clock: w.clock },
+            { store: scopedStore(w.store, "retention"), clock: w.clock, files: w.files },
             { apply: true, requestId },
           ),
         );

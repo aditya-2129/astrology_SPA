@@ -10,6 +10,7 @@ import { resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { createFixedClock } from "@arthaveda/core";
 import {
+  MemoryFileStore,
   MemoryRowStore,
   runAccountRetention,
   runRetention,
@@ -32,12 +33,19 @@ if (Number.isNaN(Date.parse(values.at))) throw new Error("--at must be a date an
 const state = JSON.parse(readFileSync(file, "utf8"));
 const rows = new MemoryRowStore();
 rows.loadSnapshot(state.rows);
+const files = new MemoryFileStore();
+files.loadSnapshot(state.files ?? {});
 const deps = {
   store: scopedStore(rows, "retention"),
+  files,
   clock: createFixedClock(new Date(values.at).toISOString()),
 };
 const options = { apply: values.apply, requestId: `cli_${randomBytes(8).toString("hex")}` };
 const counts = await runRetention(deps, options);
 const accounts = await runAccountRetention(deps, options);
-if (values.apply) writeFileSync(file, `${JSON.stringify({ ...state, rows: rows.snapshot() })}\n`);
+if (values.apply)
+  writeFileSync(
+    file,
+    `${JSON.stringify({ ...state, rows: rows.snapshot(), files: files.snapshot() })}\n`,
+  );
 console.log(JSON.stringify({ mode: values.apply ? "applied" : "preview", ...counts, accounts }));

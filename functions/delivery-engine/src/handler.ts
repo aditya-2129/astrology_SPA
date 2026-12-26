@@ -17,6 +17,7 @@ import {
 import {
   createJobsRepository,
   scopedStore,
+  type FileStore,
   type PersonalKeys,
   type RowStore,
 } from "@arthaveda/database";
@@ -60,6 +61,8 @@ export interface DeliveryHandlerDeps {
   readonly budgetMarginSeconds?: number;
   /** To open and check the report. Without them every delivery waits. */
   readonly keys?: PersonalKeys;
+  /** To open the PDF once. Without it every delivery waits. */
+  readonly files?: FileStore;
   readonly wakeReportEngine?: () => Promise<void>;
   readonly scheduleRetry?: (scheduledAtIso: string) => Promise<void>;
 }
@@ -256,8 +259,13 @@ export async function handleDeliveryRequest(
             break;
           }
           const problem = await deliveryProblem(
-            { store: deps.store, ...(deps.keys ? { keys: deps.keys } : {}) },
+            {
+              store: deps.store,
+              ...(deps.keys ? { keys: deps.keys } : {}),
+              ...(deps.files ? { files: deps.files } : {}),
+            },
             current,
+            { withFile: stage === DELIVERY_STAGES[0] },
           );
           if (problem) {
             current = await jobs.hold({

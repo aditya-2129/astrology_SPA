@@ -5,6 +5,7 @@
 import {
   AppError,
   RETENTION_DAYS,
+  StoreError,
   TERMINAL_JOB_STATUSES,
   canonicalJson,
   digest,
@@ -18,6 +19,7 @@ import {
   type Clock,
   type OrderStatus,
 } from "@arthaveda/core";
+import type { FileStore } from "../store/files.ts";
 import {
   MAX_QUERY_LIMIT,
   type Row,
@@ -29,6 +31,7 @@ import {
 import { emptiedBirth } from "./birth-details.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import { rowToJob, type JobRecord } from "./jobs.ts";
+import { pdfFileId, reportOfFile } from "./pdf-files.ts";
 import { rowToOrder, type OrderRecord } from "./orders.ts";
 import { emptyReportOps, latestReportJob, reportRowsOf } from "./reports.ts";
 import { accountOrderId, removeLinkOps } from "./accounts.ts";
@@ -54,6 +57,8 @@ const OPEN: readonly OrderStatus[] = [
 export interface RetentionDeps {
   readonly store: RowStore;
   readonly clock?: Clock;
+  /** Where the PDFs are. Without it no report with a PDF can be emptied. */
+  readonly files?: FileStore;
 }
 
 /** Every value that is about a person, and every digest made from one. */
@@ -187,6 +192,10 @@ export async function cancelGuestOrder(
           auditRowId("guest", "customer.erased", customer.$id),
         ),
       ]);
+      // The report is empty now, so the clean-up finds whatever is left here.
+      for (const report of reports) {
+        await deps.files?.remove(pdfFileId(report.$id)).catch(() => undefined);
+      }
       return "cancelled";
     } catch (error) {
       // Read again: either a worker won, or this attempt was saved after all.
@@ -209,6 +218,10 @@ export interface RetentionCounts {
   readonly answers: number;
   /** Saved reports emptied. */
   readonly reports: number;
+  /** Files without a report that says anything, deleted. */
+  readonly files: number;
+  /** Files that belong to no report at all. They are only counted: a person looks at them. */
+  readonly strays: number;
   /** Due, but left for the next run: work is active or someone changed the row. */
   readonly waiting: number;
 }
@@ -229,7 +242,10 @@ export async function runRetention(
   const audit = createAuditRepository({ store, clock });
   const nowIso = clock.nowIso();
   const limit = options.limit ?? 100;
-  const counts = { closed: 0, erased: 0, unlinked: 0, answers: 0, reports: 0, waiting: 0 };
+  const counts = {
+    ...{ closed: 0, erased: 0, unlinked: 0, answers: 0, reports: 0 },
+    ...{ files: 0, strays: 0, waiting: 0 },
+  };
   /** Answers and reports, so that a preview does not count one twice. */
   const emptied = new Set<string>();
   const isPast = (iso: string) => Date.parse(iso) <= Date.parse(nowIso);
@@ -287,11 +303,22 @@ export async function runRetention(
     return true;
   }
 
-  /** The same for reports, a few at a time because each is a large row. */
+  /**
+   * The same for reports, a few at a time because each is a large row. First the file, and only
+   * when it is certainly gone the row: otherwise nobody would find the file again.
+   */
   async function emptyReports(rows: readonly Row[], reviews: readonly Row[]): Promise<boolean> {
     for (const row of rows) {
       const own = reviews.filter((review) => review.reportId === row.$id);
       if (options.apply) {
+        try {
+          if (deps.files) await deps.files.remove(pdfFileId(row.$id));
+          else if (row.pdfFileId) throw new StoreError("unavailable", "No access to the files");
+        } catch (error) {
+          if (!isStoreError(error)) throw error;
+          counts.waiting += 1;
+          return false;
+        }
         try {
           await store.commit([unchanged("reports", row), ...emptyReportOps([row], own)]);
         } catch (error) {
@@ -503,10 +530,39 @@ export async function runRetention(
     }
   }
 
+  /** Files that a stopped run or a late upload left behind. */
+  async function sweepFiles() {
+    if (!deps.files) return;
+    const ids: { readonly id: string; readonly createdAt: string }[] = [];
+    while (ids.length < MAX_ROWS) {
+      const last = ids.at(-1);
+      const page = await deps.files.list({
+        limit: MAX_QUERY_LIMIT,
+        ...(last ? { cursorAfter: last.id } : {}),
+      });
+      ids.push(...page);
+      if (page.length < MAX_QUERY_LIMIT) break;
+    }
+    for (const { id, createdAt } of ids) {
+      const reportId = reportOfFile(id);
+      const row = reportId ? await store.get("reports", reportId) : null;
+      if (row?.status === "expired") {
+        try {
+          if (options.apply) await deps.files.remove(id);
+          counts.files += 1;
+        } catch (error) {
+          if (!isStoreError(error)) throw error;
+          counts.waiting += 1;
+        }
+      } else if (!row && isPast(daysAfter(createdAt, 1))) counts.strays += 1;
+    }
+  }
+
   await closeUnfinished();
   await erasePersonal();
   await emptyExpiredAnswers();
   await emptyExpiredReports();
+  await sweepFiles();
   await unlinkOrders();
   if (options.apply) {
     await audit.append({

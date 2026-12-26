@@ -10,6 +10,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createFieldCipher, createFixedClock, createLogger, latestEndDate } from "@arthaveda/core";
 import { HIGHEST_LIMITS, createSimulatedSender, type SimulatedSender } from "@arthaveda/astrology";
 import {
+  MAX_QUERY_LIMIT,
+  MemoryFileStore,
   buildSyntheticBirthOrderInput,
   createJobsRepository,
   createOrdersRepository,
@@ -18,12 +20,14 @@ import {
   runRetention,
   scopedStore,
   type ContentImport,
+  type FileStore,
   type MadeUpBirth,
   type Row,
   type RowData,
   type RowStore,
   type TableId,
 } from "@arthaveda/database";
+import { SOURCE_PLACE, createPdfMaker, type PdfMaker } from "@arthaveda/pdf";
 import { handleReportRequest, type ReportHandlerDeps } from "@arthaveda/report-engine";
 import {
   expect,
@@ -110,6 +114,7 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
     lookupKey: randomBytes(32),
   };
   const logs: string[] = [];
+  const files = onlyMyFiles(input);
   let count = 0;
   const orders = createOrdersRepository({ store, clock });
   const jobs = createJobsRepository({ store, clock });
@@ -139,6 +144,7 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
     through: RowStore,
     sender: SimulatedSender,
     over: Partial<Calculation> = {},
+    fileStore: FileStore = files,
   ) => {
     const response = await handleReportRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
@@ -147,6 +153,7 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
         clock,
         logger: createLogger((line) => void logs.push(line)),
         calculation: { sender, keys, ...over },
+        pdf: { maker: input.maker ?? maker, files: fileStore },
       },
     );
     expect(response.status === 200, `run:${response.body.code}`);
@@ -155,6 +162,7 @@ function worldFor(input: CalculationCheckInput, tag: string, month: number) {
   return {
     ...seen,
     lostReads,
+    files,
     store,
     clock,
     keys,
@@ -207,7 +215,50 @@ export type CalculationCheckInput = Omit<CheckInput, "site" | "headStartMs"> & {
   readonly isShared?: (table: TableId, rowId: string) => boolean;
   /** The published texts and definitions that every made-up order names. */
   readonly extras?: SyntheticExtras;
+  /** Where the PDFs go. Without it they stay in the memory of this run. */
+  readonly files?: FileStore;
+  /** The real one, except in tests that are not about the pages. */
+  readonly maker?: PdfMaker;
+  /** Told before a file is made, so that nothing is ever left without a note. */
+  readonly onFile?: (fileId: string) => void;
 };
+
+/** Sees and changes only the files of one check. */
+function onlyMyFiles(input: CalculationCheckInput): FileStore & { readonly ids: Set<string> } {
+  const store = input.files ?? new MemoryFileStore();
+  const ids = new Set<string>();
+  const mine = (id: string) => expect(ids.has(id), "foreign_file");
+  return {
+    ids,
+    create(id, content) {
+      if (!ids.has(id)) input.onFile?.(id);
+      ids.add(id);
+      return store.create(id, content);
+    },
+    async read(id) {
+      mine(id);
+      return store.read(id);
+    },
+    // The clean-up also asks for files that were never made. Those are not touched here.
+    async remove(id) {
+      if (ids.has(id)) await store.remove(id);
+    },
+    async list({ limit, cursorAfter }) {
+      if (cursorAfter !== undefined) return [];
+      const found = [];
+      for (let last: string | undefined; ;) {
+        const page = await store.list({
+          limit: MAX_QUERY_LIMIT,
+          ...(last === undefined ? {} : { cursorAfter: last }),
+        });
+        found.push(...page.filter(({ id }) => ids.has(id)));
+        last = page.at(-1)?.id;
+        if (page.length < MAX_QUERY_LIMIT) return found.slice(0, limit);
+      }
+    },
+  };
+}
+const maker = createPdfMaker(SOURCE_PLACE);
 
 /** Gives each check a world of its own and runs them. */
 export function checksOn(input: CalculationCheckInput) {
@@ -317,7 +368,7 @@ export async function runCalculationChecks(
         const lastDate = Date.parse(latestEndDate(order.placedAt));
         w.clock.advanceSeconds(Math.ceil((lastDate - w.clock.nowMs()) / 1000) + 1);
         const cleaned = await runRetention(
-          { store: scopedStore(w.store, "retention"), clock: w.clock },
+          { store: scopedStore(w.store, "retention"), clock: w.clock, files: w.files },
           { apply: true, requestId: `cli_${tag}` },
         );
         expect(cleaned.answers === answers.length, `emptied:${cleaned.answers}`);

@@ -7,6 +7,7 @@ import {
   isStoreError,
   resolveFailureOutcome,
   canTransitionOrder,
+  rowIdFrom,
   valuesEqualAsInstant,
   type Clock,
   type FailureClass,
@@ -14,7 +15,8 @@ import {
   type OrderStatus,
 } from "@arthaveda/core";
 import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
-import { rowToOrder } from "./orders.ts";
+import { rowToOrder, type OrderRecord } from "./orders.ts";
+import { unchanged, update } from "./row-ops.ts";
 import { rowToCounter } from "./usage.ts";
 
 export type JobQueue = "report" | "delivery";
@@ -71,6 +73,33 @@ export function rowToJob(row: Row): JobRecord {
     ...(typeof row.finishedAt === "string" ? { finishedAt: row.finishedAt } : {}),
     rev: Number(row.rev),
   };
+}
+
+export const reportRowId = (orderId: string, revision: number) =>
+  rowIdFrom("rpt_", `${orderId}:${revision}`);
+
+/** The number of a report job is the number of the report it makes. */
+export const revisionOf = (job: Pick<JobRecord, "jobKey">): number => {
+  const revision = Number(job.jobKey.split(":").at(-1));
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    throw new AppError("invalid", "A job without a number");
+  }
+  return revision;
+};
+
+/** A job that only turns a saved report into its PDF. It has one stage and can buy nothing. */
+export const isPdfJob = (job: Pick<JobRecord, "jobKey">) =>
+  /:pdf(?:\.[1-9]\d?)?:[1-9]\d*$/.test(job.jobKey);
+
+/**
+ * Whether the report of a PDF job is still the one that counts. A job of an older version, or of
+ * a report that was kept back, may not touch the order any more. `finished`: a lost file is made
+ * again after the delivery, and the order stays as it is.
+ */
+function pdfOrderState(job: JobRecord, order: OrderRecord): "waiting" | "finished" | null {
+  if (order.currentReportId !== reportRowId(order.$id, revisionOf(job))) return null;
+  if (order.status === "report_ready") return "waiting";
+  return order.status === "completed" ? "finished" : null;
 }
 
 export interface ClaimNextInput {
@@ -249,7 +278,10 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
 
     const orderRow = await store.get("orders", observed.orderId);
     const order = orderRow ? rowToOrder(orderRow) : null;
-    const orderClosed = order !== null && CLOSED_ORDER_STATUSES.has(order.status);
+    const isPdf = isPdfJob(observed);
+    const pdfState = isPdf && order ? pdfOrderState(observed, order) : null;
+    const orderClosed =
+      order !== null && CLOSED_ORDER_STATUSES.has(order.status) && pdfState !== "finished";
 
     // Recovery rule (R-3): unsettled pendingOperation wins over attempt limit and closed orders.
     const unsafePending =
@@ -310,7 +342,35 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       return null;
     }
 
-    if (observed.attempt >= observed.maxAttempts) {
+    if (isPdf && observed.attempt >= observed.maxAttempts && pdfState !== null) {
+      // The report is fine and paid, so the order waits for a person and does not end.
+      const data = {
+        status: "review_hold" as const,
+        leaseOwner: null,
+        lastErrorCode: "pdf_failed",
+        lastErrorClass: "transient" as const,
+      };
+      try {
+        // Only a job that is worked on can wait for a person.
+        const held = await commitJobCas(
+          observed,
+          [
+            revCas(observed),
+            ...(pdfState === "waiting"
+              ? await tryOrderOps(observed.orderId, "review_hold", { failureCode: "pdf_failed" })
+              : []),
+            update("jobs", observed.$id, data),
+          ],
+          data,
+        );
+        return { job: held, heldForUncertainOperation: true };
+      } catch (error) {
+        if (error instanceof AppError && error.code === "lease_lost") return null;
+        throw error;
+      }
+    }
+
+    if (observed.attempt >= observed.maxAttempts && !isPdf) {
       const orderOps = await tryOrderOps(observed.orderId, "failed", {
         failureCode: "attempts_exhausted",
         closedAt: nowIso,
@@ -340,11 +400,12 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     }
 
     const nextActionAt = addSecondsIso(nowIso, input.leaseSeconds);
-    if (
-      input.moveOrderToProcessing &&
-      order.status !== "processing" &&
-      !canTransitionOrder(order.status, "processing")
-    ) {
+    const mayBegin = isPdf
+      ? pdfState !== null
+      : !input.moveOrderToProcessing ||
+        order.status === "processing" ||
+        canTransitionOrder(order.status, "processing");
+    if (!mayBegin) {
       const data = {
         status: "failed" as const,
         leaseOwner: null,
@@ -364,9 +425,10 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
       }
       return null;
     }
-    const orderOps = input.moveOrderToProcessing
-      ? await tryOrderOps(observed.orderId, "processing")
-      : [];
+    const orderOps =
+      input.moveOrderToProcessing && !isPdf
+        ? await tryOrderOps(observed.orderId, "processing")
+        : [];
     const data = {
       status: "leased" as const,
       leaseOwner: input.leaseOwner,
@@ -545,7 +607,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
 
   /**
    * The only way a report job succeeds: the report, the order, the job and, for a report that may
-   * go out, its delivery are saved in one transaction. If a part fails, nothing is saved.
+   * go out, the job for its PDF are saved in one transaction. If a part fails, nothing is saved.
    */
   async function finishReport(input: {
     job: JobRecord;
@@ -553,15 +615,15 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     stage: string;
     checkpointJson: string;
     report: { readonly rowId: string; readonly data: RowData };
-    /** Why a person has to look first. Without it the delivery begins. */
+    /** Why a person has to look first. Without it the PDF is made. */
     reviewCode?: string;
-    deliveryJob: RowOperation;
+    pdfJob: RowOperation;
   }): Promise<JobRecord> {
     const { job, report, reviewCode } = input;
     if (job.status !== "leased" || job.leaseOwner !== input.leaseOwner) {
       throw new AppError("lease_lost", "Caller does not hold lease for the report");
     }
-    if (job.queue !== "report" || job.pendingOperation !== undefined) {
+    if (job.queue !== "report" || isPdfJob(job) || job.pendingOperation !== undefined) {
       throw new AppError("invalid", "This job cannot save a report now");
     }
     const nowIso = clock.nowIso();
@@ -589,7 +651,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     if ((row.status === "approved") !== (reviewCode === undefined)) {
       throw new AppError("invalid", "The state of the report does not fit");
     }
-    const status: OrderStatus = reviewCode === undefined ? "delivery_pending" : "review_hold";
+    const status: OrderStatus = reviewCode === undefined ? "report_ready" : "review_hold";
     assertOrderTransition(order.status, status);
     const data = {
       status: "succeeded" as const,
@@ -618,7 +680,86 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         },
         { kind: "create", table: "reports", rowId: report.rowId, data: row },
         { kind: "update", table: "jobs", rowId: job.$id, data },
-        ...(reviewCode === undefined ? [input.deliveryJob] : []),
+        ...(reviewCode === undefined ? [input.pdfJob] : []),
+      ],
+      data,
+    );
+  }
+
+  /**
+   * The only way a PDF job succeeds. The file is saved already. The report names it, the order goes
+   * on and its delivery begins, all in one transaction. For a finished order only the report changes.
+   */
+  async function finishPdf(input: {
+    job: JobRecord;
+    leaseOwner: string;
+    pdf: {
+      readonly fileId: string;
+      readonly checksum: string;
+      readonly sizeBytes: number;
+      readonly pages: number;
+    };
+    deliveryJob: Extract<RowOperation, { kind: "create" }>;
+  }): Promise<JobRecord> {
+    const { job, pdf, deliveryJob } = input;
+    if (job.status !== "leased" || job.leaseOwner !== input.leaseOwner) {
+      throw new AppError("lease_lost", "Caller does not hold lease for the PDF");
+    }
+    if (!isPdfJob(job)) throw new AppError("invalid", "This job cannot save a PDF");
+    const nowIso = clock.nowIso();
+    const orderRow = await store.get("orders", job.orderId);
+    const order = orderRow ? rowToOrder(orderRow) : null;
+    const state = order && pdfOrderState(job, order);
+    const row = await store.get("reports", reportRowId(job.orderId, revisionOf(job)));
+    const isApproved = row?.status === "approved" || row?.status === "rendered";
+    if (!order || !state || !row || !isApproved || row.birthProfileId !== order.birthProfileId) {
+      const data = {
+        status: "failed" as const,
+        leaseOwner: null,
+        lastErrorCode: "order_state_invalid",
+        lastErrorClass: "permanent" as const,
+        finishedAt: nowIso,
+      };
+      return commitJobCas(job, [revCas(job), update("jobs", job.$id, data)], data);
+    }
+    const next: RowOperation[] = [];
+    if (state === "waiting") {
+      next.push(update("orders", order.$id, { status: "delivery_pending", failureCode: null }));
+      const deliveryRow = await store.get("jobs", deliveryJob.rowId);
+      if (!deliveryRow) next.push(deliveryJob);
+      else {
+        // It stopped to ask a person, who approved the report once more.
+        const delivery = rowToJob(deliveryRow);
+        if (!["review_hold", "queued", "retry_wait"].includes(delivery.status)) {
+          throw new AppError("invalid_transition", "The delivery cannot go on");
+        }
+        next.push(
+          unchanged("jobs", deliveryRow),
+          update("jobs", delivery.$id, {
+            status: "queued",
+            attempt: 0,
+            nextActionAt: nowIso,
+            checkpointJson: null,
+          }),
+        );
+      }
+    }
+    const data = { status: "succeeded" as const, leaseOwner: null, finishedAt: nowIso };
+    return commitJobCas(
+      job,
+      [
+        revCas(job),
+        unchanged("orders", order),
+        unchanged("reports", row),
+        update("reports", row.$id, {
+          status: "rendered",
+          pdfFileId: pdf.fileId,
+          pdfChecksum: pdf.checksum,
+          pageCount: pdf.pages,
+          sizeBytes: pdf.sizeBytes,
+        }),
+        update("jobs", job.$id, data),
+        ...next,
       ],
       data,
     );
@@ -642,21 +783,29 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         failureClass: "uncertain",
       });
     }
-    const outcome = resolveFailureOutcome(
+    const resolved = resolveFailureOutcome(
       input.failureClass,
       input.errorCode,
       input.job.attempt,
       input.job.maxAttempts,
     );
+    const isPdf = isPdfJob(input.job);
+    // A report without its PDF is not lost, so an order never ends because of one.
+    const outcome =
+      isPdf && resolved.status === "failed"
+        ? { ...resolved, status: "review_hold" as const, errorCode: input.errorCode }
+        : resolved;
     assertJobTransition(input.job.status, outcome.status);
     const nowIso = clock.nowIso();
     const orderRow = await store.get("orders", input.job.orderId);
     const order = orderRow ? rowToOrder(orderRow) : null;
-    if (!order || CLOSED_ORDER_STATUSES.has(order.status)) {
+    const pdfState = isPdf && order ? pdfOrderState(input.job, order) : null;
+    const isOver = isPdf ? pdfState === null : order && CLOSED_ORDER_STATUSES.has(order.status);
+    if (!order || isOver) {
       const data = {
         status: "failed" as const,
         leaseOwner: null,
-        lastErrorCode: !order ? "order_missing" : "order_closed",
+        lastErrorCode: !order ? "order_missing" : isPdf ? "order_state_invalid" : "order_closed",
         lastErrorClass: "permanent" as const,
         finishedAt: nowIso,
       };
@@ -672,10 +821,14 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
         : outcome.status === "failed"
           ? "failed"
           : undefined;
-    const orderOps = await tryOrderOps(input.job.orderId, orderStatus, {
-      failureCode: outcome.errorCode,
-      ...(outcome.status === "failed" ? { closedAt: nowIso } : {}),
-    });
+    const orderOps = await tryOrderOps(
+      input.job.orderId,
+      pdfState === "finished" ? undefined : orderStatus,
+      {
+        failureCode: outcome.errorCode,
+        ...(outcome.status === "failed" ? { closedAt: nowIso } : {}),
+      },
+    );
 
     const data = {
       status: outcome.status,
@@ -708,13 +861,17 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     assertJobTransition(input.job.status, "review_hold");
     const orderRow = await store.get("orders", input.job.orderId);
     const order = orderRow ? rowToOrder(orderRow) : null;
-    const orderClosed = order !== null && CLOSED_ORDER_STATUSES.has(order.status);
-    const orderOps =
-      order && !orderClosed
-        ? await tryOrderOps(input.job.orderId, "review_hold", {
-            failureCode: input.errorCode,
-          })
-        : [];
+    // A PDF of an older version, or of a finished order, says nothing about the order itself.
+    const mayAsk =
+      order !== null &&
+      (isPdfJob(input.job)
+        ? pdfOrderState(input.job, order) === "waiting"
+        : !CLOSED_ORDER_STATUSES.has(order.status));
+    const orderOps = mayAsk
+      ? await tryOrderOps(input.job.orderId, "review_hold", {
+          failureCode: input.errorCode,
+        })
+      : [];
     const data = {
       status: "review_hold" as const,
       leaseOwner: null,
@@ -931,6 +1088,7 @@ export function createJobsRepository(deps: JobsRepositoryDeps) {
     yieldForBudget,
     finish,
     finishReport,
+    finishPdf,
     retry,
     hold,
     beginOperation,

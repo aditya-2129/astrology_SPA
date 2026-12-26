@@ -18,6 +18,7 @@ import type { MemoryRowStore, PersonalKeys, RowStore } from "@arthaveda/database
 import { SimulatedIdentity } from "../../packages/admin/src/simulated/identity.ts";
 import { recordSimulatedMember } from "../../scripts/admin-sim-members.ts";
 import { NOW, fixture } from "./config-fixture.ts";
+import { filesOf } from "./pdf-fixture.ts";
 
 export const SEED = "made-up-test-seed-0001";
 export const ORIGIN = "http://127.0.0.1:3187";
@@ -70,6 +71,7 @@ export async function adminFixture(options: AdminFixtureOptions = {}) {
       identity: options.wrapIdentity?.(identity) ?? identity,
       store: store ?? options.wrapStore?.(base.store) ?? base.store,
       keys,
+      files: filesOf(base.store),
       secret: createHash("sha256").update("test-cookie-key").digest(),
       origin: ORIGIN,
       clientAddress: address,

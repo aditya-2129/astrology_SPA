@@ -29,7 +29,7 @@ export async function cancelOrder(
     const token = await tokensOf(runtime, store).consume(tokenUse(runtime, cookie));
     if (!token.orderId) throw new CheckoutError("order_unavailable");
     const result = await cancelGuestOrder(
-      { store, clock: runtime.clock },
+      { store, clock: runtime.clock, ...(runtime.files ? { files: runtime.files } : {}) },
       {
         orderId: token.orderId,
         tokenId: token.$id,

@@ -10,8 +10,14 @@ import {
   handleCheckout,
   type CheckoutRouteName,
 } from "@arthaveda/checkout";
-import { openReport, simulatedPersonalKeys, type MemoryRowStore } from "@arthaveda/database";
+import {
+  openReport,
+  simulatedPersonalKeys,
+  type MemoryFileStore,
+  type MemoryRowStore,
+} from "@arthaveda/database";
 import { handleDeliveryRequest } from "@arthaveda/delivery-engine";
+import { SOURCE_PLACE, createPdfMaker } from "@arthaveda/pdf";
 import { handleReportRequest } from "@arthaveda/report-engine";
 import { simulatedCheckoutOn } from "@arthaveda/checkout/simulated";
 import { contentIn } from "./report-hosted-shared.ts";
@@ -36,6 +42,7 @@ export interface SimulatedReport {
 
 export async function addSimulatedReports(
   store: MemoryRowStore,
+  files: MemoryFileStore,
   seed: string,
   set: string,
 ): Promise<readonly SimulatedReport[]> {
@@ -118,6 +125,7 @@ export async function addSimulatedReports(
       timeoutMs: 1_000,
       sleep: async () => undefined,
     },
+    pdf: { maker: createPdfMaker(SOURCE_PLACE), files },
   });
 
   // A rule that stands in one of the reports and in none of the others.
@@ -132,6 +140,6 @@ export async function addSimulatedReports(
   const only = rulesOf("withdrawn").find((key) => !others.has(key));
   if (!only) throw new Error("No rule to withdraw");
   await contentIn(store, set).withdraw(only);
-  await handleDeliveryRequest(drain, { store, clock: defaultClock, logger, keys });
+  await handleDeliveryRequest(drain, { store, clock: defaultClock, logger, keys, files });
   return placed;
 }

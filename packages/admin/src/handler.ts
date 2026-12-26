@@ -1,4 +1,5 @@
 /** One place for the guard, errors, headers and logging of every admin endpoint. */
+import { DownloadFile, backToPage, downloadResponse, isPageVisit } from "@arthaveda/core";
 import { cookieNames, serializeCookie } from "./cookies.ts";
 import { resolveAdminRuntime } from "./environment.ts";
 import { AdminError, toAdminError } from "./errors.ts";
@@ -125,6 +126,7 @@ export async function handleAdmin(
     requestId = `req_${runtime.ids.randomHex(16)}`;
     const request = { runtime, method: raw.method, headers: raw.headers, requestId };
     const data = await dispatch(name, request, raw, cookies);
+    if (data instanceof DownloadFile) return downloadResponse(data, ADMIN_API_HEADERS);
     return respond(200, { ok: true, data }, cookies);
   } catch (error) {
     const refusal = toAdminError(error);
@@ -135,6 +137,10 @@ export async function handleAdmin(
       if (refusal.code === "session_required" && !cookies.length) {
         cookies.push(serializeCookie(session, "", 0));
       }
+    }
+    if (name === "GET reports/[id]/pdf" && isPageVisit(raw.headers)) {
+      const id = new URL(raw.url).pathname.replace(/\/+$/, "").split("/").at(-2) ?? "";
+      if (ROW_ID.test(id)) return backToPage(`/admin/reports/${id}`, "later", ADMIN_API_HEADERS);
     }
     return respond(
       refusal.status,

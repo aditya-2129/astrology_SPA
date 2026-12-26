@@ -10,12 +10,10 @@ export const SIMULATED_CHECKOUT_MARKER = "arthaveda-simulated-checkout";
 export const createSimulatedCheckout = (
   settings: { seed: string; stateFile: string; origin: string },
   logger: Logger,
-): CheckoutRuntime =>
-  simulatedCheckoutOn(
-    loadSimulatedState(settings.seed, settings.stateFile).store,
-    settings,
-    logger,
-  );
+): CheckoutRuntime => {
+  const { store, files } = loadSimulatedState(settings.seed, settings.stateFile);
+  return { ...simulatedCheckoutOn(store, settings, logger), files };
+};
 
 /** Also for the script that puts made-up orders into the state file. */
 export function simulatedCheckoutOn(

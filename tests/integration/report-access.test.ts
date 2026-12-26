@@ -20,6 +20,7 @@ import {
 } from "./admin-fixture.ts";
 import { ORIGIN, Shopper, details } from "./checkout-fixture.ts";
 import { OWNER, SET, contentOf } from "./content-store-fixture.ts";
+import { filesOf, quickPdf } from "./pdf-fixture.ts";
 
 /** Made up. The first goes out by itself, the second has too much near a border. */
 const CLEAR = "10:47";
@@ -39,10 +40,17 @@ async function make({ store, clock }: World, keys: PersonalKeys = KEYS) {
     sleep: async () => undefined,
   };
   const logger = createLogger(() => undefined);
-  await handleReportRequest(drain, { store, clock, logger, calculation });
+  const pdf = { maker: quickPdf(), files: filesOf(store) };
+  await handleReportRequest(drain, { store, clock, logger, calculation, pdf });
 }
 const deliver = ({ store, clock }: World) =>
-  handleDeliveryRequest(drain, { store, clock, keys: KEYS, logger: createLogger(() => undefined) });
+  handleDeliveryRequest(drain, {
+    store,
+    clock,
+    keys: KEYS,
+    files: filesOf(store),
+    logger: createLogger(() => undefined),
+  });
 
 const born = (birthTime: string) => ({
   buyer: { name: PERSON, phone: "9000000001" },
@@ -255,6 +263,8 @@ describe("the owner", () => {
     expect(recorded(f)).toContain("report.approved:success");
     expect(JSON.stringify(f.auditRows())).not.toContain(note);
     expect((await read(ref)).ok).toBe(false);
+    // First its PDF, then the delivery.
+    await make(f);
     await deliver(f);
     expect((await read(ref)).ok).toBe(true);
     expect((await list(owner)).others).toMatchObject([{ orderId: id, state: "delivered" }]);
@@ -262,6 +272,7 @@ describe("the owner", () => {
       approve: false,
       reject: false,
       remakeAfter: null,
+      remakePdf: true,
     });
     expect((await decide(owner, id, { version: 1, decision: "rejected" })).code).toBe("stale");
   });

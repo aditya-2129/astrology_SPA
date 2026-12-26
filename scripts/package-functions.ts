@@ -4,6 +4,7 @@ import { builtinModules } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { rolldown } from "rolldown";
+import { APPWRITE_NATIVE, MAX_PDF_FOLDER_BYTES, packagePdf } from "./package-pdf.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MAX_BUNDLE_BYTES = 5 * 1024 * 1024;
@@ -13,6 +14,8 @@ export interface FunctionPackageSpec {
   readonly name: "report-engine" | "delivery-engine";
   readonly entry: string;
   readonly otherEngine: "report-engine" | "delivery-engine";
+  /** Only one of them makes PDFs. */
+  readonly withPdf: boolean;
 }
 
 export const FUNCTION_TARGETS: readonly FunctionPackageSpec[] = [
@@ -20,11 +23,13 @@ export const FUNCTION_TARGETS: readonly FunctionPackageSpec[] = [
     name: "report-engine",
     entry: "functions/report-engine/src/index.ts",
     otherEngine: "delivery-engine",
+    withPdf: true,
   },
   {
     name: "delivery-engine",
     entry: "functions/delivery-engine/src/index.ts",
     otherEngine: "report-engine",
+    withPdf: false,
   },
 ];
 
@@ -51,6 +56,7 @@ function normalizePosix(p: string): string {
 export async function packageFunction(
   spec: FunctionPackageSpec,
   outRoot: string = join(ROOT, "dist/functions"),
+  native: string = APPWRITE_NATIVE,
 ): Promise<PackageManifest> {
   const outDir = join(outRoot, spec.name);
   rmSync(outDir, { recursive: true, force: true });
@@ -102,7 +108,8 @@ export async function packageFunction(
       mod.startsWith("infrastructure/") ||
       mod.startsWith("packages/writing/") ||
       mod.startsWith(`functions/${spec.otherEngine}/`) ||
-      /typst/i.test(mod) ||
+      /typst|pdfium/i.test(mod) ||
+      (!spec.withPdf && mod.startsWith("packages/pdf/")) ||
       /\.(node|ttf|otf|woff|woff2)$/i.test(mod)
     ) {
       throw new Error(`Forbidden module "${mod}" bundled into ${spec.name}`);
@@ -147,14 +154,21 @@ export async function packageFunction(
   writeFileSync(join(outDir, "index.mjs"), chunk.code, "utf8");
   writeFileSync(join(outDir, "package.json"), pkgJson, "utf8");
 
-  const fileNames = ["index.mjs", "package.json"].sort();
+  const pdfNames = spec.withPdf ? await packagePdf(outDir, native) : [];
+  const fileNames = ["index.mjs", "package.json", ...pdfNames].sort();
   const files = fileNames.map((name) => {
     const buf = readFileSync(join(outDir, name));
     return { path: name, bytes: buf.byteLength, sha256: sha256Hex(buf) };
   });
   const totalBytes = files.reduce((sum, f) => sum + f.bytes, 0);
-  if (totalBytes > MAX_BUNDLE_BYTES) {
+  const pdfBytes = files
+    .filter(({ path }) => path.startsWith("pdf/"))
+    .reduce((sum, f) => sum + f.bytes, 0);
+  if (totalBytes - pdfBytes > MAX_BUNDLE_BYTES) {
     throw new Error(`Bundle ${spec.name} (${totalBytes} bytes) exceeds 5 MB limit`);
+  }
+  if (pdfBytes > MAX_PDF_FOLDER_BYTES) {
+    throw new Error(`The PDF folder of ${spec.name} (${pdfBytes} bytes) exceeds 70 MB limit`);
   }
 
   const manifest: PackageManifest = {
@@ -168,10 +182,13 @@ export async function packageFunction(
   return manifest;
 }
 
-export async function packageAllFunctions(outRoot: string = join(ROOT, "dist/functions")) {
+export async function packageAllFunctions(
+  outRoot: string = join(ROOT, "dist/functions"),
+  native: string = APPWRITE_NATIVE,
+) {
   const manifests: PackageManifest[] = [];
   for (const spec of FUNCTION_TARGETS) {
-    manifests.push(await packageFunction(spec, outRoot));
+    manifests.push(await packageFunction(spec, outRoot, native));
   }
   return manifests;
 }

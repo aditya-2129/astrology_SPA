@@ -1,6 +1,8 @@
 export * from "./schema/index.ts";
 export * from "./store/port.ts";
 export * from "./store/errors.ts";
+export * from "./store/files.ts";
+export { MemoryFileStore, type FileFault } from "./memory/files.ts";
 export {
   MemoryRowStore,
   type CommitFault,
@@ -36,6 +38,7 @@ export * from "./repositories/content.ts";
 export * from "./repositories/content-impact.ts";
 export * from "./repositories/definitions.ts";
 export * from "./repositories/reports.ts";
+export * from "./repositories/pdf-files.ts";
 export * from "./repositories/audit.ts";
 export * from "./repositories/admin-members.ts";
 export { MemoryMemberPort, type MemoryMemberOptions } from "./memory/identity-members.ts";

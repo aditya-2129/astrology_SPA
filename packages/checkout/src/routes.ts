@@ -9,6 +9,7 @@ import {
 import type { CheckoutRuntime } from "./runtime.ts";
 import { cancelOrder } from "./services/cancel-order.ts";
 import { placeOrder } from "./services/place-order.ts";
+import { downloadReport } from "./services/read-report.ts";
 import { startCheckout } from "./services/start-checkout.ts";
 import { forgetOrder, viewOrder } from "./services/view-order.ts";
 
@@ -31,6 +32,8 @@ export const CHECKOUT_ROUTES = {
   "POST checkout/submit": (c: RouteContext) =>
     placeOrder(c.runtime, c.headers, parseSubmission(c.body, c.runtime.clock.nowMs())),
   "GET orders/[ref]": (c: RouteContext) => viewOrder(c.runtime, c.headers, c.ref),
+  "GET orders/[ref]/pdf": (c: RouteContext) =>
+    downloadReport(c.runtime, c.headers, c.ref, c.requestId),
   "POST orders/[ref]/forget": (c: RouteContext) => {
     parseEmpty(c.body);
     return forgetOrder(c.runtime, c.headers, c.ref, c.setCookie);

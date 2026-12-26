@@ -12,6 +12,7 @@ import {
 import {
   createTokensRepository,
   scopedStore,
+  type FileStore,
   type PersonalKeys,
   type RowStore,
 } from "@arthaveda/database";
@@ -22,6 +23,8 @@ export interface CheckoutRuntime {
   readonly mode: CheckoutMode;
   readonly store: RowStore;
   readonly keys: PersonalKeys;
+  /** The PDFs. Null: none can be downloaded, and everything else works. */
+  readonly files: FileStore | null;
   /** Keys for cookies, access tokens and limits are derived from this, each with its own label. */
   readonly guestSecret: Buffer;
   /** The only origin that may send changes. */
@@ -32,12 +35,16 @@ export interface CheckoutRuntime {
   readonly logger: Logger;
 }
 
-export type RuntimeInput = Omit<CheckoutRuntime, "clientAddress" | "clock" | "ids" | "logger"> &
-  Partial<Pick<CheckoutRuntime, "clientAddress" | "clock" | "ids" | "logger">>;
+export type RuntimeInput = Omit<
+  CheckoutRuntime,
+  "files" | "clientAddress" | "clock" | "ids" | "logger"
+> &
+  Partial<Pick<CheckoutRuntime, "files" | "clientAddress" | "clock" | "ids" | "logger">>;
 
 export function createCheckoutRuntime(input: RuntimeInput): CheckoutRuntime {
   return {
     ...input,
+    files: input.files ?? null,
     clientAddress: input.clientAddress ?? "unknown",
     clock: input.clock ?? defaultClock,
     ids: input.ids ?? defaultIdSource,

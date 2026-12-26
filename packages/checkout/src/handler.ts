@@ -1,5 +1,13 @@
 /** One place for the checks, errors, headers and logging of every guest endpoint. */
-import { MAX_CHECKOUT_BODY_BYTES, isOwnJsonRequest, readLimitedJson } from "@arthaveda/core";
+import {
+  DownloadFile,
+  MAX_CHECKOUT_BODY_BYTES,
+  backToPage,
+  downloadResponse,
+  isOwnJsonRequest,
+  isPageVisit,
+  readLimitedJson,
+} from "@arthaveda/core";
 import { CHECKOUT_REQUEST_HEADER } from "./contract.ts";
 import { resolveCheckoutRuntime } from "./environment.ts";
 import { CheckoutError, toCheckoutError } from "./errors.ts";
@@ -60,10 +68,17 @@ export async function handleCheckout(
       requestId,
       setCookie: (header) => cookies.push(header),
     });
+    if (data instanceof DownloadFile) return downloadResponse(data, CHECKOUT_API_HEADERS);
     return respond(200, { ok: true, data }, cookies);
   } catch (error) {
     const refusal = toCheckoutError(error);
     if (runtime && refusal.status >= 500) logCode(runtime, refusal.code, requestId);
+    if (name === "GET orders/[ref]/pdf" && isPageVisit(raw.headers)) {
+      const ref = new URL(raw.url).pathname.replace(/\/+$/, "").split("/").at(-2) ?? "";
+      const code = refusal.code === "busy" ? "busy" : "later";
+      // The page decides by itself what this visitor may see, and shows a stranger nothing.
+      if (REF.test(ref)) return backToPage(`/my-order/${ref}/report`, code, CHECKOUT_API_HEADERS);
+    }
     return respond(
       refusal.status,
       {

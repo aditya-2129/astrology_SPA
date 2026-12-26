@@ -8,6 +8,7 @@ import {
   type OutsiderProbe,
 } from "../../scripts/checkout-hosted-checks.ts";
 import { astrologyFixture } from "./astrology-fixture.ts";
+import { quickPdf } from "./pdf-fixture.ts";
 import { firstContent } from "./content-store-fixture.ts";
 
 const refuse = async () => {
@@ -28,6 +29,7 @@ async function setup(wrap: (store: MemoryRowStore) => RowStore = (store) => stor
       content: firstContent(),
       outsider,
       onRow: (row) => void made.push(row),
+      maker: quickPdf(),
     });
   return { f, before, made, run };
 }

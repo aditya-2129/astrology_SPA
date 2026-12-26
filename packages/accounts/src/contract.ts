@@ -22,6 +22,7 @@ export const ACCOUNT_ERROR_STATUS = {
   /** The same for an order of somebody else and one that does not exist. */
   order_unavailable: 404,
   no_report: 409,
+  no_pdf: 409,
   busy: 429,
   unavailable: 503,
   unknown_outcome: 503,

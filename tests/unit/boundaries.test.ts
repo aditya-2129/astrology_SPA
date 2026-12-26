@@ -130,6 +130,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         if (p.startsWith("packages/astrology/")) return "astrology";
         if (p.startsWith("packages/interpretation/")) return "interpretation";
         if (p.startsWith("packages/writing/")) return "writing";
+        if (p.startsWith("packages/pdf/")) return "pdf";
         if (p.startsWith("infrastructure/appwrite/")) return "infrastructure";
         if (p.startsWith("functions/report-engine/")) return "report-engine";
         if (p.startsWith("functions/delivery-engine/")) return "delivery-engine";
@@ -178,7 +179,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
     } else if (norm.startsWith("packages/database/")) {
       const allowAppwrite = norm.startsWith("packages/database/src/appwrite/");
       const allowed =
-        isNode || spec === "@arthaveda/core" || (spec === "node-appwrite" && allowAppwrite);
+        isNode ||
+        spec === "@arthaveda/core" ||
+        (/^node-appwrite(\/file)?$/.test(spec) && allowAppwrite);
       if (!allowed) {
         errors.push(`${norm}: forbidden import in database "${spec}"`);
       }
@@ -201,7 +204,9 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/database/appwrite" ||
         // The report engine calculates. The entry that can really send is for operators only.
         ((spec === "@arthaveda/astrology" || spec === "@arthaveda/interpretation") &&
-          norm.startsWith("functions/report-engine/"));
+          norm.startsWith("functions/report-engine/")) ||
+        // Only one Function makes PDFs, so only that one carries the renderer and the fonts.
+        (spec === "@arthaveda/pdf" && norm.startsWith("functions/report-engine/"));
       if (!allowed) {
         errors.push(`${norm}: forbidden import in function "${spec}"`);
       }
@@ -213,6 +218,7 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         spec === "@arthaveda/report-engine" ||
         spec === "@arthaveda/delivery-engine" ||
         spec === "@arthaveda/places" ||
+        spec === "@arthaveda/pdf" ||
         spec.startsWith("@arthaveda/interpretation") ||
         spec.startsWith("@arthaveda/astrology");
       if (forbidden) {
@@ -249,6 +255,14 @@ export function checkSourceBoundaries(relPath: string, content: string): string[
         // Our second opinion about the sky. Only one file needs it.
         (spec === "astronomy-engine" && norm === "packages/astrology/src/sky.ts");
       if (!allowed) errors.push(`${norm}: forbidden import in astrology "${spec}"`);
+    } else if (norm.startsWith("packages/pdf/")) {
+      // It gets a report and gives back pages. It reaches neither the database nor the internet.
+      const allowed =
+        (isNode && !/^node:(http|https|http2|net|tls|dgram|dns)\b/.test(spec)) ||
+        spec === "@arthaveda/core" ||
+        spec === "@myriaddreamin/typst-ts-node-compiler" ||
+        spec === "@hyzyla/pdfium";
+      if (!allowed) errors.push(`${norm}: forbidden import in pdf "${spec}"`);
     } else if (norm.startsWith("packages/interpretation/")) {
       // It reads findings and content. It saves nothing, so it cannot reach the database.
       const allowed = isNode || spec === "@arthaveda/core" || spec === "@arthaveda/astrology";
@@ -290,6 +304,7 @@ describe("workspace boundaries (T-A1)", () => {
       "packages/astrology/src",
       "packages/places/src",
       "packages/interpretation/src",
+      "packages/pdf/src",
       "packages/writing/src",
       "infrastructure/appwrite/src",
       "functions/report-engine/src",
@@ -391,6 +406,12 @@ describe("workspace boundaries (T-A1)", () => {
       ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
       ["apps/web/src/bad.ts", `import { x } from "@arthaveda/interpretation";`],
       ["packages/astrology/src/runner.ts", `import { x } from "astronomy-engine";`],
+      // Pages are made in one place, which reaches no data and no network.
+      ["functions/delivery-engine/src/bad.ts", `import { x } from "@arthaveda/pdf";`],
+      ["apps/web/src/bad.ts", `import { x } from "@arthaveda/pdf";`],
+      ["packages/checkout/src/bad.ts", `import { x } from "@arthaveda/pdf";`],
+      ["packages/pdf/src/bad.ts", `import { x } from "@arthaveda/database";`],
+      ["packages/pdf/src/bad.ts", `import { x } from "node:https";`],
       // Nothing of the product can reach an AI provider, and the workshop knows no order.
       ...[
         "packages/core/src",

@@ -10,6 +10,7 @@ import { resolve, sep } from "node:path";
 import { ADMIN_TEAM_ID, type AdminMembership } from "@arthaveda/core";
 import {
   DHAN_YOG_CONTENT,
+  MemoryFileStore,
   MemoryRowStore,
   SYNTHETIC_PRODUCT_VERSION_ID,
   createContentRepository,
@@ -75,6 +76,7 @@ mock("publish-config", [
 const state = JSON.parse(readFileSync(file, "utf8"));
 const rows = new MemoryRowStore();
 rows.loadSnapshot(state.rows);
+const files = new MemoryFileStore();
 const members: AdminMembership[] = [];
 const now = new Date().toISOString();
 
@@ -94,7 +96,7 @@ for (const account of SIMULATED_ACCOUNTS) {
 
 // Made-up orders with reports, for the pages that show one. Their keys come from the seed.
 const seed = process.env.ARTHAVEDA_ADMIN_SIM_SEED;
-const reports = seed ? await addSimulatedReports(rows, seed, SET) : [];
+const reports = seed ? await addSimulatedReports(rows, files, seed, SET) : [];
 
 // The first rules and texts, checked by AI and waiting for the owner. None is approved.
 await createContentRepository({
@@ -104,6 +106,6 @@ await createContentRepository({
 
 writeFileSync(
   file,
-  `${JSON.stringify({ ...state, rows: rows.snapshot(), members, reports }, null, 2)}\n`,
+  `${JSON.stringify({ ...state, rows: rows.snapshot(), files: files.snapshot(), members, reports }, null, 2)}\n`,
 );
 console.log(JSON.stringify({ ok: true, members: members.length, reports: reports.length }));

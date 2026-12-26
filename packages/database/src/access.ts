@@ -27,6 +27,7 @@ export type ServiceIdentity =
   | "definition_import"
   | "definition_admin"
   | "report_writer"
+  | "pdf_writer"
   | "report_reader"
   | "report_check"
   | "report_review";
@@ -334,6 +335,13 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     createOnly: ["reports"],
     changeOnly: ["orders"],
     byIdOnly: ["orders", "jobs"],
+  },
+  // The engine naming the finished PDF on its report and letting the order go on.
+  pdf_writer: {
+    read: ["orders", "jobs", "reports"],
+    write: ["orders", "jobs", "reports"],
+    changeOnly: ["orders", "reports"],
+    byIdOnly: ["orders", "jobs", "reports"],
   },
   // One report of one order that the caller already opened. Nothing can be searched.
   report_reader: {

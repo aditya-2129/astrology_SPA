@@ -3,6 +3,7 @@ import {
   RELATIONS,
   cleanEmail,
   cleanName,
+  isPrintable,
   isPlainObject,
   normalizePhone,
   type Relation,
@@ -109,6 +110,9 @@ export function parseSubmission(body: unknown, nowMs: number): Submission {
   if (relation === "self" && subject.name !== undefined) throw refuse();
   const subjectName =
     relation === "self" ? buyerName : need(cleanName(subject.name), "subjectName");
+  if (subjectName && !isPrintable(subjectName)) {
+    problems[relation === "self" ? "buyerName" : "subjectName"] = "letters_unknown";
+  }
 
   const phone = normalizePhone(typeof buyer.phone === "string" ? buyer.phone : "");
   if (!phone.ok) problems.phone = phone.reason;
