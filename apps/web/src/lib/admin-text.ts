@@ -54,6 +54,23 @@ export const CODE_TEXT: Record<AdminErrorCode | "offline", CodeText> = {
     "There must always be an owner",
     "Nothing has been changed. The person who runs the technical setup can replace the owner.",
   ),
+  owner_only: text(
+    "Only the owner can publish this",
+    "It changes policies, notices, contact details or prices, or a page the owner hasn't approved. Nothing has been changed.",
+  ),
+  no_pages: text(
+    "This release has no website pages",
+    "Going back to it would empty the website and stop new orders and accounts. Nothing has been changed.",
+  ),
+  site_problems: text(
+    "Something on the website has to be fixed first",
+    "Nothing has been published. The list shows what and where.",
+    "reload",
+  ),
+  product_incomplete: text(
+    "This product is not complete",
+    "Its form, calculation, report or PDF is missing, or the report doesn't exist in this language. Nothing has been saved.",
+  ),
   not_found: text("This no longer exists", "It may have been changed by someone else.", "reload"),
   stale: text("Someone else changed this", "Nothing was changed by you."),
   idempotency_mismatch: text(
@@ -322,6 +339,17 @@ const ATTEMPTS: Record<string, string> = {
   "content.published": "publish report texts",
   "content.rolled_back": "go back to earlier report texts",
   "content.withdrawn": "withdraw a report text",
+  "page.draft_created": "start a draft of a page",
+  "page.draft_updated": "save a draft of a page",
+  "page.submitted": "hand in a page",
+  "page.approved": "approve a page",
+  "page.retired": "retire a version of a page",
+  "product.created": "create a product",
+  "product.changed": "change a product",
+  "product.status_changed": "pause, sell or end a product",
+  "product.version_created": "create a product version",
+  "category.created": "create a category",
+  "category.changed": "change a category",
   "report.opened": "open a report",
   "report.approved": "approve a report",
   "report.rejected": "keep a report back",
@@ -363,6 +391,10 @@ const REASONS: Record<string, string> = {
   unknown_outcome: "The sign-in service did not answer",
   owner_replaced: "The owner was replaced after losing access",
   limit: "Too long or too many",
+  owner_only: "Only the owner can publish this",
+  no_pages: "That release has no website pages",
+  site_problems: "Something on the website had to be fixed first",
+  product_incomplete: "The product was not complete",
   wrong: "It was wrong",
   unclear: "It was unclear",
   unsafe: "It could harm someone",
@@ -384,6 +416,8 @@ export function activityText(record: ActivityRecord): string {
   const action = record.action.replace(/\.requested$/, "");
   const setting = d.settingKey ? settingName(String(d.settingKey)) : null;
   const failed = record.outcome !== "success";
+  const page = d.pageKey ? pageName(String(d.pageKey)) : null;
+  const slug = d.slug ? String(d.slug) : null;
   const roles = (v: unknown) => roleNames((v as string[] | undefined) ?? []);
   const say = (): string => {
     switch (action) {
@@ -455,6 +489,28 @@ export function activityText(record: ActivityRecord): string {
         return `Went back to report texts of release ${String(d.releaseNumber ?? "")}`;
       case "content.withdrawn":
         return "Report text withdrawn";
+      case "page.draft_created":
+        return changed("Draft of a page started", page);
+      case "page.draft_updated":
+        return changed("Draft of a page saved", page);
+      case "page.submitted":
+        return changed("Page handed in", page);
+      case "page.approved":
+        return changed("Page approved", page);
+      case "page.retired":
+        return changed("Version of a page retired", page);
+      case "product.created":
+        return changed("Product created", slug);
+      case "product.changed":
+        return changed("Product changed", slug);
+      case "product.status_changed":
+        return changed(STATUS_CHANGES[String(d.status)] ?? "Product changed", slug);
+      case "product.version_created":
+        return changed("Product version created", slug);
+      case "category.created":
+        return changed("Category created", slug);
+      case "category.changed":
+        return changed("Category changed", slug);
       case "report.opened":
         return `Report opened, version ${String(d.revision ?? "")}`;
       case "report.approved":
@@ -480,6 +536,30 @@ export function activityText(record: ActivityRecord): string {
   };
   return started + say();
 }
+
+const STATUS_CHANGES: Record<string, string> = {
+  active: "Product for sale again",
+  paused: "Product paused",
+  retired: "Product ended",
+};
+
+const PAGE_NAMES: Record<string, string> = {
+  home: "Start page",
+  reports: "All reports",
+  questions: "Questions",
+  contact: "Contact",
+  delivery: "How you get your report",
+  "how-reports-are-made": "How we make reports",
+  privacy: "Privacy",
+  consent: "Your consent",
+  refunds: "Cancelling and refunds",
+  terms: "Terms",
+  "order-notice": "Order notice",
+  "account-notice": "Account notice",
+};
+/** The page about a report is named after its address. */
+export const pageName = (key: string) =>
+  PAGE_NAMES[key] ?? (key.startsWith("report-") ? `Report page: ${key.slice(7)}` : key);
 
 const ACCOUNT_ACTIVITY: Record<string, string> = {
   "account.created": "Customer account created",
@@ -513,6 +593,8 @@ const DETAIL_NAMES: Record<string, string> = {
   contentKey: "Rule or text",
   language: "Language",
   scope: "Where",
+  pageKey: "Page",
+  slug: "Address",
   version: "Version",
   revision: "Report version",
   releaseNumber: "Release",
@@ -536,6 +618,7 @@ export function activityDetails(record: ActivityRecord): [string, string][] {
     .map(([key, label]) => {
       const v = record.detail[key];
       if (key === "settingKey") return [label, settingName(String(v))];
+      if (key === "pageKey") return [label, pageName(String(v))];
       if (key === "scope") return [label, SCOPE_NAMES[String(v)] ?? String(v)];
       if (key === "reason") return [label, REASONS[String(v)] ?? "Other"];
       if (key === "fromRoles" || key === "toRoles") return [label, roleNames(v as string[])];

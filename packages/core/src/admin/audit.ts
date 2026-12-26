@@ -81,6 +81,33 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "content.rolled_back.refused",
     "content.withdrawn.refused",
   ],
+  // The words of the public pages and of the notices.
+  pages: [
+    "page.draft_created",
+    "page.draft_updated",
+    "page.submitted",
+    "page.approved",
+    "page.retired",
+    "page.draft_created.refused",
+    "page.draft_updated.refused",
+    "page.submitted.refused",
+    "page.approved.refused",
+    "page.retired.refused",
+  ],
+  catalogue: [
+    "product.created",
+    "product.changed",
+    "product.status_changed",
+    "product.version_created",
+    "category.created",
+    "category.changed",
+    "product.created.refused",
+    "product.changed.refused",
+    "product.status_changed.refused",
+    "product.version_created.refused",
+    "category.created.refused",
+    "category.changed.refused",
+  ],
   // The form, call plan and chapters of a product.
   definitions: ["definition.published", "definition.retired"],
   // Saved reports: who opened one, and what was decided.
@@ -168,6 +195,10 @@ export const AUDIT_DETAIL_KEYS = [
   "items",
   // Which correction of the birth details of an order it was.
   "revision",
+  // A page or notice, and the address and new state of a product.
+  "pageKey",
+  "slug",
+  "status",
 ] as const;
 
 export type AuditDetailKey = (typeof AUDIT_DETAIL_KEYS)[number];

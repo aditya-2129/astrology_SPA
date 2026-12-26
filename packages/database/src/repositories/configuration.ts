@@ -126,6 +126,8 @@ export interface Approval {
    * and pages that the owner has not approved.
    */
   readonly ordinaryOnly?: boolean;
+  /** Said expressly by the owner: the older release has no pages, so the website is empty. */
+  readonly acceptNoPages?: boolean;
 }
 
 export interface ActivationResult {
@@ -860,6 +862,9 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         throw new AppError("forbidden", "Only the owner may publish this", "owner_only");
       }
       refuseOwnerParts(active, target.content, input);
+      if (!input.acceptNoPages && ownerPartsOf(active, target.content).includes("no_pages")) {
+        throw new AppError("invalid", "This release has no pages", "no_pages");
+      }
       refuseProblems(await rollbackProblems(target.content, active));
       refuseTooMany(target.writes);
       return {

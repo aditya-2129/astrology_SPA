@@ -71,7 +71,8 @@ describe("going back to an older release", () => {
       code: "forbidden",
       detailCode: "owner_only",
     });
-    await f.goBack(1);
+    await expect(f.goBack(1)).rejects.toMatchObject({ detailCode: "no_pages" });
+    await f.goBack(1, { acceptNoPages: true });
     expect(await homeVersion()).toBeUndefined();
   });
 });

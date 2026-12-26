@@ -23,6 +23,7 @@ import {
 import type { Row, RowData, RowStore, TableId } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
 import type { OrderRecord } from "./orders.ts";
+import { listAll } from "./configuration-rows.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const TABLES = {
@@ -190,6 +191,22 @@ export async function newestReport(
   });
   const row = rows.find(({ status }) => (only ? status === only : status !== "retired"));
   return row ? readRow("report", row) : null;
+}
+
+/** For the choice of a new product version. The words themselves are not read here. */
+export async function listDefinitions(store: RowStore) {
+  const all = await Promise.all(
+    DEFINITION_KINDS.map(async (kind) =>
+      (await listAll(store, TABLES[kind])).map((row) => ({
+        kind,
+        id: row.$id,
+        key: String(row.defKey),
+        version: Number(row.version),
+        status: String(row.status),
+      })),
+    ),
+  );
+  return all.flat().sort((a, b) => a.key.localeCompare(b.key) || b.version - a.version);
 }
 
 /** The versions an order was placed with, also when they were retired since. */

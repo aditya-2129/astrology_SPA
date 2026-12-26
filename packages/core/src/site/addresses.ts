@@ -30,10 +30,12 @@ export type NoticeKey = (typeof NOTICE_KEYS)[number];
 export const isNoticeKey = (key: string): key is NoticeKey =>
   (NOTICE_KEYS as readonly string[]).includes(key);
 
+/** So that the key of a landing page fits where the ID of a row does. */
+const MAX_SLUG = 28;
 /** The part of an address that names a report or a category. */
 export const SITE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const siteSlug: Parser<string> = (value, path) =>
-  typeof value === "string" && value.length >= 2 && value.length <= 60 && SITE_SLUG.test(value)
+  typeof value === "string" && value.length >= 2 && value.length <= MAX_SLUG && SITE_SLUG.test(value)
     ? value
     : invalid(path, "expected small letters, digits and single hyphens");
 
@@ -111,7 +113,7 @@ export function targetAt(segments: readonly string[]): {
   const found = (target: PublicTarget | null) => ({ language, target }) as const;
   if (rest.length > 0) return found(null);
   if (second !== undefined) {
-    if (!SITE_SLUG.test(second) || second.length < 2 || second.length > 60) return found(null);
+    if (!SITE_SLUG.test(second) || second.length < 2 || second.length > MAX_SLUG) return found(null);
     if (first === "reports" && third === undefined) return found(`report:${second}`);
     if (first === "reports" && third === "sample") return found(`sample:${second}`);
     if (first === "topics" && third === undefined) return found(`topic:${second}`);

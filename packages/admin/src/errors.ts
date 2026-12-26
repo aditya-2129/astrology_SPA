@@ -86,8 +86,15 @@ export function toAdminError(error: unknown): AdminError {
       case "limit":
       case "unknown_outcome":
         return new AdminError(error.code);
+      case "forbidden":
+        return new AdminError(error.detailCode === "owner_only" ? "owner_only" : "forbidden");
       case "invalid": {
-        if (error.detailCode === "config_invalid") {
+        const detail = error.detailCode ?? "";
+        if (detail === "site_problems" || detail === "no_pages") return new AdminError(detail);
+        if (["definition_missing", "language_missing"].includes(detail)) {
+          return new AdminError("product_incomplete");
+        }
+        if (["config_invalid", "page_languages_differ", "page_claim"].includes(detail)) {
           const path = /at "([^"]*)"/.exec(error.message)?.[1];
           return new AdminError(
             "config_invalid",
@@ -98,7 +105,7 @@ export function toAdminError(error: unknown): AdminError {
           return new AdminError("report_blocked");
         }
         return new AdminError(
-          ["config_corrupt", "content_corrupt"].includes(error.detailCode ?? "")
+          ["config_corrupt", "content_corrupt", "page_corrupt"].includes(error.detailCode ?? "")
             ? "unavailable"
             : "invalid_request",
         );

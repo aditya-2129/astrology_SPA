@@ -24,6 +24,8 @@ export const CAPABILITIES = [
   "controls.write",
   "content.approve",
   "content.publish",
+  // Products, their versions and categories.
+  "catalogue.manage",
   "audit.read",
   "members.read",
   "members.manage",
@@ -34,7 +36,6 @@ export const CAPABILITIES = [
 
 /** Named now so roles are settled. No workflow, page or route uses them yet. */
 export const LATER_CAPABILITIES = [
-  "catalogue.manage",
   "orders.manage",
   "jobs.recover",
   "orders.lookup",
@@ -52,10 +53,10 @@ const CONFIGURATION: readonly Capability[] = [
   "config.draft",
   "config.publish",
   "controls.write",
+  "catalogue.manage",
 ];
 const SUPPORT_LATER: readonly Capability[] = ["orders.lookup", "delivery.resend", "tokens.revoke"];
 const OPERATIONS_LATER: readonly Capability[] = [
-  "catalogue.manage",
   "orders.manage",
   "jobs.recover",
   ...SUPPORT_LATER,
@@ -96,7 +97,10 @@ export function capabilitiesFor(roles: readonly string[]): ReadonlySet<Capabilit
   return out;
 }
 
-const CONTENT_KEYS: readonly string[] = ["site.notice", "report.chapters", "report.rules"];
+const CONTENT_KEYS: readonly string[] = [
+  "site.notice",
+  "site.banner",
+  "report.chapters", "report.rules"];
 
 export function draftCapabilityFor(key: string): "content.draft" | "config.draft" {
   return CONTENT_KEYS.includes(key) ? "content.draft" : "config.draft";

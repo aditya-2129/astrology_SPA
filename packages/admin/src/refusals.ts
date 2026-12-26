@@ -8,6 +8,7 @@ import {
   canonicalJson,
   getConfigKey,
   isPlainObject,
+  pageTypeOf,
   rowIdFrom,
   type AuditAction,
 } from "@arthaveda/core";
@@ -37,7 +38,10 @@ type Target =
   | "user"
   | "content"
   | "content-release"
-  | "order";
+  | "order"
+  | "page"
+  | "product"
+  | "category";
 
 /** The changes that have a `.refused` code. */
 type Attempted = AuditAction extends infer A
@@ -61,6 +65,7 @@ const DENIALS: readonly AdminErrorCode[] = [
   "self_approval",
   "last_owner",
   "enrolment_closed",
+  "owner_only",
 ];
 
 const DRAFT: readonly AdminErrorCode[] = ["forbidden", "locked_setting"];
@@ -74,6 +79,10 @@ const LIVE: readonly AdminErrorCode[] = [
   "idempotency_mismatch",
   "config_invalid",
   "limit",
+  "owner_only",
+  "no_pages",
+  "site_problems",
+  "product_incomplete",
 ];
 const REPORT: readonly AdminErrorCode[] = [
   "forbidden",
@@ -138,6 +147,28 @@ function ruleFor(route: AdminRouteName, body: unknown): Rule | null {
       return rule("report.remade", "order", REPORT);
     case "POST reports/[id]/pdf":
       return rule("report.pdf_remade", "order", REPORT);
+    case "POST pages":
+      return rule("page.draft_created", "page", DRAFT);
+    case "PATCH pages/[id]":
+      return rule("page.draft_updated", "page", DRAFT);
+    case "POST pages/[id]/submit":
+      return rule("page.submitted", "page", LIVE);
+    case "POST pages/[id]/approve":
+      return rule("page.approved", "page", LIVE);
+    case "POST pages/[id]/retire":
+      return rule("page.retired", "page", LIVE);
+    case "POST products":
+      return rule("product.created", "product", LIVE);
+    case "PATCH products/[id]":
+      return rule("product.changed", "product", LIVE);
+    case "POST products/[id]/status":
+      return rule("product.status_changed", "product", LIVE);
+    case "POST products/[id]/versions":
+      return rule("product.version_created", "product", LIVE);
+    case "POST categories":
+      return rule("category.created", "category", LIVE);
+    case "PATCH categories/[id]":
+      return rule("category.changed", "category", LIVE);
     case "PUT flags":
       return rule("flag.changed", "flag", LIVE);
     case "PUT languages":
@@ -208,6 +239,21 @@ async function targetOf(
     const store = scopedStore(runtime.store, "report_review");
     const order = ROW_ID.test(id) ? await store.get("orders", id) : null;
     return named(order?.$id ?? target);
+  }
+  if (target === "page") {
+    // An invented address is not a name we know, even when its form is allowed.
+    const saved =
+      pageTypeOf(id) !== null &&
+      (await configStore(runtime).list("page_content", {
+        filters: [{ field: "defKey", op: "eq", value: id }],
+        limit: 1,
+      }));
+    return named(saved && saved.length > 0 ? id : target);
+  }
+  if (target === "product" || target === "category") {
+    const table = target === "product" ? "products" : "product_categories";
+    const row = ROW_ID.test(id) ? await configStore(runtime).get(table, id) : null;
+    return named(row?.$id ?? target);
   }
   if (target === "setting") {
     if (id) {

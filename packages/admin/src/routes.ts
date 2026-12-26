@@ -10,6 +10,7 @@ import * as config from "./services/configuration.ts";
 import * as content from "./services/content.ts";
 import * as members from "./services/members.ts";
 import * as reports from "./services/reports.ts";
+import * as site from "./services/site.ts";
 import { overview } from "./services/overview.ts";
 import * as sessions from "./services/sessions.ts";
 
@@ -181,6 +182,48 @@ export const ADMIN_ROUTES = {
     "content.publish",
     (c, actor) => content.rollbackContent(c.request, c.body, actor),
     true,
+  ),
+
+  "GET pages": admin("config.read", (c) => site.listPages(c.request)),
+  "GET pages/[id]": admin("config.read", (c, actor) =>
+    site.readPage(c.request, c.query, actor, c.id),
+  ),
+  "POST pages": admin("content.draft", (c, actor) =>
+    site.createPageDraft(c.request, c.body, actor),
+  ),
+  "PATCH pages/[id]": admin("content.draft", (c, actor) =>
+    site.updatePageDraft(c.request, c.body, actor, c.id),
+  ),
+  "POST pages/[id]/submit": admin("content.draft", (c, actor) =>
+    site.submitPage(c.request, c.body, actor, c.id),
+  ),
+  "POST pages/[id]/approve": admin(
+    "content.approve",
+    (c, actor) => site.approvePage(c.request, c.body, actor, c.id),
+    true,
+  ),
+  "POST pages/[id]/retire": admin("content.approve", (c, actor) =>
+    site.retirePage(c.request, c.body, actor, c.id),
+  ),
+  "GET products": admin("catalogue.manage", (c) => site.readCatalogueView(c.request)),
+  "POST products": admin("catalogue.manage", (c, actor) =>
+    site.createProduct(c.request, c.body, actor),
+  ),
+  "PATCH products/[id]": admin("catalogue.manage", (c, actor) =>
+    site.updateProduct(c.request, c.body, actor, c.id),
+  ),
+  // Pausing in an emergency needs no new code. Selling again and ending for good do.
+  "POST products/[id]/status": admin("catalogue.manage", (c, actor) =>
+    site.setProductStatus(c.request, c.body, actor, c.id),
+  ),
+  "POST products/[id]/versions": admin("catalogue.manage", (c, actor) =>
+    site.createProductVersion(c.request, c.body, actor, c.id),
+  ),
+  "POST categories": admin("catalogue.manage", (c, actor) =>
+    site.createCategory(c.request, c.body, actor),
+  ),
+  "PATCH categories/[id]": admin("catalogue.manage", (c, actor) =>
+    site.updateCategory(c.request, c.body, actor, c.id),
   ),
 
   "GET members": admin("members.read", (c, actor) => members.listMembers(c.request, actor)),

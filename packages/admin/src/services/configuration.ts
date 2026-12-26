@@ -145,7 +145,7 @@ const revisionView = (r: AdminRevision, actor: AdminActor) => ({
   mine: r.updatedBy === actor.userId,
 });
 
-async function liveRelease(runtime: AdminRuntime) {
+export async function liveRelease(runtime: AdminRuntime) {
   const head = (await repositoryOf(runtime).history({ limit: 1 }))[0];
   const releaseNumber = head?.releaseNumber ?? null;
   const content =
@@ -331,7 +331,45 @@ export async function submitDraft(
   };
 }
 
-function releaseChange(input: Record<string, unknown>): {
+const SITE_LISTS = ["removeProducts", "categories", "removeCategories", "removePages"] as const;
+/** Everything a release can change. Empty parts are left out. */
+const CHANGE_FIELDS = ["include", "remove", "products", "pages", ...SITE_LISTS] as const;
+
+function siteChange(input: Record<string, unknown>): Omit<ReleaseChange, "include" | "remove"> {
+  const listOf = (value: unknown) => {
+    if (!Array.isArray(value) || value.length > 40) throw new AdminError("invalid_request");
+    return value as unknown[];
+  };
+  return {
+    ...(input.products === undefined
+      ? {}
+      : {
+          products: listOf(input.products).map((item) => {
+            const { id, versionId } = fields(item, ["id"], ["versionId"]);
+            return {
+              id: text(id, ROW_ID),
+              ...(versionId === undefined ? {} : { versionId: text(versionId, ROW_ID) }),
+            };
+          }),
+        }),
+    ...(input.pages === undefined
+      ? {}
+      : {
+          pages: listOf(input.pages).map((item) => {
+            const { key, version } = fields(item, ["key", "version"]);
+            return { key: text(key, ROW_ID), version: integer(version) };
+          }),
+        }),
+    ...Object.fromEntries(
+      SITE_LISTS.filter((name) => input[name] !== undefined).map((name) => [
+        name,
+        textList(input[name], ROW_ID, 40),
+      ]),
+    ),
+  };
+}
+
+function releaseChange(input: Record<string, unknown>): ReleaseChange & {
   include: string[];
   remove: SettingSlot[];
 } {
@@ -339,6 +377,7 @@ function releaseChange(input: Record<string, unknown>): {
   const remove = input.remove ?? [];
   if (!Array.isArray(remove) || remove.length > 40) throw new AdminError("invalid_request");
   return {
+    ...siteChange(input),
     include,
     remove: remove.map((item) => {
       const slot = fields(item, ["scope", "scopeId", "key"]);
@@ -355,6 +394,8 @@ async function checkedChange(runtime: AdminRuntime, change: ReleaseChange) {
   for (const slot of change.remove ?? []) requireUnlocked(slot.key);
   return Promise.all((change.include ?? []).map((id) => visibleRevision(runtime, id)));
 }
+
+const isOwner = (actor: AdminActor) => actor.roles.includes("owner");
 
 /** Whether another confirmed member is able to publish. */
 async function hasAnotherPublisher(runtime: AdminRuntime, actor: AdminActor): Promise<boolean> {
@@ -375,8 +416,17 @@ async function selfApprovalOf(
   runtime: AdminRuntime,
   actor: AdminActor,
   revisions: readonly AdminRevision[],
+  change: ReleaseChange = {},
 ): Promise<SelfApproval> {
-  const own = revisions.some((r) => r.status === "in_review" && r.updatedBy === actor.userId);
+  const versions = await Promise.all(
+    (change.products ?? []).flatMap(({ versionId }) =>
+      versionId ? [configStore(runtime).get("product_versions", versionId)] : [],
+    ),
+  );
+  // Words of pages have an approval of their own, which only the owner gives.
+  const own =
+    revisions.some((r) => r.status === "in_review" && r.updatedBy === actor.userId) ||
+    versions.some((v) => v?.status === "in_review" && v.authorId === actor.userId);
   if (!own) return "none";
   const another = await hasAnotherPublisher(runtime, actor);
   return !another && actor.roles.includes("owner") ? "allowed" : "refused";
@@ -428,23 +478,34 @@ function differences(before: ReleaseContent | null, after: ReleaseContent): Rele
   );
   compare((c) => c.products.map((p) => ({ kind: "product", ref: p.id, value: p })));
   compare((c) => c.productVersions.map((v) => ({ kind: "productVersion", ref: v.id, value: v })));
+  compare((c) => (c.categories ?? []).map((v) => ({ kind: "category", ref: v.id, value: v })));
+  compare((c) =>
+    (c.pages ?? []).map(({ key, language, version, checksum }) => ({
+      kind: "page",
+      ref: key,
+      scope: "language",
+      scopeId: language,
+      value: { version, checksum },
+    })),
+  );
   return out;
 }
 
 export async function previewRelease(request: AdminRequest, body: unknown, actor: AdminActor) {
   const { runtime } = request;
-  const input = fields(body, [], ["include", "remove", "toActivation"]);
+  const input = fields(body, [], [...CHANGE_FIELDS, "toActivation"]);
   const live = await liveRelease(runtime);
   const repo = repositoryOf(runtime);
   let revisions: AdminRevision[] = [];
+  let change: ReleaseChange = {};
   let preview;
   if (input.toActivation !== undefined) {
-    if (input.include !== undefined || input.remove !== undefined) {
+    if (CHANGE_FIELDS.some((field) => input[field] !== undefined)) {
       throw new AdminError("invalid_request");
     }
     preview = await repo.previewRollback(integer(input.toActivation));
   } else {
-    const change = releaseChange(input);
+    change = releaseChange(input);
     revisions = await checkedChange(runtime, change);
     preview = await repo.preview(change);
   }
@@ -452,7 +513,10 @@ export async function previewRelease(request: AdminRequest, body: unknown, actor
     checksum: preview.checksum,
     expectedActivation: preview.expectedActivation,
     changes: differences(live.content, preview.content),
-    selfApproval: await selfApprovalOf(runtime, actor, revisions),
+    selfApproval: await selfApprovalOf(runtime, actor, revisions, change),
+    findings: preview.findings,
+    ownerParts: preview.ownerParts,
+    isOwner: isOwner(actor),
     anotherPublisher: await hasAnotherPublisher(runtime, actor),
   };
 }
@@ -514,7 +578,7 @@ export async function publishRelease(request: AdminRequest, body: unknown, actor
   const input = fields(
     body,
     ["approvedChecksum", "expectedActivation", "idempotencyKey"],
-    ["include", "remove"],
+    CHANGE_FIELDS,
   );
   const change = releaseChange(input);
   const approval = {
@@ -536,22 +600,21 @@ export async function publishRelease(request: AdminRequest, body: unknown, actor
     },
     async (repo) => {
       const revisions = await checkedChange(request.runtime, change);
-      const self = await selfApprovalOf(request.runtime, actor, revisions);
+      const self = await selfApprovalOf(request.runtime, actor, revisions, change);
       if (self === "refused") throw new AdminError("self_approval");
       selfApproved = self === "allowed";
-      return repo.publish(approval);
+      return repo.publish({ ...approval, ordinaryOnly: !isOwner(actor) });
     },
   );
   return activationAnswer(result);
 }
 
 export async function rollbackRelease(request: AdminRequest, body: unknown, actor: AdminActor) {
-  const input = fields(body, [
-    "toActivation",
-    "approvedChecksum",
-    "expectedActivation",
-    "idempotencyKey",
-  ]);
+  const input = fields(
+    body,
+    ["toActivation", "approvedChecksum", "expectedActivation", "idempotencyKey"],
+    ["acceptNoPages"],
+  );
   const approval = {
     toActivation: integer(input.toActivation),
     approvedChecksum: text(input.approvedChecksum, CHECKSUM),
@@ -568,7 +631,12 @@ export async function rollbackRelease(request: AdminRequest, body: unknown, acto
       asked: approval,
       describe: releaseDetail(),
     },
-    (repo) => repo.rollback(approval),
+    (repo) =>
+      repo.rollback({
+        ...approval,
+        ordinaryOnly: !isOwner(actor),
+        acceptNoPages: input.acceptNoPages === undefined ? false : flag(input.acceptNoPages),
+      }),
   );
   return activationAnswer(result);
 }
