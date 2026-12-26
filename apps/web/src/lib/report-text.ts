@@ -21,7 +21,7 @@ export const REPORT_TEXT: Record<ReportView["language"], ReportWords> = {
     download: "Download PDF",
     aboutPdf: (pages, size) => `${pages} pages, ${size}. On a phone, this page is easier to read.`,
     keepSafe:
-      "Keep the file safe. It contains your birth details, and we can't take back a copy you have downloaded.",
+      "Keep the file safe. It contains birth details, and we can't take back a copy you have downloaded.",
     pdfProblems: {
       later: {
         title: "The PDF can't be loaded now",
@@ -39,7 +39,7 @@ export const REPORT_TEXT: Record<ReportView["language"], ReportWords> = {
     print: "प्रिंट करें",
     download: "PDF डाउनलोड करें",
     aboutPdf: (pages, size) => `${pages} पेज, ${size}। फ़ोन पर इसी पेज पर पढ़ना आसान है।`,
-    keepSafe: "फ़ाइल संभालकर रखें। इसमें आपके जन्म की जानकारी है, और डाउनलोड हो चुकी कॉपी हम वापस नहीं ले सकते।",
+    keepSafe: "फ़ाइल संभालकर रखें। इसमें जन्म की जानकारी है, और डाउनलोड हो चुकी कॉपी हम वापस नहीं ले सकते।",
     pdfProblems: {
       later: {
         title: "PDF अभी डाउनलोड नहीं हो पा रही है",

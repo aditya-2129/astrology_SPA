@@ -14,6 +14,8 @@ import {
 } from "../../packages/admin/src/simulated/accounts.ts";
 import { totpCode } from "../../packages/admin/src/simulated/totp.ts";
 import { reportView, type ReportView } from "../../packages/core/src/index.ts";
+import { PDFiumLibrary } from "@hyzyla/pdfium";
+import { squeeze } from "../../packages/pdf/src/compare.ts";
 import { openReport, simulatedPersonalKeys } from "../../packages/database/src/index.ts";
 
 const seed = process.env.ARTHAVEDA_ADMIN_SIM_SEED!;
@@ -122,6 +124,23 @@ async function signIn(page: Page, role: "reviewer" | "owner", next: string) {
   await enterCode(page, simulatedAuthenticatorSecret(seed, `sim-${role}`));
 }
 
+/** Presses the link by keyboard and returns the file as this browser got it. */
+async function downloaded(page: Page, name: string | RegExp) {
+  const link = page.getByRole("link", { name });
+  await link.focus();
+  await expect(link).toBeFocused();
+  const box = await link.boundingBox();
+  if (test.info().project.name === "mobile") expect(box!.height).toBeGreaterThanOrEqual(44);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  const bytes = readFileSync(await file.path());
+  const library = await PDFiumLibrary.init();
+  const document = await library.loadDocument(bytes);
+  const text = [...document.pages()].map((p) => p.getText()).join("");
+  document.destroy();
+  library.destroy();
+  return { name: file.suggestedFilename(), text: squeeze(text) };
+}
+
 test.beforeAll(async ({ browser }, info) => {
   mkdirSync(SHOTS, { recursive: true });
   state = JSON.parse(
@@ -141,9 +160,15 @@ test.afterAll(async () => {
   expect(pageErrors).toEqual([]);
 });
 
-for (const [name, language, source, back] of [
-  ["english", "en", "Source:", "Back to your order"],
-  ["hindi", "hi", "", "अपने ऑर्डर पर वापस जाएँ"],
+for (const [name, language, source, back, download, busy] of [
+  [
+    ...(["english", "en", "Source:", "Back to your order", "Download PDF"] as const),
+    "This PDF was downloaded many times",
+  ],
+  [
+    ...(["hindi", "hi", "", "अपने ऑर्डर पर वापस जाएँ", "PDF डाउनलोड करें"] as const),
+    "यह PDF कई बार डाउनलोड हो चुकी है",
+  ],
 ] as const) {
   test(`a customer reads the ${name} report`, async ({ browser }) => {
     const view = saved(name);
@@ -164,6 +189,19 @@ for (const [name, language, source, back] of [
     // Where a chapter comes from is for the owner only.
     await expect(page.getByText("Behind this statement")).toHaveCount(0);
     await shot(page, name);
+
+    // The PDF is the same report, and the page stays where it is.
+    const pdf = await downloaded(page, download);
+    expect(pdf.name).toBe(`ArthaVeda-Dhan-Yog-${orderNumber(name)}.pdf`);
+    for (const text of [view.title, view.opening, statement.text]) {
+      expect(pdf.text).toContain(squeeze(text));
+    }
+    await expect(page).toHaveURL(new RegExp(`/my-order/${made(name).ref}/report$`));
+    // When it does not work, the page says so and the report stays readable.
+    await page.goto(`/my-order/${made(name).ref}/report?pdf=busy`);
+    await expect(page.getByRole("alert").filter({ hasText: busy })).toBeVisible();
+    await heading(page, 1, view.title);
+    await shot(page, `${name}-pdf-busy`);
     await page.getByRole("link", { name: back, exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`/my-order/${made(name).ref}$`));
     await shot(page, `${name}-order`);
@@ -175,10 +213,16 @@ test("a browser without the order's cookie learns nothing", async ({ browser }) 
   const context = await visitor(browser);
   const page = await context.newPage();
   const seen: string[] = [];
-  for (const ref of [made("english").ref, `av_order_sim_${"0".repeat(32)}`]) {
+  for (const ref of [made("english").ref, "0".repeat(made("english").ref.length)]) {
     await page.goto(`/my-order/${ref}/report`);
     await heading(page, 1, "This order can't be opened here");
     seen.push(await page.getByRole("main").innerText());
+    // A link to the file itself leads to the same page, and a program gets a refusal.
+    await page.goto(`/api/orders/${ref}/pdf`);
+    await expect(page).toHaveURL(new RegExp(`/my-order/${ref}/report`));
+    await heading(page, 1, "This order can't be opened here");
+    const answer = await context.request.get(`/api/orders/${ref}/pdf`);
+    expect(answer.status()).toBe(404);
   }
   expect(seen[0]).toBe(seen[1]);
   await context.close();
@@ -266,6 +310,31 @@ test("the reviewer approves it", async () => {
   await shot(page, "admin-approved");
 });
 
+test("the reviewer opens the PDF of a delivered report and has it made again", async () => {
+  const { page, secret } = reviewer;
+  await page.goto(`/admin/reports/${made("english").orderId}`);
+  await heading(page, 1, `Report for order ${orderNumber("english")}`);
+  const pdf = await downloaded(page, "Open the PDF");
+  expect(pdf.name).toBe(`ArthaVeda-Report-${orderNumber("english")}-V1.pdf`);
+  expect(pdf.text).toContain(squeeze(saved("english").title));
+  await shot(page, "admin-pdf");
+
+  await button(page, "Make the PDF again").click();
+  const dialog = page.getByRole("dialog", { name: /^Make the PDF again\?/ });
+  await expect(dialog).toBeVisible();
+  await fits(page);
+  const code = dialog.getByLabel("6-digit code");
+  if (await code.isVisible()) await code.fill(totpCode(secret, Date.now() + 30_000));
+  await dialog.getByRole("button", { name: "Make the PDF", exact: true }).click();
+  await expect(page.getByText("The PDF is being made")).toBeVisible();
+  await expect(page.getByText("Being made", { exact: true })).toBeVisible();
+  await expect(button(page, "Make the PDF again")).toHaveCount(0);
+  await shot(page, "admin-pdf-again");
+
+  await page.goto(`/admin/reports/${made("english").orderId}?pdf=later`);
+  await expect(page.getByText("The PDF could not be opened")).toBeVisible();
+});
+
 test("a report with a withdrawn text gets a new version, not an approval", async () => {
   const { page, secret } = reviewer;
   await page.goto(`/admin/reports/${made("withdrawn").orderId}`);
@@ -289,7 +358,13 @@ test("every opening and decision stands in the activity", async ({ browser }) =>
   await signIn(page, "owner", "/admin/activity?group=reports");
   await page.goto("/admin/activity?group=reports");
   await heading(page, 1, "Activity");
-  for (const text of ["Report opened", "Report approved", "New report version made"]) {
+  for (const text of [
+    "Report opened",
+    "Report approved",
+    "New report version made",
+    "PDF opened",
+    "PDF made again",
+  ]) {
     await expect(page.getByText(`${text}, version`).locator("visible=true").first()).toBeVisible();
   }
   await fits(page);
