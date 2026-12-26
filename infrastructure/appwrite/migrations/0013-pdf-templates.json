@@ -1,9 +1,7 @@
 {
   "id": "0013-pdf-templates",
   "order": 13,
-  "requires": [
-    "0012-reports"
-  ],
+  "requires": ["0012-reports"],
   "tables": [
     {
       "id": "pdf_templates",
@@ -30,12 +28,7 @@
         {
           "key": "status",
           "type": "enum",
-          "elements": [
-            "draft",
-            "in_review",
-            "published",
-            "retired"
-          ],
+          "elements": ["draft", "in_review", "published", "retired"],
           "required": true
         },
         {
@@ -84,23 +77,15 @@
         {
           "key": "uq_key_version",
           "type": "unique",
-          "columns": [
-            "defKey",
-            "version"
-          ]
+          "columns": ["defKey", "version"]
         },
         {
           "key": "ix_status_key",
           "type": "key",
-          "columns": [
-            "status",
-            "defKey"
-          ]
+          "columns": ["status", "defKey"]
         }
       ],
-      "dependsOn": [
-        "languages"
-      ]
+      "dependsOn": ["languages"]
     }
   ]
 }
