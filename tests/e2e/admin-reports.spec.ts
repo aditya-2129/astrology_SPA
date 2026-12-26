@@ -247,7 +247,7 @@ const orderLink = (page: Page, name: string) =>
 test("the reviewer sees both waiting orders and reads one", async () => {
   const { page } = reviewer;
   await signIn(page, "reviewer", "/admin/reports");
-  await page.goto("/admin/reports");
+  // The site opens the page by itself. Opening it here as well would cut one of the two off.
   await heading(page, 1, "Reports");
   await expect(orderLink(page, "waiting")).toBeVisible();
   await expect(orderLink(page, "withdrawn")).toBeVisible();
@@ -356,7 +356,6 @@ test("every opening and decision stands in the activity", async ({ browser }) =>
   const context = await visitor(browser);
   const page = await context.newPage();
   await signIn(page, "owner", "/admin/activity?group=reports");
-  await page.goto("/admin/activity?group=reports");
   await heading(page, 1, "Activity");
   for (const text of [
     "Report opened",
