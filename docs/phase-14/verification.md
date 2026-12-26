@@ -77,7 +77,7 @@ GitHub's first run failed: the two sample PDFs had stayed on this computer, beca
 
 ## Appwrite
 
-The owner said yes to steps A1 to A5 of the [plan](implementation-plan.md#11-database-and-appwrite). They ran once on `arthaveda-dev` on 26 December 2026, with `scripts/site-hosted.ts`, in under five minutes. The same steps had passed before against the database in memory (`site-hosted-checks.test.ts`).
+The owner said yes to steps A1 to A5 of the [plan](implementation-plan.md#11-database-and-appwrite). They ran once on `arthaveda-dev` on 26 December 2026, with `scripts/site-hosted.ts`, in under five minutes. The same steps had passed before against the database in memory (`site-hosted-checks.test.ts`). With that test there are 1,907 unit and integration tests. One older test, the packing of the Functions, went over its limit of five seconds on this computer and has 30 now.
 
 | Step | Result                                                                                                                                                                                                |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
