@@ -266,7 +266,10 @@ export const en = {
       "The privacy notice was updated",
       "Reload the page and read it again. You will have to enter the details again.",
     ],
-    offer_changed: ["The form changed", "Reload and review this order again."],
+    offer_changed: [
+      "The form changed",
+      "Reload the page to review the updated form. You will have to enter the details again.",
+    ],
     price_changed: [
       "The price has changed",
       "Nothing was ordered. Reload the page to see the new price. You will have to enter the details again.",
