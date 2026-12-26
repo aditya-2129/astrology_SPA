@@ -20,7 +20,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 08    | Birth towns, clock history, calculation engine   | Done with simulated answers, checked on the project ⁵        |
 | 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
 | 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
-| 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. New texts wait for approval ⁸        |
+| 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. Not published ⁸                      |
 | 12–21 | PDF, website, delivery                           | Not started. Each needs approval                             |
 | 22    | Payments                                         | Locked                                                       |
 
@@ -38,7 +38,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was clearly better, and one Hindi chapter was misleading. AI is good at finding mistakes in our texts. See [the results](docs/phase-10/verification.md).
 
-⁸ Tested with simulated answers only. The price is not set, there is no PDF, and nothing is published or deployed. See [what is not proven](docs/phase-11/verification.md#not-proven).
+⁸ Tested with simulated answers only. The owner approved the texts and one sample in each language [on the word of AI](docs/phase-11/verification.md#who-approved-the-texts). The price is not set, there is no PDF, and nothing is published or deployed. See [what is not proven](docs/phase-11/verification.md#not-proven).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
