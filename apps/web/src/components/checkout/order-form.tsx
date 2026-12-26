@@ -108,6 +108,8 @@ export function OrderForm({ offer, canReuse }: { offer: Offer; canReuse: boolean
     Object.keys(t.relations)) as readonly RelationName[];
   const onlyRelation = allowedRelations.length === 1 ? allowedRelations[0]! : null;
   const [sessionEpoch, setSessionEpoch] = useState(0);
+  // Reset the town search text and matches only when replacing the whole profile.
+  const [townRevision, setTownRevision] = useState(0);
   const usedProfile = useRef(false);
   useEffect(() => {
     if (!canReuse || typeof BroadcastChannel === "undefined") return;
@@ -684,7 +686,7 @@ export function OrderForm({ offer, canReuse }: { offer: Offer; canReuse: boolean
       case "birth_place":
         return (
           <TownField
-            key={field.key}
+            key={field.key + townRevision}
             id={id("place")}
             town={form.town}
             ready={isOpen}
@@ -839,6 +841,7 @@ export function OrderForm({ offer, canReuse }: { offer: Offer; canReuse: boolean
                 disabled={busy}
                 onSelect={(profile) => {
                   usedProfile.current = true;
+                  setTownRevision((revision) => revision + 1);
                   const [year, month, day] = profile.birthDate.split("-");
                   setAgreedTo(null);
                   setMoment({
@@ -862,6 +865,7 @@ export function OrderForm({ offer, canReuse }: { offer: Offer; canReuse: boolean
                 onClear={() => {
                   if (!usedProfile.current) return;
                   usedProfile.current = false;
+                  setTownRevision((revision) => revision + 1);
                   setAgreedTo(null);
                   setForm(emptyForm(form.language));
                 }}
