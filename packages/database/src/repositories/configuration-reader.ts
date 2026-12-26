@@ -49,7 +49,7 @@ export interface ConfigurationPins {
 const MAX_CACHED_RELEASES = 8;
 
 /** Cached releases are shared by every caller, so nothing reachable from one may change. */
-function deepFreeze<T>(value: T): T {
+export function deepFreeze<T>(value: T): T {
   if (typeof value === "object" && value !== null) {
     for (const entry of Object.values(value)) deepFreeze(entry);
     Object.freeze(value);

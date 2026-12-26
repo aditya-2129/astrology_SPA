@@ -100,3 +100,4 @@ export * from "./site/claims.ts";
 export * from "./site/contact.ts";
 export * from "./site/release.ts";
 export * from "./site/checks.ts";
+export * from "./site/notices.ts";
