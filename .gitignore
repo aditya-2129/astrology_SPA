@@ -8,6 +8,9 @@ coverage/
 playwright-report/
 test-results/
 *.pdf
+# Only the made-up sample that everybody may read. A test makes both files again and compares.
+!/apps/web/public/samples/dhan-yog/report.en.pdf
+!/apps/web/public/samples/dhan-yog/report.hi.pdf
 generated/
 provider-responses/
 tests/private/
