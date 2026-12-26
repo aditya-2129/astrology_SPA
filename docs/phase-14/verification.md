@@ -1,18 +1,18 @@
 # Phase 14 | Verification
 
-**Status, 26 December 2026: built and checked on this computer with made-up data.** The start page, report pages, sample, policies and help pages come from published settings, in English and Hindi, and can be changed, published and taken back in the admin area without a change of code. **Nothing on Appwrite changed, and nothing is deployed.** All page texts are drafts by AI. No lawyer has read them, no person has read the Hindi, and there is no price. [Plan](implementation-plan.md) · [Security review](security-review.md) · [Draft texts](content-draft.md)
+**Status, 26 December 2026: built and checked on this computer with made-up data.** The start page, report pages, sample, policies and help pages come from published settings, in English and Hindi, and can be changed, published and taken back in the admin area without a change of code. It also ran on `arthaveda-dev`, where the drafts are [published as a test](#appwrite). **Nothing is deployed.** All page texts are drafts by AI. No lawyer has read them, no person has read the Hindi, and there is no price. [Plan](implementation-plan.md) · [Security review](security-review.md) · [Draft texts](content-draft.md)
 
 ## Roadmap items
 
-| Item                                                   | Result                                                                                                                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start page, categories, lists, one page file           | Every public page, also a second product, goes through `app/(public)/[[...path]]`. Categories appear in menus from the second one on                                |
-| Gallery, price, content, form, questions, sample       | From approved settings. **The form only in part:** the page says what is asked and leads to the present order form                                                  |
-| Real voices, true delivery promises, marked samples    | There are no customer voices and no place for them. Delivery is the private order page only. Samples are marked on the page and on every PDF page                   |
-| Contact, support, privacy, consent, delivery, policies | Written as drafts with their gaps in [brackets]. **Not finished legally**                                                                                           |
-| Titles, preferred addresses, sitemap, rules            | Both languages point to each other. Everything stays closed for search engines until two locks are opened                                                           |
-| Preview and checks before publishing                   | The preview uses the code of the public page. Checks look for missing languages, dead links, gaps, forbidden promises, missing price, form, report or sample        |
-| Exit check                                             | [Below](#the-exit-check). On this computer. **On `arthaveda-dev` it waits for a separate yes** to [steps A1 to A5](implementation-plan.md#11-database-and-appwrite) |
+| Item                                                   | Result                                                                                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start page, categories, lists, one page file           | Every public page, also a second product, goes through `app/(public)/[[...path]]`. Categories appear in menus from the second one on                         |
+| Gallery, price, content, form, questions, sample       | From approved settings. **The form only in part:** the page says what is asked and leads to the present order form                                           |
+| Real voices, true delivery promises, marked samples    | There are no customer voices and no place for them. Delivery is the private order page only. Samples are marked on the page and on every PDF page            |
+| Contact, support, privacy, consent, delivery, policies | Written as drafts with their gaps in [brackets]. **Not finished legally**                                                                                    |
+| Titles, preferred addresses, sitemap, rules            | Both languages point to each other. Everything stays closed for search engines until two locks are opened                                                    |
+| Preview and checks before publishing                   | The preview uses the code of the public page. Checks look for missing languages, dead links, gaps, forbidden promises, missing price, form, report or sample |
+| Exit check                                             | [Below](#the-exit-check). On this computer, and by the program's own parts [on `arthaveda-dev`](#appwrite)                                                   |
 
 ## The exit check
 
@@ -75,6 +75,25 @@ These are the parts of `npm.cmd run check`, run side by side, and after them the
 
 GitHub's first run failed: the two sample PDFs had stayed on this computer, because the repository ignores every PDF. Exactly these two are allowed now, and every other PDF is still kept out.
 
+## Appwrite
+
+The owner said yes to steps A1 to A5 of the [plan](implementation-plan.md#11-database-and-appwrite). They ran once on `arthaveda-dev` on 26 December 2026, with `scripts/site-hosted.ts`, in under five minutes. The same steps had passed before against the database in memory (`site-hosted-checks.test.ts`).
+
+| Step | Result                                                                                                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1   | As expected: only the two tables of migration `0014` were missing                                                                                                                                     |
+| A2   | Both tables are added. A second run changed nothing. Strangers can neither read nor list them                                                                                                         |
+| A3   | 14 pages in two languages, one category and two products, one of them made up                                                                                                                         |
+| A4   | All 13 checks passed: hidden before publishing, every page open in both languages, gone after going back, there again, one page changed and taken back, and it stayed away after the next publication |
+| A5   | The 28 addresses together needed 33 reads. Opened a second time they needed none for a short while                                                                                                    |
+
+- **Nobody approved the words.** The pages are "in review", and the release is marked as a test with 111 open points. Form, call plan, report and PDF template are still "in review", so an order is refused.
+- **Sizes:** the largest page has 4,104 characters, all saved versions together 60,118, and the release 13,796.
+- **Speed, from this computer:** 2.4 seconds for the very first page of a new server process, mostly 0.2 to 0.3 seconds for the next ones and up to one second, then from memory.
+- **What stays there:** release 13 with the test pages, 30 rows of pages (the second product's page has two versions), one category, two products, and the older releases. Other counts did not change. No order was placed.
+- **To undo:** go back to activation 7, the last one without pages. The tables stay.
+- **Not covered:** the pages were read through the website's own code with its own restricted rights, but not in a browser and not from a deployed site. The key was the `dev` key, not the narrow one that the website should get.
+
 ## What differs from the plan
 
 - The owner alone also publishes names of categories, because nobody else has approved those words.
@@ -84,7 +103,7 @@ GitHub's first run failed: the two sample PDFs had stayed on this computer, beca
 
 ## Not proven
 
-- Anything on Appwrite or a public address: how large pages and releases get there, how many reads visits cost, and how often new server processes start.
+- Anything at a public address: how fast the pages are there, how many reads real visits cost, and how often new server processes start.
 - That visitors understand or like the pages, and that the Hindi sounds natural to them.
 - That the policies are legally right. They are drafts with gaps.
 - How the site runs on a real old phone, in Safari or in Firefox, or with a real screen reader.

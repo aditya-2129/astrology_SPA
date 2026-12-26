@@ -11,12 +11,11 @@
 
 ## Later: Phase 14
 
-| #   | What                                                                                                       | Why                                                                                   |
-| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1   | Allow or refuse the [steps on Appwrite](phase-14/implementation-plan.md#11-database-and-appwrite) A1 to A5 | Until then the new pages exist only on this computer                                  |
-| 2   | Decide the company question, contact details and the price                                                 | They are gaps in [brackets]. The program does not publish for real customers with one |
-| 3   | A lawyer or tax adviser reads terms, privacy, refunds, consent and both notices                            | AI wrote the drafts. Nobody else has read them                                        |
-| 4   | A person you trust reads the Hindi of the new pages                                                        | Only AI has read it                                                                   |
+| #   | What                                                                            | Why                                                                                   |
+| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1   | Decide the company question, contact details and the price                      | They are gaps in [brackets]. The program does not publish for real customers with one |
+| 2   | A lawyer or tax adviser reads terms, privacy, refunds, consent and both notices | AI wrote the drafts. Nobody else has read them                                        |
+| 3   | A person you trust reads the Hindi of the new pages                             | Only AI has read it                                                                   |
 
 ## Later: Phase 13
 

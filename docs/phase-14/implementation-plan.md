@@ -2,7 +2,7 @@
 
 Written 26 December 2026, on the basis of commit `97cfa73`.
 
-**Status: approved by the owner on 26 December 2026, with all six recommendations of section 14.** It is built and checked with made-up data ([verification](verification.md), [security review](security-review.md)). Nothing on Appwrite has changed: the steps of [section 11](#11-database-and-appwrite) still need their own yes. All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
+**Status: approved by the owner on 26 December 2026, with all six recommendations of section 14.** It is built and checked with made-up data ([verification](verification.md), [security review](security-review.md)). The owner then also allowed the steps of [section 11](#11-database-and-appwrite), and they are [done](verification.md#appwrite). All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
 
 **One approval covers:** building this on the computer with made-up data, the recommendations in [section 14](#14-decisions-for-the-owner), and the merge once GitHub's checks pass and the security review has no open high or medium finding. Nothing new is downloaded or installed.
 

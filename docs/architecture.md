@@ -120,7 +120,7 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - **Preview** (`app/(preview)`) goes through the same code as the public page, needs an admin session, and is never stored or listed.
 - **Search engines** need two locks to open: a release for real customers, and `ARTHAVEDA_SITE_SEARCH=open` on the server.
 - **Samples** are files made from the made-up birth by `scripts/make-samples.ts`. A test makes them again and compares.
-- Migration `0014` adds `product_categories` and `page_content`. It is **not applied on Appwrite**. See the [plan](phase-14/implementation-plan.md), [verification](phase-14/verification.md) and [security review](phase-14/security-review.md).
+- Migration `0014` adds `product_categories` and `page_content`. It is applied on `arthaveda-dev`, where the drafts are published as a test. See the [plan](phase-14/implementation-plan.md), [verification](phase-14/verification.md) and [security review](phase-14/security-review.md).
 
 ## Phase 13 Look and language of the website (made-up data only, not deployed)
 
