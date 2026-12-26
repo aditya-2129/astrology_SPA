@@ -1,6 +1,6 @@
 # Phase 15 local verification
 
-26 December 2026 · `phase-15/local` · implementation `a8fb853` · [plan](implementation-plan.md) · [security review](security-review.md)
+26 December 2026 · merged through [pull request 34](https://github.com/aditya-2129/astrology_SPA/pull/34) · implementation `a8fb853` · [plan](implementation-plan.md) · [security review](security-review.md)
 
 ## Verdict
 
@@ -26,7 +26,9 @@ On the same day another assistant read the order, access, profile and dispatch c
 - The saved-profile picker had no browser test. The new one found a real fault: choosing a profile set the town, but the search box stayed empty. It is fixed. The test also covers a guest without the picker, editing, and a sign-out in another tab that clears the details.
 - The message for a changed form did not say that the details have to be entered again. It does now, in both languages. No person has read the new Hindi.
 
-Checked on this computer after the fixes: lint, types, 1,947 tests with the four saved-answer checks skipped, the guarded build, 93 browser tests of the built app on the phone size, and the profile test on both sizes. The desktop size, the local hosted sign-in and development mode were not repeated here. GitHub runs them for the pull request, and the merge waits for them.
+Checked on this computer after the fixes: lint, types, 1,947 tests with the four saved-answer checks skipped, the guarded build, 93 browser tests of the built app on the phone size, and the profile test on both sizes. The built app on the desktop size passed here as well (93).
+
+GitHub then ran everything on the final commit of [pull request 34](https://github.com/aditya-2129/astrology_SPA/pull/34): 148 test files, 192 browser tests of the built app (93 phone, 93 desktop, 6 local hosted sign-in), 182 in development mode and the 6 worker tests. All passed, before the merge and again on `main`.
 
 ## Corrections and limits
 
