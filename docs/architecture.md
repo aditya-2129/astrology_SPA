@@ -115,6 +115,7 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - **Language:** the visitor chooses. `POST /api/language` saves `en` or `hi` in the cookie `av_lang`, for one year, and page code cannot read it. Anything else counts as English. What was typed stays when the language changes. A report keeps its own language inside a page of the other one.
 - **Notices:** the order notice and the account notice have a version for each language. The page sends the version that was on the screen, the server accepts only a present one, and order or account keeps it. After a change of language the person has to tick again.
 - **The page `/design`** has the file ending `.dev.tsx`. Next.js reads that ending only in development, so the built app does not contain it.
+- **When someone cancels or deletes the account,** the note about it names the notice in the language of that page. These services may write such notes but never read them.
 - **No link away while something would be lost:** the order form and the page with a recovery code have no menu.
 - There is no migration and no change on Appwrite. See the [plan](phase-13/implementation-plan.md), [verification](phase-13/verification.md) and [security review](phase-13/security-review.md).
 

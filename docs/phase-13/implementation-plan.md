@@ -2,7 +2,7 @@
 
 Written 26 December 2026, on the basis of commit `c2784ab`.
 
-**Status: waiting for the owner's approval. Nothing is built.** A draft of the look exists on the owner's computer (`dist/phase-13-sample/`, not in Git).
+**Status: approved by the owner on 26 December 2026, with all five recommendations, and built.** What is built and proven stands in the [verification](verification.md), also [what differs](verification.md#what-differs-from-the-plan). A draft of the look exists on the owner's computer (`dist/phase-13-sample/`, not in Git).
 
 **One approval covers:** building this on the computer with made-up data, the free downloads in [section 3](#3-parts-and-licences), and the merge once GitHub's checks pass and the security review has no open high or medium finding.
 

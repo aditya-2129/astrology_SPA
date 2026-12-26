@@ -351,7 +351,9 @@ describe("workspace boundaries (T-A1)", () => {
             ? join(web, from.text.slice(2))
             : resolve(file, "..", from.text),
         );
-        const found = [target, `${target}.ts`, `${target}.tsx`].find((name) => sources.has(name));
+        const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+          .map((ending) => target + ending)
+          .find((name) => sources.has(name));
         if (found && !seen.has(found)) {
           seen.add(found);
           open.push(found);

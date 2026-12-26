@@ -1,6 +1,6 @@
 # Phase 06 | Screens and words
 
-Customer sign-in with a WhatsApp message sent by the customer. Made-up numbers only. The words here are the ones in `apps/web/src/lib/account-text.ts`. English only for now, as in Phase 05.
+Customer sign-in with a WhatsApp message sent by the customer. Made-up numbers only. **Since Phase 13** the look is new, the pages also exist in Hindi, and the present words are in `apps/web/src/text`. Where this page differs, those files are right.
 
 Rules for every screen: 360 px first and checked at 320 px, text 16 px, buttons at least 44 px high, full keyboard use, focus moves to the title of a new step, no colour as the only signal. The simulator shows a strip: "Simulated sign-in. Made-up numbers only."
 
