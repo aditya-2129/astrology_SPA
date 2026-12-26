@@ -132,6 +132,12 @@ export function buildMigrationSnapshots(extra?: ExtraResourceSnapshots): Migrati
         getTableDefinition("report_reviews"),
       ],
     },
+    {
+      id: "0013-pdf-templates",
+      order: earlier.length + 8,
+      requires: ["0012-reports"],
+      tables: [getTableDefinition("pdf_templates")],
+    },
   ];
 }
 

@@ -8,6 +8,7 @@ import {
 } from "@arthaveda/checkout";
 import type { MemoryRowStore, Row, RowOperation, RowStore } from "@arthaveda/database";
 import { NOW, fixture } from "./config-fixture.ts";
+import { filesOf } from "./pdf-fixture.ts";
 
 export const ORIGIN = "http://127.0.0.1:3187";
 export const PRODUCT = "syn-dhan-yog";
@@ -60,6 +61,7 @@ export async function checkoutFixture(
       mode: "simulated",
       store: over.store ?? options.wrap?.(base.store) ?? base.store,
       keys,
+      files: filesOf(base.store),
       guestSecret: Buffer.alloc(32, 3),
       origin: ORIGIN,
       clientAddress: over.address ?? "203.0.113.7",

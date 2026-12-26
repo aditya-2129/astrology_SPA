@@ -24,13 +24,17 @@ import {
 } from "@arthaveda/astrology";
 import {
   createJobsRepository,
-  deliveryJobOp,
+  isPdfJob,
+  pdfJobId,
+  pdfJobOp,
   revisionOf,
   scopedStore,
+  type JobRecord,
   type NewVersions,
   type RowStore,
 } from "@arthaveda/database";
 import { composeReport, type Composed } from "./compose.ts";
+import { PDF_SECONDS, runPdfJob, type PdfDeps } from "./pdf.ts";
 import {
   contentFor,
   interpretOrder,
@@ -85,6 +89,8 @@ export interface ReportHandlerDeps {
     CalculationDeps,
     "sender" | "keys" | "limits" | "timeoutMs" | "sleep"
   >;
+  /** To make and keep the PDF. Without it, or without keys, a finished report waits. */
+  readonly pdf?: PdfDeps;
   readonly wakeDeliveryEngine?: () => Promise<void>;
   readonly scheduleRetry?: (scheduledAtIso: string) => Promise<void>;
 }
@@ -213,6 +219,54 @@ export async function handleReportRequest(
       });
     };
 
+    const wakeDelivery = async (jobId: string) => {
+      await deps.wakeDeliveryEngine?.().catch((wakeErr) => {
+        logger.write({
+          time: clock.nowIso(),
+          level: "warn",
+          event: "wake.failed",
+          requestId,
+          functionId: REPORT_FUNCTION_ID,
+          jobId,
+          code: isAppError(wakeErr) ? wakeErr.code : "wake_failed",
+        });
+      });
+    };
+    /** False: there is no time left. Counted as the one piece of work it is, also when it follows its report at once. */
+    const makePdf = async (job: JobRecord, leaseOwner: string) => {
+      const hasTime = timeoutMs - (clock.nowMs() - startMs) >= marginMs + PDF_SECONDS * 1_000;
+      const { pdf, calculation } = deps;
+      const outcome = await runPdfJob(
+        {
+          store: deps.store!,
+          clock,
+          idSource,
+          hasTime,
+          ...(calculation ? { keys: calculation.keys } : {}),
+          ...(pdf ? { pdf } : {}),
+        },
+        job,
+        leaseOwner,
+      );
+      const { status, code, durationMs, wakeAt: at } = outcome;
+      logger.write({
+        time: clock.nowIso(),
+        level: status === "succeeded" ? "info" : "warn",
+        event: status === "held" ? "job.held" : "job.stage",
+        requestId,
+        functionId: REPORT_FUNCTION_ID,
+        jobId: job.$id,
+        stage: "render",
+        attempt: job.attempt,
+        durationMs,
+        code,
+      });
+      if (status !== "lost") counts[status] += 1;
+      if (at) await wakeAt(at, job.$id);
+      if (status === "succeeded") await wakeDelivery(job.$id);
+      return code !== "budget_low";
+    };
+
     for (let i = 0; i < parsed.limit; i += 1) {
       if (outOfTime()) break;
 
@@ -237,9 +291,13 @@ export async function handleReportRequest(
           functionId: REPORT_FUNCTION_ID,
           jobId: claim.job.$id,
           attempt: claim.job.attempt,
-          code: "uncertain_operation",
+          code: claim.job.lastErrorCode ?? "uncertain_operation",
         });
         continue;
+      }
+      if (isPdfJob(claim.job)) {
+        if (await makePdf(claim.job, leaseOwner)) continue;
+        break;
       }
 
       let current = claim.job;
@@ -429,7 +487,7 @@ export async function handleReportRequest(
               checkpointJson,
               report: row,
               ...(reviewCode ? { reviewCode } : {}),
-              deliveryJob: deliveryJobOp(current.orderId, revisionOf(current), clock.nowIso()),
+              pdfJob: pdfJobOp(current.orderId, revisionOf(current), clock.nowIso()),
             });
           }
           logger.write({
@@ -455,20 +513,10 @@ export async function handleReportRequest(
           counts.failed += 1;
           continue;
         }
-        counts.succeeded += 1;
         // Nothing is due while a person looks at the report.
-        if (deps.wakeDeliveryEngine && !made?.reviewCode) {
-          await deps.wakeDeliveryEngine().catch((wakeErr) => {
-            logger.write({
-              time: clock.nowIso(),
-              level: "warn",
-              event: "wake.failed",
-              requestId,
-              functionId: REPORT_FUNCTION_ID,
-              jobId: current.$id,
-              code: isAppError(wakeErr) ? wakeErr.code : "wake_failed",
-            });
-          });
+        if (made?.reviewCode) {
+          counts.succeeded += 1;
+          continue;
         }
       } catch (err) {
         if (isAppError(err) && err.code === "lease_lost") {
@@ -516,7 +564,17 @@ export async function handleReportRequest(
           });
           continue;
         }
+        continue;
       }
+      // Outside of the part above: a problem with the PDF is never one of the finished report.
+      const next = await jobs.getById(pdfJobId(current.orderId, revisionOf(current)));
+      const pdfClaim =
+        next?.status === "queued"
+          ? await jobs.tryClaimJob(next, { leaseOwner, leaseSeconds: REPORT_LEASE_SECONDS })
+          : null;
+      // Taken by another worker, which goes on with it.
+      if (!pdfClaim) counts.succeeded += 1;
+      else if (!(await makePdf(pdfClaim.job, leaseOwner))) break;
     }
 
     logger.write({

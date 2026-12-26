@@ -77,6 +77,8 @@ export interface ChartRow {
   readonly finding: string;
   readonly label: string;
   readonly sign: string;
+  /** 1 is Aries. Reports from before the PDF have none, and get no drawing of the chart. */
+  readonly signNumber?: number;
   readonly house: number | null;
   readonly isOnBorder: boolean;
 }

@@ -19,5 +19,5 @@ export { stageOf } from "./services/view-order.ts";
 export { productName } from "./services/offer.ts";
 export { CHECKOUT_API_HEADERS, handleCheckout } from "./handler.ts";
 export { CHECKOUT_ROUTES, type CheckoutRouteName } from "./routes.ts";
-export { customerReport, hasReport } from "./services/read-report.ts";
+export { customerPdf, customerReport, hasReport, pdfFileName } from "./services/read-report.ts";
 export { myOrderPage, myReportPage, orderFormPage, type PageResult } from "./pages.ts";

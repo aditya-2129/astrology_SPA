@@ -24,6 +24,7 @@ import {
   type CheckoutRuntime,
 } from "@arthaveda/checkout";
 import {
+  MAX_QUERY_LIMIT,
   createJobsRepository,
   runRetention,
   scopedStore,
@@ -64,6 +65,7 @@ export const REMOVABLE: readonly TableId[] = [
   "knowledge_library",
   "form_definitions",
   "report_definitions",
+  "pdf_templates",
   "reports",
   "report_reviews",
 ];
@@ -165,7 +167,9 @@ export function onlyMine(
         (f) => f.op === "eq" && /^(order|customer)Id$/.test(f.field),
       );
       const filters = [...(query.filters ?? []), ...(byOwner ? [] : later)];
-      return (await store.list(table, { ...query, filters })).filter((r) => isMine(table, r.$id));
+      // Rows of the checks beside this one must not take the few places that were asked for.
+      const rows = await store.list(table, { ...query, filters, limit: MAX_QUERY_LIMIT });
+      return rows.filter((r) => isMine(table, r.$id)).slice(0, query.limit);
     },
   };
 }

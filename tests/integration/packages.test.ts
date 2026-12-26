@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { packageAllFunctions } from "../../scripts/package-functions.ts";
+import { ownNative } from "../../scripts/package-pdf.ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const LOOPBACK_URL = pathToFileURL(join(ROOT, "tests/loopback.mjs")).href;
@@ -14,13 +15,18 @@ describe("function packaging (T-F8 to T-F10, C6)", () => {
     const dirA = mkdtempSync(join(tmpdir(), "av-pkg-a-"));
     const dirB = mkdtempSync(join(tmpdir(), "av-pkg-b-"));
     try {
-      const mA = await packageAllFunctions(dirA);
-      const mB = await packageAllFunctions(dirB);
+      const mA = await packageAllFunctions(dirA, ownNative());
+      const mB = await packageAllFunctions(dirB, ownNative());
       expect(mA).toHaveLength(2);
       expect(mA).toEqual(mB);
 
       for (const m of mA) {
-        expect(m.totalBytes).toBeLessThanOrEqual(5 * 1024 * 1024);
+        const isPdf = (path: string) => path.startsWith("pdf/");
+        const code = m.files.filter(({ path }) => !isPdf(path));
+        expect(code.map(({ path }) => path)).toEqual(["index.mjs", "package.json"]);
+        expect(code.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThan(5 * 1024 * 1024);
+        // Fonts, template and the two libraries are in one Function only.
+        expect(m.files.some(({ path }) => isPdf(path))).toBe(m.name === "report-engine");
         const pkg = JSON.parse(readFileSync(join(dirA, m.name, "package.json"), "utf8")) as {
           dependencies?: Record<string, string>;
         };

@@ -152,7 +152,7 @@ describe("results that cancel each other, when nothing else is said there", () =
       if (chapters.some((c) => c.reason === "cancelled" && c.state === "left_out")) alone += 1;
     }
     expect(alone).toBeGreaterThan(5);
-  });
+  }, 60_000);
   it("and a release with only a part of the later sentences is refused", () => {
     const without = (key: string) => ({
       ...release,

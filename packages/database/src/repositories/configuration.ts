@@ -285,7 +285,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
   }
 
   /**
-   * A new or changed product version must name its form, call plan and report, each published.
+   * A new or changed product version must name its form, call plan, report and PDF template, each published.
    * Only the first release of a project may start with a version that names none. It cannot be
    * ordered, and settings can still be changed around it.
    */
@@ -300,8 +300,8 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     const checked = new Set<string>();
     for (const version of versions) {
       if (known.has(canonicalJson(version))) continue;
-      const { formDefinitionId, calculationPlanId, reportDefinitionId } = version;
-      const ids = [formDefinitionId, calculationPlanId, reportDefinitionId];
+      const { formDefinitionId, calculationPlanId, reportDefinitionId, pdfTemplateId } = version;
+      const ids = [formDefinitionId, calculationPlanId, reportDefinitionId, pdfTemplateId];
       if (isFirst && ids.every((id) => id === undefined)) continue;
       const name = ids.join();
       if (!checked.has(name)) await definitionsForSale(store, version);

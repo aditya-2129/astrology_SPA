@@ -85,6 +85,7 @@ const MISSING: Record<DetailField, string> = {
 };
 
 const PROBLEMS: Partial<Record<DetailProblem, string>> = {
+  letters_unknown: "Write the name in English or Hindi letters, so that the report can show it.",
   phone_invalid: "Enter a 10-digit Indian mobile number.",
   phone_country: "Indian mobile numbers only for now.",
   date_invalid: "Enter a real date, such as 5 11 1990.",

@@ -4,7 +4,13 @@ import { cancelGuestOrder, guestRowIds } from "@arthaveda/database";
 import { clearCookieHeader, type CheckoutCookie } from "../cookies.ts";
 import { CheckoutError } from "../errors.ts";
 import { ORDER_NOTICE } from "../notice.ts";
-import { checkoutSecrets, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
+import {
+  checkoutSecrets,
+  privacyStore,
+  tokensOf,
+  type CheckoutRuntime,
+  logCode,
+} from "../runtime.ts";
 import { requireCookie, tokenUse } from "./access.ts";
 
 /** Access ended because this very order was cancelled: a repeat after a lost answer. */
@@ -29,7 +35,12 @@ export async function cancelOrder(
     const token = await tokensOf(runtime, store).consume(tokenUse(runtime, cookie));
     if (!token.orderId) throw new CheckoutError("order_unavailable");
     const result = await cancelGuestOrder(
-      { store, clock: runtime.clock },
+      {
+        store,
+        clock: runtime.clock,
+        ...(runtime.files ? { files: runtime.files } : {}),
+        onProblem: (code) => logCode(runtime, code, requestId),
+      },
       {
         orderId: token.orderId,
         tokenId: token.$id,

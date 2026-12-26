@@ -15,6 +15,7 @@ import {
   canonicalJson,
   checkBirthDate,
   cleanName,
+  isPrintable,
   defaultClock,
   isAuditCode,
   isBirthTime,
@@ -37,10 +38,10 @@ import {
 import { scopedStore } from "../access.ts";
 import type { Row, RowData, RowOperation, RowStore } from "../store/port.ts";
 import { auditRowId, createAuditRepository } from "./audit.ts";
-import { rowToJob } from "./jobs.ts";
+import { revisionOf, rowToJob } from "./jobs.ts";
 import { rowToOrder, type OrderRecord } from "./orders.ts";
 import { emptyAnswerOps, savedAnswerRows } from "./provider-calls.ts";
-import { latestReportJob, nextReportJobOp, replaceReportOps, revisionOf } from "./reports.ts";
+import { latestReportJob, nextReportJobOp, replaceReportOps } from "./reports.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
 const TABLE = "birth_profiles";
@@ -184,6 +185,8 @@ function changed(old: BirthDetails, change: BirthChange, nowMs: number) {
       precision === "exact" ? null : (change.marginMinutes ?? old.subject.marginMinutes),
   };
   if (cleanName(subject.name) !== subject.name) throw refuse("name");
+  // Otherwise the new report would only stop at its PDF.
+  if (!isPrintable(subject.name)) throw refuse("letters_unknown");
   if (checkBirthDate(subject.birthDate, nowMs) !== "ok") throw refuse("birth_date");
   if (!isBirthTime(subject.birthTime)) throw refuse("birth_time_needed");
   if (precision === "approximate" && !isTimeMargin(subject.marginMinutes)) throw refuse("margin");
@@ -254,8 +257,8 @@ export async function correctBirthDetails(
     review_hold: ["review_hold"],
     // Between two attempts, or until there is money again.
     retry_wait: ["processing"],
-    // Its report waits for a person, or for its delivery.
-    succeeded: ["review_hold", "delivery_pending"],
+    // Its report waits for a person, for its PDF or for its delivery.
+    succeeded: ["review_hold", "report_ready", "delivery_pending"],
   };
   const isMade = job.status === "succeeded" && pairs.succeeded!.includes(order.status);
   if (isOver || (TERMINAL_JOB_STATUSES.has(job.status) && !isMade)) {
@@ -275,7 +278,7 @@ export async function correctBirthDetails(
   const birthProfileId = rowIdFrom("bpr_", `${groupId}:${revision}`);
   const sealed = sealedBirth(keys, birthProfileId, String(old.customerId), details);
   const answers = await savedAnswerRows(store, order.$id);
-  const isWaiting = order.status === "review_hold" || order.status === "delivery_pending";
+  const isWaiting = ["review_hold", "report_ready", "delivery_pending"].includes(order.status);
   const audit = createAuditRepository({ store, clock });
   const ops: RowOperation[] = [
     unchanged("orders", orderRow),

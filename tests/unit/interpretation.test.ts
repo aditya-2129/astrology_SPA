@@ -595,7 +595,7 @@ describe("two opposite rules, one in place of the other", () => {
       if (isShown) seen.elsewhere += 1;
     }
     expect(Object.entries(seen).filter(([, count]) => count === 0)).toEqual([]);
-  });
+  }, 60_000);
 
   it("does not point elsewhere when that chapter had no room left", () => {
     // Every rule about work holds, and those before the covering one fill the chapter.

@@ -132,8 +132,11 @@ export async function resolveAdminRuntime(
       const { createSimulatedRuntime } = await import("./simulated/runtime.ts");
       return createSimulatedRuntime(settings, logger);
     }
-    const { createAppwriteIdentityFromConfig, createAppwriteRowStoreFromConfig } =
-      await import("@arthaveda/database/appwrite");
+    const {
+      createAppwriteFileStoreFromConfig,
+      createAppwriteIdentityFromConfig,
+      createAppwriteRowStoreFromConfig,
+    } = await import("@arthaveda/database/appwrite");
     const { endpoint, projectId, apiKey } = settings;
     return createRuntime({
       mode: "appwrite",
@@ -155,6 +158,7 @@ export async function resolveAdminRuntime(
         apiKey,
         databaseId: DATABASE_ID,
       }),
+      files: createAppwriteFileStoreFromConfig({ endpoint, projectId, apiKey }),
       secret: settings.secret,
       keys: settings.keys,
       origin: settings.origin,

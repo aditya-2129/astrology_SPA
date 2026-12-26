@@ -10,16 +10,19 @@ export function deriveKey(secret: Buffer, salt: string, label: string): Buffer {
   return Buffer.from(hkdfSync("sha256", secret, salt, label, 32));
 }
 
-export function sealText(key: Buffer, name: string, text: string): string {
+export function sealBytes(key: Buffer, name: string, content: Uint8Array): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   cipher.setAAD(Buffer.from(name));
-  const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
+  const body = Buffer.concat([cipher.update(content), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 
+export const sealText = (key: Buffer, name: string, text: string): string =>
+  sealBytes(key, name, Buffer.from(text, "utf8"));
+
 /** Null for anything changed, shortened, re-encoded or sealed for another place or key. */
-export function openText(key: Buffer, name: string, value: string): string | null {
+export function openBytes(key: Buffer, name: string, value: string): Buffer | null {
   try {
     const bytes = Buffer.from(value, "base64url");
     // A shortened or re-encoded value is refused before decrypting.
@@ -29,11 +32,13 @@ export function openText(key: Buffer, name: string, value: string): string | nul
     });
     decipher.setAAD(Buffer.from(name));
     decipher.setAuthTag(bytes.subarray(12, 28));
-    return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString("utf8");
+    return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
   } catch {
     return null;
   }
 }
+export const openText = (key: Buffer, name: string, value: string): string | null =>
+  openBytes(key, name, value)?.toString("utf8") ?? null;
 
 /** A plain digest of a phone number or birth date can be guessed. This one needs the key. */
 export function keyedDigest(key: Buffer, label: string, value: string): string {
@@ -51,6 +56,9 @@ export interface FieldCipher {
   seal(place: FieldPlace, text: string): string;
   /** Throws when it cannot be opened. It never returns an empty value instead. */
   open(place: FieldPlace, value: string): string;
+  /** The same for a file. */
+  sealFile(place: FieldPlace, content: Uint8Array): string;
+  openFile(place: FieldPlace, value: string): Buffer;
 }
 
 /** Sealed columns: `s1.<key version>.<data>`. Writes with the newest key, reads with any. */
@@ -66,18 +74,23 @@ export function createFieldCipher(keys: ReadonlyMap<number, Buffer>): FieldCiphe
   const newest = Math.max(...versions);
   const name = (p: FieldPlace, version: number) =>
     `s1:${version}:${p.table}:${p.rowId}:${p.column}`;
+  const sealFile = (place: FieldPlace, content: Uint8Array) =>
+    `s1.${newest}.${sealBytes(keys.get(newest)!, name(place, newest), content)}`;
+  const openFile = (place: FieldPlace, value: string) => {
+    const match = /^s1\.([1-9]\d{0,5})\.([A-Za-z0-9_-]+)$/.exec(value);
+    const version = Number(match?.[1]);
+    const key = keys.get(version);
+    const content = match && key ? openBytes(key, name(place, version), match[2]!) : null;
+    if (content === null) {
+      throw new AppError("invalid", "A sealed value could not be opened", "seal_broken");
+    }
+    return content;
+  };
   return {
-    seal: (place, text) => `s1.${newest}.${sealText(keys.get(newest)!, name(place, newest), text)}`,
-    open(place, value) {
-      const match = /^s1\.([1-9]\d{0,5})\.([A-Za-z0-9_-]+)$/.exec(value);
-      const version = Number(match?.[1]);
-      const key = keys.get(version);
-      const text = match && key ? openText(key, name(place, version), match[2]!) : null;
-      if (text === null) {
-        throw new AppError("invalid", "A sealed value could not be opened", "seal_broken");
-      }
-      return text;
-    },
+    seal: (place, text) => sealFile(place, Buffer.from(text, "utf8")),
+    open: (place, value) => openFile(place, value).toString("utf8"),
+    sealFile,
+    openFile,
   };
 }
 

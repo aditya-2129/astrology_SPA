@@ -29,10 +29,11 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   submitted: ["validated", "failed", "cancelled"],
   validated: ["queued", "failed", "cancelled"],
   queued: ["processing", "review_hold", "failed", "cancelled"],
-  processing: ["report_ready", "delivery_pending", "review_hold", "failed", "cancelled"],
-  // To `delivery_pending` only through the approval of a saved report.
-  review_hold: ["queued", "processing", "delivery_pending", "failed", "cancelled"],
-  report_ready: ["delivery_pending", "review_hold", "failed", "cancelled"],
+  processing: ["report_ready", "review_hold", "failed", "cancelled"],
+  // On to `report_ready` or `delivery_pending` only through the approval of a saved report.
+  review_hold: ["queued", "processing", "report_ready", "delivery_pending", "failed", "cancelled"],
+  // Its PDF is being made.
+  report_ready: ["queued", "delivery_pending", "review_hold", "failed", "cancelled"],
   // Back to `queued` only for a new version of the report.
   delivery_pending: ["queued", "completed", "review_hold", "failed", "cancelled"],
   completed: [],

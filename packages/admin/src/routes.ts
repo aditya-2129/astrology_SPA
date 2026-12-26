@@ -132,6 +132,14 @@ export const ADMIN_ROUTES = {
   "GET reports/[id]": admin("reviews.read", (c, actor) =>
     reports.openSavedReport(c.request, c.query, actor, c.id),
   ),
+  "GET reports/[id]/pdf": admin("reviews.read", (c, actor) =>
+    reports.downloadPdf(c.request, c.query, actor, c.id),
+  ),
+  "POST reports/[id]/pdf": admin(
+    "reviews.decide",
+    (c, actor) => reports.remakeSavedPdf(c.request, c.body, actor, c.id),
+    true,
+  ),
   "POST reports/[id]/decide": admin(
     "reviews.decide",
     (c, actor) => reports.decide(c.request, c.body, actor, c.id),

@@ -36,6 +36,7 @@ import {
   astrologyFixture,
   type AstrologyFixture,
 } from "./astrology-fixture.ts";
+import { filesOf, quickPdf } from "./pdf-fixture.ts";
 import { PUBLISHED } from "./published-fixture.ts";
 
 /** None of these may appear outside the encrypted answers. */
@@ -76,6 +77,7 @@ function world(options: { faults?: CommitFault[]; now?: string } = {}) {
           sleep: async () => undefined,
           ...over,
         },
+        pdf: { maker: quickPdf(), files: filesOf(f.store) },
         ...more,
       },
     );

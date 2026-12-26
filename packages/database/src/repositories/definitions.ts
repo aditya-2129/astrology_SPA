@@ -29,8 +29,9 @@ const TABLES = {
   form: "form_definitions",
   plan: "calculation_plans",
   report: "report_definitions",
+  pdf: "pdf_templates",
 } as const satisfies Record<DefinitionKind, TableId>;
-const PREFIXES = { form: "frm_", plan: "cpl_", report: "rdf_" } as const;
+const PREFIXES = { form: "frm_", plan: "cpl_", report: "rdf_", pdf: "pdt_" } as const;
 
 /** Three rupees for one order, the highest the code allows. A plan row can only lower it. */
 const MOST_PER_ORDER_MICROS = 3_000_000;
@@ -71,6 +72,7 @@ export function definitionRow(input: NewDefinition): { readonly rowId: string; d
       definitionJson: canonicalJson(definition),
       checksum: definitionChecksum(kind, key, version, definition),
       ...(kind === "plan" ? { maxCostMicros: cost!, currency: "INR" } : {}),
+      ...(kind === "pdf" ? { rendererKey: (definition as DefinitionOf["pdf"]).renderer } : {}),
       rev: 0,
     },
   };
@@ -82,7 +84,9 @@ export interface LoadedDefinition<K extends DefinitionKind> {
   readonly status: string;
   readonly definition: DefinitionOf[K];
 }
-export type LoadedDefinitions = { readonly [K in DefinitionKind]: LoadedDefinition<K> };
+export type LoadedDefinitions = {
+  readonly [K in Exclude<DefinitionKind, "pdf">]: LoadedDefinition<K>;
+} & { readonly pdf: LoadedDefinition<"pdf"> | null };
 
 const corrupt = () => new AppError("invalid", "A definition was changed", "definition_corrupt");
 
@@ -114,18 +118,21 @@ async function readAll(
   store: RowStore,
   idOf: (kind: DefinitionKind) => string | undefined,
 ): Promise<LoadedDefinitions> {
-  const [form, plan, report] = await Promise.all([
+  const pdfId = idOf("pdf");
+  const [form, plan, report, pdf] = await Promise.all([
     readOne(store, "form", idOf("form")),
     readOne(store, "plan", idOf("plan")),
     readOne(store, "report", idOf("report")),
+    pdfId === undefined ? null : readOne(store, "pdf", pdfId),
   ]);
-  return { form, plan, report };
+  return { form, plan, report, pdf };
 }
 
 export interface DefinitionIds {
   readonly formDefinitionId?: string;
   readonly calculationPlanId?: string;
   readonly reportDefinitionId?: string;
+  readonly pdfTemplateId?: string;
 }
 
 /** For a new order: complete, unchanged and published, or there is nothing to sell. */
@@ -137,9 +144,10 @@ export async function definitionsForSale(
     form: version.formDefinitionId,
     plan: version.calculationPlanId,
     report: version.reportDefinitionId,
+    pdf: version.pdfTemplateId,
   };
   const all = await readAll(store, (kind) => ids[kind]);
-  if (DEFINITION_KINDS.some((kind) => all[kind].status !== "published")) {
+  if (DEFINITION_KINDS.some((kind) => all[kind]?.status !== "published")) {
     throw new AppError("invalid", "A definition is not published", "definition_missing");
   }
   return all;
@@ -168,17 +176,20 @@ export async function definitionsFor(
   store: RowStore,
   pins: DefinitionPins,
 ): Promise<LoadedDefinitions> {
-  const all = await readAll(store, (kind) => pins[kind].id);
+  const all = await readAll(store, (kind) => pins[kind]?.id);
   for (const kind of DEFINITION_KINDS) {
-    if (canonicalJson(all[kind].pin) !== canonicalJson(pins[kind])) throw corrupt();
+    if (canonicalJson(all[kind]?.pin ?? null) !== canonicalJson(pins[kind] ?? null)) {
+      throw corrupt();
+    }
   }
   return all;
 }
 
-export const pinsOf = ({ form, plan, report }: LoadedDefinitions): DefinitionPins => ({
+export const pinsOf = ({ form, plan, report, pdf }: LoadedDefinitions): DefinitionPins => ({
   form: form.pin,
   plan: plan.pin,
   report: report.pin,
+  ...(pdf ? { pdf: pdf.pin } : {}),
 });
 
 /** Null for an order from before the definitions. */

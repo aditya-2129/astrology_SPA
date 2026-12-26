@@ -261,17 +261,17 @@ Worst case with everything else lost is about 78 minutes: an 18-minute lease plu
 
 ## 7. Functions
 
-| Setting        | report-engine                                 | delivery-engine                                     |
-| -------------- | --------------------------------------------- | --------------------------------------------------- |
-| Runtime        | `node-24`                                     | `node-24`                                           |
-| Entry point    | `index.mjs`                                   | `index.mjs`                                         |
-| Build command  | None                                          | None                                                |
-| Timeout        | 900 seconds                                   | 300 seconds                                         |
-| Interval       | 0                                             | 60 minutes                                          |
-| Lease          | 1,080 seconds                                 | 480 seconds                                         |
-| Execute access | Empty                                         | Empty                                               |
-| Scopes         | `rows.read`, `rows.write`, `executions.write` | `rows.read`, `rows.write`, `executions.write`       |
-| Added later    | `files.read`, `files.write` in Phase 12       | `files.read` in Phase 17, `files.write` for cleanup |
+| Setting        | report-engine                                 | delivery-engine                               |
+| -------------- | --------------------------------------------- | --------------------------------------------- |
+| Runtime        | `node-24`                                     | `node-24`                                     |
+| Entry point    | `index.mjs`                                   | `index.mjs`                                   |
+| Build command  | None                                          | None                                          |
+| Timeout        | 900 seconds                                   | 300 seconds                                   |
+| Interval       | 0                                             | 60 minutes                                    |
+| Lease          | 1,080 seconds                                 | 480 seconds                                   |
+| Execute access | Empty                                         | Empty                                         |
+| Scopes         | `rows.read`, `rows.write`, `executions.write` | `rows.read`, `rows.write`, `executions.write` |
+| Added later    | `files.read`, `files.write` in Phase 12       | `files.read` in Phase 12                      |
 
 The SDK lists both `executions.write` and an older `execution.write`, while the docs page shows only the older name. Use the SDK value and confirm it in 02I.
 

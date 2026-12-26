@@ -4,7 +4,7 @@
 
 ArthaVeda is a mobile-first website, in development, for selling personalised astrology reports and traditional remedy guides in India. The first planned product is a Dhan Yog report, in English and Hindi. Customers will order as guests, without an account, and receive the report on WhatsApp or as a private download.
 
-**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in, a calculation engine that runs on simulated answers, an engine that turns its results into statements, and complete saved reports that customers read on a private page.
+**It is not live.** There is no public site and no payment, and nobody can place a real order. Everything here runs on made-up data. What exists today is the foundation: the database design, a configuration engine, a secure admin area, a guest order form, optional customer sign-in, a calculation engine that runs on simulated answers, an engine that turns its results into statements, and complete saved reports that customers read on a private page or download as a PDF.
 
 ## Status
 
@@ -21,7 +21,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 09    | Rules, texts and statements in English and Hindi | Built with test content. Checked by AI only, not published ⁶ |
 | 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
 | 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. Not published ⁸                      |
-| 12–21 | PDF, website, delivery                           | Not started. Each needs approval                             |
+| 12    | The report as a private PDF                      | Done with made-up data. Not deployed ⁹                       |
+| 13–21 | Website, delivery and more                       | Not started. Each needs approval                             |
 | 22    | Payments                                         | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
@@ -38,7 +39,9 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁷ Customer reports use approved texts only, never AI writing. In the comparison no AI version was clearly better, and one Hindi chapter was misleading. AI is good at finding mistakes in our texts. See [the results](docs/phase-10/verification.md).
 
-⁸ Tested with simulated answers only. The owner approved the texts and one sample in each language [on the word of AI](docs/phase-11/verification.md#who-approved-the-texts). The price is not set, there is no PDF, and nothing is published or deployed. See [what is not proven](docs/phase-11/verification.md#not-proven).
+⁸ Tested with simulated answers only. The owner approved the texts and one sample in each language [on the word of AI](docs/phase-11/verification.md#who-approved-the-texts). The price is not set, and nothing is published or deployed. See [what is not proven](docs/phase-11/verification.md#not-proven).
+
+⁹ The program that makes the PDF ran on Appwrite's own Linux in a temporary test, with the same result as here. The two Functions there are not updated. Bengali, Telugu, Punjabi and Tamil do not pass our check yet. See [what is not proven](docs/phase-12/verification.md#not-proven).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
@@ -50,14 +53,15 @@ The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidenc
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
 - **Birth town and time**: the customer chooses the town from a list with district and state. We work out the clock time of that day ourselves, including India's wartime clocks. A rough time keeps only what is certain, and without a time no report is offered.
-- **Database definitions** for all 33 planned tables. Migrations `0001` to `0012` create the 27 needed so far.
+- **Database definitions** for all 33 planned tables. Migrations `0001` to `0013` create the 28 needed so far.
 - **Calculation engine**: opens the encrypted birth details of an order, compares every answer with our own astronomy, and turns it into one common format with a list of what is left out. It uses 14 AstrologyAPI operations with strict checks of every answer, a cost estimate, and spending limits that stop a request before it is sent. A request with an unknown result is never repeated by itself. It runs on simulated answers only and is off by default. A small live test with a made-up birth confirmed the form of the real answers.
 - **Interpretation engine**: 167 rules, each from a named verse, pick approved texts in English or Hindi. Every statement can be traced back to its verse and to the saved answer. A missing or uncertain finding never becomes a statement. A typical report has about 16 statements. Opposite results of one planet about the same matter cancel, as the source says. All rules and texts are approved on the word of AI: no person has checked them, and nothing is published. The owner reads, approves, publishes and withdraws texts in the admin area. Every release is marked as a test and cannot reach a real customer.
 - **Complete reports**: 13 chapters with a summary, sources and the chart values behind every statement. A report is encrypted and saved in one step with its order, and only then the order moves on. Where our checks are unsure, a person reads it first and approves it, keeps it back or makes a new version, without new calculations. The customer reads it on the private order page or in the account.
-- **Product definitions**: the order form, the calculation plan and the chapters of a report are versions in the database. An order keeps the ones it was placed with.
+- **PDF**: every finished report also becomes an A4 PDF of 9 to 13 pages with contents, chart and tables, in English or Hindi. It is read back and compared with the saved report, then stored encrypted. Customers download it from the order page or the account. The owner can open it, and have a lost one made again.
+- **Product definitions**: the order form, the calculation plan, the chapters of a report and the look of its PDF are versions in the database. An order keeps the ones it was placed with.
 - **Two Functions**, for making and delivering reports. They run on made-up orders only, and delivering means opening the private page: no message is sent.
 
-The home page is a placeholder. A report can be read, but not downloaded as a PDF. No astrology, AI, WhatsApp, email or payment service is connected.
+The home page is a placeholder. No astrology, AI, WhatsApp, email or payment service is connected.
 
 ## Get started
 

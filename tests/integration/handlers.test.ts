@@ -15,15 +15,16 @@ const NOW = "2026-12-23T12:00:00.000Z";
 
 describe("function handlers (T-F2 to T-F7)", () => {
   it("completes synthetic report -> delivery -> order completed, idempotently (T-F2 to T-F4)", async () => {
-    const { store, clock, keys, orders, logs, order: place } = await reportWorld();
+    const { store, clock, keys, orders, logs, files, maker, order: place } = await reportWorld();
     const logger = createLogger((line) => logs.push(line));
     const calculation = { sender: createSimulatedSender(), keys };
+    const pdf = { maker, files };
     const { order } = await place(CLEAR_BIRTH);
 
-    // Report engine runs and queues exactly one synthetic_delivery job
+    // Report engine makes the report and its PDF, and queues exactly one synthetic_delivery job
     const r1 = await handleReportRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "drain", limit: 1 }) },
-      { store, clock, idSource: createSeededIdSource("r1"), logger, calculation },
+      { store, clock, idSource: createSeededIdSource("r1"), logger, calculation, pdf },
     );
     expect(r1.status).toBe(200);
     expect(r1.body.counts).toEqual({
@@ -35,14 +36,14 @@ describe("function handlers (T-F2 to T-F7)", () => {
     });
     expect((await orders.getById(order.$id))?.status).toBe("delivery_pending");
     const allJobsAfterReport = await store.list("jobs", {});
-    expect(allJobsAfterReport).toHaveLength(2);
+    expect(allJobsAfterReport).toHaveLength(3);
     expect(allJobsAfterReport.filter((j) => j.kind === "synthetic_delivery")).toHaveLength(1);
 
     // Running report engine again does nothing (T-F4)
     const writesAfterReport = store.writeCount;
     const r2 = await handleReportRequest(
       { method: "POST", body: "" },
-      { store, clock, idSource: createSeededIdSource("r2"), logger, calculation },
+      { store, clock, idSource: createSeededIdSource("r2"), logger, calculation, pdf },
     );
     expect(r2.status).toBe(200);
     expect(r2.body.counts.claimed).toBe(0);
@@ -51,7 +52,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
     // Delivery engine completes order (T-F3)
     const d1 = await handleDeliveryRequest(
       { method: "POST", body: JSON.stringify({ version: 1, action: "sweep", limit: 1 }) },
-      { store, clock, idSource: createSeededIdSource("d1"), logger, keys },
+      { store, clock, idSource: createSeededIdSource("d1"), logger, keys, files },
     );
     expect(d1.status).toBe(200);
     expect(d1.body.counts).toEqual({
@@ -67,7 +68,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
     const writesAfterDelivery = store.writeCount;
     const d2 = await handleDeliveryRequest(
       { method: "POST", body: "" },
-      { store, clock, idSource: createSeededIdSource("d2"), logger, keys },
+      { store, clock, idSource: createSeededIdSource("d2"), logger, keys, files },
     );
     expect(d2.status).toBe(200);
     expect(d2.body.counts.claimed).toBe(0);
@@ -168,7 +169,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
   });
 
   it("yields on low timeout budget and logs failed wake-ups without failing (C6)", async () => {
-    const { store, clock, keys, logs, order: place } = await reportWorld();
+    const { store, clock, keys, logs, files, maker, order: place } = await reportWorld();
     const logger = createLogger((line) => logs.push(line));
     const calculation = { sender: createSimulatedSender(), keys };
     await place(CLEAR_BIRTH);
@@ -222,6 +223,7 @@ describe("function handlers (T-F2 to T-F7)", () => {
         idSource: createSeededIdSource("y3"),
         logger,
         calculation,
+        pdf: { maker, files },
         wakeDeliveryEngine: async () => {
           throw new Error("wake boom");
         },

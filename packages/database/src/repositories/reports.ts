@@ -44,32 +44,21 @@ import {
   type ContentPin,
 } from "./content.ts";
 import { definitionPinsOf, definitionsFor, newestReport } from "./definitions.ts";
-import { rowToJob, type JobKind, type JobRecord } from "./jobs.ts";
+import { reportRowId, revisionOf, rowToJob, type JobKind, type JobRecord } from "./jobs.ts";
 import { rowToOrder, type OrderRecord } from "./orders.ts";
 import { lostRace, unchanged, update } from "./row-ops.ts";
 
-const REPORT: JobKind = "synthetic_report";
-const DELIVERY: JobKind = "synthetic_delivery";
+const REPORT = "synthetic_report" satisfies JobKind;
+const DELIVERY = "synthetic_delivery" satisfies JobKind;
 /** Corrections and new versions of one order. More would be a mistake. */
 const MAX_REVISIONS = 50;
 
-export const reportRowId = (orderId: string, revision: number) =>
-  rowIdFrom("rpt_", `${orderId}:${revision}`);
 const jobKey = (orderId: string, kind: JobKind, revision: number) =>
   `${orderId}:${kind}:${revision}`;
 export const reportJobId = (orderId: string, revision: number) =>
   rowIdFrom("job_", jobKey(orderId, REPORT, revision));
 export const deliveryJobId = (orderId: string, revision: number) =>
   rowIdFrom("job_", jobKey(orderId, DELIVERY, revision));
-
-/** The number of a report job is the number of the report it makes. */
-export const revisionOf = (job: Pick<JobRecord, "jobKey">): number => {
-  const revision = Number(job.jobKey.split(":").at(-1));
-  if (!Number.isSafeInteger(revision) || revision < 1) {
-    throw new AppError("invalid", "A job without a number");
-  }
-  return revision;
-};
 
 /** The newest report job of an order. Its ID follows from its number, so nothing is searched. */
 export async function latestReportJob(store: RowStore, orderId: string): Promise<Row | null> {
@@ -88,7 +77,7 @@ function newJobOp(input: {
   readonly revision: number;
   readonly nowIso: string;
   readonly checkpointJson?: string;
-}): RowOperation {
+}): Extract<RowOperation, { kind: "create" }> {
   const { orderId, kind, revision, nowIso, checkpointJson } = input;
   const key = jobKey(orderId, kind, revision);
   return {
@@ -113,6 +102,82 @@ function newJobOp(input: {
 }
 export const deliveryJobOp = (orderId: string, revision: number, nowIso: string) =>
   newJobOp({ orderId, kind: DELIVERY, revision, nowIso });
+
+/** How often the PDF of one report may be ordered anew. More would be a mistake. */
+const MAX_PDF_JOBS = 20;
+const pdfJobKey = (orderId: string, revision: number, count: number) =>
+  `${orderId}:pdf${count === 1 ? "" : `.${count}`}:${revision}`;
+export const pdfJobId = (orderId: string, revision: number, count = 1) =>
+  rowIdFrom("job_", pdfJobKey(orderId, revision, count));
+
+/** It is a report job for the engine, but with one stage of its own and never a calculation. */
+export function pdfJobOp(
+  orderId: string,
+  revision: number,
+  nowIso: string,
+  count = 1,
+): Extract<RowOperation, { kind: "create" }> {
+  const job = newJobOp({ orderId, kind: REPORT, revision, nowIso });
+  const jobKey = pdfJobKey(orderId, revision, count);
+  return {
+    ...job,
+    rowId: rowIdFrom("job_", jobKey),
+    data: { ...job.data, jobKey, stage: "render", maxAttempts: 3 },
+  };
+}
+
+/** The newest PDF job of a report, and which one it is. */
+async function latestPdfJob(store: RowStore, orderId: string, revision: number) {
+  let latest: Row | null = null;
+  for (let count = 1; count <= MAX_PDF_JOBS; count += 1) {
+    const row = await store.get("jobs", pdfJobId(orderId, revision, count));
+    if (!row) return { row: latest, count: count - 1 };
+    latest = row;
+  }
+  return { row: latest, count: MAX_PDF_JOBS };
+}
+
+export async function isPdfBeingMade(store: RowStore, orderId: string, revision: number) {
+  const { row } = await latestPdfJob(store, orderId, revision);
+  return ["queued", "retry_wait", "leased"].includes(String(row?.status));
+}
+
+/** Lets the PDF be made: a job that waits goes on, and one that ended gets a successor. */
+async function startPdfOps(
+  store: RowStore,
+  orderId: string,
+  revision: number,
+  nowIso: string,
+): Promise<RowOperation[]> {
+  const { row, count } = await latestPdfJob(store, orderId, revision);
+  if (row?.status === "review_hold") {
+    return [
+      unchanged("jobs", row),
+      update("jobs", row.$id, { status: "queued", attempt: 0, nextActionAt: nowIso }),
+    ];
+  }
+  // It is being made at this moment, or will be.
+  if (row && ["queued", "retry_wait", "leased"].includes(String(row.status))) return [];
+  if (count >= MAX_PDF_JOBS) {
+    throw new AppError("invalid_transition", "Too many PDFs of one report", "too_many_rows");
+  }
+  return [pdfJobOp(orderId, revision, nowIso, count + 1)];
+}
+
+/** One that is worked on finds out by itself at its end that nobody wants it any more. */
+async function stopPdfOps(
+  store: RowStore,
+  orderId: string,
+  revision: number,
+  nowIso: string,
+): Promise<RowOperation[]> {
+  const { row } = await latestPdfJob(store, orderId, revision);
+  if (!row || !["queued", "retry_wait", "review_hold"].includes(String(row.status))) return [];
+  return [
+    unchanged("jobs", row),
+    update("jobs", row.$id, { status: "cancelled", finishedAt: nowIso }),
+  ];
+}
 
 const PLACE = { table: "reports", column: "contentSealed" } as const;
 const DIGEST = "report";
@@ -224,6 +289,10 @@ export const emptyReportOps = (
       contentSealed: null,
       contentChecksum: null,
       qualityJson: null,
+      pdfFileId: null,
+      pdfChecksum: null,
+      pageCount: null,
+      sizeBytes: null,
       birthProfileId: null,
       retainUntil: null,
     }),
@@ -268,6 +337,7 @@ export async function replaceReportOps(
   if (report && report.status !== "expired") {
     ops.push(unchanged("reports", report), update("reports", report.$id, { status: "superseded" }));
   }
+  ops.push(...(await stopPdfOps(store, order.$id, revision, nowIso)));
   const row = await store.get("jobs", deliveryJobId(order.$id, revision));
   if (row) {
     const job = rowToJob(row);
@@ -343,12 +413,14 @@ export async function decideReport(
   if (order.currentReportId !== rowId || row.status === "superseded") throw stale();
   const isApproval = input.decision === "approved";
   const isWaiting = order.status === "review_hold";
-  if (!isWaiting && (isApproval || order.status !== "delivery_pending")) throw stale();
+  const isOnItsWay = order.status === "report_ready" || order.status === "delivery_pending";
+  if (!isWaiting && (isApproval || !isOnItsWay)) throw stale();
   if (Date.parse(nowIso) >= Date.parse(latestEndDate(order.placedAt))) {
     throw new AppError("invalid_transition", "The time of this order has ended", "too_late");
   }
   if (isApproval) {
-    if (row.status !== "review_hold" && row.status !== "approved") throw stale();
+    // With a PDF already when only the delivery stopped to ask.
+    if (!["review_hold", "approved", "rendered"].includes(String(row.status))) throw stale();
     const { blocked } = await recheckReport({ store: deps.store, keys: deps.keys }, order, row);
     if (blocked.length > 0) {
       throw new AppError("invalid", "This report cannot be approved", blocked[0]!);
@@ -358,25 +430,17 @@ export async function decideReport(
   const deliveryRow = await store.get("jobs", deliveryJobId(order.$id, input.revision));
   const delivery = deliveryRow ? rowToJob(deliveryRow) : null;
   if (delivery && ["leased", "succeeded"].includes(delivery.status)) throw stale();
-  const deliveryOps: RowOperation[] = [];
-  if (deliveryRow && delivery) {
-    // A delivery that stopped to ask goes on, or ends here.
-    const isOpen = delivery.status !== "cancelled" && delivery.status !== "failed";
-    if (!isOpen && isApproval) throw stale();
-    if (isOpen) {
-      deliveryOps.push(
-        unchanged("jobs", deliveryRow),
-        update(
-          "jobs",
-          deliveryRow.$id,
-          isApproval
-            ? { status: "queued", attempt: 0, nextActionAt: nowIso, checkpointJson: null }
-            : { status: "cancelled", finishedAt: nowIso },
-        ),
-      );
-    }
-  } else if (isApproval) {
-    deliveryOps.push(deliveryJobOp(order.$id, input.revision, nowIso));
+  // A delivery that stopped to ask goes on once the PDF is there, or ends here.
+  const isOpen = delivery && delivery.status !== "cancelled" && delivery.status !== "failed";
+  if (isApproval && delivery && !isOpen) throw stale();
+  const nextOps = isApproval
+    ? await startPdfOps(store, order.$id, input.revision, nowIso)
+    : await stopPdfOps(store, order.$id, input.revision, nowIso);
+  if (!isApproval && deliveryRow && isOpen) {
+    nextOps.push(
+      unchanged("jobs", deliveryRow),
+      update("jobs", deliveryRow.$id, { status: "cancelled", finishedAt: nowIso }),
+    );
   }
 
   const earlier = await store.list("report_reviews", {
@@ -389,7 +453,7 @@ export async function decideReport(
   const reasonCode =
     quality?.blocked[0] ?? quality?.review[0] ?? order.failureCode ?? "asked_by_owner";
   const actionCode = isApproval ? "report.approved" : "report.rejected";
-  const orderStatus = isApproval ? "delivery_pending" : "review_hold";
+  const orderStatus = isApproval ? "report_ready" : "review_hold";
   try {
     await store.commit([
       unchanged("orders", orderRow),
@@ -399,7 +463,7 @@ export async function decideReport(
       }),
       unchanged("reports", row),
       update("reports", rowId, { status: isApproval ? "approved" : "failed" }),
-      ...deliveryOps,
+      ...nextOps,
       {
         kind: "create",
         table: "report_reviews",
@@ -449,7 +513,7 @@ export interface NewVersions {
 /** Why an order cannot get a new version now. Null: it can. */
 function remakeProblem(order: OrderRecord, job: JobRecord, nowIso: string) {
   if (Date.parse(nowIso) >= Date.parse(latestEndDate(order.placedAt))) return "too_late";
-  const isOpen = order.status === "review_hold" || order.status === "delivery_pending";
+  const isOpen = ["review_hold", "report_ready", "delivery_pending"].includes(order.status);
   if (!isOpen || !canTransitionOrder(order.status, "queued")) return "too_late";
   if (job.status !== "review_hold" && job.status !== "succeeded") return "in_progress";
   if (job.pendingOperation !== undefined) return "call_open";
@@ -560,6 +624,57 @@ export async function remakeReport(
   return { revision };
 }
 
+/**
+ * The PDF of a finished order once more, because its file is lost. It is made from the saved
+ * report, so the words are the same, and neither the order nor its delivery changes.
+ */
+export async function remakePdf(
+  deps: Pick<ReportDeps, "store" | "clock">,
+  input: Decider & { readonly orderId: string },
+): Promise<void> {
+  const clock = deps.clock ?? defaultClock;
+  const store = scopedStore(deps.store, "report_review");
+  const nowIso = clock.nowIso();
+  const orderRow = await store.get("orders", input.orderId);
+  if (!orderRow) throw new AppError("not_found", "Order missing");
+  const order = rowToOrder(orderRow);
+  const row = order.currentReportId ? await store.get("reports", order.currentReportId) : null;
+  const isPossible =
+    order.status === "completed" && row?.status === "rendered" && !isReportOver(order, row, nowIso);
+  if (!isPossible) {
+    throw new AppError("invalid_transition", "This order has no PDF to make again", "too_late");
+  }
+  const revision = Number(row.revision);
+  const ops = await startPdfOps(store, order.$id, revision, nowIso);
+  if (ops.length === 0) {
+    throw new AppError("invalid_transition", "The PDF is being made", "in_progress");
+  }
+  const job = ops.at(-1)! as Extract<RowOperation, { kind: "create" | "update" }>;
+  const audit = createAuditRepository({ store, clock }).appendOp(
+    {
+      actorType: "admin",
+      actorId: input.actorId,
+      actionCode: "report.pdf_remade",
+      resourceType: "order",
+      resourceId: order.$id,
+      outcome: "success",
+      requestId: input.requestId,
+      detail: { revision },
+    },
+    auditRowId(input.actorId, "report.pdf_remade", input.requestId),
+  );
+  try {
+    await store.commit([unchanged("orders", orderRow), unchanged("reports", row), ...ops, audit]);
+  } catch (error) {
+    if (lostRace(error)) throw stale();
+    if (!isStoreError(error) || error.code !== "unknown_outcome") throw error;
+    const saved = await store.get("jobs", job.rowId);
+    if (saved?.status !== "queued" && saved?.status !== "leased") {
+      throw new AppError("unknown_outcome", "The new PDF could not be confirmed");
+    }
+  }
+}
+
 export function readCompleted(checkpointJson: string | undefined) {
   try {
     const { completed, calculation, versions } = JSON.parse(checkpointJson ?? "{}") as {
@@ -613,6 +728,13 @@ export async function reportForCustomer(
     (row.status === "approved" || row.status === "rendered") &&
     typeof row.contentSealed === "string";
   return mayRead ? openReport(deps.keys, row) : null;
+}
+
+/** The row that names the PDF, for whoever may read the report. Older reports have none. */
+export async function pdfRowForCustomer(deps: ReportDeps, order: OrderRecord): Promise<Row | null> {
+  if ((await reportForCustomer(deps, order)) === null) return null;
+  const row = await scopedStore(deps.store, "report_reader").get("reports", order.currentReportId!);
+  return row?.status === "rendered" && typeof row.pdfFileId === "string" ? row : null;
 }
 
 /** For the engine: the row of a finished report. */

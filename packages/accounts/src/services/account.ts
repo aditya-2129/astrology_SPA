@@ -12,6 +12,7 @@ import {
   type AuditAction,
 } from "@arthaveda/core";
 import {
+  customerPdf,
   customerReport,
   hasReport,
   heldOrder,
@@ -425,14 +426,10 @@ export async function linkOrder(context: Context, ref: string): Promise<Done> {
 }
 
 /**
- * The report of an order in this account. The same refusal for an order that is not in it, belongs
+ * An order of this account. The same refusal for an order that is not in it, belongs
  * to somebody else or does not exist.
  */
-export async function accountReport(
-  runtime: AccountRuntime,
-  headers: Headers,
-  orderId: string,
-): Promise<CustomerReport> {
+async function ownOrder(runtime: AccountRuntime, headers: Headers, orderId: string) {
   const store = accountStore(runtime);
   const { account } = await requireSession(runtime, headers);
   const link = isValidRowId(orderId)
@@ -441,9 +438,23 @@ export async function accountReport(
   const isOwn = link?.status === "linked" && link.accountId === account.$id;
   const row = isOwn && link.orderId === orderId ? await store.get("orders", orderId) : null;
   if (!row) throw new AccountError("order_unavailable");
-  const report = await customerReport(runtime.checkout, rowToOrder(row));
+  return rowToOrder(row);
+}
+
+export async function accountReport(
+  runtime: AccountRuntime,
+  headers: Headers,
+  orderId: string,
+): Promise<CustomerReport> {
+  const order = await ownOrder(runtime, headers, orderId);
+  const report = await customerReport(runtime.checkout, order);
   if (!report) throw new AccountError("no_report");
   return report;
+}
+
+export async function accountPdf({ runtime, headers, requestId }: Context, orderId: string) {
+  const order = await ownOrder(runtime, headers, orderId);
+  return customerPdf(runtime.checkout, order, requestId);
 }
 
 export async function unlinkOrder(context: Context, orderId: string): Promise<Done> {

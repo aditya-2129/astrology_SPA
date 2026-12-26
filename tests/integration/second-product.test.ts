@@ -129,6 +129,7 @@ describe("a second product", () => {
         formDefinitionId: ids.form,
         calculationPlanId: ids.plan,
         reportDefinitionId: ids.report,
+        pdfTemplateId: ids.pdf,
       });
       return f.store.snapshot();
     })())!;

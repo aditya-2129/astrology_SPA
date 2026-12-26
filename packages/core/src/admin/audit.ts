@@ -89,6 +89,9 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
     "report.approved",
     "report.rejected",
     "report.remade",
+    "report.pdf_opened",
+    "report.pdf_remade",
+    "report.pdf_remade.refused",
     "report.approved.refused",
     "report.rejected.refused",
     "report.remade.refused",
@@ -156,6 +159,9 @@ export const AUDIT_DETAIL_KEYS = [
   "answers",
   // Saved reports emptied in the same way.
   "reports",
+  // Files that were left over, and files that belong to nothing.
+  "files",
+  "strays",
   // A rule or text of the report, and how many were approved together.
   "contentKey",
   "language",

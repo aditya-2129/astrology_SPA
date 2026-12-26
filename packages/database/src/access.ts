@@ -27,6 +27,7 @@ export type ServiceIdentity =
   | "definition_import"
   | "definition_admin"
   | "report_writer"
+  | "pdf_writer"
   | "report_reader"
   | "report_check"
   | "report_review";
@@ -89,6 +90,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "form_definitions",
       "calculation_plans",
       "report_definitions",
+      "pdf_templates",
       "audit_logs",
     ],
     write: ["settings", "feature_flags", "languages", "service_providers", "audit_logs"],
@@ -293,6 +295,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "form_definitions",
       "calculation_plans",
       "report_definitions",
+      "pdf_templates",
     ],
     write: [],
   },
@@ -304,20 +307,26 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
   },
   // The form, the call plan and the chapters of a product. No person and no order is in them.
   definition_reader: {
-    read: ["form_definitions", "calculation_plans", "report_definitions"],
+    read: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
     write: [],
   },
   // Adds versions that wait for a person. It can never publish.
   definition_import: {
-    read: ["form_definitions", "calculation_plans", "report_definitions"],
-    write: ["form_definitions", "calculation_plans", "report_definitions"],
-    createOnly: ["form_definitions", "calculation_plans", "report_definitions"],
+    read: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
+    write: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
+    createOnly: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
   },
   // A person publishing or retiring a version. It can never change what the version says.
   definition_admin: {
-    read: ["form_definitions", "calculation_plans", "report_definitions"],
-    write: ["form_definitions", "calculation_plans", "report_definitions", "audit_logs"],
-    changeOnly: ["form_definitions", "calculation_plans", "report_definitions"],
+    read: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
+    write: [
+      "form_definitions",
+      "calculation_plans",
+      "report_definitions",
+      "pdf_templates",
+      "audit_logs",
+    ],
+    changeOnly: ["form_definitions", "calculation_plans", "report_definitions", "pdf_templates"],
   },
   // The engine saving one finished report with its order and job. It never opens an older one.
   report_writer: {
@@ -326,6 +335,13 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
     createOnly: ["reports"],
     changeOnly: ["orders"],
     byIdOnly: ["orders", "jobs"],
+  },
+  // The engine naming the finished PDF on its report and letting the order go on.
+  pdf_writer: {
+    read: ["orders", "jobs", "reports"],
+    write: ["orders", "jobs", "reports"],
+    changeOnly: ["orders", "reports"],
+    byIdOnly: ["orders", "jobs", "reports"],
   },
   // One report of one order that the caller already opened. Nothing can be searched.
   report_reader: {
@@ -392,6 +408,7 @@ const DEFINITION_TABLES: readonly TableId[] = [
   "form_definitions",
   "calculation_plans",
   "report_definitions",
+  "pdf_templates",
 ];
 /** A version of a definition is added while it waits, and later only its status changes. */
 function mayWriteDefinition(identity: ServiceIdentity, op: RowOperation): boolean {

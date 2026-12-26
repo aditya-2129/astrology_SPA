@@ -1,8 +1,12 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { createSimulatedSender } from "@arthaveda/astrology";
 import { createFieldCipher, createLogger, defaultClock, defaultIdSource } from "@arthaveda/core";
 import { DATABASE_ID } from "@arthaveda/database";
+import { SOURCE_PLACE, createPdfMaker, type PdfPlace } from "@arthaveda/pdf";
 import {
   createAppwriteExecutionClient,
+  createAppwriteFileStoreFromConfig,
   createAppwriteRowStoreFromConfig,
 } from "@arthaveda/database/appwrite";
 import { validateReportEnvironment } from "./environment.ts";
@@ -15,6 +19,12 @@ export interface AppwriteFunctionContext {
   };
   readonly log: (message: string) => void;
 }
+
+/** In the package the program and its files lie beside this file. */
+const pdfPlace = (): PdfPlace => {
+  const assets = join(import.meta.dirname, "pdf");
+  return existsSync(assets) ? { assets, program: join(assets, "program.mjs") } : SOURCE_PLACE;
+};
 
 export async function runReportEngine(context: AppwriteFunctionContext) {
   const logger = createLogger(context.log);
@@ -62,6 +72,14 @@ export async function runReportEngine(context: AppwriteFunctionContext) {
       clock: defaultClock,
       idSource: defaultIdSource,
       logger,
+      pdf: {
+        maker: createPdfMaker(pdfPlace()),
+        files: createAppwriteFileStoreFromConfig({
+          endpoint: env.endpoint!,
+          projectId: env.projectId!,
+          apiKey,
+        }),
+      },
       ...(env.calculation
         ? {
             calculation: {

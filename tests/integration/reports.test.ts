@@ -102,7 +102,7 @@ describe("a finished report", () => {
     const row = await w.reportRow(id);
     const report = await w.saved(id);
     expect(row).toMatchObject({
-      status: "approved",
+      status: "rendered",
       languageCode: l,
       revision: 1,
       birthProfileId: (await w.orderNow(id)).birthProfileId,
@@ -150,9 +150,15 @@ describe("a finished report", () => {
     });
     // The owner approves it, which checks again and lets the same delivery go on.
     await decide(w, id, "approved");
+    // Its PDF is made and compared once more before, and nothing is calculated.
+    expect(await w.deliver()).toMatchObject({ claimed: 0 });
+    const sender = createSimulatedSender();
+    expect(await w.run(sender)).toMatchObject({ claimed: 1, succeeded: 1 });
+    expect(sender.requests).toEqual([]);
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect(await read()).toEqual(await w.saved(id));
-    expect(w.rows("jobs")).toHaveLength(2);
+    // The report, twice its PDF, and one delivery.
+    expect(w.rows("jobs")).toHaveLength(4);
   });
 });
 
@@ -353,6 +359,8 @@ describe("the decision of a person", () => {
       reason: "many_on_border",
       revision: 1,
     });
+    expect((await w.orderNow(id)).status).toBe("report_ready");
+    expect(await w.run()).toMatchObject({ succeeded: 1 });
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect(await refused(decide(w, id, "rejected"))).toBe("stale");
   });
@@ -375,6 +383,7 @@ describe("the decision of a person", () => {
     });
     expect(await w.deliver()).toMatchObject({ claimed: 0 });
     await decide(w, id, "approved", { revision: 2 });
+    await w.run();
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect((await w.orderNow(id)).currentReportId).toBe(reportRowId(id, 2));
   });
@@ -428,6 +437,7 @@ describe("a new version", () => {
     expect(await refused(remake(w, id, 2))).not.toBe("accepted");
     await w.run();
     await decide(w, id, "approved", { revision: 2 });
+    await w.run();
     expect(await w.deliver()).toMatchObject({ succeeded: 1 });
     expect(await refused(remake(w, id, 2))).toBe("too_late");
   });
@@ -508,7 +518,7 @@ describe("a correction after the report was made", () => {
 describe("the end of a report", () => {
   const cleanUp = (w: ReportWorld, apply = true) =>
     runRetention(
-      { store: scopedStore(w.store, "retention"), clock: w.clock },
+      { store: scopedStore(w.store, "retention"), clock: w.clock, files: w.files },
       { apply, requestId: "req-retention" },
     );
   const expectEmpty = (w: ReportWorld) => {
@@ -519,8 +529,13 @@ describe("the end of a report", () => {
         contentChecksum: null,
         qualityJson: null,
         birthProfileId: null,
+        pdfFileId: null,
+        pdfChecksum: null,
+        pageCount: null,
+        sizeBytes: null,
       });
     }
+    expect(w.files.files.size).toBe(0);
     for (const review of w.rows("report_reviews")) expect(review.notes ?? null).toBeNull();
   };
 
@@ -530,6 +545,7 @@ describe("the end of a report", () => {
     await remake(w, id);
     await w.run();
     await decide(w, id, "approved", { revision: 2 });
+    await w.run();
     await w.deliver();
     expect(w.rows("reports")).toHaveLength(2);
     w.clock.advanceSeconds(179 * DAY);

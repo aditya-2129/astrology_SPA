@@ -220,6 +220,9 @@ export interface ReportDetail {
     readonly calls: number;
     readonly textsRelease: number | null;
     readonly chaptersVersion: number | null;
+    /** Null: this version has no saved PDF. */
+    readonly pdf: { readonly pages: number; readonly sizeBytes: number } | null;
+    readonly isPdfBeingMade: boolean;
   } | null;
   readonly decisions: readonly ReportDecision[];
   readonly may: {
@@ -227,5 +230,7 @@ export interface ReportDetail {
     readonly reject: boolean;
     /** The newest version, which a new one comes after. Null: no new version is possible. */
     readonly remakeAfter: number | null;
+    /** Of a finished order, from the saved report. */
+    readonly remakePdf: boolean;
   };
 }

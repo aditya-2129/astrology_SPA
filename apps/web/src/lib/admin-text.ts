@@ -326,6 +326,8 @@ const ATTEMPTS: Record<string, string> = {
   "report.approved": "approve a report",
   "report.rejected": "keep a report back",
   "report.remade": "make a new version of a report",
+  "report.pdf_opened": "open the PDF of a report",
+  "report.pdf_remade": "make the PDF of a report again",
   "member.role_changed": "change a role",
   "member.removed": "remove a member",
   "member.signed_out": "sign a member out",
@@ -461,6 +463,10 @@ export function activityText(record: ActivityRecord): string {
         return `Report kept back, version ${String(d.revision ?? "")}`;
       case "report.remade":
         return `New report version made, version ${String(d.revision ?? "")}`;
+      case "report.pdf_opened":
+        return `PDF opened, version ${String(d.revision ?? "")}`;
+      case "report.pdf_remade":
+        return `PDF made again, version ${String(d.revision ?? "")}`;
       case "order.cancelled_by_guest":
         return "Order cancelled by the guest";
       case "customer.erased":

@@ -211,7 +211,7 @@ export async function runBirthChecks(
         const lastDate = Date.parse(latestEndDate(order.placedAt));
         w.clock.advanceSeconds(Math.ceil((lastDate - w.clock.nowMs()) / 1000) + 1);
         await runRetention(
-          { store: scopedStore(w.store, "retention"), clock: w.clock },
+          { store: scopedStore(w.store, "retention"), clock: w.clock, files: w.files },
           { apply: true, requestId: `cli_${tag}` },
         );
         const profiles = await w.rowsOf("birth_profiles");

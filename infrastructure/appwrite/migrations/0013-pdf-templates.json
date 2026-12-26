@@ -1,0 +1,91 @@
+{
+  "id": "0013-pdf-templates",
+  "order": 13,
+  "requires": ["0012-reports"],
+  "tables": [
+    {
+      "id": "pdf_templates",
+      "name": "pdf_templates",
+      "phase": 12,
+      "group": "intelligence",
+      "sensitivity": "P1",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "rendererKey",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_version",
+          "type": "unique",
+          "columns": ["defKey", "version"]
+        },
+        {
+          "key": "ix_status_key",
+          "type": "key",
+          "columns": ["status", "defKey"]
+        }
+      ],
+      "dependsOn": ["languages"]
+    }
+  ]
+}

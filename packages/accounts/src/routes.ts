@@ -11,6 +11,7 @@ import {
   parseStop,
 } from "./input.ts";
 import {
+  accountPdf,
   deleteAccount,
   forgetBrowser,
   linkOrder,
@@ -55,6 +56,7 @@ export const ACCOUNT_ROUTES = {
     parseConfirm(c.body);
     return deleteAccount(c);
   },
+  "GET account/orders/[ref]/pdf": (c) => accountPdf(c, c.ref),
   "POST account/orders/[ref]/link": empty((c) => linkOrder(c, c.ref)),
   "POST account/orders/unlink": (c) => unlinkOrder(c, parseOrderId(c.body)),
 } satisfies Record<string, (context: RouteContext) => Promise<unknown>>;

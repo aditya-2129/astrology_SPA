@@ -15,6 +15,9 @@ export const ORDER_LIMITS = Object.freeze({
   everyoneDay: limit(300, DAY),
 });
 
+/** For one order, whichever way it is opened. More would only use up traffic. */
+export const PDF_DOWNLOAD_LIMIT = limit(10, HOUR);
+
 export const CHECKOUT_SECONDS = 2 * HOUR;
 export const GUEST_ACCESS_SECONDS = 30 * DAY;
 export const RECENT_ORDER_SECONDS = DAY;

@@ -136,6 +136,8 @@ function ruleFor(route: AdminRouteName, body: unknown): Rule | null {
     }
     case "POST reports/[id]/remake":
       return rule("report.remade", "order", REPORT);
+    case "POST reports/[id]/pdf":
+      return rule("report.pdf_remade", "order", REPORT);
     case "PUT flags":
       return rule("flag.changed", "flag", LIVE);
     case "PUT languages":

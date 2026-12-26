@@ -13,6 +13,7 @@ import {
 import { handleReportRequest } from "../../functions/report-engine/src/handler.ts";
 import { BIRTH, NOW, TOWN, astrologyFixture } from "./astrology-fixture.ts";
 import { Shopper, checkoutFixture } from "./checkout-fixture.ts";
+import { filesOf, quickPdf } from "./pdf-fixture.ts";
 import { PUBLISHED } from "./published-fixture.ts";
 import { buildSyntheticBirthOrderInput, type MadeUpBirth } from "@arthaveda/database";
 
@@ -38,6 +39,7 @@ function world() {
         idSource: createSeededIdSource(`correct-${runs}`),
         logger: createLogger((line) => void logs.push(line)),
         calculation: { sender, keys: f.keys, sleep: async () => undefined },
+        pdf: { maker: quickPdf(), files: filesOf(f.store) },
       },
     );
     return body.counts;
@@ -172,6 +174,8 @@ describe("correcting birth details (C)", () => {
         },
         "clock_twice",
       ],
+      // The PDF could not show it.
+      [{ name: "தமிழ்" }, "letters_unknown"],
     ];
     for (const [change, code] of wrong)
       expect(await refused(w.correct(order.$id, change))).toBe(code);

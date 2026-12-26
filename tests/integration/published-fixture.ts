@@ -11,10 +11,11 @@ import {
   type NewDefinition,
   type RowStore,
 } from "@arthaveda/database";
+import { DEFINITION_KINDS } from "@arthaveda/core";
 import { readContent } from "../unit/content-fixture.ts";
 import { OWNER, SET, publishedContent } from "./content-store-fixture.ts";
 
-const KINDS = ["form", "plan", "report"] as const;
+const KINDS = DEFINITION_KINDS;
 /** Not the name of the real ones, so a test can have both. */
 const KEY = "test_report";
 /** The definitions of the repository, for another set of texts and with small changes. */
@@ -51,6 +52,7 @@ export async function publishedDefinitions(
     formDefinitionId: idOf(0),
     calculationPlanId: idOf(1),
     reportDefinitionId: idOf(2),
+    pdfTemplateId: idOf(3),
   };
   const pins = pinsOf(await definitionsForSale(scopedStore(store, "definition_reader"), ids));
   return { ids, pins };
@@ -64,7 +66,7 @@ export const PUBLISHED = await (async () => {
   return { first, pin, definitions, start: store.snapshot() };
 })();
 
-/** A version of the made-up product that can be ordered: it names all three definitions. */
+/** A version of the made-up product that can be ordered: it names all four definitions. */
 export const withDefinitions = (store: RowStore, ids: object = PUBLISHED.definitions.ids) =>
   store.commit([
     {

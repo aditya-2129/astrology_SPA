@@ -102,8 +102,9 @@ export const CONTENT_HOLDS = {
   },
 } as const satisfies Record<string, HoldReason>;
 
-const DEVELOPER = "Have a developer look at it. Do not approve it before.";
+const DEVELOPER = "Have a developer look at it. Do not approve it until then.";
 const NEW_VERSION = "Make a new version with today's texts.";
+const PDF_AGAIN = "Approve the report again. Its PDF is then made once more, without new costs.";
 const reason = (meaning: string, next: string): HoldReason => ({ meaning, next, isPaidFor: true });
 
 /** Found in a finished report. It cannot be approved, whoever looks at it. */
@@ -191,6 +192,33 @@ export const REPORT_HOLDS = {
   report_rejected: reason(
     "You kept this report back.",
     "Make a new version, or let the order close when its time ends.",
+  ),
+  // The report itself is fine. Only its PDF could not be made or saved.
+  pdf_letter_missing: reason(
+    "A name, the place or another text has a letter that the PDF cannot show.",
+    "Check the name and the place with the customer, then have a developer correct them.",
+  ),
+  pdf_text_differs: reason("The PDF does not say exactly what the report says.", DEVELOPER),
+  pdf_too_large: reason(
+    "The PDF has more pages or is larger than any report should be.",
+    DEVELOPER,
+  ),
+  pdf_not_made: reason("The PDF could not be made from this report.", DEVELOPER),
+  pdf_font_changed: reason("A font or template of the PDF is not the expected file.", DEVELOPER),
+  pdf_template_missing: reason("The engine does not know the look of this PDF.", DEVELOPER),
+  pdf_too_slow: reason("Making the PDF took too long.", PDF_AGAIN),
+  pdf_too_much_memory: reason("Making the PDF needed too much memory.", PDF_AGAIN),
+  pdf_stopped: reason("The program that makes the PDF stopped.", PDF_AGAIN),
+  pdf_failed: reason("The PDF could not be made after several tries.", PDF_AGAIN),
+  pdf_not_saved: reason("The PDF was made, but could not be saved.", PDF_AGAIN),
+  pdf_lost: reason("The saved PDF is missing or was changed.", PDF_AGAIN),
+  delivery_stopped: reason(
+    "The report and its PDF are ready, but the delivery failed several times.",
+    "Approve the report again. The delivery then starts anew, without new costs.",
+  ),
+  engine_without_pdf: reason(
+    "The engine cannot make or read PDFs.",
+    "Have a developer look at the settings of the engine.",
   ),
 } as const satisfies Record<string, HoldReason>;
 

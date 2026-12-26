@@ -11,6 +11,8 @@ export const CHECKOUT_ERROR_STATUS = {
   /** The same answer for a missing, expired, revoked or foreign order. */
   /** Only for someone who may open the order. */
   no_report: 409,
+  /** The report is there, but its PDF cannot be given out now. */
+  no_pdf: 409,
   order_unavailable: 404,
   product_unavailable: 404,
   checkout_expired: 409,
@@ -43,6 +45,8 @@ export type DetailField =
 
 export type DetailProblem =
   | "missing"
+  /** The name has letters that the PDF cannot show. */
+  | "letters_unknown"
   | "phone_invalid"
   | "phone_country"
   | "date_invalid"
@@ -195,4 +199,6 @@ export interface CustomerReport {
     readonly place: string | null;
   };
   readonly report: ReportView;
+  /** Null: it can be read on this page only. */
+  readonly pdf: { readonly pages: number; readonly sizeBytes: number } | null;
 }

@@ -6,6 +6,7 @@ import type { ContentLanguage } from "../content/blocked.ts";
 import type { ReportChapter } from "../content/rules.ts";
 import { statementsOf, type SavedReport } from "./saved.ts";
 import type { Chapter, ReportMode, Statement, TextRef } from "./shape.ts";
+import { CHART_PLANETS, type ChartPlanet } from "./words.ts";
 
 /** Only for the owner: where a statement comes from. */
 export interface StatementOrigin {
@@ -76,6 +77,29 @@ export interface ReportView {
     readonly limits: string;
   };
   readonly chapters: readonly ChapterView[];
+}
+
+/** What a drawing of the chart needs: the first sign, and who stands in which house. */
+export interface ChartDrawing {
+  readonly firstSign: number;
+  readonly houses: readonly (readonly ChartPlanet[])[];
+}
+/** Null: a report without the numbers of the signs, or with a place missing. The table is enough. */
+export function chartDrawing(report: Pick<SavedReport, "chapters">): ChartDrawing | null {
+  const rows = report.chapters.flatMap((chapter) =>
+    chapter.state === "left_out" ? [] : chapter.chart,
+  );
+  const firstSign = rows.find((row) => row.finding === "d1.ascendant")?.signNumber;
+  if (!Number.isInteger(firstSign) || firstSign! < 1 || firstSign! > 12) return null;
+  const houses: ChartPlanet[][] = Array.from({ length: 12 }, () => []);
+  for (const planet of CHART_PLANETS) {
+    const row = rows.find(({ finding }) => finding === `d1.planet.${planet}`);
+    const isDrawable = row !== undefined && row.house !== null && row.house >= 1 && row.house <= 12;
+    // The sign in the table and the number in the drawing must be the same.
+    if (!isDrawable || ((firstSign! + row.house! - 2) % 12) + 1 !== row.signNumber) return null;
+    houses[row.house! - 1]!.push(planet);
+  }
+  return { firstSign: firstSign!, houses };
 }
 
 const words = (refs: readonly TextRef[]) => refs.map((ref) => ref.text);

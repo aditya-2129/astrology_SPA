@@ -16,6 +16,7 @@ import { contentFor, interpretOrder } from "../../functions/report-engine/src/in
 import reference from "../fixtures/reference-births.json" with { type: "json" };
 import { BIRTH, TOWN, astrologyFixture, type FixtureOptions } from "./astrology-fixture.ts";
 import { OWNER, contentOf } from "./content-store-fixture.ts";
+import { filesOf, quickPdf } from "./pdf-fixture.ts";
 import { PUBLISHED } from "./published-fixture.ts";
 
 export const madeUp = (b: (typeof reference.births)[number]): MadeUpBirth => ({
@@ -34,6 +35,8 @@ export async function reportWorld(options: Omit<FixtureOptions, "start"> = {}) {
   const content = { ...contentOf(f.store), first: PUBLISHED.first, pin: PUBLISHED.pin };
   const { definitions } = PUBLISHED;
   const logs: string[] = [];
+  const files = filesOf(f.store, () => f.clock.nowIso());
+  const maker = quickPdf();
   let count = 0;
   const order = async (
     birth: MadeUpBirth = BIRTH,
@@ -69,6 +72,7 @@ export async function reportWorld(options: Omit<FixtureOptions, "start"> = {}) {
         idSource: createSeededIdSource(`run-${count}`),
         logger: createLogger((line) => logs.push(line)),
         calculation: { sender, keys: f.keys, timeoutMs: 40, sleep: async () => undefined },
+        pdf: { maker, files },
         ...more,
       },
     );
@@ -82,6 +86,7 @@ export async function reportWorld(options: Omit<FixtureOptions, "start"> = {}) {
         store: f.store,
         clock: f.clock,
         keys: f.keys,
+        files,
         idSource: createSeededIdSource(`delivery-${count}`),
         logger: createLogger((line) => logs.push(line)),
         ...more,
@@ -118,7 +123,7 @@ export async function reportWorld(options: Omit<FixtureOptions, "start"> = {}) {
     openReport(f.keys, await reportRow(orderId, revision));
   const orderNow = async (orderId: string) => (await f.orders.getById(orderId))!;
   return {
-    ...{ ...f, ...content, definitions, logs, order, run, deliver, withdraw },
+    ...{ ...f, ...content, definitions, logs, files, maker, order, run, deliver, withdraw },
     ...{ read, release, reportRow, saved, orderNow },
   };
 }
