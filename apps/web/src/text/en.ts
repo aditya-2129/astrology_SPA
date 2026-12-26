@@ -269,7 +269,7 @@ export const en = {
   forget: {
     open: "Remove access from this device",
     title: "Remove access from this device?",
-    body: "You will not be able to open this order here again. The order itself continues.",
+    body: "You will not be able to open this order here again. Your order is not cancelled.",
     confirm: "Remove access",
     doneTitle: "Access removed",
     doneBody: "This order can't be opened in this browser any more.",
@@ -288,7 +288,7 @@ export const en = {
     preparing: ["Being prepared", "Work on your order has started."],
     checking: [
       "Being checked",
-      "We are checking your order. It takes longer than usual. You don't need to do anything now.",
+      "We are checking your order. It is taking longer than usual. You don't need to do anything now.",
     ],
     almost_done: ["Almost done", "The last steps are running."],
     finished: ["Finished", "This order is complete."],
@@ -369,7 +369,8 @@ export const en = {
     recoveryHint: "20 letters and numbers, from when you created the account.",
     openAccount: "Open my account",
     noCode: "No, or I lost my code",
-    staysClosed: "An account you already have stays closed and is not changed.",
+    staysClosed:
+      "If you already have an account, it stays as it is and stays closed without the code.",
     startNew: "Start a new account",
     create: "Create account",
     back: "Back",
@@ -410,11 +411,11 @@ export const en = {
     removeLabel: "Remove from account, order {number}",
     removeTitle: "Remove order {number}?",
     removeBody:
-      "It is no longer shown here. The order itself continues, and you can add it again from its own page.",
+      "It is no longer shown here. Your order is not cancelled, and you can add it again from its own page.",
     removed: "The order was removed from your account.",
     sessions: "Signed-in browsers",
     session: "{browser}, since {time} (India)",
-    sessionHere: "{browser}, since {time} (India). This browser",
+    sessionHere: "This browser: {browser}, since {time} (India)",
     browserOn: "{browser} on {system}",
     signOut: "Sign out",
     signOutAll: "Sign out everywhere",

@@ -16,11 +16,12 @@ export function AccountFrame({
   children,
 }: {
   simulated: boolean;
+  /** Shows a recovery code, which exists only on this screen. */
   closed?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Frame strip={simulated ? "signIn" : null} closed={closed}>
+    <Frame strip={simulated ? "signIn" : null} closed={closed ? "all" : undefined}>
       {children}
     </Frame>
   );

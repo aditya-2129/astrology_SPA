@@ -226,7 +226,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
             <li key={field}>
               <a
                 href={`#${id(field)}`}
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
+                className="inline-flex min-h-11 items-center py-2 underline underline-offset-4"
                 onClick={(event) => {
                   event.preventDefault();
                   const target = document.getElementById(id(field));
@@ -266,7 +266,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
     const date = birthDate(form);
     const recent = checkout?.recent;
     return (
-      <Frame strip={strip} closed>
+      <Frame strip={strip} closed="links">
         <StepTitle key="review" focus={moved}>
           {t.review.title}
         </StepTitle>
@@ -373,7 +373,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
     ));
 
   return (
-    <Frame strip={strip} closed wide>
+    <Frame strip={strip} closed="links" wide>
       <StepTitle key="form" focus={moved && !problem}>
         {t.order.title}
       </StepTitle>

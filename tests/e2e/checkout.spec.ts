@@ -459,7 +459,7 @@ test("removes access from this browser at once", async () => {
   await page.goto(earlier.url);
   await button(page, "Remove access from this device").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("The order itself continues.")).toBeVisible();
+  await expect(dialog.getByText("Your order is not cancelled.")).toBeVisible();
   await button(page, "Keep it").click();
   await expect(dialog).toHaveCount(0);
   await button(page, "Remove access from this device").click();

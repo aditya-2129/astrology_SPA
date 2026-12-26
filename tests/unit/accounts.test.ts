@@ -91,7 +91,7 @@ describe("QR code", () => {
     expect(createHash("sha256").update(bits).digest("hex").slice(0, 16)).toBe(expected);
   });
   it.each(["en", "hi"] as const)("a camera can read the one for the message (%s)", (language) => {
-    const code = "ABCD-EFGH-JKLM-NPQR";
+    const code = "ABCD-EFGH-JKLM";
     for (const purpose of ["sign_in", "change_number"] as const) {
       const message = messageText(purpose, code, language);
       expect(message).toContain(code);

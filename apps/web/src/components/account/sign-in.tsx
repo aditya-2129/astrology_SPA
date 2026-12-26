@@ -203,7 +203,12 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
                 data-testid="message"
                 className="border border-border bg-surface p-4 whitespace-pre-line wrap-anywhere select-all"
               >
-                {step.message}
+                {step.message.split(/(\S+-\S+-\S+)/).map((part, i) => (
+                  // The code stays on one line, so nobody reads only half of it.
+                  <span key={i} className={i % 2 ? "inline-block" : undefined}>
+                    {part}
+                  </span>
+                ))}
               </p>
               {step.link ? (
                 <a

@@ -1,6 +1,6 @@
 /** A customer's finished report: whose chart it is, the contents and the chapters. */
 import { Download } from "lucide-react";
-import { REPORT_HEAD_WORDS, subjectLines } from "@arthaveda/core";
+import { PDF_WORDS, REPORT_HEAD_WORDS, subjectLines } from "@arthaveda/core";
 import type { CustomerReport } from "@arthaveda/checkout/contract";
 import { Frame, type Strip } from "@/components/site/frame";
 import { buttonClass } from "@/components/ui/button-class";
@@ -85,7 +85,10 @@ export function ReportPage({
             ))}
           </ol>
         </nav>
-        <ReportBody view={report} chart={chart} />
+        <ReportBody
+          view={report}
+          chart={chart ? { drawing: chart, words: PDF_WORDS[report.language] } : null}
+        />
         {backLink}
       </div>
     </Frame>

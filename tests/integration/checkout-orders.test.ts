@@ -533,7 +533,7 @@ describe("the notice", () => {
     );
     expect(ORDER_NOTICES.hi.version).toBe("order-notice.hi.v1");
     expect(digest(JSON.stringify(ORDER_NOTICES.hi))).toMatchInlineSnapshot(
-      `"73423ad8b6e135232ea871811ca748c01aba096c37321110121a1770810cc55f"`,
+      `"dd1016545f74c6d3ba336c84bf5fc329e5262d2cd56272b0758b14c6693fb77a"`,
     );
   });
 

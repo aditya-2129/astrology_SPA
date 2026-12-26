@@ -20,7 +20,7 @@ This is the working checklist for the website rebuild. An unchecked item is work
 |---|---|
 | Scope | Mobile-first website only. AstroShubh is a business reference. Create original content, branding and layouts. |
 | Repository | One npm workspace, Next.js and TypeScript modular monolith. Existing GitHub repository aditya-2129/astrology_SPA. |
-| UI | Tailwind CSS, shadcn/ui, Lucide React, Motion and locally served Google Fonts. |
+| UI | Tailwind CSS, shadcn/ui, Lucide React and locally served Google Fonts. |
 | Infrastructure | Appwrite Cloud Free, existing arthaveda-dev project. Sites for web and short API routes, TablesDB, Auth, Teams, private Storage, Analytics, Monitors and Domains. |
 | Workers | Two Node.js Functions. Report engine handles calculation through PDF. Delivery engine handles messaging, retries, expired job recovery and cleanup. |
 | Configuration | Admin-managed business values, forms, chapters, prices, prompts, quotas, language options and layouts. Version published configurations. Code enforces security, type checks, allowed operations and spend ceilings. |

@@ -115,7 +115,7 @@ const smallTargets = (page: Page) =>
       .filter((e) => getComputedStyle(e).display !== "inline")
       .filter((e) => {
         const box = e.getBoundingClientRect();
-        return box.width > 1 && box.height < 43.9;
+        return box.width > 1 && (box.height < 43.9 || box.width < 43.9);
       })
       .map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`),
   );
@@ -225,6 +225,7 @@ for (const language of LANGUAGES) {
     const visit = async (name: string, address: string, heading: string) => {
       const answer = await page.goto(address);
       await title(page, heading);
+      expect(answer!.headers()["x-frame-options"]).toBe("DENY");
       await expect(page.locator("html")).toHaveAttribute("lang", language);
       await expect(page.locator("fieldset[role=presentation]")).toBeEnabled();
       await inspect(page, `${language}-${name}`);
@@ -476,6 +477,8 @@ for (const language of LANGUAGES) {
     await page.getByRole("checkbox").check();
     await button(page, t.signIn.create).click();
     await title(page, t.signIn.codeTitle);
+    // The code is shown once, so nothing in the header may take it away.
+    await expect(page.locator("header").locator("a, button")).toHaveCount(0);
     await inspect(page, `${language}-account-code`);
     await page.getByRole("checkbox").check();
     await button(page, t.signIn.toAccount).click();

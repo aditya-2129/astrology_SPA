@@ -323,6 +323,44 @@ describe("workspace boundaries (T-A1)", () => {
     expect(errors).toEqual([]);
   });
 
+  it("lets no file reached from a client file bring server code along", () => {
+    const web = join(ROOT, "apps/web/src");
+    const sources = new Map(
+      listTsFiles(web).map((file) => [normalizePosix(file), readFileSync(file, "utf8")]),
+    );
+    const isClient = (code: string) => /^\s*(\/\*[\s\S]*?\*\/\s*)*"use client"/.test(code);
+    const open = [...sources].filter(([, code]) => isClient(code)).map(([file]) => file);
+    expect(open.length).toBeGreaterThan(20);
+    const seen = new Set(open);
+    const errors: string[] = [];
+    for (const file of open) {
+      const tree = ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true);
+      for (const part of tree.statements) {
+        if (!ts.isImportDeclaration(part) && !ts.isExportDeclaration(part)) continue;
+        const from = part.moduleSpecifier;
+        if (!from || !ts.isStringLiteral(from)) continue;
+        // A type is gone before the browser gets the file.
+        if (ts.isImportDeclaration(part) ? part.importClause?.isTypeOnly : part.isTypeOnly)
+          continue;
+        if (from.text.startsWith("@arthaveda/") && !CONTRACTS.has(from.text)) {
+          errors.push(`${normalizePosix(relative(ROOT, file))}: ${from.text}`);
+        }
+        if (!/^(@\/|\.)/.test(from.text)) continue;
+        const target = normalizePosix(
+          from.text.startsWith("@/")
+            ? join(web, from.text.slice(2))
+            : resolve(file, "..", from.text),
+        );
+        const found = [target, `${target}.ts`, `${target}.tsx`].find((name) => sources.has(name));
+        if (found && !seen.has(found)) {
+          seen.add(found);
+          open.push(found);
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+
   it("catches deliberately bad imports and non-erasable syntax", () => {
     expect(
       checkSourceBoundaries("packages/core/src/bad.ts", `import { Client } from "node-appwrite";`),

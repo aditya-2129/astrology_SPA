@@ -18,7 +18,7 @@ export function useReady(): boolean {
 }
 
 const headerLink =
-  "inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4";
+  "inline-flex min-h-11 min-w-11 items-center justify-end font-semibold text-primary underline underline-offset-4";
 
 function LanguageLink() {
   const { language, t } = useSite();
@@ -65,8 +65,13 @@ function LanguageLink() {
   );
 }
 
-/** `closed`: only the name, where a press on a link would lose what was typed. */
-function Header({ closed }: { closed: boolean }) {
+/**
+ * What the header leaves out, because a press would lose something. "links": the menu, where
+ * details are typed. "all": the language too, where a recovery code is shown only once.
+ */
+type Closed = "links" | "all";
+
+function Header({ closed }: { closed: Closed | undefined }) {
   const { t, hasAccounts } = useSite();
   const ready = useReady();
   const [open, setOpen] = useState(false);
@@ -103,7 +108,7 @@ function Header({ closed }: { closed: boolean }) {
             ))}
           </nav>
         ) : null}
-        <LanguageLink />
+        {closed === "all" ? null : <LanguageLink />}
         {hasMenu ? (
           <button
             type="button"
@@ -169,13 +174,13 @@ export type Strip = "orders" | "signIn" | null;
 export function Frame({
   strip = null,
   wide,
-  closed = false,
+  closed,
   children,
 }: {
   /** Says that nothing here is real. */
   strip?: Strip;
   wide?: boolean | undefined;
-  closed?: boolean | undefined;
+  closed?: Closed | undefined;
   children: ReactNode;
 }) {
   const { t } = useSite();

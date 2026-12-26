@@ -32,6 +32,11 @@ describe("private pages", () => {
         const names = headers.map(({ key, value }) => `${key}: ${value}`.toLowerCase());
         return pattern.test(address) && names.some((h) => /^cache-control: .*no-store/.test(h));
       });
+    // Every other address, also an unknown one, at least cannot be framed.
+    expect(rules[0]!.source).toBe("/((?!_next/static/).*)");
+    expect(rules[0]!.headers.map(({ key }) => key)).toEqual(
+      expect.arrayContaining(["X-Frame-Options", "Content-Security-Policy", "Referrer-Policy"]),
+    );
     expect(addresses).toContain("/account/orders/abc/report");
     expect(addresses.filter((a) => !isCovered(a) && a !== MISSING && !PUBLIC.includes(a))).toEqual(
       [],

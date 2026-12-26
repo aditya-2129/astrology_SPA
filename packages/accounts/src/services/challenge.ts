@@ -130,7 +130,8 @@ const MESSAGE: Record<
     sign_in: "ArthaVeda में साइन इन।",
     change_number: "ArthaVeda अकाउंट का नया नंबर।",
     code: "मेरा कोड:",
-    warning: "यह किसी और ने भेजा है, तो डिलीट करें।",
+    // English as well: whoever starts the sign-in chooses the language, not who gets the text.
+    warning: "खुद साइन इन न कर रहे हों, तो डिलीट करें। Not signing in yourself? Delete this.",
   },
 };
 export function messageText(purpose: SignInPurpose, code: string, language: PageLanguage) {

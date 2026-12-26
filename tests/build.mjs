@@ -12,6 +12,9 @@ const serverOnly = [
   "arthaveda-simulated-astrology",
   // The town list. Searches are answered by the server.
   "geonames-20",
+  // Encryption belongs to the server. Found here, the core package went to the browser.
+  "aes-256-gcm",
+  "crypto-browserify",
   "json.astrologyapi.com",
   "x-astrologyapi-key",
   "ASTROLOGY_API_KEY",
