@@ -1,7 +1,8 @@
 /**
  * The look of the customer pages in both languages: narrow screens, large text, keyboard, blocked
  * fonts, a slow or lost connection, and how much is loaded. The server counts orders and sign-ins
- * of a whole run, so this file places one order and starts two sign-ins.
+ * of a whole run, so this file starts two sign-ins and places no order.
+ * One order is placed in Hindi in checkout.spec.ts.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -209,14 +210,6 @@ test("changes the language, keeps what was typed and asks for the agreement agai
   await languageLink(page, en).click();
   await title(page, hi.review.title);
   await inspect(page, "hi-review");
-  await page.getByRole("checkbox").check();
-  // This browser already holds the made-up orders.
-  await button(page, hi.review.placeAnother).click();
-  await title(page, hi.status.title);
-  await expect(page).toHaveTitle(`${hi.titles.myOrder} | ArthaVeda`);
-  await expect(page.getByText(hi.stages.received[0], { exact: true })).toBeVisible();
-  await page.reload();
-  await title(page, hi.status.title);
   await context.close();
 });
 
