@@ -2,7 +2,7 @@
 
 26 December 2026 · Local branch `phase-15/plan` · Base `3daa448`
 
-**Status — proposed, awaiting the owner's yes.** This is a source review. No Phase 15 checks have run.
+**Status — all five recommendations approved for local implementation.** This plan records the pre-implementation baseline. See [local verification](verification.md) for results.
 
 **One yes to this plan** authorises the recommendations in [section 10](#10-decisions-for-the-owner), local implementation, synthetic tests, independent review, fixes and local checkpoints. Stop with the results for the owner. Push, pull request and merge each need explicit permission. Hosted work has its own gate in [section 8](#8-database-and-hosted-work).
 

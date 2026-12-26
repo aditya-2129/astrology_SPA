@@ -274,15 +274,17 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 15 — Ordering and report processing
 
-- [ ] Render conditional fields, birth-time options, location suggestions, language selection, primary WhatsApp and optional email.
-- [ ] Validate inputs on the server. Allow signed-in users to select an authorised profile while preserving guest checkout.
-- [ ] Freeze the selected product version, submitted inputs, language and consent. Commit order and job together with duplicate prevention.
-- [ ] Process validation, calculation, interpretation, writing, review, rendering and storage using resumable checkpoints.
-- [ ] Show clear progress, retryable failures, review holds and ready status. Avoid exposing provider errors or private identifiers.
-- [ ] Provide secure tracking and download access without login. Keep external calls disabled during synthetic ordering tests.
-- [ ] Keep public live generation restricted until abuse controls, cost caps and launch authorisation are in place.
+Local synthetic verification only. See [results and remaining gates](docs/phase-15/verification.md).
 
-- [ ] **Exit check** Run a complete guest order to private PDF with no email, account or payment. Interrupt a job, resume it and confirm one report revision and no duplicate provider calls.
+- [x] Render conditional fields, birth-time options, location suggestions, language selection, primary WhatsApp and optional email.
+- [x] Validate inputs on the server. Allow signed-in users to select an authorised profile while preserving guest checkout.
+- [x] Freeze the selected product version, submitted inputs, language and consent. Commit order and job together with duplicate prevention.
+- [x] Process validation, calculation, interpretation, writing, review, rendering and storage using resumable checkpoints.
+- [x] Show clear progress, retryable failures, review holds and ready status. Avoid exposing provider errors or private identifiers.
+- [x] Provide secure tracking and download access without login. Keep external calls disabled during synthetic ordering tests.
+- [x] Keep public live generation restricted until abuse controls, cost caps and launch authorisation are in place.
+
+- [x] **Exit check** Run a complete guest order to private PDF with no email, account or payment. Interrupt a job, resume it and confirm one report revision and no duplicate provider calls.
 
 ## Phase 16 — Customer dashboard
 
@@ -411,6 +413,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | 12 | 2026-12-26 | [Verification](docs/phase-12/verification.md): `packages/pdf`, `functions/report-engine/src/pdf.ts`, private files, customer and admin downloads, migration `0013`, `scripts/pdf-*.ts`. [Independent review](docs/phase-12/security-review.md). | 1,781 unit and integration tests, 86 browser tests of the built app, 7 of 7 Appwrite checks at the second try, the same 7 PDFs byte for byte on Appwrite's Linux as here. No paid or AI calls. The security review has no open high or medium finding. The owner approved look and words, and nothing is published. **Open:** no known person has read the Hindi, template still in review on Appwrite, four later languages, Functions not updated. | See `git log` |
 | 13 | 2026-12-26 | [Verification](docs/phase-13/verification.md): `apps/web/src/app/globals.css`, `components/ui`, `components/site`, `src/text`, `tests/e2e/site.spec.ts`. [Independent review](docs/phase-13/security-review.md). | 1,805 unit and integration tests, 108 browser tests of the built app, 100 in development mode. The security review found no high or medium point. Nothing changed on Appwrite. **Open:** no known person has read the Hindi, both notices are drafts, no trademark search. | See `git log` |
 | 14 | 2026-12-26 | [Verification](docs/phase-14/verification.md): `packages/core/src/site`, `packages/database/src/repositories/{pages,catalogue,site-reader}.ts`, public pages, admin screens, `content/site`, migration `0014`, `scripts/site-hosted.ts`. [Independent review](docs/phase-14/security-review.md). | 1,907 unit and integration tests, 192 browser tests of the built app, 182 in development mode, 13 of 13 Appwrite checks. The security review has no open high or medium finding; the last three small fixes were tested, not reviewed again. The drafts are published on `arthaveda-dev` as a test. **Open:** page texts not approved, nobody but AI has read the Hindi or the policies, no price, nothing deployed. | See `git log` |
+| 15 | 2026-12-26 | [Verification](docs/phase-15/verification.md), [review](docs/phase-15/security-review.md). Checkout, accounts, dispatch, browser and restart tests. | Local pass. 1,946 tests and 192 production browser checks passed. Four private checks skipped. Dedicated processing passed separately. Hosted, legal and live gates remain. | a8fb853 |
 
 ### Phase 01 verification notes
 

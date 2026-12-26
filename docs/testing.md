@@ -34,3 +34,18 @@ The aggregate command runs ESLint and Prettier (lint), Next type generation and 
 - [.github/workflows/check.yml](../.github/workflows/check.yml) runs on Linux without provider secrets, once for each change of a pull request and once for what lands on `main`. A branch without a pull request is not checked. Six jobs run side by side: `code` (lint, types, Vitest, infrastructure plan, Function packaging) and five browser jobs (development mode and the built app, each on a phone and a desktop size, and the local hosted sign-in). The last job, `check`, passes only when all of them did. `workflow.test.ts` fails when a part of `npm run check` is missing there. A newer commit stops the run of the older one. Local Windows passes do not establish a hosted CI result.
 
 Before a checkpoint, inspect Git status, ignored paths and the staged diff. Compare the private environment file before and after without printing its contents or digest. Check the index and browser output for private values without logging matches. Preserve failures and limitations in [the roadmap](../ROADMAP.md).
+
+## Phase 15 worker exercise
+
+Run in a clean isolated checkout without private material. In a fresh PowerShell session run the following sequentially after the normal suite. Each invocation creates its own state. The normal suite leaves processing off so queued-order tests can exercise cancellation.
+
+```powershell
+$env:E2E_DEV = "1"
+$env:E2E_PROCESS_ORDERS = "1"
+npm.cmd run test:e2e -- processing.spec.ts
+$env:E2E_PROJECT = "desktop"
+npm.cmd run test:e2e -- processing.spec.ts
+Remove-Item Env:E2E_DEV, Env:E2E_PROJECT, Env:E2E_PROCESS_ORDERS
+```
+
+See [verification](phase-15/verification.md) for the interruption model and limits.

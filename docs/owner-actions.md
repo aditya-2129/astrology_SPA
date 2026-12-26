@@ -96,3 +96,7 @@ Evidence: [Phase 03 verification, closure status](phase-03/verification.md#closu
 ## Optional, not agreed
 
 - A hosted demonstration of the [ordering recovery](phase-03/verification.md#ordering-recovery-24-december-2026) has not been done. It has only been tested with simulated services. It would need separate owner approval.
+
+## Phase 15 local approval
+
+All five plan recommendations are approved for local synthetic work. Before publishing, review the bilingual drafts and the consent to reuse self details, confirm provider rights and cost controls, and separately authorise hosted verification. No hosted change or release follows from the local approval.
