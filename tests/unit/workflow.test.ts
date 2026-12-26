@@ -24,6 +24,16 @@ describe("the check on GitHub", () => {
     expect(workflow).toContain(`- mode: built\n            project: ${hosted}\n`);
   });
 
+  it("runs the worker exercise in each development browser job", () => {
+    const step = workflow.split("  browser:\n")[1]!.split("  check:\n")[0]!;
+    expect(step).toContain("E2E_PROJECT: ${{ matrix.project }}");
+    expect(step).toContain(`if: matrix.mode == 'development'
+        run: npm run test:e2e -- processing.spec.ts
+        env:
+          E2E_DEV: "1"
+          E2E_PROCESS_ORDERS: "1"`);
+  });
+
   it("cannot pass when a part failed, and holds no secret", () => {
     const jobs = [...workflow.matchAll(/^ {2}([a-z]+):\n(?= {4})/gm)].map((m) => m[1]);
     const parts = jobs.filter((job) => job !== "check" && job !== "push");
