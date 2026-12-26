@@ -97,7 +97,7 @@ Use generic landing/[slug] routing and a shared report engine. The later configu
 
 ## 7. Data model and ownership
 
-The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Phase 06 added three tables to the customer group: signin_challenges, customer_access and account_orders. Phase 07 added the provider group. Phase 11 added the last tables of the report. 27 of the 33 tables are on `arthaveda-dev`.
+The following is the agreed logical inventory. Columns, indexes and migrations are defined in `packages/database` and `infrastructure/appwrite/migrations`, and are applied phase by phase. Use Appwrite system fields, typed indexed identifiers, validated JSON text for variable structures and private storage for large artefacts. Verify actual Free tier capacity. No numerical table ceiling was confirmed. Phase 06 added three tables to the customer group: signin_challenges, customer_access and account_orders. Phase 07 added the provider group. Phase 11 added the last tables of the report. 28 of the 33 tables are on `arthaveda-dev`.
 
 | Group | Tables | Key relationships and controls |
 |---|---|---|
