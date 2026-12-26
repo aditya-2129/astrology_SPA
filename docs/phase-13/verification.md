@@ -66,6 +66,8 @@ Our own tests found more: a Hindi sign-in message too long for a QR code, one Hi
 
 These are the parts of `npm.cmd run check`, and after it the development mode. All earlier browser tests still pass. Changed in them: a few expected words, one order that is now placed in Hindi, and the number of cookies it leaves. The admin area passes its tests unchanged.
 
+GitHub's checks of the pull request passed. Its repeat run on `main` after the merge failed once, in an admin test on the phone size: the sign-in codes changed at the half-minute, just between two tries of the test. The server was right to refuse them. The test now makes one more try with the newest code.
+
 ## What differs from the plan
 
 - The Hindi sign-in message is shorter than the English one and ends with a warning in both languages. A QR code has little room for Hindi letters.

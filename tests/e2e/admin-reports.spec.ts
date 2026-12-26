@@ -102,9 +102,13 @@ const heading = (page: Page, level: number, name: string) =>
   expect(page.getByRole("heading", { level, name, exact: true })).toBeVisible();
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** A code is accepted once, so try the neighbouring time steps the server also accepts. */
+/**
+ * A code is accepted once, so try the neighbouring time steps the server also accepts. If the
+ * half-minute turns over between two tries, all three can be used up or too old. The last try then
+ * takes the code that has just become valid. The server ends a session after five wrong codes.
+ */
 async function enterCode(page: Page, secret: string) {
-  for (const step of [0, 1, -1]) {
+  for (const step of [0, 1, -1, 1]) {
     const field = page.getByLabel("6-digit code");
     await field.fill(totpCode(secret, Date.now() + step * 30_000));
     const answered = page.waitForResponse((r) => r.url().includes("/api/admin/"));
