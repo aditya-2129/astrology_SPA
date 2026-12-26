@@ -2,7 +2,7 @@
 
 Written on 26 December 2026, after Phase 14 was merged. It is for any assistant that takes over, whichever company it comes from. It adds what only the last chat knew. The rules in [AGENTS.md](../../AGENTS.md) and the state in [HANDOFF.md](../../HANDOFF.md) apply as well.
 
-**Nothing of Phase 15 is approved.** The first job is a plan. Building starts after the owner's clear yes to that plan.
+**Phase 15 is finished** and merged through [pull request 34](https://github.com/aditya-2129/astrology_SPA/pull/34) ([results](verification.md)). The rules under [The owner](#the-owner), [Never without a new yes](#never-without-a-new-yes) and [How to work here](#how-to-work-here) still apply. The table of what exists, the Appwrite state and the first message describe the time before Phase 15. The next gate stands in [HANDOFF.md](../../HANDOFF.md#4-next-gate--a-plan-for-phase-16).
 
 ## The owner
 
