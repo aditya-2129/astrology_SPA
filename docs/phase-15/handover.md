@@ -6,8 +6,8 @@ Written on 26 December 2026, after Phase 14 was merged. It is for any assistant 
 
 ## The owner
 
-- Is not a programmer and does not know astrology. Write in simple words, short, without technical terms. Say what a thing means for them.
-- Decide technical questions yourself. Ask only what is really theirs: money, legal questions, real customers, words, accounts, anything that can't be undone. Give a recommendation with each question.
+- Is a developer. Technical terms, file names and trade-offs are fine. Explain astrology terms, and keep it short.
+- Decide routine technical questions yourself, and name the important choices with their reasons. Ask about money, legal questions, real customers, words, accounts, and anything that can't be undone. Give a recommendation with each question.
 - Works in phases: plan, yes, build, independent check, pull request, merge, stop. A yes covers exactly what the plan says, once.
 - Wants the truth about what was not tested. An approval "on the word of AI" is recorded as such, never as "read by a person".
 - At the end of a phase, remind them of the open [owner actions](../owner-actions.md).
@@ -65,7 +65,7 @@ This table is a starting point from the notes and a short look at the code. Chec
 The owner can paste this into a new chat that has this folder open:
 
 ```text
-You take over ArthaVeda from another assistant. I am the owner. I am not a programmer and know no astrology, so explain things in simple words and decide technical questions yourself.
+You take over ArthaVeda from another assistant. I am the owner and a developer. Be technical and concise, but explain astrology terms. Decide routine technical questions yourself and tell me the important trade-offs.
 
 Read AGENTS.md, HANDOFF.md, docs/phase-15/handover.md, the Phase 15 part of ROADMAP.md, docs/architecture.md, docs/folder-structure.md, docs/testing.md and docs/owner-actions.md. Then look at the real code and at Git.
 
@@ -73,5 +73,5 @@ Your only job now: write the plan for Phase 15 in docs/phase-15/implementation-p
 
 Do not build anything, install anything, change Appwrite, call AstrologyAPI, Gemini or Groq, push, merge or deploy. Never open .env.local, my own report or the paid answers in dist/. Never ask me for passwords or keys.
 
-When the plan is ready, give me a short summary in simple words and wait for my yes.
+When the plan is ready, give me a short technical summary and wait for my yes.
 ```
