@@ -81,3 +81,7 @@ Read by the report Function only ([loader](../functions/report-engine/src/enviro
 ## Phase 10 AI keys
 
 `GEMINI_API_KEY` and `GROQ_API_KEY` are read only by the operator's command `scripts/ai-writing.ts --live`, which needs a look at both accounts before it sends anything. The website and the Functions never read them. `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` in `.env.local` are not used: the models stand in code and in `content/writing/settings.json`. Both accounts must stay without billing.
+
+## Phase 15 local processing
+
+The admin simulator sets `ARTHAVEDA_SIM_WORKERS=1` and preloads `scripts/simulated-workers.ts` for synthetic checkout. The flag selects draft bilingual notices and a synthetic priced offer. No hosted configuration or new secrets are needed. Keep the preload and the fixture flag out of deployed processes. Hosted profile reuse remains disabled.

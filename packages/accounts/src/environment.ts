@@ -2,6 +2,9 @@
  * Customer accounts are closed unless configuration is complete and valid. Reads the process
  * environment only, never a file. See docs/phase-06/implementation-plan.md section 9.
  */
+import { resolveTown } from "@arthaveda/checkout";
+import { scopedStore } from "@arthaveda/database";
+import { createOrderConsentReader } from "./services/profiles.ts";
 import {
   checkoutRuntimeFrom,
   readCheckoutSettings,
@@ -74,7 +77,13 @@ export async function resolveAccountRuntime(
     }
     // Loaded in this branch only.
     const { simulatedAccounts } = await import("./simulated/whatsapp.ts");
-    return { checkout, ...simulatedAccounts(settings.seed) };
+    return {
+      checkout,
+      ...simulatedAccounts(settings.seed),
+      resolveTown,
+      readOrderConsents: createOrderConsentReader(scopedStore(checkout.store, "consent_reader")),
+      reuseNoticeVersions: ["order-notice.v2", "order-notice.hi.v2"],
+    };
   } catch {
     report("accounts_setup_failed");
     return null;

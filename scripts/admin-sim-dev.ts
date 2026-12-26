@@ -16,6 +16,9 @@ const env: NodeJS.ProcessEnv = { ...process.env };
 for (const name of Object.keys(env)) {
   if (name.startsWith("APPWRITE_") || name.startsWith("ARTHAVEDA_INFRA_")) env[name] = "";
 }
+env.ARTHAVEDA_SIM_WORKERS = "1";
+env.NODE_OPTIONS =
+  (env.NODE_OPTIONS ?? "") + " --import=" + new URL("./simulated-workers.ts", import.meta.url).href;
 env.ARTHAVEDA_ADMIN_IDENTITY = "simulated";
 env.ARTHAVEDA_SITE = "simulated";
 env.ARTHAVEDA_CHECKOUT = "simulated";

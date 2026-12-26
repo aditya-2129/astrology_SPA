@@ -1,0 +1,159 @@
+{
+  "schema": 2,
+  "fields": [
+    {
+      "key": "language",
+      "type": "choice",
+      "translationKey": "order.language",
+      "destination": "language",
+      "validation": "language",
+      "required": true,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "birth_date",
+      "type": "date",
+      "translationKey": "order.birthDate",
+      "destination": "subject.birthDate",
+      "validation": "adult_date",
+      "required": true,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "time_precision",
+      "type": "choice",
+      "translationKey": "order.precision",
+      "destination": "subject.timePrecision",
+      "validation": "time_precision",
+      "required": true,
+      "when": "always",
+      "dependsOn": [],
+      "options": ["exact", "approximate"]
+    },
+    {
+      "key": "birth_time",
+      "type": "time",
+      "translationKey": "order.birthTime",
+      "destination": "subject.birthTime",
+      "validation": "birth_time",
+      "required": true,
+      "when": "time_known",
+      "dependsOn": ["time_precision"]
+    },
+    {
+      "key": "time_margin",
+      "type": "choice",
+      "translationKey": "order.margin",
+      "destination": "subject.marginMinutes",
+      "validation": "time_margin",
+      "required": true,
+      "when": "time_approximate",
+      "dependsOn": ["time_precision"],
+      "options": [5, 15, 30, 60]
+    },
+    {
+      "key": "birth_place",
+      "type": "town",
+      "translationKey": "town.label",
+      "destination": "subject.placeId",
+      "validation": "town",
+      "required": true,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "clock",
+      "type": "choice",
+      "translationKey": "order.clock",
+      "destination": "subject.clock",
+      "validation": "clock",
+      "required": false,
+      "when": "clock_ambiguous",
+      "dependsOn": ["birth_date", "birth_time", "birth_place"],
+      "options": ["first", "second", "unknown"]
+    },
+    {
+      "key": "relation",
+      "type": "choice",
+      "translationKey": "order.relation",
+      "destination": "subject.relation",
+      "validation": "relation",
+      "required": true,
+      "when": "always",
+      "dependsOn": [],
+      "options": ["self", "spouse", "child", "parent", "sibling", "other"]
+    },
+    {
+      "key": "buyer_name",
+      "type": "text",
+      "translationKey": "order.buyerName",
+      "destination": "buyer.name",
+      "validation": "name",
+      "required": true,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "subject_name",
+      "type": "text",
+      "translationKey": "order.subjectName",
+      "destination": "subject.name",
+      "validation": "name",
+      "required": true,
+      "when": "relation_not_self",
+      "dependsOn": ["relation"]
+    },
+    {
+      "key": "phone",
+      "type": "phone",
+      "translationKey": "order.phone",
+      "destination": "buyer.phone",
+      "validation": "indian_mobile",
+      "required": true,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "delivery_whatsapp",
+      "type": "checkbox",
+      "translationKey": "order.whatsapp",
+      "destination": "choices.delivery_whatsapp",
+      "validation": "boolean",
+      "required": false,
+      "when": "always",
+      "dependsOn": []
+    },
+    {
+      "key": "delivery_email",
+      "type": "checkbox",
+      "translationKey": "order.emailCopy",
+      "destination": "choices.delivery_email",
+      "validation": "boolean",
+      "required": false,
+      "when": "email_offered",
+      "dependsOn": []
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "translationKey": "order.email",
+      "destination": "buyer.email",
+      "validation": "email",
+      "required": true,
+      "when": "email_opted_in",
+      "dependsOn": ["delivery_email"]
+    },
+    {
+      "key": "profile_saving",
+      "type": "checkbox",
+      "translationKey": "order.keep",
+      "destination": "choices.profile_saving",
+      "validation": "boolean",
+      "required": false,
+      "when": "always",
+      "dependsOn": []
+    }
+  ]
+}

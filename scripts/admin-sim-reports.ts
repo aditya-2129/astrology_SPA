@@ -48,7 +48,10 @@ export async function addSimulatedReports(
 ): Promise<readonly SimulatedReport[]> {
   const logger = createLogger(() => undefined);
   const keys = simulatedPersonalKeys(seed);
-  const runtime = simulatedCheckoutOn(store, { seed, origin: ORIGIN }, logger);
+  const runtime = {
+    ...simulatedCheckoutOn(store, { seed, origin: ORIGIN }, logger),
+    fixtureStart: true,
+  };
 
   async function place(order: (typeof ORDERS)[number]): Promise<SimulatedReport> {
     let cookie = "";
@@ -75,7 +78,8 @@ export async function addSimulatedReports(
     await call("POST checkout/submit", {
       ref,
       language: "en",
-      noticeVersion: "order-notice.v1",
+      noticeVersion:
+        process.env.ARTHAVEDA_SIM_WORKERS === "1" ? "order-notice.v2" : "order-notice.v1",
       priceMinor: null,
       buyer: { name: order.person, phone: "9000000003" },
       subject: {

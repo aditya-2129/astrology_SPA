@@ -37,3 +37,10 @@ Create these paths when they have real consumers. A reserved path is not a worki
 | content (beyond configuration seeds) | Reviewed knowledge, prompts, remedies and translations |
 
 Import stable workspace interfaces. Never import a web route from a worker or pull a server adapter into a client component. Keep product differences in published configuration. A new supported product should need no new route or package.
+
+## Phase 15
+
+- `packages/core/src/report/definitions.ts` owns the form schemas, supported conditions and calculation plan compatibility.
+- `packages/checkout/src/services/` owns offer binding, submission, progress projection, transfer and access checks. `packages/accounts/src/services/profiles.ts` owns linked self-profile eligibility.
+- `packages/database/src/dispatch.ts` handles post-commit notifications. `scripts/simulated-workers.ts` connects local stores to the existing two engines.
+- `apps/web/src/components/checkout/` renders the order form, profile selector, progress and second-device exchange. The route handlers delegate to the service packages.

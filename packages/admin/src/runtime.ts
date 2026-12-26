@@ -24,6 +24,7 @@ import {
 export type AdminMode = "simulated" | "appwrite";
 
 export interface AdminRuntime {
+  readonly wakeReports?: (() => Promise<void>) | undefined;
   readonly mode: AdminMode;
   readonly identity: IdentityPort;
   readonly store: RowStore;
@@ -44,7 +45,10 @@ export interface AdminRuntime {
 
 export type RuntimeInput = Pick<AdminRuntime, "mode" | "identity" | "store" | "secret" | "origin"> &
   Partial<
-    Pick<AdminRuntime, "keys" | "files" | "clientAddress" | "clock" | "ids" | "logger" | "sleep">
+    Pick<
+      AdminRuntime,
+      "wakeReports" | "keys" | "files" | "clientAddress" | "clock" | "ids" | "logger" | "sleep"
+    >
   > & {
     readonly identityTimeoutMs?: number;
   };
@@ -91,6 +95,7 @@ function timed(port: IdentityPort, ms: number): IdentityPort {
 export function createRuntime(input: RuntimeInput): AdminRuntime {
   return {
     mode: input.mode,
+    wakeReports: input.wakeReports,
     identity: timed(input.identity, input.identityTimeoutMs ?? IDENTITY_TIMEOUT_MS),
     store: input.store,
     keys: input.keys ?? null,

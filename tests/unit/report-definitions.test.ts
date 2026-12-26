@@ -112,9 +112,9 @@ describe("a definition", () => {
     expect(() => parseFormDefinition({ ...form, precisions: ["exact"] })).toThrow(/margins/);
     expect(() => parseFormDefinition({ ...form, margins: [] })).toThrow(/margins/);
     expect(() => parseFormDefinition({ ...form, precisions: ["unknown"] })).toThrow();
-    expect(parseFormDefinition({ ...form, precisions: ["exact"], margins: [] }).margins).toEqual(
-      [],
-    );
+    expect(parseFormDefinition({ ...form, precisions: ["exact"], margins: [] })).toMatchObject({
+      margins: [],
+    });
   });
 
   it("of an order is bound by complete pins only", () => {

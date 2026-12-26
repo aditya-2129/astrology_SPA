@@ -157,3 +157,13 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The admin area reads reports with `reviews.read` and decides with `reviews.decide` and a fresh code. Every opening is written down first.
 - The settings `report.chapters` and `report.rules` are used by nothing now. They stay in the list so that older releases can be read.
 - Migration `0012` adds `form_definitions`, `report_definitions`, `reports` and `report_reviews`. See the [plan](phase-11/implementation-plan.md), [verification](phase-11/verification.md) and [security review](phase-11/security-review.md).
+
+## Phase 15 ordering and processing (local simulation)
+
+The order page projects the published form into a bounded field model. Checkout binds a reviewed language, notice, price and definition pins to a sealed start cookie and a versioned request digest. A changed offer requires a fresh review. A confirmed replay returns the original grant without dispatching another job. Old agreements remain immutable.
+
+Self-prefill requires an active session and a linked, retained, completed order with explicit reuse consent. The short-lived selector belongs to that session. Selection supplies editable input only. The new order revalidates the answers and needs fresh consent.
+
+Order and first job share a commit. A best-effort wake follows confirmation. Workers own leases, durable checkpoints and ambiguous operation holds. The simulator uses shared memory, synthetic senders, a real Typst renderer and a periodic sweep. A restart loses simulator memory. Recovery tests reconstruct stores from captured snapshots.
+
+A guest can exchange a private one-use reference for a separate read-only cookie. Both grants depend on the original token. Status projects job rows into safe stages. Report and download routes verify access independently. See [security review](phase-15/security-review.md).

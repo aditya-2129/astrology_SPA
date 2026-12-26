@@ -81,10 +81,11 @@ describe("the notices", () => {
       const answer = await shopper.submit(ref, { priceMinor } as never);
       expect(answer.code).toBe("invalid_request");
     }
-    expect((await shopper.submit(ref, { priceMinor: 19_900 })).status).toBe(200);
+    expect((await shopper.submit(ref, { priceMinor: 19_900 })).code).toBe("offer_changed");
+    const fresh = await shopper.order({ priceMinor: 19_900 });
     expect(f.rows("orders").map((order) => order.priceMinor)).toEqual([19_900]);
     await reprice(24_900);
-    expect((await shopper.submit(ref, { priceMinor: 19_900 })).status).toBe(200);
+    expect((await shopper.submit(fresh, { priceMinor: 19_900 })).status).toBe(200);
     expect(f.rows("orders")).toHaveLength(1);
   });
 
@@ -99,7 +100,9 @@ describe("the notices", () => {
     });
     const old = await shopper.submit(ref, { noticeVersion: "order-notice.v1" });
     expect([old.status, old.code]).toEqual([409, "notice_changed"]);
-    const next = await shopper.submit(ref, { noticeVersion: "order-notice.v2" });
+    const next = await shopper.submit((await shopper.start()).data.ref, {
+      noticeVersion: "order-notice.v2",
+    });
     expect(next.status).toBe(200);
     expect(f.rows("consents").map((row) => row.noticeVersion)).toContain("order-notice.v2");
   });

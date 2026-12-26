@@ -187,6 +187,7 @@ async function setup(options: AdminFixtureOptions = {}) {
   await publishNotices(f.store);
   const runtime = createCheckoutRuntime({
     mode: "simulated",
+    fixtureStart: true,
     store: f.store,
     keys: KEYS,
     guestSecret: Buffer.alloc(32, 3),

@@ -220,6 +220,7 @@ describe("the owner", () => {
     await publishNotices(f.store);
     const runtime = createCheckoutRuntime({
       mode: "simulated",
+      fixtureStart: true,
       store: f.store,
       keys: KEYS,
       files: filesOf(f.store),

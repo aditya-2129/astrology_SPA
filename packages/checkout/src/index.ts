@@ -1,3 +1,4 @@
+export { resolveTown } from "./birth.ts";
 export * from "./contract.ts";
 export { CheckoutError } from "./errors.ts";
 export {

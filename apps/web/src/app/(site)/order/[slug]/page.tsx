@@ -1,3 +1,4 @@
+import { canReuseProfile } from "@arthaveda/accounts";
 import { headers } from "next/headers";
 import { orderFormPage } from "@arthaveda/checkout";
 import { Stopped } from "@/components/checkout/stopped";
@@ -10,5 +11,5 @@ export default async function OrderPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const result = await orderFormPage(await headers(), slug);
   if (!result.ok) return <Stopped code={result.code} simulated={result.simulated} />;
-  return <OrderForm offer={result.data} />;
+  return <OrderForm canReuse={await canReuseProfile(await headers())} offer={result.data} />;
 }

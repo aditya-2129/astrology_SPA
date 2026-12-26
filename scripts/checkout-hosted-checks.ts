@@ -215,13 +215,27 @@ export class Browser {
     }
     return { status: response.status, ...((await response.json()) as object) };
   }
+  private readonly offers = new Map<string, string>();
   async start(): Promise<string> {
-    const answer = await this.call("POST checkout/start", "", { product: PRODUCT });
+    const page = await orderFormPage(new Headers(), PRODUCT, this.runtime);
+    expect(page.ok, "offer_unavailable");
+    const offer = page.data.fingerprints.en!;
+    const answer = await this.call("POST checkout/start", "", {
+      product: PRODUCT,
+      language: "en",
+      noticeLanguage: "en",
+      offer,
+    });
     expect(typeof answer.data?.ref === "string", `start_refused:${answer.code}`);
+    this.offers.set(answer.data.ref as string, offer);
     return answer.data.ref as string;
   }
   submit(ref: string, person: Person) {
-    return this.call("POST checkout/submit", "", { ref, ...person.body });
+    return this.call("POST checkout/submit", "", {
+      ref,
+      ...person.body,
+      offer: this.offers.get(ref),
+    });
   }
 }
 

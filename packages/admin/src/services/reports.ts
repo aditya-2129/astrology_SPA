@@ -3,6 +3,7 @@
  * decisions. No name, number or birth detail is read here, and every opening is written down first.
  * See docs/phase-11/implementation-plan.md sections 8 and 12.
  */
+import { notifyReports } from "@arthaveda/database";
 import {
   DownloadFile,
   HOLD_REASONS,
@@ -271,6 +272,7 @@ export async function decide(
       requestId,
     },
   );
+  if (status === "approved") await notifyReports(runtime);
   return { decision: status };
 }
 
@@ -319,6 +321,7 @@ export async function remakeSavedPdf(
     { store: runtime.store, clock: runtime.clock },
     { orderId: id, actorId: actor.userId, requestId },
   );
+  await notifyReports(runtime);
   return {};
 }
 
@@ -340,5 +343,6 @@ export async function remake(
     { store: runtime.store, clock: runtime.clock },
     { orderId: id, after, versions, actorId: actor.userId, requestId },
   );
+  await notifyReports(runtime);
   return { version: revision };
 }

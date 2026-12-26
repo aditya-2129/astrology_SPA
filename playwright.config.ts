@@ -61,7 +61,13 @@ export default defineConfig({
     env: {
       ...blanked,
       PORT: String(PORTS[name]),
-      NODE_OPTIONS: "--import=" + pathToFileURL("tests/loopback.mjs").href,
+      NODE_OPTIONS:
+        "--import=" +
+        pathToFileURL("tests/loopback.mjs").href +
+        (process.env.E2E_PROCESS_ORDERS === "1"
+          ? " --import=" + pathToFileURL("scripts/simulated-workers.ts").href
+          : ""),
+      ARTHAVEDA_SIM_WORKERS: process.env.E2E_PROCESS_ORDERS === "1" ? "1" : "0",
       NEXT_TELEMETRY_DISABLED: "1",
       ARTHAVEDA_MODE: "synthetic",
       ARTHAVEDA_TEST_SECRET: "private-fixture-never-public",

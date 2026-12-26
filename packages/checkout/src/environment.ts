@@ -116,11 +116,20 @@ export async function checkoutRuntimeFrom(
     const { createSimulatedCheckout } = await import("./simulated/runtime.ts");
     return createSimulatedCheckout(settings, logger);
   }
-  const { createAppwriteFileStoreFromConfig, createAppwriteRowStoreFromConfig } =
-    await import("@arthaveda/database/appwrite");
+  const {
+    createAppwriteFileStoreFromConfig,
+    createAppwriteExecutionClient,
+    createAppwriteRowStoreFromConfig,
+  } = await import("@arthaveda/database/appwrite");
   const { endpoint, projectId, apiKey } = settings;
   return createCheckoutRuntime({
     mode: "appwrite",
+    wakeReports: () =>
+      createAppwriteExecutionClient({ endpoint, projectId, apiKey }).wake({
+        functionId: "report-engine",
+        action: "drain",
+        limit: 1,
+      }),
     store: createAppwriteRowStoreFromConfig({
       endpoint,
       projectId,

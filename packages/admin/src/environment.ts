@@ -135,6 +135,7 @@ export async function resolveAdminRuntime(
     const {
       createAppwriteFileStoreFromConfig,
       createAppwriteIdentityFromConfig,
+      createAppwriteExecutionClient,
       createAppwriteRowStoreFromConfig,
     } = await import("@arthaveda/database/appwrite");
     const { endpoint, projectId, apiKey } = settings;
@@ -152,6 +153,12 @@ export async function resolveAdminRuntime(
             code: `identity_refused:${type}`,
           }),
       }),
+      wakeReports: () =>
+        createAppwriteExecutionClient({ endpoint, projectId, apiKey }).wake({
+          functionId: "report-engine",
+          action: "drain",
+          limit: 1,
+        }),
       store: createAppwriteRowStoreFromConfig({
         endpoint,
         projectId,

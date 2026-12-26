@@ -1,10 +1,12 @@
 /** The order page. It shows the order only, never a name, number or birth details. */
 import { pageLanguage, type OrderStatus } from "@arthaveda/core";
-import type { OrderStage, OrderView } from "../contract.ts";
+import type { RowStore } from "@arthaveda/database";
+import type { OrderStage } from "../contract.ts";
 import { clearCookieHeader } from "../cookies.ts";
 import { checkoutStore, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
-import { orderFor, requireCookie, tokenUse } from "./access.ts";
-import { hasReport } from "./read-report.ts";
+import type { OrderViewWithProgress } from "../transfer-contract.ts";
+import { requireCookie, requireOrderAccess, tokenUse } from "./access.ts";
+import { readOrderProgress } from "./order-progress.ts";
 import { languageName, languageRow, productNames } from "./offer.ts";
 
 const STAGES: Record<OrderStatus, OrderStage> = {
@@ -26,13 +28,19 @@ export async function viewOrder(
   runtime: CheckoutRuntime,
   headers: Headers,
   ref: string,
-): Promise<OrderView> {
-  const cookie = requireCookie(runtime, headers, ref);
-  const token = await tokensOf(runtime).check(tokenUse(runtime, cookie));
-  const order = await orderFor(runtime, token);
-  const [product, language] = await Promise.all([
+  options: { readonly jobStore?: RowStore } = {},
+): Promise<OrderViewWithProgress> {
+  const viewer = await requireOrderAccess(runtime, headers, ref);
+  const { order } = viewer;
+  const [product, language, progress] = await Promise.all([
     checkoutStore(runtime).get("products", order.productId),
     languageRow(runtime, order.languageCode),
+    readOrderProgress(runtime, {
+      order,
+      access: viewer.access,
+      expiresAt: viewer.expiresAt,
+      ...(options.jobStore ? { jobStore: options.jobStore } : {}),
+    }),
   ]);
   return {
     orderNumber: order.orderNumber,
@@ -40,12 +48,16 @@ export async function viewOrder(
     language: languageName(language, order.languageCode),
     placedAt: order.placedAt,
     status: stageOf(order.status),
-    canCancel: order.status === "queued",
-    hasReport: hasReport(order, runtime.clock.nowIso()),
+    canCancel: progress.allowedActions.includes("cancel"),
+    hasReport: progress.allowedActions.includes("read_report"),
+    progress,
   };
 }
 
-/** Works at once, also for a copy of the cookie. The order itself continues. */
+/**
+ * Works at once, also for a copy of the owner cookie. Removing the parent grant also invalidates
+ * every unused transfer reference and derived read-only cookie. The order itself continues.
+ */
 export async function forgetOrder(
   runtime: CheckoutRuntime,
   headers: Headers,

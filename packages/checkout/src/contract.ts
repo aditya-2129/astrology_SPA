@@ -4,6 +4,7 @@
  */
 import type { ChartDrawing, ReportView, ShownNotice } from "@arthaveda/core";
 
+export * from "./transfer-contract.ts";
 export const CHECKOUT_ERROR_STATUS = {
   invalid_request: 400,
   invalid_details: 400,
@@ -19,6 +20,7 @@ export const CHECKOUT_ERROR_STATUS = {
   already_ordered: 409,
   notice_changed: 409,
   price_changed: 409,
+  offer_changed: 409,
   too_late: 409,
   too_many_orders_here: 409,
   busy: 429,
@@ -86,6 +88,50 @@ export type TimeMarginName = 5 | 15 | 30 | 60;
 export type ClockChoiceName = "first" | "second" | "unknown";
 export type TimePrecisionName = "exact" | "approximate" | "unknown";
 
+export type FormFieldKeyName =
+  | "relation"
+  | "buyer_name"
+  | "subject_name"
+  | "phone"
+  | "birth_date"
+  | "time_precision"
+  | "birth_time"
+  | "time_margin"
+  | "birth_place"
+  | "clock"
+  | "language"
+  | "delivery_whatsapp"
+  | "delivery_email"
+  | "email"
+  | "profile_saving";
+
+export type FormFieldTypeName =
+  "choice" | "text" | "phone" | "date" | "time" | "town" | "checkbox" | "email";
+
+export type FormConditionName =
+  | "always"
+  | "relation_not_self"
+  | "time_known"
+  | "time_approximate"
+  | "clock_ambiguous"
+  | "email_offered"
+  | "email_opted_in";
+
+export interface OfferFormField {
+  readonly key: FormFieldKeyName;
+  readonly type: FormFieldTypeName;
+  readonly labelKey: string;
+  readonly required: boolean;
+  readonly when: FormConditionName;
+  readonly dependsOn: readonly FormFieldKeyName[];
+  readonly options?: readonly (string | number)[];
+}
+
+export interface OfferForm {
+  readonly schema: 1 | 2;
+  readonly fields: readonly OfferFormField[];
+}
+
 export type Notice = ShownNotice;
 
 /** Everything the order form needs. */
@@ -101,8 +147,20 @@ export interface Offer {
     readonly precisions: readonly TimePrecisionName[];
     readonly margins: readonly TimeMarginName[];
   };
+  /** Small public description of the published form version. */
+  readonly form: OfferForm;
+  /** Opaque server-authenticated fingerprint per report language. */
+  readonly fingerprints: Readonly<Record<string, string>>;
   readonly notice: Notice;
   readonly simulated: boolean;
+}
+
+export interface StartBody {
+  readonly product: string;
+  readonly language: string;
+  readonly noticeLanguage: "en" | "hi";
+  readonly offer: string;
+  readonly replace?: string;
 }
 
 export interface RecentOrder {
@@ -153,6 +211,8 @@ export interface SubmitBody {
   readonly noticeVersion: string;
   /** The price on the screen, in paise. Null: the page said that none has been decided. */
   readonly priceMinor: number | null;
+  /** Server-authenticated fingerprint of the reviewed offer. Required on every fresh submit. */
+  readonly offer?: string;
   readonly buyer: { readonly name: string; readonly phone: string; readonly email?: string };
   readonly subject: BirthBody & { readonly relation: RelationName; readonly name?: string };
   readonly choices: {

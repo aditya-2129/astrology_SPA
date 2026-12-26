@@ -39,6 +39,11 @@ export type BirthAnswer =
   | { readonly ok: true; readonly birth: GivenBirth }
   | { readonly ok: false; readonly problems: DetailProblems };
 
+export function resolveTown(id: string) {
+  const town = getTown(id);
+  return town ? { id: town.id, label: townLabel(town) } : null;
+}
+
 const townOf = ({ id, ...town }: Town): BirthTown => ({
   ...town,
   townId: id,

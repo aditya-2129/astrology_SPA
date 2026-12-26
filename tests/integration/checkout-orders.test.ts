@@ -56,6 +56,7 @@ describe("ordering without an account (A)", () => {
     });
     expect(counts(f)).toEqual([1, 1, 1, 1, 1, 3]);
     expect((await shopper.view(started.data.ref)).data).toEqual({
+      progress: expect.objectContaining({ stage: "queued", access: "owner" }),
       orderNumber: placed.data.orderNumber,
       product: "Birth report",
       language: "English",
@@ -266,7 +267,10 @@ describe("details (B)", () => {
     });
     await publish(f.repo, { include: [ready.id] });
 
-    await shopper.submit(ref, { buyer, choices: { ...choices, delivery_email: false } });
+    expect(
+      (await shopper.submit(ref, { buyer, choices: { ...choices, delivery_email: false } })).code,
+    ).toBe("offer_changed");
+    await shopper.order({ buyer, choices: { ...choices, delivery_email: false } });
     expect(f.rows("customers")[0]).not.toHaveProperty("emailSealed");
     await new Shopper(f).order({ buyer, choices: { ...choices, delivery_email: true } });
     expect(f.rows("customers").filter((r) => r.emailSealed)).toHaveLength(1);
@@ -443,7 +447,7 @@ describe("one checkout, one order (F)", () => {
   });
 
   it("a repeat still fits after our town list or clock data changed", () => {
-    const { details: chosen } = parseSubmission(
+    const { replay: chosen } = parseSubmission(
       { ref: "0".repeat(32), ...details(family) },
       Date.parse("2026-12-24T12:00:00.000Z"),
     );

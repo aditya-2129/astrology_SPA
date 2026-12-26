@@ -28,7 +28,23 @@ export async function accountFetch<T>(path: string, body?: object): Promise<Acco
         : {}),
     });
     const answer = (await response.json()) as AccountResponse<T>;
-    if (answer.ok) return { ok: true, data: answer.data };
+    if (answer.ok) {
+      if (
+        [
+          "signin/finish",
+          "signin/recover",
+          "account/sign-out",
+          "account/delete",
+          "account/orders/unlink",
+        ].includes(path) &&
+        typeof BroadcastChannel !== "undefined"
+      ) {
+        const channel = new BroadcastChannel("av-session");
+        channel.postMessage("changed");
+        channel.close();
+      }
+      return { ok: true, data: answer.data };
+    }
     const wait = Number(response.headers.get("retry-after"));
     return { ok: false, code: answer.code, retryAfter: wait > 0 ? wait : undefined };
   } catch {

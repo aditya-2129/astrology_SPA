@@ -1,4 +1,5 @@
 /** One place for the checks, errors, headers and logging of every guest endpoint. */
+import { checkBurst } from "./read-limits.ts";
 import {
   DownloadFile,
   MAX_CHECKOUT_BODY_BYTES,
@@ -59,6 +60,21 @@ export async function handleCheckout(
     const reads = raw.method === "GET";
     if (!reads && !isOwnJsonRequest(raw.headers, runtime.origin, CHECKOUT_REQUEST_HEADER)) {
       throw new CheckoutError("bad_origin");
+    }
+    if (!name.endsWith("/forget") && !name.endsWith("/cancel")) {
+      const action =
+        name === "POST checkout/places"
+          ? "search"
+          : name === "POST checkout/birth"
+            ? "birth"
+            : name === "POST checkout/start"
+              ? "form"
+              : name === "POST checkout/submit"
+                ? "submit"
+                : reads
+                  ? "status"
+                  : "transfer";
+      checkBurst(runtime, action);
     }
     const data = await CHECKOUT_ROUTES[name]({
       runtime,

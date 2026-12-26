@@ -2,7 +2,13 @@
  * Request, response and error types for customer accounts. No runtime import, safe for the browser.
  * See docs/phase-06/implementation-plan.md section 10 and design.md.
  */
-import type { Notice, OrderStage } from "@arthaveda/checkout/contract";
+import type {
+  Notice,
+  OrderStage,
+  TimeMarginName,
+  TimePrecisionName,
+  TownMatch,
+} from "@arthaveda/checkout/contract";
 
 export const ACCOUNT_ERROR_STATUS = {
   invalid_request: 400,
@@ -21,6 +27,8 @@ export const ACCOUNT_ERROR_STATUS = {
   too_many_orders: 409,
   /** The same for an order of somebody else and one that does not exist. */
   order_unavailable: 404,
+  /** The same for a missing, expired, withdrawn, revoked, foreign or changed profile selection. */
+  profile_unavailable: 404,
   no_report: 409,
   no_pdf: 409,
   busy: 429,
@@ -116,4 +124,41 @@ export interface SignInPageData {
   /** Null: none is published, so no new account can be created. Signing in still works. */
   readonly notice: Notice | null;
   readonly signedIn: boolean;
+}
+
+/** One eligible linked self order shown in the picker. Order number and date only. */
+export interface ReusableProfileOption {
+  /** Short-lived opaque handle bound to this session, order and birth revision. */
+  readonly selection: string;
+  readonly orderNumber: string;
+  readonly placedAt: string;
+}
+
+export interface ReusableProfilesList {
+  readonly profiles: readonly ReusableProfileOption[];
+}
+
+export interface ProfileSelectBody {
+  readonly selection: string;
+  /** Optional product slug so the server checks that product's supported time options. */
+  readonly product?: string;
+}
+
+export type ProfileCorrection =
+  "buyerName" | "birthDate" | "timePrecision" | "birthTime" | "timeMargin" | "place";
+
+/**
+ * Editable prefill copy from an eligible linked self order. Never includes contact details,
+ * agreements, coordinates, offsets, or profile/order/account identifiers.
+ */
+export interface ReusableProfilePrefill {
+  readonly relation: "self";
+  readonly name: string;
+  readonly birthDate: string;
+  readonly timePrecision: TimePrecisionName;
+  readonly birthTime?: string;
+  readonly marginMinutes?: TimeMarginName;
+  /** Freshly resolved from the current town list. Null when obsolete or unavailable. */
+  readonly town: TownMatch | null;
+  readonly needsCorrection: readonly ProfileCorrection[];
 }

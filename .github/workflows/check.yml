@@ -63,6 +63,12 @@ jobs:
         run: npm run test:e2e
         env:
           E2E_DEV: "1"
+      - name: Guest PDF and profile reuse
+        if: matrix.mode == 'development'
+        run: npm run test:e2e -- processing.spec.ts
+        env:
+          E2E_DEV: "1"
+          E2E_PROCESS_ORDERS: "1"
       - if: matrix.mode == 'built'
         # Through npm, because the build script needs to know where npm is.
         run: npm exec -- node tests/build.mjs

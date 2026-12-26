@@ -64,6 +64,7 @@ export async function checkoutFixture(
   const runtimeFor = (over: { address?: string; store?: RowStore } = {}) =>
     createCheckoutRuntime({
       mode: "simulated",
+      fixtureStart: true,
       store: over.store ?? options.wrap?.(base.store) ?? base.store,
       keys,
       files: filesOf(base.store),

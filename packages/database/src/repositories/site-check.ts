@@ -78,7 +78,8 @@ export async function findSiteProblems(
         languages: report.definition.languages,
         isPublished: [report, form, plan, pdf].every((d) => d?.status === "published"),
         // No form accepts an unknown time. If one ever does, the pages have to say so.
-        needsBirthTime: form.definition.inputs.includes("birth_time"),
+        needsBirthTime:
+          form.definition.schema === 2 || form.definition.inputs.includes("birth_time"),
         isSampleCurrent:
           !isShown ||
           !isReportSample(report.key) ||

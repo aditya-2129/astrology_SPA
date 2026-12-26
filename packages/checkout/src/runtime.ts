@@ -22,6 +22,9 @@ import {
 export type CheckoutMode = "simulated" | "appwrite";
 
 export interface CheckoutRuntime {
+  readonly wakeReports?: (() => Promise<void>) | undefined;
+  /** Product-only starts for legacy synthetic test builders only. */
+  readonly fixtureStart?: boolean;
   readonly mode: CheckoutMode;
   readonly store: RowStore;
   readonly keys: PersonalKeys;
