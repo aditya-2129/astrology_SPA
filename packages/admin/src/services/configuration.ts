@@ -397,39 +397,57 @@ async function checkedChange(runtime: AdminRuntime, change: ReleaseChange) {
 
 const isOwner = (actor: AdminActor) => actor.roles.includes("owner");
 
-/** Whether another confirmed member is able to publish. */
-async function hasAnotherPublisher(runtime: AdminRuntime, actor: AdminActor): Promise<boolean> {
+/** Whether another confirmed member is able to publish. Prices and contact details only an owner can. */
+async function hasAnotherPublisher(
+  runtime: AdminRuntime,
+  actor: AdminActor,
+  isForOwners: boolean,
+): Promise<boolean> {
   return (await runtime.identity.listMemberships()).some(
     (m) =>
       m.confirmed &&
       m.teamId === ADMIN_TEAM_ID &&
       m.userId !== actor.userId &&
-      capabilitiesFor(m.roles).has("config.publish"),
+      capabilitiesFor(m.roles).has("config.publish") &&
+      (!isForOwners || m.roles.includes("owner")),
   );
 }
 
 /**
  * Whether the actor may publish these. An author may not approve their own work while another
- * confirmed member can publish, and only an owner may ever do so.
+ * confirmed member can publish the same, and only an owner may ever do so. Ordinary work stays
+ * ordinary when a price is published with it.
  */
 async function selfApprovalOf(
   runtime: AdminRuntime,
   actor: AdminActor,
   revisions: readonly AdminRevision[],
-  change: ReleaseChange = {},
-): Promise<SelfApproval> {
+  change: ReleaseChange,
+): Promise<{ selfApproval: SelfApproval; anotherPublisher: boolean }> {
+  const { content } = await liveRelease(runtime);
   const versions = await Promise.all(
     (change.products ?? []).flatMap(({ versionId }) =>
       versionId ? [configStore(runtime).get("product_versions", versionId)] : [],
     ),
   );
+  const livePrice = (productId: unknown) => {
+    const versionId = content?.products.find((p) => p.id === productId)?.publishedVersionId;
+    return content?.productVersions.find((v) => v.id === versionId)?.priceMinor ?? 0;
+  };
   // Words of pages have an approval of their own, which only the owner gives.
-  const own =
-    revisions.some((r) => r.status === "in_review" && r.updatedBy === actor.userId) ||
-    versions.some((v) => v?.status === "in_review" && v.authorId === actor.userId);
-  if (!own) return "none";
-  const another = await hasAnotherPublisher(runtime, actor);
-  return !another && actor.roles.includes("owner") ? "allowed" : "refused";
+  const own = [
+    ...revisions
+      .filter((r) => r.status === "in_review" && r.updatedBy === actor.userId)
+      .map((r) => ({ isForOwners: r.key === "site.contact" })),
+    ...versions
+      .filter((v) => v?.status === "in_review" && v.authorId === actor.userId)
+      .map((v) => ({ isForOwners: v!.priceMinor !== livePrice(v!.productId) })),
+  ];
+  const isForOwners = own.length > 0 && own.every((item) => item.isForOwners);
+  const anotherPublisher = await hasAnotherPublisher(runtime, actor, isForOwners);
+  const selfApproval =
+    own.length === 0 ? "none" : !anotherPublisher && isOwner(actor) ? "allowed" : "refused";
+  return { selfApproval, anotherPublisher };
 }
 
 /** Differences in what a release holds, leaving out the synthetic probes. */
@@ -513,11 +531,10 @@ export async function previewRelease(request: AdminRequest, body: unknown, actor
     checksum: preview.checksum,
     expectedActivation: preview.expectedActivation,
     changes: differences(live.content, preview.content),
-    selfApproval: await selfApprovalOf(runtime, actor, revisions, change),
+    ...(await selfApprovalOf(runtime, actor, revisions, change)),
     findings: preview.findings,
     ownerParts: preview.ownerParts,
     isOwner: isOwner(actor),
-    anotherPublisher: await hasAnotherPublisher(runtime, actor),
   };
 }
 
@@ -600,7 +617,12 @@ export async function publishRelease(request: AdminRequest, body: unknown, actor
     },
     async (repo) => {
       const revisions = await checkedChange(request.runtime, change);
-      const self = await selfApprovalOf(request.runtime, actor, revisions, change);
+      const { selfApproval: self } = await selfApprovalOf(
+        request.runtime,
+        actor,
+        revisions,
+        change,
+      );
       if (self === "refused") throw new AdminError("self_approval");
       selfApproved = self === "allowed";
       return repo.publish({ ...approval, ordinaryOnly: !isOwner(actor) });

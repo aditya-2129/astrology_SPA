@@ -232,7 +232,10 @@ export function createSiteReader(options: SiteReaderOptions = {}) {
   ): Promise<SitePage | null> {
     const address = `${key}:${language}`;
     try {
-      const found = await released(store, site, key, language);
+      const asked = released(store, site, key, language);
+      // With an old copy at hand nobody has to wait long.
+      const hasCopy = lastGood.has(address) && !isNoticeKey(key);
+      const found = await (hasCopy ? within(patienceMs, asked) : asked);
       if (found) lastGood.set(address, { page: found, at: clock.nowMs() });
       else lastGood.delete(address);
       return found;

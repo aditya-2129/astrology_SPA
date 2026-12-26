@@ -82,7 +82,10 @@ const scoped = (name: string, scope?: string) =>
         ? `${name} (one language)`
         : name;
 
-function describe(change: ReleaseDifference, value: unknown): string {
+const NO_PRICES: ReadonlyMap<string, string> = new Map();
+
+/** `priced` holds the changed versions of products in words, by their ID. */
+function describe(change: ReleaseDifference, value: unknown, priced = NO_PRICES): string {
   if (value === null || value === undefined) return "Not in the release";
   if (change.kind === "setting") return summarize(change.ref, (value as { value: unknown }).value);
   if (change.kind === "flag") return value ? "On" : "Off";
@@ -97,8 +100,10 @@ function describe(change: ReleaseDifference, value: unknown): string {
     return `${labels.en}, ${labels.hi}`;
   }
   if (change.kind === "product") {
-    const p = value as { status?: string; publishedVersionId?: string };
-    return p.publishedVersionId && p.status === "active" ? "For sale" : "Not for sale";
+    const { publishedVersionId } = value as { publishedVersionId?: string };
+    if (!publishedVersionId) return "Not on the website";
+    const version = priced.get(publishedVersionId);
+    return version ? `On the website. ${version}` : "On the website";
   }
   if (change.kind === "language") {
     const l = value as { status: string; fallbackCode?: string };
@@ -135,18 +140,44 @@ function ChangeList({
   changes: readonly ReleaseDifference[];
   afterTitle: string;
 }) {
+  const versions = changes.filter((c) => c.kind === "productVersion");
+  const priced = new Map(versions.map((c) => [c.ref, describe(c, c.after ?? c.before)]));
+  // A version is told with its product, and alone only when the product names no other one.
+  const told = new Set(
+    changes.flatMap((c) =>
+      c.kind === "product"
+        ? [c.before, c.after].map((v) => (v as { publishedVersionId?: string })?.publishedVersionId)
+        : [],
+    ),
+  );
   return (
     <>
-      {changes.map((c) => (
-        <section key={`${c.kind}|${c.ref}|${c.scope}|${c.scopeId}`} className="flex flex-col gap-2">
-          <h3 className="font-semibold">{changeName(c)}</h3>
-          <Compare
-            secondTitle={afterTitle}
-            first={describe(c, c.before)}
-            second={describe(c, c.after)}
-          />
-        </section>
-      ))}
+      {changes.map((c) =>
+        c.kind === "productVersion" && told.has(c.ref) ? null : (
+          <section
+            key={`${c.kind}|${c.ref}|${c.scope}|${c.scopeId}`}
+            className="flex flex-col gap-2"
+          >
+            <h3 className="font-semibold">{changeName(c)}</h3>
+            <Compare
+              secondTitle={afterTitle}
+              first={describe(c, c.before, priced)}
+              second={describe(c, c.after, priced)}
+            />
+            {c.kind === "page" && c.after ? (
+              <a
+                href={`/admin/pages/${c.ref}?version=${(c.after as { version: number }).version}`}
+                target="_blank"
+                rel="noreferrer"
+                className={`${buttonClass("link")} self-start`}
+                aria-label={`See the words, ${changeName(c)} (new tab)`}
+              >
+                See the words (new tab)
+              </a>
+            ) : null}
+          </section>
+        ),
+      )}
     </>
   );
 }

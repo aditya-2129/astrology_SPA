@@ -398,7 +398,8 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         throw new AppError("invalid", "A crossed-out old price is not allowed", "config_invalid");
       }
       const status = live.status === "draft" ? "active" : live.status;
-      products.set(id, { ...live, status, publishedVersionId: chosen });
+      // The release says that it belongs to the website. Whether it is paused says its row.
+      products.set(id, { ...live, status: "active", publishedVersionId: chosen });
       // Orders keep the release they were placed with, so the version before is not needed here.
       if (before?.publishedVersionId && before.publishedVersionId !== chosen) {
         versions.delete(before.publishedVersionId);

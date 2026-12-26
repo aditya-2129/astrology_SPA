@@ -129,6 +129,8 @@ async function firstCatalogue(store: RowStore) {
   const products = (await listAll(store, "products"))
     .map(rowToProduct)
     .filter((p) => p.status !== "retired")
+    // A pause stands in the row alone.
+    .map((p) => (p.status === "paused" ? { ...p, status: "active" as const } : p))
     .sort(by((p) => p.id));
   const ids = new Set(products.map((p) => p.id));
   const productVersions = (
@@ -151,9 +153,10 @@ export async function readCatalogue(store: RowStore, active: ReleaseContent | nu
   const products = active.products.flatMap((product) => {
     const row = rows.get(product.id);
     if (!row || row.status === "retired") return [];
-    const { status, ...live } = omitVersion(rowToProduct(row));
+    const live = omitVersion(rowToProduct(row));
     // The first format did not hold the address, the kind and the category.
-    return [{ ...(active.schema === 1 ? live : {}), ...product, status }];
+    // A pause stands in the row alone, so that it can end without another release.
+    return [{ ...(active.schema === 1 ? live : {}), ...product, status: "active" as const }];
   });
   const kept = new Set(products.map((p) => p.id));
   return {

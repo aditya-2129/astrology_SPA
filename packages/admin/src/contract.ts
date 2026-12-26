@@ -122,6 +122,8 @@ export interface SitePageDetail {
 }
 
 export interface CatalogueView {
+  /** The highest price that the settings allow. */
+  readonly maxPriceMinor: number;
   readonly products: readonly {
     readonly id: string;
     readonly slug: string;

@@ -138,6 +138,7 @@ describe("the public pages", () => {
 
   it("have no page for a paused or a retired product, in any place", async () => {
     const w = await world();
+    expect(JSON.stringify(await w.view("/"))).toContain('"report:dhan-yog"');
     const row = (await w.store.get("products", w.item!.id))!;
     await w.store.commit([
       { kind: "update", table: "products", rowId: row.$id, data: { status: "paused" } },
@@ -146,6 +147,8 @@ describe("the public pages", () => {
     expect(await w.at("/hi/reports/dhan-yog/sample")).toBe("missing");
     expect((await siteFrame(w.asked, "en"))!.reports).toEqual([]);
     expect(await w.view("/reports")).toMatchObject({ groups: [] });
+    // Nothing leads to it either, whatever the page itself says.
+    expect(JSON.stringify(await w.view("/"))).not.toMatch(/"(report|sample|order):/);
   });
 
   it("without a release there is an error and never an empty page", async () => {

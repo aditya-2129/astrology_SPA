@@ -202,6 +202,17 @@ details[open] > summary::before {
   line-height: 1.5;
 }
 
+/* A message has to be seen wherever the page is scrolled to, and must not catch a press. */
+.toasts {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.toasts > * {
+  pointer-events: auto;
+}
+
 /* Buttons fixed at the bottom of a narrow screen must not cover what has the focus. */
 @media (width < 64rem) and (height >= 32rem) {
   html:has(.bottom-bar) {

@@ -2,7 +2,7 @@
 
 Written 26 December 2026, on the basis of commit `97cfa73`.
 
-**Status: approved by the owner on 26 December 2026, with all six recommendations of section 14.** It is being built on the owner's computer with made-up data. Nothing on Appwrite has changed. All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
+**Status: approved by the owner on 26 December 2026, with all six recommendations of section 14.** It is built and checked with made-up data ([verification](verification.md), [security review](security-review.md)). Nothing on Appwrite has changed: the steps of [section 11](#11-database-and-appwrite) still need their own yes. All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
 
 **One approval covers:** building this on the computer with made-up data, the recommendations in [section 14](#14-decisions-for-the-owner), and the merge once GitHub's checks pass and the security review has no open high or medium finding. Nothing new is downloaded or installed.
 
@@ -101,12 +101,12 @@ It works like the settings and report texts you already have. The same releases,
 4. **Approve, then publish.** You approve the words of each page. That alone shows nothing to visitors. Publishing makes a release that names the approved pages. Both languages go live together, in one step, or neither does. Visitors see it after about a minute.
 5. **Go back.** Choose an earlier release. Pages, products, prices and colours go back together. The checks run first. Only what would really harm stops you: a damaged page or a retired product. The rest is shown as a warning, so an emergency is not blocked.
 
-| Who            | May do                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| Content role   | Write drafts of pages, look at previews                                                                       |
-| Administrator  | The same, create products and categories, publish ordinary pages that you have approved, go back to a release |
-| **Owner only** | Approve texts. Publish policy pages, notices, contact details and prices                                      |
-| Other roles    | Nothing new                                                                                                   |
+| Who            | May do                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content role   | Write drafts of pages, look at previews                                                                                                                 |
+| Administrator  | The same, create products and categories, publish ordinary pages that you have approved, go back to a release. Names of categories are published by you |
+| **Owner only** | Approve texts. Publish policy pages, notices, contact details and prices                                                                                |
+| Other roles    | Nothing new                                                                                                                                             |
 
 Going back to a release with other policy texts, notices, contact details or prices is also for the owner only. Today administrators may publish everything, so the program compares the new release with the active one and looks for these four things, both when publishing and when going back. Every step is written to the activity log: who, when, which page and version, and the reason. The log holds no page texts.
 

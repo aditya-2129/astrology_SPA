@@ -117,6 +117,9 @@ test("an administrator creates a second product with a version", async () => {
   await expect(administrator.getByText("No versions yet.", { exact: false })).toBeVisible();
 
   await administrator.getByText("New version, for another price or report").click();
+  await administrator.getByLabel("Price in rupees").fill("999999");
+  await administrator.getByRole("button", { name: "Create version" }).click();
+  await expect(administrator.getByText("The highest price is")).toBeVisible();
   await administrator.getByLabel("Price in rupees").fill("499");
   await administrator.getByRole("button", { name: "Create version" }).click();
   await expect(administrator.getByText("Version 1", { exact: true })).toBeVisible();
@@ -175,6 +178,25 @@ test("a forbidden promise is stopped, then the page is handed in", async () => {
   await editor.getByRole("button", { name: "Hand in for approval" }).click();
   await expect(editor.getByText("something the website may not say").first()).toBeVisible();
   await save(before);
+  // Typed words survive a step back in the browser, and nothing goes with one press.
+  await editor.getByRole("link", { name: "Back to pages" }).click();
+  await title(editor, "Pages");
+  await editor.goBack();
+  await lead.fill("Typed and not saved.");
+  await editor.goBack();
+  await expect(lead).toHaveCount(0);
+  await editor.goForward();
+  await expect(editor.getByText("Your words are still here")).toBeVisible();
+  await expect(lead).toHaveValue("Typed and not saved.");
+  await editor.getByRole("button", { name: "Go back to the saved words" }).click();
+  await expect(lead).toHaveValue(before);
+  await editor.locator("summary", { hasText: /^1\. / }).click();
+  const remove = editor.getByRole("button", { name: "Remove, part 1", exact: true });
+  await remove.click();
+  await expect(editor.getByRole("button", { name: "Yes, remove, part 1" })).toBeVisible();
+  await editor.getByRole("button", { name: "Keep, part 1" }).click();
+  await expect(remove).toBeVisible();
+  await expect(editor.getByText("Not saved")).toBeHidden();
   await editor.getByRole("button", { name: "Hand in for approval" }).click();
   await expect(editor.getByText("The owner reads and approves them.")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Approve these words" })).toHaveCount(0);
@@ -220,6 +242,7 @@ test("a change is published and taken back", async () => {
 
   await owner.goto(PAGE);
   await expect(owner.getByText("Only in version 2")).toBeVisible();
+  await expect(owner.getByText("Only the English words changed")).toBeVisible();
   await look(owner, "page-differences");
   await approve();
   await publish(`Report page: ${SLUG}`);
@@ -248,7 +271,7 @@ test("the look is published on top, and what was taken back stays away", async (
     await administrator.goto(`/admin/settings/${key}`);
     await administrator.getByRole("radio", { name: choice }).check();
     await administrator.getByRole("button", { name: "Save draft" }).click();
-    await expect(administrator.getByText("Draft saved", { exact: true })).toBeVisible();
+    await expect(administrator.getByText("Draft saved", { exact: true })).toBeInViewport();
     await administrator.getByRole("button", { name: "Send for review" }).click();
     await expect(administrator.getByText("This version is waiting to be published")).toBeVisible();
   }

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { pageRowId } from "@arthaveda/core";
+import { AppError, pageRowId, resolveConfig } from "@arthaveda/core";
 import {
   SYNTHETIC_PRODUCT_ID,
+  createSiteReader,
   readReleasedPage,
   scopedStore,
   type ReleaseChange,
+  type RowStore,
 } from "@arthaveda/database";
+import { restoreConfiguration } from "../../infrastructure/appwrite/src/check-config.ts";
 import { actorId, nextKey, publish } from "./config-fixture.ts";
 import { PAGE_KEYS, siteFixture, wordsFor } from "./site-fixture.ts";
 
@@ -94,6 +97,28 @@ describe("going back from a damaged release", () => {
   });
 });
 
+describe("the operator's way back", () => {
+  it("empties a website only when its release is damaged, and not when a read fails", async () => {
+    const f = await siteFixture();
+    await f.wholeSite();
+    for (let failing = 1; failing <= 6; failing++) {
+      let reads = 0;
+      const store: RowStore = {
+        list: (table, query) => f.store.list(table, query),
+        commit: (operations) => f.store.commit(operations),
+        get: async (table, id) => {
+          if (table === "settings" && ++reads === failing) {
+            throw new AppError("unavailable", "Made-up lost connection");
+          }
+          return f.store.get(table, id);
+        },
+      };
+      expect((await restoreConfiguration(store, 1)).release).toBe("failed");
+    }
+    expect((await f.reader.current()).content.pages).toHaveLength(PAGE_KEYS.length * 2);
+  });
+});
+
 describe("publishing pages and products", () => {
   it("checks the name of a category and the line at the top like every other text", async () => {
     const f = await siteFixture();
@@ -118,6 +143,24 @@ describe("publishing pages and products", () => {
     expect((await f.repo.preview(change)).ownerParts).toEqual(["categories"]);
   });
 
+  it("does not stop a real address that sounds like praise", async () => {
+    const f = await siteFixture();
+    const { content } = await f.reader.current();
+    const contact = resolveConfig(content).values["site.contact"] as object;
+    const draft = await f.repo.createDraft({
+      scope: "global",
+      scopeId: "*",
+      key: "site.contact",
+      value: { ...contact, address: "Flat No. 1, Made-up Road, Pune" },
+      isPublic: true,
+      actorId,
+    });
+    await f.repo.submitForReview({ id: draft.id, expectedRev: draft.rev, actorId });
+    const change = { include: [draft.id] };
+    expect(await problems(f, change)).toContain("note claim contact");
+    await publish(f.repo, change);
+  });
+
   it("lets a corrected policy out while a product is paused", async () => {
     const f = await siteFixture();
     const { id } = await f.wholeSite();
@@ -125,9 +168,19 @@ describe("publishing pages and products", () => {
     await f.catalogue.setProductStatus({ id, expectedRev: rev, status: "paused" });
     const change = { pages: [await f.page("privacy")] };
     const found = await problems(f, change);
-    expect(found).toContain("note link_broken home");
     expect(found.filter((text) => text.startsWith("stop"))).toEqual([]);
     await publish(f.repo, change);
+    // The pause goes on, and ends without another release.
+    const visitors = scopedStore(f.store, "site_reader");
+    const isOpen = async () => {
+      const site = await createSiteReader().site(visitors);
+      return site.content.products.some((p) => p.id === id);
+    };
+    expect(await isOpen()).toBe(false);
+    const paused = (await f.catalogue.list()).products.find((p) => p.id === id)!;
+    expect(paused.status).toBe("paused");
+    await f.catalogue.setProductStatus({ id, expectedRev: paused.rev, status: "active" });
+    expect(await isOpen()).toBe(true);
   });
 
   it("publishes the whole draft website for testing, and says what customers still need", async () => {

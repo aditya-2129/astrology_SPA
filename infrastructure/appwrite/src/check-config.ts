@@ -38,8 +38,21 @@ async function restoreRelease(rows: RowStore, toActivation: number, idempotencyK
     await createConfigurationReader({ store: rows }).current();
     return false;
   }
+  // With a damaged release nobody sees the website anyway, so an older one without pages is no
+  // loss. While the active one can be read, going back to an empty website stays refused.
+  const acceptNoPages = await createConfigurationReader({ store: rows })
+    .current()
+    .then(
+      () => false,
+      (error: unknown) => {
+        // A lost connection says nothing about the release.
+        if (!isAppError(error) || error.code !== "invalid") throw error;
+        return true;
+      },
+    );
   await repo.rollback({
     toActivation,
+    acceptNoPages,
     expectedActivation: back.expectedActivation,
     approvedChecksum: back.checksum,
     idempotencyKey,

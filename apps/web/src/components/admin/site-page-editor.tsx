@@ -36,6 +36,9 @@ import { EntryButtons, FieldGroup, type Editing } from "./site-fields";
 import { versionLabel } from "./site-pages";
 import { Button, Check, Notice, StatusLabel, Time, buttonClass, inputClass } from "./ui";
 
+/** Words that were typed and not saved, kept while the browser moves between the screens. */
+const left = new Map<string, Words>();
+
 type Shown = NonNullable<SitePageDetail["shown"]>;
 type Section = { readonly type: string; readonly role?: string; readonly heading?: string };
 
@@ -213,13 +216,17 @@ function Editor({
   const { toast, setUnsaved } = useConsole();
   const router = useRouter();
   const action = useAction();
-  const [words, setWords] = useState(start);
-  const [base, setBase] = useState(() => (first ? JSON.stringify(start) : ""));
+  const { me } = useConsole();
   const [saved, setSaved] = useState(first ? { version: first.version, rev: first.rev } : null);
+  const place = `${me.userId}|${pageKey}|${saved?.version ?? "new"}|${saved?.rev ?? 0}`;
+  const [isBack, setBack] = useState(() => left.has(place));
+  const [words, setWords] = useState(() => left.get(place) ?? start);
+  const [base, setBase] = useState(() => (first ? JSON.stringify(start) : ""));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(0);
   const [isStale, setStale] = useState(false);
   const [saveFirst, setSaveFirst] = useState(false);
+  const [cancels, setCancels] = useState(false);
   const [adding, setAdding] = useState("text");
   const summary = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(words) !== base;
@@ -230,6 +237,10 @@ function Editor({
     setUnsaved("page", dirty ? name : null);
     return () => setUnsaved("page", null);
   }, [dirty, name, setUnsaved]);
+  useEffect(() => {
+    if (dirty && base) left.set(place, words);
+    else left.delete(place);
+  }, [base, dirty, place, words]);
   useEffect(() => {
     if (failed) summary.current?.focus();
   }, [failed]);
@@ -278,6 +289,7 @@ function Editor({
       onSuccess: (answer) => {
         setWords(sent);
         setBase(JSON.stringify(sent));
+        setBack(false);
         setStale(false);
         setUnsaved("page", null);
         if (over) {
@@ -327,6 +339,14 @@ function Editor({
         else save();
       }}
     >
+      {isBack && dirty ? (
+        <Notice
+          title="Your words are still here"
+          action={<Button onClick={() => setWords(start)}>Go back to the saved words</Button>}
+        >
+          You left this page without saving. These are the words you had typed.
+        </Notice>
+      ) : null}
       <p>
         Write <strong>[in square brackets]</strong> what is still missing. A version with such a gap
         can be tested, and never published for real customers.
@@ -459,7 +479,17 @@ function Editor({
           Save draft
         </Button>
         {saved ? <Button onClick={handIn}>Hand in for approval</Button> : null}
-        {onCancel ? <Button onClick={onCancel}>Cancel</Button> : null}
+        {onCancel && !cancels ? <Button onClick={() => setCancels(true)}>Cancel</Button> : null}
+        {onCancel && cancels ? (
+          <>
+            <Button kind="danger" onClick={onCancel}>
+              Yes, throw it away
+            </Button>
+            <Button autoFocus onClick={() => setCancels(false)}>
+              Keep writing
+            </Button>
+          </>
+        ) : null}
         {dirty ? <span className="text-sm font-semibold">Not saved</span> : null}
       </div>
       {saved ? (
@@ -607,11 +637,20 @@ function Differences({
   if (!live.data?.shown) return null;
   const before = wordsOfPage(live.data.shown.words);
   const chosen = (page: Words) => choiceLines(forms, page);
+  const inOrder = (page: Words, language: "en" | "hi") =>
+    JSON.stringify(textsOf(forms, page).map((leaf) => leaf[language]));
+  const isSame = (language: "en" | "hi") => inOrder(before, language) === inOrder(words, language);
+  const only = isSame("en") === isSame("hi") ? null : isSame("hi") ? "en" : "hi";
   return (
     <section aria-labelledby="differences" className="flex flex-col gap-2">
       <h2 id="differences" className="text-lg font-semibold">
         Different from version {liveVersion}, which visitors see now
       </h2>
+      {only ? (
+        <Notice type="warning" title={`Only the ${LANG_NAMES[only]} words changed`}>
+          Is the {LANG_NAMES[only === "en" ? "hi" : "en"]} still right?
+        </Notice>
+      ) : null}
       {LANGS.map((language) => {
         const { added, gone } = changedTexts(forms, before, words, language);
         const texts = (title: string, list: string[]) =>
@@ -630,7 +669,13 @@ function Differences({
         return (
           <div key={language} className="flex flex-col gap-2 rounded-lg border border-border p-3">
             <h3 className="font-semibold">{LANG_NAMES[language]}</h3>
-            {added.length || gone.length ? null : <p>No words are different.</p>}
+            {added.length || gone.length ? null : (
+              <p>
+                {isSame(language)
+                  ? "No words are different."
+                  : "The same words stand in another order."}
+              </p>
+            )}
             {texts(`Only in version ${version}`, added)}
             {texts(`Only in version ${liveVersion}`, gone)}
           </div>

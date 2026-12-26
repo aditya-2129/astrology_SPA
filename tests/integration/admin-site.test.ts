@@ -199,6 +199,69 @@ describe("products in the admin area", () => {
     ]);
   });
 
+  it("lets the owner publish their own price, which nobody else could", async () => {
+    const f = await team();
+    const owner = await signedIn(f, "owner");
+    await signedIn(f, "administrator");
+    const row = (await f.store.get("product_versions", SYNTHETIC_PRODUCT_VERSION_ID))!;
+    const made = await owner.call("POST products", {
+      body: {
+        slug: "dhan-yog",
+        kind: "birth_report",
+        categoryId: null,
+        sortOrder: 1,
+        idempotencyKey: key(),
+      },
+    });
+    const { id } = made.data as { id: string };
+    const version = (priceMinor: number, currency = "INR") =>
+      owner.call("POST products/[id]/versions", {
+        path: `products/${id}/versions`,
+        body: {
+          priceMinor,
+          currency,
+          languageCodes: ["en", "hi"],
+          definitions: {
+            formDefinitionId: row.formDefinitionId,
+            calculationPlanId: row.calculationPlanId,
+            reportDefinitionId: row.reportDefinitionId,
+            pdfTemplateId: row.pdfTemplateId,
+          },
+          idempotencyKey: key(),
+        },
+      });
+    const { data } = await owner.call("GET products");
+    expect(data.maxPriceMinor).toBeGreaterThan(29_900);
+    expect(await version(data.maxPriceMinor + 1)).toMatchObject({
+      code: "config_invalid",
+      body: { fields: ["priceMinor"] },
+    });
+    expect((await version(100, "USD")).code).toBe("invalid_request");
+    // Without a price the administrator could publish it, so two people are needed.
+    const free = await version(0);
+    const plain = { products: [{ id, versionId: free.data.id }] };
+    expect((await publishing(owner, plain)).code).toBe("self_approval");
+    const priced = await version(29_900);
+    const change = { products: [{ id, versionId: priced.data.id }] };
+    const preview = await owner.call("POST releases/preview", { body: change });
+    expect(preview.data).toMatchObject({ selfApproval: "allowed", anotherPublisher: false });
+    // An ordinary change of their own does not slip through together with a price.
+    const category = await owner.call("POST categories", {
+      body: {
+        slug: "contact",
+        labels: { en: "Guaranteed wealth", hi: "धन" },
+        sortOrder: 1,
+        idempotencyKey: key(),
+      },
+    });
+    const bundle = { ...plain, categories: [category.data.id] };
+    expect((await publishing(owner, bundle)).code).toBe("self_approval");
+    // An address like that of the contact details does not soften the check either.
+    const named = { ...change, categories: [category.data.id] };
+    expect((await publishing(owner, named)).code).toBe("site_problems");
+    expect((await publishing(owner, change)).ok).toBe(true);
+  });
+
   it("is closed for the content role", async () => {
     const f = await team();
     const editor = await signedIn(f, "content");

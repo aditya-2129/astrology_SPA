@@ -1,7 +1,7 @@
 "use client";
 
 /** Products, their versions with price, and the categories they stand in. */
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CatalogueView, DefinitionChoice } from "@arthaveda/admin/contract";
@@ -41,6 +41,15 @@ const orderMistake = (order: string) =>
 /** An address that exists already answers like a change by someone else. */
 const TAKEN = "This address is taken, or someone else was faster. Nothing has been saved.";
 
+/** Leaving asks first while something typed would be lost. */
+function useTyped(id: string, what: string, isTyped: boolean) {
+  const { setUnsaved } = useConsole();
+  useEffect(() => {
+    setUnsaved(id, isTyped ? what : null);
+    return () => setUnsaved(id, null);
+  }, [id, isTyped, setUnsaved, what]);
+}
+
 const linkClass =
   "inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4";
 
@@ -70,9 +79,11 @@ export function Products() {
                       </Link>
                     </div>
                     <p className="text-sm">
-                      {live
-                        ? `On the website: version ${live.version}, ${priceText(live)}`
-                        : "Not on the website"}
+                      {live && product.status === "paused"
+                        ? "Paused, so visitors don't see it"
+                        : live
+                          ? `On the website: version ${live.version}, ${priceText(live)}`
+                          : "Not on the website"}
                     </p>
                     <div>
                       <StatusLabel status={PRODUCT_STATUS[product.status] ?? "disabled"} />
@@ -121,6 +132,7 @@ function NewProduct({ categories, reload }: { categories: readonly Category[]; r
   const router = useRouter();
   const action = useAction();
   const [form, setForm] = useState({ slug: "", categoryId: "", order: "10" });
+  useTyped("new-product", "the new product", form.slug !== "");
   const [errors, setErrors] = useState<{ slug?: string | undefined; order?: string | undefined }>(
     {},
   );
@@ -222,12 +234,18 @@ function Categories({ categories, reload }: { categories: readonly Category[]; r
 function CategoryForm({ category, reload }: { category: Category | null; reload: Reload }) {
   const { toast } = useConsole();
   const action = useAction();
-  const [form, setForm] = useState({
+  const start = {
     slug: category?.slug ?? "",
     en: category?.labels.en ?? "",
     hi: category?.labels.hi ?? "",
     order: String(category?.sortOrder ?? 10),
-  });
+  };
+  const [form, setForm] = useState(start);
+  useTyped(
+    `category-${category?.id ?? "new"}`,
+    category ? `the category ${category.labels.en}` : "the new category",
+    JSON.stringify(form) !== JSON.stringify(start),
+  );
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string | undefined>>>({});
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -410,6 +428,7 @@ function OneProduct({
             key={`version-${product.versions.length}`}
             product={product}
             definitions={data.definitions}
+            maxPriceMinor={data.maxPriceMinor}
             reload={reload}
           />
           <Placing
@@ -456,16 +475,20 @@ const KINDS = [
 function NewVersion({
   product,
   definitions,
+  maxPriceMinor,
   reload,
 }: {
   product: Product;
   definitions: readonly DefinitionChoice[];
+  maxPriceMinor: number;
   reload: Reload;
 }) {
   const { toast } = useConsole();
   const action = useAction();
   const last = product.versions[0];
-  const [price, setPrice] = useState(last ? String(last.priceMinor / 100) : "0");
+  const oldPrice = last ? String(last.priceMinor / 100) : "0";
+  const [price, setPrice] = useState(oldPrice);
+  useTyped("new-version", "the new version", price !== oldPrice);
   const [languages, setLanguages] = useState<readonly string[]>(
     last?.languageCodes ?? ["en", "hi"],
   );
@@ -490,7 +513,11 @@ function NewVersion({
     if (action.locked) return action.retry();
     const plain = price.replace(/[,\s]/g, "");
     const wrong = {
-      price: /^\d{1,7}(\.\d{1,2})?$/.test(plain) ? undefined : "Enter an amount such as 499.",
+      price: !/^\d{1,7}(\.\d{1,2})?$/.test(plain)
+        ? "Enter an amount such as 499."
+        : Number(plain) * 100 > maxPriceMinor
+          ? `The highest price is ${priceText({ priceMinor: maxPriceMinor, currency: "INR" })}. You can change it in Settings.`
+          : undefined,
       languages: languages.length ? undefined : "Choose at least one.",
     };
     setErrors(wrong);
@@ -599,6 +626,11 @@ function Placing({
   const [categoryId, setCategoryId] = useState(product.categoryId ?? "");
   const [order, setOrder] = useState(String(product.sortOrder));
   const [error, setError] = useState<string>();
+  useTyped(
+    "placing",
+    "the category and place",
+    categoryId !== (product.categoryId ?? "") || order !== String(product.sortOrder),
+  );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (action.locked) return action.retry();

@@ -4,7 +4,7 @@ Written 26 December 2026 with the [plan](implementation-plan.md). **All of it is
 
 - Words in [brackets] are gaps. Only the owner, a lawyer or a tax adviser can fill them ([who](implementation-plan.md#8-facts-that-only-you-or-a-lawyer-can-give)). A page with a gap can't be published for real customers.
 - English stands before the dot (·) or in the first paragraph, Hindi after it.
-- The order notice and the account notice are not repeated here. Their drafts stand in `packages/checkout/src/notice.ts` and `packages/accounts/src/notice.ts`, and Phase 14 moves them without changing a word.
+- The order notice and the account notice are not repeated here. Phase 14 moved them without changing a word into `content/site`, where all drafts on this page stand too.
 
 ## 1. Start page
 

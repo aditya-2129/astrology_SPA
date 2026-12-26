@@ -111,20 +111,6 @@ export function checkSite(input: {
       .filter((p) => p.status === "active" && p.publishedVersionId !== undefined)
       .map((p) => [p.slug!, p]),
   );
-  /** Paused or not, it is in the release. A pause must not stop a corrected notice. */
-  const isOnlyPaused = (to: LinkTarget) => {
-    const [kind, name] = linkParts(to);
-    if (kind === "page" || kind === "account" || kind === "sign-in") return false;
-    const topic = (content.categories ?? []).find((c) => c.slug === name);
-    return content.products.some(
-      (p) =>
-        p.status === "paused" &&
-        p.publishedVersionId !== undefined &&
-        (kind === "topic"
-          ? topic !== undefined && p.categoryId === topic.id
-          : p.slug === name && hasBoth(landingKey(name))),
-    );
-  };
   const keys = [...new Set((content.pages ?? []).map((p) => p.key))];
   const hasBoth = (key: string) =>
     CONTENT_LANGUAGES.every((language) => releasePage(content, key, language) !== null);
@@ -165,8 +151,7 @@ export function checkSite(input: {
       }
       for (const { path, to } of linksOf(page.definition)) {
         if (leadsSomewhere(to)) continue;
-        const level = isOnlyPaused(to) ? "note" : "stop";
-        add("link_broken", key, { language, path, detail: to, level });
+        add("link_broken", key, { language, path, detail: to });
       }
     }
     const { en, hi } = languages;
@@ -235,7 +220,12 @@ export function checkSite(input: {
     }
   }
   for (const [field, text] of Object.entries(contact)) {
-    outside(String(text), "contact", { path: `contact.${field}` });
+    const path = `contact.${field}`;
+    // A real address such as "Flat No. 1" can't be written in other words.
+    for (const detail of claimsIn(String(text))) {
+      add("claim", "contact", { path, detail, level: "note" });
+    }
+    if (hasGap(String(text))) add("gap", "contact", { path });
   }
   for (const field of contactGaps(contact)) add("contact_missing", "contact", { path: field });
   for (const key of FIXED_PAGE_KEYS) {

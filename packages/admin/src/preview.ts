@@ -66,6 +66,7 @@ export async function previewSitePage(
     if (consent) shown.set("consent", consent);
   }
   const source: SiteSource = {
+    isPreview: true,
     content: withPages(await withProduct(store, live.content, landingSlug(key)), shown),
     values: live.values,
     mayOrder: live.mayOrder,

@@ -167,7 +167,12 @@ export function Findings({ findings }: { findings: readonly SiteFinding[] }) {
       <ul className="list-disc pl-5">
         {groups.map(({ text, places }) => (
           <li key={text} className="wrap-anywhere">
-            {text}: {places.join("; ")}
+            {text}
+            <ul className="list-[circle] pl-5">
+              {places.map((place) => (
+                <li key={place}>{place}</li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>

@@ -1,7 +1,7 @@
 "use client";
 
 /** The fields of a page, English and Hindi side by side, made from the server's description. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { SiteField } from "@arthaveda/admin/contract";
 import {
   LANGS,
@@ -74,6 +74,7 @@ export function EntryButtons({
   onMove: (to: number) => void;
   onRemove: () => void;
 }) {
+  const [asks, setAsks] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       {at > 0 ? (
@@ -87,9 +88,27 @@ export function EntryButtons({
         </Button>
       ) : null}
       {count > least ? (
-        <Button aria-label={`Remove, ${name}`} onClick={onRemove}>
-          Remove
-        </Button>
+        asks ? (
+          <>
+            <Button
+              kind="danger"
+              aria-label={`Yes, remove, ${name}`}
+              onClick={() => {
+                setAsks(false);
+                onRemove();
+              }}
+            >
+              Yes, remove
+            </Button>
+            <Button autoFocus aria-label={`Keep, ${name}`} onClick={() => setAsks(false)}>
+              Keep
+            </Button>
+          </>
+        ) : (
+          <Button aria-label={`Remove, ${name}`} onClick={() => setAsks(true)}>
+            Remove
+          </Button>
+        )
       ) : null}
     </div>
   );

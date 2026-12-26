@@ -15,6 +15,8 @@ Tailwind v4 uses PostCSS. components.json configures shadcn/ui aliases and Lucid
 
 Run `npm.cmd run config:demo` to publish, change and roll back a setting on an in-memory store. `npm.cmd run infra:apply:mock`, `infra:seed:mock` and `infra:seed-config:mock` build a mock state file under dist/. Configuration workflows are library calls in `@arthaveda/database`. See [the Phase 03 design](phase-03/design.md).
 
+**Public pages.** Their words are data, not code. The first drafts stand in `content/site/pages.en.json` and `pages.hi.json`, and the local simulator publishes them as a test. `node scripts/admin-sim-dev.ts` shows them at `/` and `/hi`, and the screens to change them at `/admin/pages`, `/admin/products` and `/admin/releases`. What a page may contain is described once, in `packages/core/src/site/pages.ts`: the check and the editor both follow it. After a change of the report texts, run `node scripts/make-samples.ts` and look at the pictures.
+
 To try the order form with made-up details, run `node scripts/admin-sim-dev.ts` and open `/order/syn-dhan-yog`. Orders live in the server's memory and are gone when it stops. `node scripts/retention-preview.ts` shows what the clean-up would do to a local state file, and changes it only with `--apply`.
 
 To see the rules and texts, run the same server, sign in to the admin area and open `/admin/content`. The first set waits there as "checked by AI", and decisions are gone when the server stops. `node scripts/trace-statements.ts --birth R1` prints the statements of a made-up birth with their rule, verse and findings. It reads only local files.

@@ -12,6 +12,7 @@ import {
   landingKey,
   linkParts,
   type FixedPage,
+  type LinkTarget,
   type PublicTarget,
 } from "./addresses.ts";
 import type { SiteContact } from "./contact.ts";
@@ -25,6 +26,8 @@ export interface SiteSource {
   readonly values: Readonly<Record<string, unknown>>;
   /** Whether orders are taken at all, and for this product and language. */
   mayOrder(productId: string, language: PageLanguage): boolean;
+  /** Shows links also to what is not on the website yet. */
+  readonly isPreview?: boolean;
   /** Null: not published. A page that cannot be read is an error, never half a page. */
   page(key: string, language: PageLanguage): Promise<SitePage | null>;
 }
@@ -103,6 +106,27 @@ const shownProducts = (content: ReleaseContent): readonly ReleaseProduct[] =>
   content.products
     .filter((product) => productAt(content, product.slug ?? "") === product)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.slug! < b.slug! ? -1 : 1));
+
+/** While a product is paused, nothing leads to it. */
+function withoutClosedLinks(source: SiteSource, page: PageDefinition): PageDefinition {
+  if (source.isPreview) return page;
+  const products = shownProducts(source.content);
+  const isOpen = ({ to }: { readonly to: LinkTarget }) => {
+    const [kind, name] = linkParts(to);
+    if (kind === "topic") {
+      const topic = source.content.categories?.find(({ slug }) => slug === name);
+      return products.some(({ categoryId }) => topic !== undefined && categoryId === topic.id);
+    }
+    return !["report", "sample", "order"].includes(kind) || products.some((p) => p.slug === name);
+  };
+  return {
+    ...page,
+    links: page.links.filter(isOpen),
+    sections: page.sections.map((section) =>
+      "links" in section ? { ...section, links: section.links.filter(isOpen) } : section,
+    ),
+  };
+}
 
 async function landing(source: SiteSource, product: ReleaseProduct, language: PageLanguage) {
   const page = await source.page(landingKey(product.slug!), language);
@@ -224,7 +248,7 @@ export async function publicView(
   return {
     ...base,
     kind: "page",
-    page,
+    page: withoutClosedLinks(source, page),
     offer: product ? offerOf(source, product, page.heading, language) : null,
     groups: has("reports") ? await groupsOf(source, language) : [],
     contact: values["site.contact"] as SiteContact,

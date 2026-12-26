@@ -4,6 +4,7 @@
  * See docs/phase-14/implementation-plan.md section 5.
  */
 import {
+  resolveConfig,
   CONTENT_LANGUAGES,
   FIXED_PAGE_KEYS,
   NOTICE_KEYS,
@@ -354,6 +355,7 @@ export async function readCatalogueView(request: AdminRequest): Promise<Catalogu
   ]);
   const nameOf = new Map(definitions.map((d) => [d.id, `${d.key} ${d.version}`]));
   return {
+    maxPriceMinor: await highestPrice(runtime),
     products: products.map((product) => {
       const now = live.content?.products.find((p) => p.id === product.id);
       return {
@@ -501,6 +503,11 @@ export async function setProductStatus(
   return { replayed: result.replayed };
 }
 
+async function highestPrice(runtime: AdminRuntime): Promise<number> {
+  const { content } = await liveRelease(runtime);
+  return content ? Number(resolveConfig(content).values["commerce.maxPriceMinor"]) : 0;
+}
+
 export async function createProductVersion(
   request: AdminRequest,
   body: unknown,
@@ -523,7 +530,8 @@ export async function createProductVersion(
   const asked = {
     productId: id,
     priceMinor: integer(input.priceMinor),
-    currency: text(input.currency, ANY_TEXT),
+    // Every page shows rupees.
+    currency: text(input.currency, /^INR$/),
     languageCodes: textList(input.languageCodes, /^[a-z]{2}$/, CONTENT_LANGUAGES.length),
     definitions: {
       formDefinitionId: text(sent.formDefinitionId, ROW_ID),
@@ -532,6 +540,9 @@ export async function createProductVersion(
       pdfTemplateId: text(sent.pdfTemplateId, ROW_ID),
     },
   };
+  if (asked.priceMinor > (await highestPrice(request.runtime))) {
+    throw new AdminError("config_invalid", { fields: ["priceMinor"] });
+  }
   const { slug } = await requireRow(request.runtime, "products", id);
   const result = await audited(
     request,
