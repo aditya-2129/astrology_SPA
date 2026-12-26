@@ -258,5 +258,6 @@ describe("function packaging (T-F8 to T-F10, C6)", () => {
       rmSync(dirA, { recursive: true, force: true });
       rmSync(dirB, { recursive: true, force: true });
     }
-  });
+    // Packs everything twice and starts a program of its own.
+  }, 30_000);
 });

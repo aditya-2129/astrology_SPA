@@ -47,7 +47,7 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ¹⁰ Tested on this computer and on GitHub, in one browser type. No person has read the new Hindi, and both notices are drafts. See [what is not proven](docs/phase-13/verification.md#not-proven).
 
-¹¹ Tested on this computer and on GitHub, not on Appwrite. AI wrote the texts, no lawyer has read the rules, and there is no price. The program refuses to publish for real customers. See [what is not proven](docs/phase-14/verification.md#not-proven).
+¹¹ Tested on this computer, on GitHub and with the development database on Appwrite, not on a public address. AI wrote the texts, no lawyer has read the rules, and there is no price. The program refuses to publish for real customers. See [what is not proven](docs/phase-14/verification.md#not-proven).
 
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 

@@ -2,7 +2,7 @@
 
 Design for the 30 approved tables and the three that Phase 06 added. Database ID `arthaveda`. This file owns columns, indexes, ownership, retention and provisioning order. [permissions.md](permissions.md) owns access. [architecture.md](architecture.md) owns platform limits and decisions (D-numbers).
 
-Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, Phase 05 added `customers`, `birth_profiles` and `consents`, and Phase 06 added `signin_challenges`, `customer_access` and `account_orders`. Phase 07 added its four provider tables, Phase 09 `interpretation_rules` and `knowledge_library`, and Phase 11 `form_definitions`, `report_definitions`, `reports` and `report_reviews`. Phase 14 has migration `0014` for `product_categories` and `page_content`. It is tested locally and **not applied on `arthaveda-dev`**. The other 4 are designs that their own phase may refine before first creation.
+Seven tables were provisioned on `arthaveda-dev` in Phase 02 (stage 02I). Phase 03 added `feature_flags`, `languages` and `service_providers`, Phase 04 added `audit_logs`, Phase 05 added `customers`, `birth_profiles` and `consents`, and Phase 06 added `signin_challenges`, `customer_access` and `account_orders`. Phase 07 added its four provider tables, Phase 09 `interpretation_rules` and `knowledge_library`, and Phase 11 `form_definitions`, `report_definitions`, `reports` and `report_reviews`. Phase 14 added `product_categories` and `page_content`. The other tables are designs that their own phase may refine before first creation.
 
 ## 1. Notation
 
