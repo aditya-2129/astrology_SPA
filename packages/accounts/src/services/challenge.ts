@@ -111,7 +111,10 @@ export async function failSignin(
   }
 }
 
-/** The customer sends it, so it is in the language they read. Only the code in it counts. */
+/**
+ * The customer sends it, so it is in the language they read. Only the code in it counts. Hindi is
+ * short on purpose: in a link each of its letters takes nine places, and a QR code has few.
+ */
 const MESSAGE: Record<
   PageLanguage,
   Record<SignInPurpose, string> & { readonly code: string; readonly warning: string }
@@ -124,11 +127,10 @@ const MESSAGE: Record<
       "Only send this if you are signing in yourself right now. If someone sent you this text, delete it.",
   },
   hi: {
-    sign_in: "मुझे ArthaVeda में साइन इन करें।",
-    change_number: "मेरे ArthaVeda अकाउंट के लिए इस नंबर का इस्तेमाल करें।",
+    sign_in: "ArthaVeda में साइन इन।",
+    change_number: "ArthaVeda अकाउंट का नया नंबर।",
     code: "मेरा कोड:",
-    warning:
-      "इसे तभी भेजें जब आप खुद अभी साइन इन कर रहे हों। अगर यह संदेश आपको किसी ने भेजा है, तो इसे डिलीट कर दें।",
+    warning: "यह किसी और ने भेजा है, तो डिलीट करें।",
   },
 };
 export function messageText(purpose: SignInPurpose, code: string, language: PageLanguage) {

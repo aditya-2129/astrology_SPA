@@ -77,7 +77,7 @@ export function Switch({
         >
           <span
             className={cn(
-              "absolute top-0.5 left-0.5 size-5.5 rounded-full border border-input bg-white transition-transform duration-100",
+              "absolute top-0.5 left-0.5 size-5.5 rounded-full border border-input bg-background transition-transform duration-100",
               checked && "translate-x-5",
             )}
           />

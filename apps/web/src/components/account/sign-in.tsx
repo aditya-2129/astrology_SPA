@@ -219,7 +219,7 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
               )}
               <CopyButton text={step.message}>{t.signIn.copyText}</CopyButton>
             </div>
-            <figure className="hidden w-56 flex-col gap-2 md:flex">
+            <figure className="hidden w-64 flex-col gap-2 md:flex">
               <QrCode qr={step.qr} label={t.signIn.qr} />
               <figcaption className="type-small text-muted-foreground">
                 {t.signIn.qrHint}

@@ -10,11 +10,21 @@ export type MainColour = (typeof MAIN_COLOURS)[number];
 export const mainColour = (value: unknown): MainColour =>
   MAIN_COLOURS.find((name) => name === value) ?? "plum";
 
-function luminance(colour: string): number {
+/** Red, green and blue from 0 to 255. */
+function parts(colour: string): readonly number[] {
   const digits = /^#([0-9a-f]{6})$/i.exec(colour)?.[1];
   if (!digits) throw new RangeError("A colour is written as # and six digits");
-  const [r, g, b] = [0, 2, 4].map((at) => {
-    const part = parseInt(digits.slice(at, at + 2), 16) / 255;
+  return [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16));
+}
+/** How far apart two colours are, from 0 to 441. Contrast sees only light and dark. */
+const distance = (first: string, second: string) => {
+  const other = parts(second);
+  return Math.hypot(...parts(first).map((part, at) => part - other[at]!));
+};
+
+function luminance(colour: string): number {
+  const [r, g, b] = parts(colour).map((value) => {
+    const part = value / 255;
     return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -45,8 +55,9 @@ export function mainColourProblems(
     ["text on what is chosen", ink, light, 7],
     ["the main colour on what is chosen", main, light, 4.5],
     ["the light colour on the main colour", light, main, 4.5],
-    // A button that deletes must not look like the main button.
-    ["the main colour beside the colour for danger", main, danger, 1.2],
   ];
-  return pairs.filter(([, a, b, least]) => contrast(a, b) < least).map(([name]) => name);
+  const problems = pairs.filter(([, a, b, least]) => contrast(a, b) < least).map(([name]) => name);
+  // A button that deletes must not look like the main button.
+  if (distance(main, danger) < 80) problems.push("the main colour beside the colour for danger");
+  return problems;
 }

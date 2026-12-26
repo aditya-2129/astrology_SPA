@@ -531,5 +531,36 @@ describe("the notice", () => {
     expect(digest(JSON.stringify(ORDER_NOTICES.en))).toBe(
       "61d19adedfcadf5dad7283035783e05af3eba058cd9b307b8b02847369577661",
     );
+    expect(ORDER_NOTICES.hi.version).toBe("order-notice.hi.v1");
+    expect(digest(JSON.stringify(ORDER_NOTICES.hi))).toMatchInlineSnapshot(
+      `"73423ad8b6e135232ea871811ca748c01aba096c37321110121a1770810cc55f"`,
+    );
+  });
+
+  it("is kept in the version and language that the page showed", async () => {
+    const f = await checkoutFixture();
+    const reader = new Shopper(f);
+    reader.cookies.set("av_lang", "hi");
+    const { ref } = (await reader.start()).data;
+    const shown = ORDER_NOTICES.hi.version;
+    // Meanwhile another tab changed the language back. What was read still counts.
+    reader.cookies.set("av_lang", "en");
+    expect((await reader.submit(ref, { noticeVersion: shown })).status).toBe(200);
+    const kept = () =>
+      f.rows("consents").map((row) => [row.decision, row.noticeVersion, row.languageCode]);
+    expect(new Set(kept().map((row) => row.slice(1).join()))).toEqual(new Set([`${shown},hi`]));
+    const before = kept();
+    expect((await reader.view(ref)).data.product).toBe("Birth report");
+    reader.cookies.set("av_lang", "hi");
+    expect((await reader.view(ref)).data.product).toBe("जन्म कुंडली रिपोर्ट");
+    // Cancelling adds rows and changes none.
+    const cancelled = await reader.call("POST orders/[ref]/cancel", ref, {
+      body: { confirm: true },
+    });
+    expect(cancelled.status).toBe(200);
+    expect(kept()).toEqual(expect.arrayContaining(before));
+    expect(kept().filter(([decision]) => decision === "granted")).toEqual(
+      before.filter(([decision]) => decision === "granted"),
+    );
   });
 });

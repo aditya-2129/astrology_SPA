@@ -3,7 +3,7 @@
  * shows a code name. Dates are put together here, so the server and every browser write the same.
  */
 import type { DetailField, DetailProblem } from "@arthaveda/checkout/contract";
-import type { Texts } from "@/text/en";
+import type { Texts } from "../text/en";
 import type { AccountProblem } from "./account-client";
 import type { OrderProblem } from "./checkout-client";
 import { fill } from "./fill";
