@@ -2,7 +2,7 @@
  * Phase 12 on the hosted project, steps B1 to B8 of its plan: adds the table for PDF templates,
  * measures the PDF program in one temporary Function and deletes it, checks saving, reading and
  * deleting with made-up orders and files, removes exactly those, compares with the first look, and
- * adds the PDF template and its report definition as "in review". It publishes nothing, touches
+ * adds the PDF template as "in review". It publishes nothing, touches
  * neither of the two Functions, and cannot call AstrologyAPI. An operator tool: the product never
  * imports it. Only for runs the owner has approved.
  *

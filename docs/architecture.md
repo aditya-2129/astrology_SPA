@@ -108,6 +108,17 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
 - No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).
 
+## Phase 12 PDF of a report (made-up data only, not deployed)
+
+- **After the report, before the delivery.** An approved report gets its own job with one stage. It makes the PDF, reads it back, compares it with the saved report, and saves it encrypted. Only then the order goes on to the delivery, which opens the file once more. The job reads no answers and has no way to send a request, so it can never cost money.
+- **A program of its own.** `packages/pdf` starts one short process for each PDF, with limits for time, memory, size and pages. Template, fonts and libraries are pinned by checksum. The report goes in as data, never as code. The same report always gives the same bytes.
+- **`pdf_templates`** holds versions of the look. A product version names one, and an order keeps it.
+- **One encrypted file for each report version** in the bucket `private-files`. Its ID follows from the report, so whoever tries again finds what is there. The file is saved first and the row names it afterwards; at the end the file goes first and then the row. Nobody can use a link to Appwrite: a download always goes through our server.
+- **When it cannot be made,** the order waits for a person and never ends because of it. "Make the PDF again" replaces only a lost or damaged file.
+- **Rights for the first deployment:** report engine `files.read` and `files.write`, delivery engine `files.read`, web server `files.read` and `files.write`. Update both Functions before the website. Only the report engine carries the PDF program (27 MB).
+- Appwrite's SDK unpacks a JSON file while downloading it. `packages/database/src/appwrite/files.ts` turns it back into the same text.
+- Migration `0013`. See the [plan](phase-12/implementation-plan.md), [verification](phase-12/verification.md) and [security review](phase-12/security-review.md).
+
 ## Phase 11 Dhan Yog report (test content and simulated answers only, not deployed)
 
 - **Definitions:** `form_definitions`, `calculation_plans` and `report_definitions` hold versions with a checksum. A product version points to one of each, and an order keeps ID, version and checksum in its snapshot. Definitions contain no formulas and nothing that runs. The call plans themselves stay in code: a row can only lower a limit or switch a plan off.

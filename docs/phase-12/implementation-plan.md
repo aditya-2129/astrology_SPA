@@ -75,7 +75,7 @@ All 254 pieces of text were found again in each, in the right order. A separate 
 - **Alternatives:** the official Typst program is smaller and can switch off computer fonts, and it is the fallback if the package is too large. A browser as printer is about 77 MB and needs more memory. For the simple JavaScript PDF tools I found no proof that they join Hindi letters properly.
 - **Hindi headings use the sans font.** With the serif one, some syllables were read back twice.
 
-**All nine languages, only letters and layout.** I drew general sentences in each and looked at them. All looked right. English, Hindi, Marathi, Gujarati, Punjabi, Tamil and Kannada also read back exactly. **Bengali and Telugu did not**, because some joined letters come back in another order. Before they are offered, the check needs a solution. The build repeats this as a test. The two extra font files per language (0.1 to 0.5 MB) join only when a language is offered.
+**All nine languages, only letters and layout.** I drew general sentences in each and looked at them. All looked right. English, Hindi, Marathi, Gujarati, Punjabi, Tamil and Kannada also read back exactly. **Bengali and Telugu did not**, because some joined letters come back in another order. Before they are offered, the check needs a solution. _(Later: a harder test also stopped Punjabi and Tamil, see [verification](verification.md#nine-languages).)_ The build repeats this as a test. The two extra font files per language (0.1 to 0.5 MB) join only when a language is offered.
 
 ## 4. Proof on Appwrite's Linux
 
