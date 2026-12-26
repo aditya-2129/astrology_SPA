@@ -73,6 +73,8 @@ Agents that had built nothing looked at all pages in English, at all pages in Hi
 
 These are the parts of `npm.cmd run check`, run side by side, and after them the development mode.
 
+GitHub's first run failed: the two sample PDFs had stayed on this computer, because the repository ignores every PDF. Exactly these two are allowed now, and every other PDF is still kept out.
+
 ## What differs from the plan
 
 - The owner alone also publishes names of categories, because nobody else has approved those words.
