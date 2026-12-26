@@ -90,7 +90,11 @@ export async function customerPdf(
     ],
     () => clock.nowMs(),
   );
-  if (!taken.ok) throw new CheckoutError("busy", { retryAfter: taken.retryAfter });
+  if (!taken.ok) {
+    // Without a full counter it only met other presses at the same moment.
+    const code = taken.full === null ? "unavailable" : "busy";
+    throw new CheckoutError(code, { retryAfter: taken.retryAfter });
+  }
   try {
     const bytes = await openPdf({ files, keys }, row);
     const product = await store.get("products", order.productId);

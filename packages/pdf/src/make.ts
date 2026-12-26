@@ -19,7 +19,7 @@ import { runProgram } from "./run-program.ts";
 export const RENDERERS: Readonly<Record<PdfRenderer, { file: string; sha256: string }>> = {
   "typst-report-1": {
     file: "typst-report-1.typ",
-    sha256: "77eff3a8352d193004d8fe89a295edf6915a538fd734b2991dfd78fdb1c45b08",
+    sha256: "da551efbe7c2de9d94efe5d45fe27fa84a3ebc862bcf7dc6297450cccd05c04f",
   },
 };
 

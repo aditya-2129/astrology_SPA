@@ -102,7 +102,7 @@ export const CONTENT_HOLDS = {
   },
 } as const satisfies Record<string, HoldReason>;
 
-const DEVELOPER = "Have a developer look at it. Do not approve it before.";
+const DEVELOPER = "Have a developer look at it. Do not approve it until then.";
 const NEW_VERSION = "Make a new version with today's texts.";
 const PDF_AGAIN = "Approve the report again. Its PDF is then made once more, without new costs.";
 const reason = (meaning: string, next: string): HoldReason => ({ meaning, next, isPaidFor: true });
@@ -195,8 +195,8 @@ export const REPORT_HOLDS = {
   ),
   // The report itself is fine. Only its PDF could not be made or saved.
   pdf_letter_missing: reason(
-    "The name or place has a letter that the PDF cannot show.",
-    "Correct the details with the customer. A new PDF is then made.",
+    "A name, the place or another text has a letter that the PDF cannot show.",
+    "Check the name and the place with the customer, then have a developer correct them.",
   ),
   pdf_text_differs: reason("The PDF does not say exactly what the report says.", DEVELOPER),
   pdf_too_large: reason(

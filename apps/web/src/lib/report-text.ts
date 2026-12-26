@@ -38,7 +38,7 @@ export const REPORT_TEXT: Record<ReportView["language"], ReportWords> = {
   hi: {
     print: "प्रिंट करें",
     download: "PDF डाउनलोड करें",
-    aboutPdf: (pages, size) => `${pages} पेज, ${size}। फ़ोन पर इसी पेज पर पढ़ना आसान है।`,
+    aboutPdf: (pages, size) => `${pages} पेज, ${size}। फ़ोन पर पढ़ने के लिए यह पेज ज़्यादा आसान है।`,
     keepSafe: "फ़ाइल संभालकर रखें। इसमें जन्म की जानकारी है, और डाउनलोड हो चुकी कॉपी हम वापस नहीं ले सकते।",
     pdfProblems: {
       later: {

@@ -51,7 +51,7 @@
     let most = if side { if here.len() > 4 { 2 } else { 1 } } else if i in (0, 3, 6, 9) { 3 } else { 4 }
     let size = if here.len() > most * 3 { 8pt } else if here.len() > most * 2 { 9pt } else { 11pt }
     at(s, spot.at(1), text(size: 9pt, fill: soft, str(sign)))
-    at(s, spot.at(0), text(size: size, weight: 600, { set par(leading: 0.45em); here.chunks(most).map(r => r.join(" ")).join(linebreak()) }))
+    at(s, spot.at(0), text(size: size, weight: 600, { set par(leading: if hi { 0.8em } else { 0.45em }); here.chunks(most).map(r => r.join(" ")).join(linebreak()) }))
   }
 }))
 
@@ -134,9 +134,11 @@
     // This chapter should fit on one page.
     set text(size: size-of("summary"))
     set par(leading: if hi { 0.8em } else { 0.62em }, spacing: 0.85em)
-    block(fill: surface, stroke: (left: 3pt + plum), inset: 12pt, width: 100%, text(size: 15pt, weight: 600, s.says))
+    block(fill: surface, stroke: (left: 3pt + plum), inset: (x: 12pt, y: 10pt), width: 100%, text(size: 15pt, weight: 600, s.says))
     for a in s.areas {
       together({
+        // The space above a heading ends at the edge of its block.
+        v(if hi { 0.35em } else { 0.2em })
         heading(level: 2, a.name)
         par(text(weight: 600, a.says))
         if a.common != none { par(a.common) }
@@ -144,7 +146,7 @@
           [#view.labels.helps #a.helps · #view.labels.limits #a.limits]
           if a.chapters.len() > 0 {
             [ · #view.labels.readMore: ]
-            a.chapters.map(x => link(label("ch-" + x.key), underline(x.title))).join(", ")
+            a.chapters.map(x => link(label("ch-" + x.key), underline(offset: 0.2em, evade: false, x.title))).join(", ")
           }
         }))
       })
@@ -157,7 +159,7 @@
     grid(columns: (84mm, 1fr), column-gutter: 7mm, chart(84mm), data-table(c.tables.at(0), widths: (1.25fr, 1.35fr, auto)))
     par(small(w.chartHelp))
     for t in c.tables.slice(1) { data-table(t, widths: (auto, 1fr, 1fr, 1fr, auto)) }
-  } else { for t in c.tables { data-table(t, widths: (1.4fr, 1fr, 1fr)) } }
+  } else { for t in c.tables { data-table(t, widths: (if hi { 0.75fr } else { 1.15fr }, 1fr, 1fr)) } }
   for b in c.blocks {
     if b.headings.len() > 0 {
       heading(level: 2, b.headings.map(h => h.name).join(" · "))

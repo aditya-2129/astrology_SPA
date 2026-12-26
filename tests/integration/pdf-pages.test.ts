@@ -20,7 +20,7 @@ import {
   squeeze,
   type PdfData,
 } from "@arthaveda/pdf";
-import { chartDrawing, type SavedReport } from "@arthaveda/core";
+import { chartDrawing, parsePdfTemplate, type SavedReport } from "@arthaveda/core";
 import { births } from "../../scripts/made-up-report.ts";
 import { savedReports, subjectOf, template } from "../../scripts/made-up-pdf.ts";
 
@@ -117,6 +117,20 @@ describe("the PDF of a report", () => {
     expect(read.length).toBeGreaterThan(pages.length + 5);
     // The head of a table stands again on each of its pages.
     expect(all.split(squeeze(table.head.join(""))).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("looks different with a second version of the template, and says the same", async () => {
+    const second = parsePdfTemplate({
+      ...template,
+      colours: { ...template.colours, accent: "#1f4d3a" },
+      sizes: { ...template.sizes, body: template.sizes.body + 1 },
+    });
+    const maker = createPdfMaker();
+    const [one, two] = await Promise.all(
+      [template, second].map((t) => maker.make(en, subjectOf(birth, "en"), t)),
+    );
+    expect(two!.bytes.equals(one!.bytes)).toBe(false);
+    expect(two!.pages).toBeGreaterThanOrEqual(one!.pages);
   });
 
   it("draws nothing when a report has no numbers of the signs", () => {
