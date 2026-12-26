@@ -19,7 +19,7 @@ Written 26 December 2026, on the basis of commit `941d726`.
 
 ## 1. Samples
 
-Both show the same invented person, birth and simulated calculation. **They are drafts. Their new words are not approved.**
+Both show the same invented person, birth and simulated calculation. **They were drafts.** The owner approved the [final look and words](verification.md#who-approved-look-and-words) after the build.
 
 | File on the owner's computer, not in Git | Pages |   Size |
 | ---------------------------------------- | ----: | -----: |

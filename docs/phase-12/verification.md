@@ -1,6 +1,6 @@
 # Phase 12 | Verification
 
-**Status, 26 December 2026: built and checked with made-up births and simulated answers.** A finished order now has its report as a PDF in English or Hindi: 9 to 13 pages, encrypted, private, and compared word by word with the saved report before anybody can open it. The program that makes it **ran on Appwrite's own Linux**. Nothing is published or deployed, and only AI has read the new texts. [Plan](implementation-plan.md) · [Security review](security-review.md)
+**Status, 26 December 2026: built and checked with made-up births and simulated answers.** A finished order now has its report as a PDF in English or Hindi: 9 to 13 pages, encrypted, private, and compared word by word with the saved report before anybody can open it. The program that makes it **ran on Appwrite's own Linux**. Nothing is published or deployed. The owner [approved look and words](#who-approved-look-and-words). [Plan](implementation-plan.md) · [Security review](security-review.md)
 
 ## Roadmap items
 
@@ -89,6 +89,15 @@ Together about 4,600 reads, 2,100 writes and 3,000 deletions of test rows, more 
 These are the parts of `npm.cmd run check`, run beside each other instead of in a row.
 
 Every case the task named has a test: long names and texts, joined letters, a missing letter, mixed scripts, tables over several pages, page breaks, text like Typst code, a changed report, a missing font, a failed and a half upload, two workers at once, a PDF made again without a new call, a correction, a deleted and an expired order, and a stranger's download.
+
+## Who approved look and words
+
+On 26 December 2026 the owner got the two final samples, one in each language, and answered in the chat: "Approve both", look and words, nothing gets published.
+
+- **What it covers:** the template `typst-report-1` with the checksum `da551efb…`, and the new words that came with the PDF. A later version needs a new yes.
+- **What the owner had:** the samples. The few new words outside the PDF, such as those beside the download button and for the owner, were named in the plan but not shown one by one.
+- **What it does not say:** the owner did not say that a person has read the Hindi. As far as we know, only AI has checked it.
+- **On Appwrite nothing changed.** The template there is still "in review". Approving it there needs the owner's sign-in, so it comes with the publishing, after a new yes.
 
 ## What differs from the plan
 
