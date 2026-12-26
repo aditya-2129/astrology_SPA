@@ -8,6 +8,7 @@ import {
   cleanRecoveryCode,
   isValidRowId,
   numberEnding,
+  pageLanguage,
   rowIdFrom,
   type AuditAction,
 } from "@arthaveda/core";
@@ -40,7 +41,7 @@ import {
 import type { AccountOrder, AccountView, SignInView } from "../contract.ts";
 import { clearCookie, readSecret, secretCookie } from "../cookies.ts";
 import { AccountError } from "../errors.ts";
-import { ACCOUNT_NOTICE } from "../notice.ts";
+import { ACCOUNT_NOTICES } from "../notice.ts";
 import {
   accessPlace,
   accountStore,
@@ -75,7 +76,8 @@ export async function viewAccount(runtime: AccountRuntime, headers: Headers): Pr
   const products = new Map(
     await Promise.all(
       [...new Set(rows.map((row) => String(row.productId)))].map(
-        async (id) => [id, productName(await store.get("products", id))] as const,
+        async (id) =>
+          [id, productName(await store.get("products", id), pageLanguage(headers))] as const,
       ),
     ),
   );
@@ -346,8 +348,10 @@ export async function startNumberChange(
 }
 
 export async function deleteAccount(context: Context): Promise<Done> {
-  const { runtime, setCookie } = context;
+  const { runtime, headers, setCookie } = context;
   const store = accountStore(runtime);
+  // The notice of the page on which it is deleted. The one agreed to keeps its own row.
+  const notice = ACCOUNT_NOTICES[pageLanguage(headers)];
   await change(
     context,
     { recent: true, action: "account.deleted" },
@@ -362,8 +366,8 @@ export async function deleteAccount(context: Context): Promise<Done> {
           subjectId: account.$id,
           purpose: "data_processing",
           decision: "withdrawn",
-          noticeVersion: ACCOUNT_NOTICE.version,
-          languageCode: ACCOUNT_NOTICE.language,
+          noticeVersion: notice.version,
+          languageCode: notice.language,
           source: "web",
           decidedAt: now,
         },

@@ -1,9 +1,9 @@
 /** The guest cancels an order nobody has started on, and the details are deleted. */
-import { isAppError } from "@arthaveda/core";
+import { isAppError, pageLanguage } from "@arthaveda/core";
 import { cancelGuestOrder, guestRowIds } from "@arthaveda/database";
 import { clearCookieHeader, type CheckoutCookie } from "../cookies.ts";
 import { CheckoutError } from "../errors.ts";
-import { ORDER_NOTICE } from "../notice.ts";
+import { ORDER_NOTICES } from "../notice.ts";
 import {
   checkoutSecrets,
   privacyStore,
@@ -31,6 +31,9 @@ export async function cancelOrder(
 ): Promise<Record<string, never>> {
   const cookie = requireCookie(runtime, headers, ref);
   const store = privacyStore(runtime);
+  // The notice of the page on which the agreement is withdrawn. The one agreed to stays with the
+  // order: cancelling may write consents, but never read them.
+  const notice = ORDER_NOTICES[pageLanguage(headers)];
   try {
     const token = await tokensOf(runtime, store).consume(tokenUse(runtime, cookie));
     if (!token.orderId) throw new CheckoutError("order_unavailable");
@@ -44,8 +47,8 @@ export async function cancelOrder(
       {
         orderId: token.orderId,
         tokenId: token.$id,
-        noticeVersion: ORDER_NOTICE.version,
-        noticeLanguage: ORDER_NOTICE.language,
+        noticeVersion: notice.version,
+        noticeLanguage: notice.language,
         requestId,
       },
     );

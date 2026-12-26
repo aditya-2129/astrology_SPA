@@ -2,7 +2,9 @@
  * One saved report as words, in reading order. No hooks, so a server page and a client screen can
  * both show it. Plain text only. See docs/phase-11/implementation-plan.md section 12.
  */
-import type { ReportView } from "@arthaveda/core";
+import { PDF_WORDS, type ChartDrawing, type ReportView } from "@arthaveda/core";
+import { BirthChart } from "@/components/ui/chart";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type Chapter = ReportView["chapters"][number];
@@ -22,17 +24,46 @@ export const chapterLink = (key: string) => `#${chapterId(key)}`;
 const linkClass =
   "inline-flex min-h-11 items-center text-primary underline underline-offset-4 print:min-h-0";
 
-export function ReportBody({ view }: { view: ReportView }) {
+export function ReportBody({
+  view,
+  chart,
+}: {
+  view: ReportView;
+  /** Drawn above the table that says the same in words. */
+  chart?: ChartDrawing | null;
+}) {
   return (
     <div lang={view.language} className="report flex min-w-0 flex-col gap-10">
       {view.chapters.map((chapter) => (
-        <ChapterPart key={chapter.key} chapter={chapter} labels={view.labels} />
+        <ChapterPart key={chapter.key} chapter={chapter} labels={view.labels}>
+          {chart && chapter.key === "chart_overview" ? (
+            <ChartPart chart={chart} language={view.language} />
+          ) : null}
+        </ChapterPart>
       ))}
     </div>
   );
 }
 
-function ChapterPart({ chapter, labels }: { chapter: Chapter; labels: Labels }) {
+function ChartPart({ chart, language }: { chart: ChartDrawing; language: ReportView["language"] }) {
+  const { planets, chartAlt, chartHelp } = PDF_WORDS[language];
+  return (
+    <figure className="flex flex-col gap-3 break-inside-avoid">
+      <BirthChart chart={chart} planets={planets} label={chartAlt} />
+      <figcaption className="type-small text-muted-foreground">{chartHelp}</figcaption>
+    </figure>
+  );
+}
+
+function ChapterPart({
+  chapter,
+  labels,
+  children,
+}: {
+  chapter: Chapter;
+  labels: Labels;
+  children?: ReactNode;
+}) {
   const id = chapterId(chapter.key);
   return (
     <section
@@ -40,7 +71,7 @@ function ChapterPart({ chapter, labels }: { chapter: Chapter; labels: Labels }) 
       aria-labelledby={`${id}-title`}
       className="flex min-w-0 scroll-mt-4 flex-col gap-3 wrap-break-word"
     >
-      <h2 id={`${id}-title`} className="text-xl font-semibold text-primary break-after-avoid">
+      <h2 id={`${id}-title`} className="type-chapter font-semibold text-primary break-after-avoid">
         {chapter.title}
       </h2>
       {chapter.notes.map((note, at) => (
@@ -49,6 +80,7 @@ function ChapterPart({ chapter, labels }: { chapter: Chapter; labels: Labels }) 
         </p>
       ))}
       {chapter.summary ? <Summary summary={chapter.summary} labels={labels} /> : null}
+      {children}
       {chapter.tables.map((table, at) => (
         <Table key={at} table={table} fallback={chapter.title} />
       ))}
@@ -59,7 +91,7 @@ function ChapterPart({ chapter, labels }: { chapter: Chapter; labels: Labels }) 
               {block.headings.map((heading, i) => (
                 <span key={i}>
                   {heading.name}
-                  <span className="block text-sm font-normal text-muted-foreground">
+                  <span className="block type-small font-normal text-muted-foreground">
                     {heading.when}
                   </span>
                 </span>
@@ -79,7 +111,7 @@ function ChapterPart({ chapter, labels }: { chapter: Chapter; labels: Labels }) 
           {chapter.practices.map((practice, at) => (
             <li key={at}>
               <p>{practice.text}</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-small text-muted-foreground">
                 {labels.source}: {practice.source}
               </p>
             </li>
@@ -119,11 +151,11 @@ function Summary({
               <dd className="min-w-0">
                 <p className="font-semibold">{area.says}</p>
                 {area.common ? <p>{area.common}</p> : null}
-                <p className="text-sm text-muted-foreground">
+                <p className="type-small text-muted-foreground">
                   {labels.helps} {area.helps} · {labels.limits} {area.limits}
                 </p>
                 {area.chapters.length > 0 ? (
-                  <p className="flex flex-wrap items-center gap-x-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-x-3 type-small">
                     <span className="text-muted-foreground">{labels.readMore}:</span>
                     {area.chapters.map((chapter) => (
                       <a key={chapter.key} href={chapterLink(chapter.key)} className={linkClass}>
@@ -150,7 +182,7 @@ function Summary({
           ))}
         </div>
       ) : null}
-      {summary.how ? <p className="text-sm text-muted-foreground">{summary.how}</p> : null}
+      {summary.how ? <p className="type-small text-muted-foreground">{summary.how}</p> : null}
     </>
   );
 }
@@ -166,7 +198,7 @@ function Table({ table, fallback }: { table: Chapter["tables"][number]; fallback
         tabIndex={0}
         className="max-w-full overflow-x-auto print:overflow-visible"
       >
-        <table className="w-full border-collapse text-left text-sm sm:text-base">
+        <table className="w-full border-collapse text-left type-body max-sm:type-small">
           <thead>
             <tr>
               {table.head.map((head, at) => (
@@ -203,21 +235,24 @@ function StatementPart({ statement, labels }: { statement: Statement; labels: La
     <div className="flex flex-col items-start gap-1 border-t border-border py-3 break-inside-avoid">
       <p>
         <span
-          className={cn("inline-block rounded px-2 text-sm font-semibold", TONES[statement.tone])}
+          className={cn(
+            "inline-block rounded px-2 type-small font-semibold",
+            TONES[statement.tone],
+          )}
         >
           {statement.tag}
         </span>
       </p>
       <p>{statement.text}</p>
       {statement.note ? <p className="text-muted-foreground">{statement.note}</p> : null}
-      <p className="text-sm text-muted-foreground">
+      <p className="type-small text-muted-foreground">
         {statement.inChart ? `${labels.inChart}: ${statement.inChart} · ` : null}
         {labels.source}: {statement.source}
         {statement.sourcesDiffer ? ` · ${statement.sourcesDiffer}` : null}
       </p>
       {origin ? (
         // Only the owner gets this, and those words are English.
-        <details lang="en" className="w-full text-sm">
+        <details lang="en" className="w-full type-small">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
             Behind this statement
           </summary>

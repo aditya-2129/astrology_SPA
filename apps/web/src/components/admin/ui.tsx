@@ -1,130 +1,26 @@
 "use client";
 
-/** Plain elements used by every admin screen. See docs/phase-04/design.md section 3. */
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ButtonHTMLAttributes,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from "react";
+/** Parts of the admin screens. Those shared with customer pages are in components/ui. See docs/phase-04/design.md section 3. */
+import { useId, type ReactNode } from "react";
 import {
   Archive,
   CircleCheck,
   CircleOff,
-  CircleX,
   FlaskConical,
   Hourglass,
   Info,
-  LoaderCircle,
   Lock,
   PencilLine,
-  TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/admin-text";
-import { buttonClass } from "./button-class";
+import { Field, type FieldProps } from "@/components/ui/field";
 
-export { buttonClass };
-
-export function Button({
-  kind,
-  busy,
-  busyText,
-  children,
-  className,
-  onClick,
-  type = "button",
-  ref,
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  kind?: "main" | "secondary" | "danger" | "link";
-  busy?: boolean;
-  busyText?: string;
-  ref?: Ref<HTMLButtonElement>;
-}) {
-  return (
-    <button
-      {...rest}
-      ref={ref}
-      type={type}
-      aria-disabled={busy || rest["aria-disabled"] || undefined}
-      className={cn(buttonClass(kind), className)}
-      onClick={(event) => {
-        // Stays focusable while running, and a second press does nothing.
-        if (busy) return event.preventDefault();
-        onClick?.(event);
-      }}
-    >
-      {busy ? <LoaderCircle size={18} aria-hidden className="animate-spin" /> : null}
-      {busy && busyText ? busyText : children}
-    </button>
-  );
-}
-
-export function FieldError({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <p id={id} className="flex items-start gap-1.5 text-sm font-semibold text-danger">
-      <CircleX size={18} aria-hidden className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </p>
-  );
-}
-
-export const inputClass = (error?: unknown) =>
-  cn(
-    "min-h-12 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-base",
-    error ? "border-2 border-danger" : "border-input",
-  );
-
-interface FieldProps {
-  label: string;
-  hint?: ReactNode;
-  error?: string | undefined;
-  multiline?: boolean;
-  ref?: Ref<HTMLInputElement>;
-}
-
-export function Field({
-  label,
-  hint,
-  error,
-  multiline,
-  className,
-  id,
-  ref,
-  ...rest
-}: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "ref">) {
-  const generated = useId();
-  const fieldId = id ?? generated;
-  const describedBy = cn(hint && `${fieldId}-hint`, error && `${fieldId}-error`) || undefined;
-  const shared = {
-    id: fieldId,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": describedBy,
-    className: cn(inputClass(error), className),
-  } as const;
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={fieldId} className="font-semibold">
-        {label}
-      </label>
-      {multiline ? (
-        <textarea {...(rest as object)} {...shared} rows={4} />
-      ) : (
-        <input ref={ref} {...rest} {...shared} />
-      )}
-      {hint ? (
-        <p id={`${fieldId}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {error ? <FieldError id={`${fieldId}-error`}>{error}</FieldError> : null}
-    </div>
-  );
-}
+export { buttonClass } from "@/components/ui/button-class";
+export { Button } from "@/components/ui/button";
+export { Check, Field, FieldError, inputClass } from "@/components/ui/field";
+export { Notice } from "@/components/ui/notice";
+export { Dialog } from "@/components/ui/dialog";
 
 /** One field, not six. Paste works, and it never submits by itself. */
 export function CodeField(
@@ -147,28 +43,6 @@ export function CodeField(
       className="tabular-nums"
       onChange={(e) => onValue(e.target.value.replace(/\s/g, ""))}
     />
-  );
-}
-
-export function Check({
-  label,
-  hint,
-  type = "checkbox",
-  ref,
-  ...rest
-}: InputHTMLAttributes<HTMLInputElement> & {
-  label: ReactNode;
-  hint?: ReactNode;
-  ref?: Ref<HTMLInputElement>;
-}) {
-  return (
-    <label className="flex min-h-11 items-start gap-3 py-2">
-      <input {...rest} ref={ref} type={type} className="mt-0.5 size-5 shrink-0 accent-primary" />
-      <span className="min-w-0 break-words">
-        {label}
-        {hint ? <span className="block text-sm text-muted-foreground">{hint}</span> : null}
-      </span>
-    </label>
   );
 }
 
@@ -250,53 +124,6 @@ export function StatusLabel({ status }: { status: StatusName }) {
   );
 }
 
-export function Notice({
-  type = "info",
-  title,
-  children,
-  action,
-  ref,
-  role,
-}: {
-  type?: "info" | "warning" | "error";
-  title: string;
-  children?: ReactNode;
-  action?: ReactNode;
-  ref?: Ref<HTMLDivElement>;
-  role?: "alert" | "status";
-}) {
-  const Icon = type === "info" ? Info : type === "warning" ? TriangleAlert : CircleX;
-  return (
-    <div
-      ref={ref}
-      role={role}
-      tabIndex={-1}
-      className={cn(
-        "flex gap-3 rounded-lg border p-3",
-        type === "info" && "border-info bg-info-soft",
-        type === "warning" && "border-warning bg-warning-soft",
-        type === "error" && "border-danger bg-danger-soft",
-      )}
-    >
-      <Icon
-        size={18}
-        aria-hidden
-        className={cn(
-          "mt-1 shrink-0",
-          type === "info" && "text-info",
-          type === "warning" && "text-warning",
-          type === "error" && "text-danger",
-        )}
-      />
-      <div className="flex min-w-0 flex-col items-start gap-1">
-        <p className="font-semibold">{title}</p>
-        {children ? <div className="break-words">{children}</div> : null}
-        {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
-      </div>
-    </div>
-  );
-}
-
 /** "Live now" next to "After publishing": how this admin explains itself. */
 export function Compare({
   first,
@@ -337,69 +164,5 @@ export function Time({ iso }: { iso: string }) {
     <time dateTime={iso} className="tabular-nums">
       {formatTime(iso)}
     </time>
-  );
-}
-
-/** Phone: a sheet at the bottom. From 640 px: centred. */
-export function Dialog({
-  title,
-  busy,
-  onClose,
-  children,
-  buttons,
-  side,
-}: {
-  title: string;
-  busy?: boolean;
-  onClose: () => void;
-  children: ReactNode;
-  buttons?: ReactNode;
-  side?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const dialog = ref.current!;
-    const opener = document.activeElement as HTMLElement | null;
-    if (!dialog.open) dialog.showModal();
-    const first = dialog.querySelector<HTMLElement>("[data-first]");
-    (first ?? heading.current)?.focus();
-    return () => {
-      dialog.close();
-      const back = opener?.isConnected ? opener : document.querySelector<HTMLElement>("h1");
-      back?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={id}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
-      className={cn(
-        "sheet animate-in fade-in bg-background text-foreground duration-150",
-        side
-          ? "mr-0 ml-auto h-dvh max-h-dvh w-80 max-w-full p-4"
-          : "mt-auto mb-0 max-h-[90dvh] w-full max-w-full rounded-t-2xl p-4 slide-in-from-bottom-2 sm:m-auto sm:w-120 sm:rounded-xl sm:p-6",
-      )}
-    >
-      <form
-        method="post"
-        noValidate
-        onSubmit={(event) => event.preventDefault()}
-        className="flex flex-col gap-4"
-      >
-        <h2 id={id} ref={heading} tabIndex={-1} className="text-lg font-semibold wrap-anywhere">
-          {title}
-        </h2>
-        {children}
-        {buttons ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{buttons}</div>
-        ) : null}
-      </form>
-    </dialog>
   );
 }

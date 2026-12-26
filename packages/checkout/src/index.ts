@@ -1,6 +1,6 @@
 export * from "./contract.ts";
 export { CheckoutError } from "./errors.ts";
-export { ORDER_NOTICE } from "./notice.ts";
+export { ORDER_NOTICES, orderNotice } from "./notice.ts";
 export {
   createCheckoutRuntime,
   type CheckoutMode,

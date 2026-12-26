@@ -29,6 +29,8 @@ const privateHeaders = [
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  // The page with all parts, /design, exists only while developing.
+  pageExtensions: ["tsx", "ts", ...(process.env.NODE_ENV === "development" ? ["dev.tsx"] : [])],
   transpilePackages: [
     "@arthaveda/accounts",
     "@arthaveda/admin",
@@ -41,6 +43,7 @@ const config: NextConfig = {
   async headers() {
     return [
       "/admin",
+      "/api/language",
       "/admin/:path*",
       "/api/admin/:path*",
       "/order/:path*",

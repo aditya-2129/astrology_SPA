@@ -1,35 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import type { OrderView } from "@arthaveda/checkout/contract";
+import type { OrderStage, OrderView } from "@arthaveda/checkout/contract";
 import { AddOrder } from "@/components/account/add-order";
-import { Button, Dialog, Notice, buttonClass } from "@/components/admin/ui";
+import { Frame, StepTitle } from "@/components/site/frame";
+import { useSite } from "@/components/site/texts";
+import { Button } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button-class";
+import { Facts, Progress, type ProgressStep } from "@/components/ui/content";
+import { Dialog } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/notice";
 import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
-import { STAGES, orderTime, problemText } from "@/lib/checkout-text";
-import { OrderFrame, StepTitle } from "./frame";
+import { fill } from "@/lib/fill";
+import { dateTime, orderProblem } from "@/lib/page-text";
+import type { Texts } from "@/text/en";
 
-const ACTIONS = {
-  forget: {
-    open: "Remove access from this device",
-    title: "Remove access from this device?",
-    body: "You will not be able to open this order here again. The order itself continues.",
-    confirm: "Remove access",
-    send: {},
-    done: ["Access removed", "This order can't be opened in this browser any more."],
-  },
-  cancel: {
-    open: "Cancel and delete my details",
-    title: "Cancel this order and delete your details?",
-    body: "This cancels the order and deletes your name, number and birth details. It cannot be undone.",
-    confirm: "Cancel and delete",
-    send: { confirm: true },
-    done: [
-      "Order cancelled",
-      "Your name, number and birth details were deleted. This order can't be opened any more.",
-    ],
-  },
-} as const;
+/** What is sent. The words stand under the same names. */
+const ACTIONS = { forget: {}, cancel: { confirm: true } } as const;
 type Action = keyof typeof ACTIONS;
+
+/** The way of an order. Whether it is being checked is said only while it is. */
+const WAY: readonly OrderStage[] = ["received", "preparing", "checking", "almost_done", "finished"];
+function wayOf(t: Texts, stage: OrderStage): readonly ProgressStep[] | null {
+  const at = WAY.indexOf(stage);
+  if (at < 0) return null;
+  return WAY.filter((step) => step !== "checking" || stage === "checking").map((step) => {
+    const [title, text] = t.stages[step];
+    if (step === stage) return { title, text, state: step === "finished" ? "done" : "now" };
+    return { title, state: WAY.indexOf(step) < at ? "done" : "next" };
+  });
+}
 
 export function OrderStatus({
   order,
@@ -42,6 +42,8 @@ export function OrderStatus({
   simulated: boolean;
   account: "none" | "can_add" | "added";
 }) {
+  const { t } = useSite();
+  const strip = simulated ? "orders" : null;
   const [asking, setAsking] = useState<Action | null>(null);
   const [done, setDone] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export function OrderStatus({
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    const answer = await orderFetch(`orders/${orderRef}/${action}`, ACTIONS[action].send);
+    const answer = await orderFetch(`orders/${orderRef}/${action}`, ACTIONS[action]);
     setBusy(false);
     // For removing access, already closed is what was asked for. It does not prove a deletion.
     if (answer.ok || (action === "forget" && answer.code === "order_unavailable")) {
@@ -63,56 +65,53 @@ export function OrderStatus({
   }
 
   if (done) {
-    const [title, body] = ACTIONS[done].done;
+    const { doneTitle, doneBody } = t[done];
     return (
-      <OrderFrame simulated={simulated}>
+      <Frame strip={strip}>
         <StepTitle key={done} focus>
-          {title}
+          {doneTitle}
         </StepTitle>
-        <p>{body}</p>
-      </OrderFrame>
+        <p>{doneBody}</p>
+      </Frame>
     );
   }
 
-  const [stage, about] = STAGES[order.status];
+  const [stage, about] = t.stages[order.status];
+  const way = wayOf(t, order.status);
   const words =
     problem?.code === "unknown_outcome"
-      ? (["We could not confirm this", "Press the button again. Repeating it is safe."] as const)
+      ? ([t.orderProblems.unknown_outcome[0], t.status.safeRepeat] as const)
       : problem
-        ? problemText(problem)
+        ? orderProblem(t, problem, "none")
         : null;
   const actions: Action[] = order.canCancel ? ["forget", "cancel"] : ["forget"];
   return (
-    <OrderFrame simulated={simulated}>
-      <StepTitle>Your order</StepTitle>
-      <Notice title={stage}>{about}</Notice>
+    <Frame strip={strip}>
+      <StepTitle>{t.status.title}</StepTitle>
+      {way ? (
+        <Progress label={t.status.progress} steps={way} words={t.status} />
+      ) : (
+        <Notice type="warning" title={stage}>
+          {about}
+        </Notice>
+      )}
       {order.hasReport ? (
-        <a
-          href={`/my-order/${orderRef}/report`}
-          className={`${buttonClass("main")} min-h-12 sm:self-start`}
-        >
-          Read your report
+        <a href={`/my-order/${orderRef}/report`} className={`${buttonClass("main")} sm:self-start`}>
+          {t.status.read}
         </a>
       ) : null}
-      <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-[12rem_1fr]">
-        {(
-          [
-            ["Order number", order.orderNumber],
-            ["Report", order.product],
-            ["Language", order.language],
-            ["Ordered", `${orderTime(order.placedAt)} (India)`],
-          ] as const
-        ).map(([name, value]) => (
-          <div key={name} className="contents">
-            <dt className="text-muted-foreground max-sm:-mb-3">{name}</dt>
-            <dd className="font-semibold wrap-anywhere">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>This page opens only in this browser, for 30 days. Note your order number.</p>
+      <Facts
+        rows={[
+          [t.status.number, order.orderNumber],
+          [t.status.report, order.product],
+          [t.status.language, order.language],
+          [t.status.ordered, fill(t.frame.india, { time: dateTime(t, order.placedAt) })],
+        ]}
+      />
+      <p>{t.status.where}</p>
       {account === "none" ? null : <AddOrder orderRef={orderRef} added={account === "added"} />}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button onClick={() => location.reload()}>Check status again</Button>
+        <Button onClick={() => location.reload()}>{t.status.again}</Button>
         {actions.map((action) => (
           <Button
             key={action}
@@ -121,13 +120,13 @@ export function OrderStatus({
               setAsking(action);
             }}
           >
-            {ACTIONS[action].open}
+            {t[action].open}
           </Button>
         ))}
       </div>
       {asking ? (
         <Dialog
-          title={ACTIONS[asking].title}
+          title={t[asking].title}
           busy={busy}
           onClose={() => setAsking(null)}
           buttons={
@@ -135,23 +134,23 @@ export function OrderStatus({
               <Button
                 kind="danger"
                 busy={busy}
-                busyText="One moment…"
+                busyText={t.frame.moment}
                 onClick={() => void act(asking)}
               >
-                {ACTIONS[asking].confirm}
+                {t[asking].confirm}
               </Button>
-              <Button onClick={() => !busy && setAsking(null)}>Keep it</Button>
+              <Button onClick={() => !busy && setAsking(null)}>{t.status.keepIt}</Button>
             </>
           }
         >
           {words ? (
             <Notice type="error" role="alert" title={words[0]}>
-              {words[1].replace("Your details are still here. ", "") || null}
+              {words[1] || null}
             </Notice>
           ) : null}
-          <p>{ACTIONS[asking].body}</p>
+          <p>{t[asking].body}</p>
         </Dialog>
       ) : null}
-    </OrderFrame>
+    </Frame>
   );
 }

@@ -25,7 +25,7 @@ import type { SubmitResult } from "../contract.ts";
 import { readCheckoutCookie, type CheckoutCookie } from "../cookies.ts";
 import { CheckoutError } from "../errors.ts";
 import type { Submission } from "../input.ts";
-import { ORDER_NOTICE } from "../notice.ts";
+import { orderNotice } from "../notice.ts";
 import {
   checkoutSecrets,
   checkoutStore,
@@ -122,7 +122,9 @@ export async function placeOrder(
   if (runtime.clock.nowMs() - cookie.startedAt >= CHECKOUT_SECONDS * 1000) {
     throw new CheckoutError("checkout_expired");
   }
-  if (submission.noticeVersion !== ORDER_NOTICE.version) throw new CheckoutError("notice_changed");
+  // The one the page showed, also when another language was chosen in another tab meanwhile.
+  const notice = orderNotice(submission.noticeVersion);
+  if (!notice) throw new CheckoutError("notice_changed");
   const { version, values } = await reader.forNewOrder(request);
   // A choice that was not offered gets no record, and no email is kept without the offer.
   if (offersEmail(values) !== (details.choices.delivery_email !== undefined)) {
@@ -156,8 +158,8 @@ export async function placeOrder(
           orderKey: secrets.orderKey,
           details,
           languageCode: language,
-          noticeVersion: ORDER_NOTICE.version,
-          noticeLanguage: ORDER_NOTICE.language,
+          noticeVersion: notice.version,
+          noticeLanguage: notice.language,
           placedAt,
           keys: runtime.keys,
         }),

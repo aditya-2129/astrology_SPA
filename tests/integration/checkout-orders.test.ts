@@ -1,7 +1,7 @@
 /** Placing guest orders: no sign-in, no duplicates, nothing revealed about a number. */
 import { describe, expect, it } from "vitest";
 import { ORDER_LIMITS, digest } from "@arthaveda/core";
-import { ORDER_NOTICE } from "@arthaveda/checkout";
+import { ORDER_NOTICES } from "@arthaveda/checkout";
 import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
@@ -527,8 +527,8 @@ describe("one checkout, one order (F)", () => {
 describe("the notice", () => {
   it("never changes a released version", () => {
     // A new text needs a new version. Do not update this value for the same one.
-    expect(ORDER_NOTICE.version).toBe("order-notice.v1");
-    expect(digest(JSON.stringify(ORDER_NOTICE))).toBe(
+    expect(ORDER_NOTICES.en.version).toBe("order-notice.v1");
+    expect(digest(JSON.stringify(ORDER_NOTICES.en))).toBe(
       "61d19adedfcadf5dad7283035783e05af3eba058cd9b307b8b02847369577661",
     );
   });

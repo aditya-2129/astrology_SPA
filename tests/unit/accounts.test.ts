@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  ACCOUNT_NOTICE,
+  ACCOUNT_NOTICES,
   qrGrid,
   readAccountSettings,
   resolveAccountRuntime,
@@ -95,8 +95,8 @@ describe("QR code", () => {
 });
 
 it("never changes a released notice", () => {
-  expect(ACCOUNT_NOTICE.version).toBe("account-notice.v1");
-  expect(digestCanonical(ACCOUNT_NOTICE)).toMatchInlineSnapshot(
+  expect(ACCOUNT_NOTICES.en.version).toBe("account-notice.v1");
+  expect(digestCanonical(ACCOUNT_NOTICES.en)).toMatchInlineSnapshot(
     `"ca2cd41b0f16c94ffea0091a39ecfefa112cdb4184104fc4fe145e32bd9e58ec"`,
   );
 });

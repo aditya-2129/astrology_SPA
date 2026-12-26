@@ -495,9 +495,12 @@ describe("approved dependencies (T-A2)", () => {
       packages: Record<string, { version?: string; link?: boolean }>;
     };
 
+    // Removed in Phase 13, because nothing used it.
+    const removed = ["framer-motion", "motion", "motion-dom", "motion-utils"];
     const changed: string[] = [];
     for (const [key, oldMeta] of Object.entries(oldLock.packages)) {
       if (key === "" || key === "apps/web") continue;
+      if (removed.includes(key.replace("node_modules/", "")) && !newLock.packages[key]) continue;
       const newMeta = newLock.packages[key];
       if (!newMeta || newMeta.version !== oldMeta.version) {
         changed.push(`${key}: ${oldMeta.version} -> ${newMeta?.version ?? "REMOVED"}`);

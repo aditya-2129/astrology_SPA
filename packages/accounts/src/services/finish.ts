@@ -34,10 +34,11 @@ import {
   type Row,
   type RowOperation,
 } from "@arthaveda/database";
+import type { Notice } from "@arthaveda/checkout/contract";
 import type { FinishBody, FinishResult } from "../contract.ts";
 import { clearCookie, secretCookie } from "../cookies.ts";
 import { AccountError } from "../errors.ts";
-import { ACCOUNT_NOTICE } from "../notice.ts";
+import { accountNotice } from "../notice.ts";
 import {
   accessPlace,
   nowIso,
@@ -238,7 +239,7 @@ function signInRemembered(context: FinishContext, signin: OpenSignin) {
   });
 }
 
-function createAccount(context: FinishContext, signin: OpenSignin) {
+function createAccount(context: FinishContext, signin: OpenSignin, notice: Notice) {
   const { runtime } = context;
   const accountId = rowIdFrom("cus_", signinSecrets(signin.cookie.secret).accountSeed);
   const { phone } = signin.cookie;
@@ -270,8 +271,8 @@ function createAccount(context: FinishContext, signin: OpenSignin) {
           subjectId: accountId,
           purpose: "data_processing",
           decision: "granted",
-          noticeVersion: ACCOUNT_NOTICE.version,
-          languageCode: ACCOUNT_NOTICE.language,
+          noticeVersion: notice.version,
+          languageCode: notice.language,
           source: "web",
           decidedAt: now,
         },
@@ -333,8 +334,9 @@ export async function finishSignin(
     return finishNumberChange(context, signin);
   }
   if (body.choice === "new") {
-    if (body.noticeVersion !== ACCOUNT_NOTICE.version) throw new AccountError("notice_changed");
-    return createAccount(context, signin);
+    const notice = accountNotice(body.noticeVersion);
+    if (!notice) throw new AccountError("notice_changed");
+    return createAccount(context, signin, notice);
   }
   if (await rememberedAccount(context, signin.row)) return signInRemembered(context, signin);
   return { next: "choose" };

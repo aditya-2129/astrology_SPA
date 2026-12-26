@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Button, buttonClass } from "@/components/admin/ui";
+import { useSite } from "@/components/site/texts";
+import { Button } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button-class";
 import { accountFetch, type AccountProblem } from "@/lib/account-client";
 import { Problem } from "./parts";
 
 /** Shown on an order page to someone who is signed in. */
 export function AddOrder({ orderRef, added: before }: { orderRef: string; added: boolean }) {
+  const { t } = useSite();
   const [added, setAdded] = useState(before);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AccountProblem | null>(null);
@@ -20,18 +23,18 @@ export function AddOrder({ orderRef, added: before }: { orderRef: string; added:
     else setProblem(answer);
   }
   return (
-    <section aria-label="Account" className="flex flex-col items-start gap-3">
+    <section aria-label={t.addOrder.region} className="flex flex-col items-start gap-3">
       <Problem problem={problem} />
       <p role="status" className={added ? "font-semibold" : "sr-only"}>
-        {added ? "This order is in your account." : ""}
+        {added ? t.addOrder.added : ""}
       </p>
       {added ? (
         <a className={buttonClass("secondary")} href="/account">
-          Open my account
+          {t.addOrder.open}
         </a>
       ) : (
-        <Button busy={busy} busyText="One moment…" onClick={() => void add()}>
-          Add to my account
+        <Button busy={busy} busyText={t.frame.moment} onClick={() => void add()}>
+          {t.addOrder.add}
         </Button>
       )}
     </section>

@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 const APP = resolve(import.meta.dirname, "../../apps/web/src/app");
 /** All others are about a person, an order or the admin site. The webhook answers only with codes. */
 const PUBLIC = ["/", "/api/health", "/api/webhooks/whatsapp"];
+/** Answers every unknown address, and only with "This page does not exist". */
+const MISSING = "/abc";
 interface Config {
   headers(): Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
 }
@@ -31,6 +33,8 @@ describe("private pages", () => {
         return pattern.test(address) && names.some((h) => /^cache-control: .*no-store/.test(h));
       });
     expect(addresses).toContain("/account/orders/abc/report");
-    expect(addresses.filter((a) => !isCovered(a) && !PUBLIC.includes(a))).toEqual([]);
+    expect(addresses.filter((a) => !isCovered(a) && a !== MISSING && !PUBLIC.includes(a))).toEqual(
+      [],
+    );
   });
 });

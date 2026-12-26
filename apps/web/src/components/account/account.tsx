@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { AccountView } from "@arthaveda/accounts/contract";
-import { Button, Dialog, Field, Notice, buttonClass } from "@/components/admin/ui";
-import { StepTitle } from "@/components/checkout/frame";
+import { StepTitle } from "@/components/site/frame";
+import { Rich, useSite } from "@/components/site/texts";
+import { Button } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button-class";
+import { Dialog } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Notice, ShortMessage } from "@/components/ui/notice";
 import { accountFetch, openPage, type AccountProblem } from "@/lib/account-client";
-import { accountProblem } from "@/lib/account-text";
-import { STAGES, orderTime } from "@/lib/checkout-text";
+import { fill } from "@/lib/fill";
+import { accountProblem, dateTime } from "@/lib/page-text";
+import type { Texts } from "@/text/en";
 import { AccountFrame, AccountStopped, Problem, RecoveryCode } from "./parts";
 
 type Asking =
@@ -28,65 +34,26 @@ const RECENT: readonly Asking[] = [
   "delete",
 ];
 
+/** Where each goes and what is sent. The words stand under the same names. */
 const DIALOGS = {
-  "cancel-change": {
-    title: "Stop this change?",
-    body: "Your number stays as it is. This also ends your recovery code. Make a new one afterwards.",
-    confirm: "Stop this change",
-    path: "account/cancel-change",
-    send: { withoutCode: false },
-    said: "The change was stopped. Make a new recovery code now.",
-  },
-  "sign-out-everywhere": {
-    title: "Sign out everywhere?",
-    body: "This ends the sign-in in every browser, also in this one.",
-    confirm: "Sign out everywhere",
-    path: "account/sign-out",
-    send: { scope: "everywhere", forget: false },
-    said: "",
-  },
-  remember: {
-    title: "Remember this browser?",
-    body: "Choose this only on your own phone or computer. For 180 days a WhatsApp message is then enough to sign in here, without the recovery code.",
-    confirm: "Remember it",
-    path: "account/remember-browser",
-    send: {},
-    said: "This browser is remembered.",
-  },
-  "forget-others": {
-    title: "Forget the other browsers?",
-    body: "They need your recovery code for the next sign-in.",
-    confirm: "Forget the others",
-    path: "account/forget-browser",
-    send: { scope: "others" },
-    said: "The other browsers were forgotten.",
-  },
-  "recovery-code": {
-    title: "Make a new recovery code?",
-    body: "The old one stops working.",
-    confirm: "Make a new code",
-    path: "account/recovery-code",
-    send: {},
-    said: "",
-  },
-  delete: {
-    title: "Delete your account?",
-    body: "This deletes your number and signs you out everywhere. Orders stay as guest orders and are deleted on their normal date. It cannot be undone.",
-    confirm: "Delete account",
-    path: "account/delete",
-    send: { confirm: true },
-    said: "",
-  },
+  "cancel-change": { path: "account/cancel-change", send: { withoutCode: false } },
+  "sign-out-everywhere": { path: "account/sign-out", send: { scope: "everywhere", forget: false } },
+  remember: { path: "account/remember-browser", send: {} },
+  "forget-others": { path: "account/forget-browser", send: { scope: "others" } },
+  "recovery-code": { path: "account/recovery-code", send: {} },
+  delete: { path: "account/delete", send: { confirm: true } },
 } as const;
+/** What was just done, until its words are chosen in the language of the page. */
+type Said = keyof typeof DIALOGS | "removed" | "forgotten" | "newCodeWorks" | "";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
-  const id = `part-${title.toLowerCase().replaceAll(" ", "-")}`;
+  const id = useId();
   return (
     <section
       aria-labelledby={id}
-      className="flex flex-col items-start gap-3 border-t border-border pt-5"
+      className="flex flex-col items-start gap-3 border-t border-border pt-6"
     >
-      <h2 id={id} className="text-lg font-semibold">
+      <h2 id={id} className="type-section">
         {title}
       </h2>
       {children}
@@ -94,12 +61,24 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function saidText(t: Texts, said: Said): string {
+  if (said === "") return "";
+  if (said === "removed" || said === "forgotten" || said === "newCodeWorks") return t.account[said];
+  return t.dialogs[said].said;
+}
+/** The server writes "Chrome on Android" for every language. */
+function browserName(t: Texts, label: string): string {
+  const [browser, system] = label.split(" on ");
+  return browser && system ? fill(t.account.browserOn, { browser, system }) : label;
+}
+
 export function Account({ view: first, simulated }: { view: AccountView; simulated: boolean }) {
+  const { t } = useSite();
   const [view, setView] = useState(first);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [problem, setProblem] = useState<AccountProblem | null>(null);
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState("");
+  const [said, setSaid] = useState<Said>("");
   const [code, setCode] = useState<string | null>(null);
   const [gone, setGone] = useState<"out" | "deleted" | "lost" | null>(null);
   const [phone, setPhone] = useState("");
@@ -125,20 +104,20 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
     else setProblem(answer);
     return null;
   }
-  async function refresh(text: string) {
+  async function refresh(done: Said) {
     const answer = await accountFetch<AccountView>("account");
     if (answer.ok) setView(answer.data);
     else if (answer.code === "signed_out") return setGone("lost");
     else setProblem(answer);
     setAsking(null);
-    setSaid(text);
+    setSaid(done);
   }
 
   async function act(withoutCode = false) {
     if (!asking) return;
     if (typeof asking === "object") {
       const done = await run("account/orders/unlink", { order: asking.remove });
-      if (done) await refresh("The order was removed from your account.");
+      if (done) await refresh("removed");
       return;
     }
     if (asking === "change-number") {
@@ -146,7 +125,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
       if (done) openPage("/sign-in");
       return;
     }
-    const { path, send, said: text } = DIALOGS[asking];
+    const { path, send } = DIALOGS[asking];
     const done = await run<{ code?: string }>(path, withoutCode ? { withoutCode } : send);
     if (!done) return;
     if (asking === "sign-out-everywhere") return setGone("out");
@@ -155,14 +134,14 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
       setAsking(null);
       return setCode(done.data.code!);
     }
-    await refresh(text);
+    await refresh(asking);
   }
   async function signOut() {
     if (await run("account/sign-out", { scope: "here", forget: false })) setGone("out");
   }
   async function forgetThis() {
     const done = await run("account/forget-browser", { scope: "this" });
-    if (done) await refresh("This browser was forgotten.");
+    if (done) await refresh("forgotten");
   }
 
   if (gone === "lost") {
@@ -173,23 +152,23 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
     return (
       <AccountFrame simulated={simulated}>
         <StepTitle key={gone} focus>
-          {deleted ? "Account deleted" : "You are signed out"}
+          {deleted ? t.account.deletedTitle : t.account.outTitle}
         </StepTitle>
         <p>
           {deleted
-            ? "Your number was deleted. Orders can still be opened in the browser that placed them."
+            ? t.account.deletedBody
             : view.remembered
-              ? "This browser is still remembered. You can sign in again with a WhatsApp message."
-              : "To sign in again you need a WhatsApp message and your recovery code."}
+              ? t.account.outRemembered
+              : t.account.outForgotten}
         </p>
       </AccountFrame>
     );
   }
   if (code) {
     return (
-      <AccountFrame simulated={simulated}>
+      <AccountFrame simulated={simulated} closed>
         <StepTitle key="code" focus>
-          Save your recovery code
+          {t.signIn.codeTitle}
         </StepTitle>
         <RecoveryCode code={code}>
           <Button
@@ -197,10 +176,10 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
             className="self-start"
             onClick={() => {
               setCode(null);
-              void refresh("Your new recovery code works now. The old one does not.");
+              void refresh("newCodeWorks");
             }}
           >
-            I have saved it
+            {t.signIn.saved}
           </Button>
         </RecoveryCode>
       </AccountFrame>
@@ -215,75 +194,75 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
   const words =
     asking === null || typeof asking === "object" || asking === "change-number"
       ? null
-      : DIALOGS[asking];
+      : t.dialogs[asking];
   const dialogTitle = needsRecent
-    ? accountProblem({ code: "recent_needed" })[0]
+    ? accountProblem(t, { code: "recent_needed" })[0]
     : typeof asking === "object" && asking
-      ? `Remove order ${asking.orderNumber}?`
-      : (words?.title ?? "Change your number");
+      ? fill(t.account.removeTitle, { number: asking.orderNumber })
+      : (words?.title ?? t.account.changeTitle);
   const confirm =
-    typeof asking === "object" ? "Remove from account" : (words?.confirm ?? "Continue");
+    typeof asking === "object" ? t.account.remove : (words?.confirm ?? t.account.continue);
 
   return (
     <AccountFrame simulated={simulated}>
-      <StepTitle>Your account</StepTitle>
-      <p role="status" className={said ? "font-semibold text-success" : "sr-only"}>
-        {said}
-      </p>
+      <StepTitle>{t.account.title}</StepTitle>
+      <ShortMessage>{saidText(t, said)}</ShortMessage>
       {asking ? null : <Problem ref={alert} problem={problem} />}
       {view.numberChangesAt ? (
         <Notice
           type="warning"
-          title="Someone asked to change your number."
-          action={<Button onClick={() => ask("cancel-change")}>Stop this change</Button>}
+          title={t.account.changeWarning}
+          action={<Button onClick={() => ask("cancel-change")}>{t.account.stopChange}</Button>}
         >
-          It can change after {orderTime(view.numberChangesAt)} (India). If this was not you, stop
-          it now.
+          {fill(t.account.changeWhen, { time: dateTime(t, view.numberChangesAt) })}
         </Notice>
       ) : null}
       {view.hasRecoveryCode ? null : (
         <Notice
           type="warning"
-          title="You have no recovery code."
-          action={<Button onClick={() => ask("recovery-code")}>Make a recovery code</Button>}
+          title={t.account.noCode}
+          action={<Button onClick={() => ask("recovery-code")}>{t.account.makeCode}</Button>}
         >
-          Without one you can&apos;t open this account in another browser.
+          {t.account.noCodeBody}
         </Notice>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="font-semibold">Number ending {view.ending}</p>
-        <Button onClick={() => ask("change-number")}>Change number</Button>
+        <p className="font-semibold">{fill(t.account.ending, { ending: view.ending })}</p>
+        <Button onClick={() => ask("change-number")}>{t.account.changeNumber}</Button>
       </div>
 
-      <Part title="Orders">
+      <Part title={t.account.orders}>
         {view.orders.length === 0 ? (
-          <p>No orders here yet. Open an order in this browser and press Add to my account.</p>
+          <p>{t.account.noOrders}</p>
         ) : (
           <ul className="flex w-full flex-col gap-3">
             {view.orders.map((order) => (
               <li
                 key={order.id}
-                className="flex flex-col items-start gap-1 rounded-lg border border-border p-3"
+                className="flex flex-col items-start gap-2 border border-border p-4"
               >
                 <p className="font-semibold wrap-anywhere">{order.product}</p>
                 <p className="wrap-anywhere">{order.orderNumber}</p>
                 <p className="text-muted-foreground">
-                  {STAGES[order.status][0]}, ordered {orderTime(order.placedAt)} (India)
+                  {fill(t.account.orderLine, {
+                    stage: t.stages[order.status][0],
+                    time: dateTime(t, order.placedAt),
+                  })}
                 </p>
                 {order.hasReport ? (
                   <a
                     href={`/account/orders/${order.id}/report`}
                     className={buttonClass("main")}
-                    aria-label={`Read your report, order ${order.orderNumber}`}
+                    aria-label={fill(t.account.readLabel, { number: order.orderNumber })}
                   >
-                    Read your report
+                    {t.account.read}
                   </a>
                 ) : null}
                 <Button
-                  aria-label={`Remove order ${order.orderNumber} from account`}
+                  aria-label={fill(t.account.removeLabel, { number: order.orderNumber })}
                   onClick={() => ask({ remove: order.id, orderNumber: order.orderNumber })}
                 >
-                  Remove from account
+                  {t.account.remove}
                 </Button>
               </li>
             ))}
@@ -291,59 +270,56 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
         )}
       </Part>
 
-      <Part title="Signed-in browsers">
+      <Part title={t.account.sessions}>
         <ul className="flex flex-col gap-2">
           {view.sessions.map((session) => (
             <li key={`${session.startedAt}${session.current}`}>
-              <span className="font-semibold">{session.label}</span>, since{" "}
-              {orderTime(session.startedAt)} (India)
-              {session.current ? ". This browser" : ""}
+              <Rich
+                text={session.current ? t.account.sessionHere : t.account.session}
+                values={{
+                  browser: <span className="font-semibold">{browserName(t, session.label)}</span>,
+                  time: dateTime(t, session.startedAt),
+                }}
+              />
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
           <Button busy={busy && !asking} onClick={() => void signOut()}>
-            Sign out
+            {t.account.signOut}
           </Button>
-          <Button onClick={() => ask("sign-out-everywhere")}>Sign out everywhere</Button>
+          <Button onClick={() => ask("sign-out-everywhere")}>{t.account.signOutAll}</Button>
         </div>
       </Part>
 
-      <Part title="Remembered browsers">
-        <p>
-          {view.remembered
-            ? "This browser is remembered. A WhatsApp message is enough to sign in here."
-            : "This browser is not remembered. Signing in here needs your recovery code."}
-        </p>
+      <Part title={t.account.browsers}>
+        <p>{view.remembered ? t.account.isRemembered : t.account.notRemembered}</p>
         <div className="flex flex-wrap gap-2">
           {view.remembered ? (
             <Button busy={busy && !asking} onClick={() => void forgetThis()}>
-              Forget this browser
+              {t.account.forgetThis}
             </Button>
           ) : (
-            <Button onClick={() => ask("remember")}>Remember this browser</Button>
+            <Button onClick={() => ask("remember")}>{t.account.remember}</Button>
           )}
           {view.otherBrowsers > 0 ? (
             <Button onClick={() => ask("forget-others")}>
-              Forget the others ({view.otherBrowsers})
+              {fill(t.account.forgetOthers, { n: view.otherBrowsers })}
             </Button>
           ) : null}
         </div>
       </Part>
 
       {view.hasRecoveryCode ? (
-        <Part title="Recovery code">
-          <p>It opens this account in another browser. The old one stops working.</p>
-          <Button onClick={() => ask("recovery-code")}>Make a new recovery code</Button>
+        <Part title={t.account.code}>
+          <p>{t.account.codeBody}</p>
+          <Button onClick={() => ask("recovery-code")}>{t.account.newCode}</Button>
         </Part>
       ) : null}
 
-      <Part title="Delete account">
-        <p>
-          This deletes your number and signs you out everywhere. Orders stay as guest orders and are
-          deleted on their normal date.
-        </p>
-        <Button onClick={() => ask("delete")}>Delete account</Button>
+      <Part title={t.account.delete}>
+        <p>{t.account.deleteBody}</p>
+        <Button onClick={() => ask("delete")}>{t.account.delete}</Button>
       </Part>
 
       {asking ? (
@@ -358,21 +334,21 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
             <>
               {needsRecent ? (
                 <a className={buttonClass("main")} href="/sign-in">
-                  Sign in again
+                  {t.account.signInAgain}
                 </a>
               ) : (
                 <Button
                   kind={asking === "delete" ? "danger" : "main"}
                   busy={busy}
-                  busyText="One moment…"
+                  busyText={t.frame.moment}
                   onClick={() => void act()}
                 >
                   {confirm}
                 </Button>
               )}
               {stopping ? (
-                <Button busy={busy} busyText="One moment…" onClick={() => void act(true)}>
-                  Stop it without signing in
+                <Button busy={busy} busyText={t.frame.moment} onClick={() => void act(true)}>
+                  {t.account.stopWithout}
                 </Button>
               ) : null}
               <Button
@@ -382,7 +358,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
                   setProblem(null);
                 }}
               >
-                Go back
+                {t.account.goBack}
               </Button>
             </>
           }
@@ -391,16 +367,11 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
             <>
               {problem?.code !== "recent_needed" ? <Problem ref={alert} problem={problem} /> : null}
               {stopping ? (
-                <p>
-                  Sign in again now. If we ask for your recovery code, using it stops the change and
-                  gives you a new code. If not, stop the change right after. If you can&apos;t sign
-                  in, you can still stop it here. Your recovery code then ends, so you may not be
-                  able to open this account again.
-                </p>
+                <p>{t.account.stopBody}</p>
               ) : (
                 <p>
-                  {accountProblem({ code: "recent_needed" })[1]}{" "}
-                  {view.remembered ? "" : "Keep your recovery code ready."}
+                  {accountProblem(t, { code: "recent_needed" })[1]}{" "}
+                  {view.remembered ? "" : t.account.keepReady}
                 </p>
               )}
             </>
@@ -409,12 +380,9 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
               <Problem ref={alert} problem={problem} />
               {asking === "change-number" ? (
                 <>
-                  <p>
-                    You then send a WhatsApp message from the new number. Afterwards you get a new
-                    recovery code and other browsers are signed out.
-                  </p>
+                  <p>{t.account.changeBody}</p>
                   <Field
-                    label="New mobile number"
+                    label={t.account.newNumber}
                     type="tel"
                     inputMode="tel"
                     autoComplete="off"
@@ -422,7 +390,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
                     onChange={(event) => setPhone(event.target.value)}
                   />
                   <Field
-                    label="Recovery code"
+                    label={t.account.code}
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
@@ -431,10 +399,7 @@ export function Account({ view: first, simulated }: { view: AccountView; simulat
                   />
                 </>
               ) : (
-                <p>
-                  {words?.body ??
-                    "It is no longer shown here. The order itself continues, and you can add it again from its own page."}
-                </p>
+                <p>{words?.body ?? t.account.removeBody}</p>
               )}
             </>
           )}

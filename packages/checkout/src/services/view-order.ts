@@ -1,5 +1,5 @@
 /** The order page. It shows the order only, never a name, number or birth details. */
-import type { OrderStatus } from "@arthaveda/core";
+import { pageLanguage, type OrderStatus } from "@arthaveda/core";
 import type { OrderStage, OrderView } from "../contract.ts";
 import { clearCookieHeader } from "../cookies.ts";
 import { checkoutStore, privacyStore, tokensOf, type CheckoutRuntime } from "../runtime.ts";
@@ -36,7 +36,7 @@ export async function viewOrder(
   ]);
   return {
     orderNumber: order.orderNumber,
-    product: productName(product),
+    product: productName(product, pageLanguage(headers)),
     language: languageName(language, order.languageCode),
     placedAt: order.placedAt,
     status: stageOf(order.status),
