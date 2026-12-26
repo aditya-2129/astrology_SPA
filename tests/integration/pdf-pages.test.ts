@@ -146,7 +146,7 @@ describe("the PDF of a report", () => {
   it("takes only joined letters twice, never other words, and no missing or changed ones", () => {
     const full = (all: string, wanted: string) => endsOf(all, 0, wanted).includes(all.length);
     expect(full("गुड्डूड्डू", "गुड्डू")).toBe(true);
-    for (const wrong of ["गुड्ड", "गड्डू", "गुड्डूगोड्डू", "ड्डूगुड्डू", "गुड्डूराम"]) {
+    for (const wrong of ["गुड्ड", "गड्डू", "गुड्डूगोड्डू", "ड्डूगुड्डू", "गुड्डूराम", "डूगुड्डू"]) {
       expect(full(wrong, "गुड्डू"), wrong).toBe(false);
     }
     expect(full("AshaAsha", "Asha")).toBe(false);

@@ -211,7 +211,7 @@ export async function handleDeliveryRequest(
           functionId: DELIVERY_FUNCTION_ID,
           jobId: claim.job.$id,
           attempt: claim.job.attempt,
-          code: "uncertain_operation",
+          code: claim.job.lastErrorCode ?? "uncertain_operation",
         });
         continue;
       }

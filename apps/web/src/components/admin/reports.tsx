@@ -442,7 +442,7 @@ function Detail({
       ) : null}
       {asking === "pdf" ? (
         <ActionDialog
-          title="Make the PDF again? The words stay the same. The order stays delivered. No new costs."
+          title="Make the PDF again? This only helps when the file is lost or damaged. A good file is kept. No new costs."
           confirm="Make the PDF"
           needsCode
           request={{ method: "POST", path: `reports/${id}/pdf`, body: {} }}

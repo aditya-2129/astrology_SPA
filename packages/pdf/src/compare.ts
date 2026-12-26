@@ -35,10 +35,13 @@ const drawnChart = ({ firstSign, houses }: NonNullable<PdfData["chart"]>) =>
 
 /** How far back a repeated group of letters may lie. */
 const NEARBY = 12;
+/** One group: a letter, its marks, and further letters only where they are joined to it. */
+const LETTER_GROUP = /^\p{L}(?:\p{M}|(?<=\u094d)\p{L})+$/u;
 /**
  * Where a name can end in the text. A PDF keeps the letters of a joined group such as "ड्डू" once
  * for each part it draws, so a reader says the group twice, although the page shows it once. Only
- * that is accepted: a letter with its marks, again, right after it was read.
+ * that is accepted: one group of joined letters with its marks, again, shortly after it was read.
+ * So "सी" may come twice in a name with it, but nothing may be missing, foreign or in another order.
  */
 export function endsOf(all: string, from: number, wanted: string): number[] {
   const ends = new Set<number>();
@@ -54,7 +57,7 @@ export function endsOf(all: string, from: number, wanted: string): number[] {
       for (let end = start + 2; end <= read; end += 1) {
         const group = wanted.slice(start, end);
         if (!all.startsWith(group, at)) break;
-        if (/^\p{L}.*\p{M}/u.test(group)) open.push([at + group.length, read]);
+        if (LETTER_GROUP.test(group)) open.push([at + group.length, read]);
       }
     }
   }

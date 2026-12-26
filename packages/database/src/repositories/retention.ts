@@ -107,7 +107,7 @@ const cancelOrderOps = (order: OrderRecord, nowIso: string): RowOperation[] => [
 const revokeOp = (tokenId: string, revokedCode: string, nowIso: string) =>
   update("access_tokens", tokenId, { revokedAt: nowIso, revokedCode });
 
-/** Only their IDs are read at first, so this is a guard and not a limit to reach. */
+/** A guard, and not a limit to reach: a file ends together with its report. */
 const MAX_FILES = 100_000;
 export const GUEST_CANCELLED = "guest_cancelled";
 
@@ -568,12 +568,12 @@ export async function runRetention(
   await erasePersonal();
   await emptyExpiredAnswers();
   await emptyExpiredReports();
-  // A file store that does not answer must not stop the rest.
+  await unlinkOrders();
+  // Last, because it reads a row for every file. A file store that fails must not stop the rest.
   await sweepFiles().catch((error: unknown) => {
     if (!isStoreError(error)) throw error;
     counts.waiting += 1;
   });
-  await unlinkOrders();
   if (options.apply) {
     await audit.append({
       actorType: "service",

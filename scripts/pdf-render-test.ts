@@ -5,7 +5,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { PdfTemplateDefinition, ReportSubject, SavedReport } from "@arthaveda/core";
 import { createPdfMaker } from "@arthaveda/pdf";
@@ -57,8 +57,8 @@ export default async function renderTest({ req, res }: Context) {
 
 const digestOf = (text: string) => createHash("sha256").update(text).digest();
 /** As a Site: answers only who knows the secret, and holds only its digest. */
-export function serve(secretSha256: string) {
-  createServer((req, res) => {
+export function listenerFor(secretSha256: string) {
+  return (req: IncomingMessage, res: ServerResponse) => {
     const said = digestOf(String(req.headers["x-test-secret"] ?? ""));
     res.setHeader("content-type", "application/json");
     res.setHeader("cache-control", "no-store");
@@ -72,7 +72,7 @@ export function serve(secretSha256: string) {
       (answer) => res.end(JSON.stringify(answer)),
       () => res.end("{}"),
     );
-  }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
+  };
 }
 
 async function measure(wanted: Wanted) {

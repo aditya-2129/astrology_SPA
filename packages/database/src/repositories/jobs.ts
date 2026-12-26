@@ -87,10 +87,10 @@ export const revisionOf = (job: Pick<JobRecord, "jobKey">): number => {
   return revision;
 };
 
-/** A job that only turns a saved report into its PDF. It has one stage and can buy nothing. */
 /** Its report is ready and paid, so the order waits for a person and never ends by itself. */
 const waitsForPerson = (job: JobRecord, order: OrderRecord | null) =>
   isPdfJob(job) || (job.queue === "delivery" && Boolean(order?.currentReportId));
+/** A job that only turns a saved report into its PDF. It has one stage and can buy nothing. */
 export const isPdfJob = (job: Pick<JobRecord, "jobKey">) =>
   /:pdf(?:\.[1-9]\d?)?:[1-9]\d*$/.test(job.jobKey);
 

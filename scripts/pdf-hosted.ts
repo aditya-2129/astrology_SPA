@@ -103,9 +103,16 @@ async function main(): Promise<void> {
     return { removed: new Set(noted).size - left.length, left: left.length };
   };
 
+  /** Both, whatever becomes of the first. */
+  const removeTest = async () => {
+    const isFunctionGone = await removeTestFunction(functions).catch(() => false);
+    const isSiteGone = await removeTestSite(sites, proxy).catch(() => false);
+    return isFunctionGone && isSiteGone;
+  };
+
   if (flags === "--clean-up") {
     const made = { files: await removeFiles(), rows: await cleanUp() };
-    const isGone = (await removeTestFunction(functions)) && (await removeTestSite(sites, proxy));
+    const isGone = await removeTest();
     console.log(`Noted and removed: ${JSON.stringify(made)}. Test gone: ${isGone}`);
     if (!isGone || made.files.left + made.rows.left > 0) process.exitCode = 1;
     return;
@@ -135,6 +142,8 @@ async function main(): Promise<void> {
       measured.function = await measureOnAppwrite(functions);
     } catch (error) {
       measured.function = { refused: outsideOf(error) };
+      // Only this answer was the condition for a Site.
+      if (outsideOf(error) !== "403 additional_resource_not_allowed") throw error;
       console.log(`   Refused (${outsideOf(error)}). The same as a temporary Site ...`);
       measured.site = await measureOnSite(sites, proxy).catch((problem: unknown) => ({
         refused: outsideOf(problem),
@@ -142,7 +151,7 @@ async function main(): Promise<void> {
       console.log(JSON.stringify(measured, null, 1));
     } finally {
       console.log(`B4. Deleting ${TEST_FUNCTION_ID} ...`);
-      const isGone = (await removeTestFunction(functions)) && (await removeTestSite(sites, proxy));
+      const isGone = await removeTest();
       console.log(`   Gone: ${isGone}`);
       if (!isGone) process.exitCode = 1;
     }

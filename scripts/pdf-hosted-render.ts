@@ -169,13 +169,12 @@ async function buildSite(secret: string) {
   const root = join(DIST, `${TEST_FUNCTION_ID}-site`);
   const { expected } = await buildRenderTest(join(root, "out"));
   const digest = createHash("sha256").update(secret).digest("hex");
-  writeFileSync(
-    join(root, "out/start.mjs"),
-    `import { serve } from "./index.mjs";\nserve("${digest}");\n`,
-  );
-  // Appwrite looks for this file to see that a server is meant. It is never started.
+  // Where Appwrite's own small server for such a Site looks for the answers.
   mkdirSync(join(root, "out/server"), { recursive: true });
-  writeFileSync(join(root, "out/server/index.mjs"), "export const listener = () => undefined;\n");
+  writeFileSync(
+    join(root, "out/server/index.mjs"),
+    `import { listenerFor } from "../index.mjs";\nexport const listener = listenerFor("${digest}");\n`,
+  );
   writeFileSync(join(root, "package.json"), '{ "private": true, "type": "module" }\n');
   mkdirSync(join(root, "node_modules/empty"), { recursive: true });
   writeFileSync(join(root, "node_modules/empty/package.json"), '{ "name": "empty" }\n');
@@ -200,7 +199,6 @@ export async function measureOnSite(sites: Sites, proxy: Proxy) {
     timeout: 30,
     installCommand: "",
     buildCommand: "",
-    startCommand: "node ./start.mjs",
     outputDirectory: "./out",
     scopes: [],
   });
@@ -250,7 +248,7 @@ export async function measureOnSite(sites: Sites, proxy: Proxy) {
   };
   // A stranger first: it wakes the server, and may get nothing.
   const wake = [];
-  for (let attempt = 1; attempt <= 6; attempt += 1) {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
     const { http, waitedMs } = await ask([], "wrong");
     wake.push({ http, waitedMs });
     if (http === 404) break;
