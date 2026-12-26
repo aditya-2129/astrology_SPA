@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 /** Phone: a sheet at the bottom. From 640 px: centred. */
 export function Dialog({
@@ -42,7 +42,7 @@ export function Dialog({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className={cn(
+      className={clsx(
         "sheet animate-in fade-in bg-background text-foreground duration-150",
         side
           ? "mr-0 ml-auto h-dvh max-h-dvh w-80 max-w-full p-4"

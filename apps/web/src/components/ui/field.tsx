@@ -2,7 +2,7 @@
 
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { CircleX } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
@@ -14,7 +14,7 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
 }
 
 export const inputClass = (error?: unknown) =>
-  cn(
+  clsx(
     "type-body h-field w-full min-w-0 rounded-lg border bg-background px-3 py-2",
     error ? "border-2 border-danger" : "border-input",
   );
@@ -39,12 +39,12 @@ export function Field({
 }: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "ref">) {
   const generated = useId();
   const fieldId = id ?? generated;
-  const describedBy = cn(hint && `${fieldId}-hint`, error && `${fieldId}-error`) || undefined;
+  const describedBy = clsx(hint && `${fieldId}-hint`, error && `${fieldId}-error`) || undefined;
   const shared = {
     id: fieldId,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
-    className: cn(inputClass(error), className),
+    className: clsx(inputClass(error), className),
   } as const;
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -118,8 +118,8 @@ export function Group({
   legend: string;
   hint?: string | undefined;
   error?: string | undefined;
-  /** Shows the answers as cards beside each other, as many as fit. */
-  cards?: boolean;
+  /** Shows the answers as cards. Short ones stand two beside each other on a phone. */
+  cards?: "short" | "long";
   children: ReactNode;
 }) {
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean);
@@ -137,7 +137,14 @@ export function Group({
         </p>
       ) : null}
       {cards ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+        <div
+          className={clsx(
+            "grid gap-2",
+            cards === "short"
+              ? "grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]"
+              : "grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]",
+          )}
+        >
           {children}
         </div>
       ) : (

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { CircleX, Info, TriangleAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 export function Notice({
   type = "info",
@@ -23,7 +23,7 @@ export function Notice({
       ref={ref}
       role={role}
       tabIndex={-1}
-      className={cn(
+      className={clsx(
         "flex gap-3 rounded-lg border p-3",
         type === "info" && "border-info bg-info-soft",
         type === "warning" && "border-warning bg-warning-soft",
@@ -33,7 +33,7 @@ export function Notice({
       <Icon
         size={18}
         aria-hidden
-        className={cn(
+        className={clsx(
           "mt-1 shrink-0",
           type === "info" && "text-info",
           type === "warning" && "text-warning",
@@ -41,8 +41,8 @@ export function Notice({
         )}
       />
       <div className="flex min-w-0 flex-col items-start gap-1">
-        <p className="font-semibold">{title}</p>
-        {children ? <div className="break-words">{children}</div> : null}
+        <p className="font-semibold wrap-anywhere">{title}</p>
+        {children ? <div className="max-w-full wrap-anywhere">{children}</div> : null}
         {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
       </div>
     </div>

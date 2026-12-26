@@ -1,5 +1,5 @@
 /*
- * Our own copies, so nothing is loaded from another company. The two small files are made by
+ * Our own copies, so nothing is loaded from another company. The three small files are made by
  * scripts/build-web-fonts.py. A browser loads a file only when a page has one of its letters.
  */
 @font-face {
@@ -39,6 +39,13 @@
   font-weight: 100 900;
   src: url("./noto-sans-rupee.woff2") format("woff2");
   unicode-range: U+20B9;
+}
+/* Only the letters of "हिन्दी", for the link on English pages. */
+@font-face {
+  font-family: "Noto Sans Hindi Word";
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./noto-sans-hindi-word.woff2") format("woff2");
 }
 @font-face {
   font-family: "Noto Serif Web";

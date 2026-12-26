@@ -53,7 +53,7 @@ function LanguageLink() {
         lang={other}
         disabled={!ready}
         aria-disabled={state === "busy" || undefined}
-        className={headerLink}
+        className={`${headerLink} ${other === "hi" ? "font-hindi-word" : ""}`}
         onClick={() => void change()}
       >
         {t.frame.otherLanguage}

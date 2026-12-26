@@ -389,7 +389,12 @@ export function OrderForm({ offer }: { offer: Offer }) {
           className="flex w-full max-w-2xl min-w-0 flex-col gap-7"
         >
           {notice}
-          <Group cards id={id("relation")} legend={t.order.relation} error={errorOf("relation")}>
+          <Group
+            cards="short"
+            id={id("relation")}
+            legend={t.order.relation}
+            error={errorOf("relation")}
+          >
             {radios<RelationName>("relation", t.relations, form.relation, (relation) =>
               setForm((old) => ({
                 ...old,
@@ -463,7 +468,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
             </div>
           </Group>
           <Group
-            cards
+            cards="long"
             id={id("timePrecision")}
             legend={t.order.precision}
             error={errorOf("timePrecision")}
@@ -491,7 +496,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
           ) : null}
           {form.precision === "approximate" ? (
             <Group
-              cards
+              cards="long"
               id={id("timeMargin")}
               legend={t.order.margin}
               error={errorOf("timeMargin")}
@@ -521,7 +526,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
           />
           {asksClock ? (
             <Group
-              cards
+              cards="short"
               id={id("clock")}
               legend={t.order.clock}
               hint={t.order.clockHint}
@@ -533,7 +538,12 @@ export function OrderForm({ offer }: { offer: Offer }) {
             </Group>
           ) : null}
           {only ? null : (
-            <Group cards id={id("language")} legend={t.order.language} error={errorOf("language")}>
+            <Group
+              cards="short"
+              id={id("language")}
+              legend={t.order.language}
+              error={errorOf("language")}
+            >
               {radios(
                 "language",
                 Object.fromEntries(offer.languages.map((l) => [l.code, l.name])),

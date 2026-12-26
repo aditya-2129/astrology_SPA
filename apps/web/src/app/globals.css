@@ -8,6 +8,7 @@
  */
 @theme inline {
   --font-sans: "Noto Sans Variable", "Noto Sans Fallback", sans-serif;
+  --font-hindi-word: "Noto Sans Hindi Word", sans-serif;
   --font-heading: "Noto Serif Web", "Noto Serif Fallback", "Noto Sans Variable", serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);

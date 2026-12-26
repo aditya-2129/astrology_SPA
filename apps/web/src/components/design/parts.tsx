@@ -129,7 +129,7 @@ export function DesignParts({
       <Frame strip="orders" wide>
         <h1 className="type-title">{say("title")}</h1>
         <p className="type-lead">{say("about")}</p>
-        <Group cards id="colour" legend={say("colour")}>
+        <Group cards="short" id="colour" legend={say("colour")}>
           {MAIN_COLOURS.map((name) => (
             <Choice
               key={name}
@@ -175,7 +175,7 @@ export function DesignParts({
             <Field label={say("name")} hint={say("hint")} />
             <Field label={say("name")} error={say("wrong")} defaultValue="123" />
             <Field label={say("name")} multiline />
-            <Group cards id="who" legend={say("who")} error={say("wrong")}>
+            <Group cards="short" id="who" legend={say("who")} error={say("wrong")}>
               {(["me", "partner", "someone"] as const).map((key) => (
                 <Choice
                   key={key}

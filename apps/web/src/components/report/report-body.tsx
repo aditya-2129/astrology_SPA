@@ -5,7 +5,7 @@
 import { PDF_WORDS, type ChartDrawing, type ReportView } from "@arthaveda/core";
 import { BirthChart } from "@/components/ui/chart";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 type Chapter = ReportView["chapters"][number];
 type Labels = ReportView["labels"];
@@ -235,7 +235,7 @@ function StatementPart({ statement, labels }: { statement: Statement; labels: La
     <div className="flex flex-col items-start gap-1 border-t border-border py-3 break-inside-avoid">
       <p>
         <span
-          className={cn(
+          className={clsx(
             "inline-block rounded px-2 type-small font-semibold",
             TONES[statement.tone],
           )}

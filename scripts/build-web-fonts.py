@@ -1,4 +1,4 @@
-"""Makes the two small web fonts in apps/web/src/fonts from fonts that are already in the project.
+"""Makes the three small web fonts in apps/web/src/fonts from fonts that are already in the project.
 
     python scripts/build-web-fonts.py
 
@@ -42,13 +42,19 @@ JOBS = [
         "noto-sans-rupee.woff2",
         [0x20B9],
     ),
+    # The link to the Hindi pages. Without this file one word would load the whole Hindi font.
+    (
+        "node_modules/@fontsource-variable/noto-sans/files/noto-sans-devanagari-wght-normal.woff2",
+        "noto-sans-hindi-word.woff2",
+        sorted(map(ord, set("हिन्दी"))),
+    ),
 ]
 for source, name, letters in JOBS:
     font = TTFont(ROOT / source)
     options = subset.Options()
     options.flavor = "woff2"
     options.hinting = False
-    options.layout_features = ["kern", "liga", "mark", "ccmp"]
+    options.layout_features = ["*"] if "hindi" in name else ["kern", "liga", "mark", "ccmp"]
     tool = subset.Subsetter(options)
     tool.populate(unicodes=letters)
     tool.subset(font)

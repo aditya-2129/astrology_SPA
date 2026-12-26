@@ -1,7 +1,7 @@
 /** Parts that show something and change nothing. */
 import type { ReactNode } from "react";
 import { Check as Tick } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 /** Names and values, below each other on a phone. */
 export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
@@ -12,7 +12,7 @@ export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[
           key={name}
           className="grid gap-x-4 border-b border-border py-2.5 sm:grid-cols-[14rem_1fr]"
         >
-          <dt className="text-muted-foreground">{name}</dt>
+          <dt className="min-w-0 wrap-anywhere text-muted-foreground">{name}</dt>
           <dd className="min-w-0 font-semibold wrap-anywhere">{value}</dd>
         </div>
       ))}
@@ -21,7 +21,7 @@ export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[
 }
 
 const Diamond = ({ className, children }: { className?: string; children?: ReactNode }) => (
-  <span aria-hidden className={cn("grid shrink-0 place-items-center", className)}>
+  <span aria-hidden className={clsx("grid shrink-0 place-items-center", className)}>
     <span className="col-start-1 row-start-1 size-[71%] rotate-45 border-2 border-current bg-background" />
     {children}
   </span>
@@ -75,12 +75,12 @@ export function Progress({
           <li
             key={title}
             aria-current={state === "now" ? "step" : undefined}
-            className={cn("relative flex gap-4", !isLast && "pb-6")}
+            className={clsx("relative flex gap-4", !isLast && "pb-6")}
           >
             {isLast ? null : (
               <span
                 aria-hidden
-                className={cn(
+                className={clsx(
                   "absolute top-7 bottom-0 left-[0.8125rem] w-0.5",
                   state === "done" ? "bg-primary" : "bg-border",
                 )}
@@ -91,7 +91,7 @@ export function Progress({
               className="relative mt-0.5 grid size-7 shrink-0 place-items-center text-primary"
             >
               <span
-                className={cn(
+                className={clsx(
                   "col-start-1 row-start-1 size-4.5 rotate-45 border-2",
                   state === "done" && "border-primary bg-primary",
                   state === "now" && "border-primary bg-chosen outline-4 outline-chosen",
@@ -109,7 +109,7 @@ export function Progress({
             <div className="min-w-0">
               <span className="sr-only">{words[state]}: </span>
               <span
-                className={cn(
+                className={clsx(
                   state === "now" && "type-sub font-semibold text-primary",
                   state === "next" && "text-muted-foreground",
                 )}

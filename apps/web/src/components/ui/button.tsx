@@ -2,7 +2,7 @@
 
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { LoaderCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { buttonClass } from "./button-class";
 
 export function Button({
@@ -27,7 +27,7 @@ export function Button({
       ref={ref}
       type={type}
       aria-disabled={busy || rest["aria-disabled"] || undefined}
-      className={cn(buttonClass(kind), className)}
+      className={clsx(buttonClass(kind), className)}
       onClick={(event) => {
         // Stays focusable while running, and a second press does nothing.
         if (busy) return event.preventDefault();
