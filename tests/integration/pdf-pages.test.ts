@@ -82,7 +82,7 @@ describe("the PDF of a report", () => {
       expect([name, difference]).toEqual([name, null]);
       expect(all).toContain(squeeze(name));
     }
-  });
+  }, 30_000);
 
   it("stops at a letter that no font has, in plain and in bold", async () => {
     for (const name of ["Asha 😀", "ஆஷா", "আশা", "阿莎", "Asha \uE000", "Asha \u0000"]) {

@@ -16,21 +16,25 @@ import {
   type AuditAction,
   type AuditDetail,
   type ReleaseContent,
-  type SitePage,
 } from "@arthaveda/core";
 import {
   auditedStore,
   createCatalogueRepository,
   createPagesRepository,
   listDefinitions,
-  readPageVersion,
   type CatalogueRepository,
   type PageVersion,
   type PageWords,
   type PagesRepository,
   type RowOperation,
 } from "@arthaveda/database";
-import type { CatalogueView, SitePageDetail, SitePageEntry, SitePageVersion } from "../contract.ts";
+import type {
+  CatalogueView,
+  SitePageDetail,
+  SitePageEntry,
+  SitePageList,
+  SitePageVersion,
+} from "../contract.ts";
 import { AdminError } from "../errors.ts";
 import { assertFresh, type AdminActor, type AdminRequest } from "../guard.ts";
 import {
@@ -117,9 +121,9 @@ function requireKey(key: string): string {
   return key;
 }
 
-export async function listPages(request: AdminRequest): Promise<{ pages: SitePageEntry[] }> {
+export async function listPages(request: AdminRequest): Promise<SitePageList> {
   const { runtime } = request;
-  const [live, nameOf, { products }] = await Promise.all([
+  const [live, nameOf, { products, categories }] = await Promise.all([
     liveRelease(runtime),
     memberNames(runtime),
     createCatalogueRepository({ store: configStore(runtime) }).list(),
@@ -135,10 +139,18 @@ export async function listPages(request: AdminRequest): Promise<{ pages: SitePag
   for (const key of known) {
     const liveVersion = liveVersionOf(live.content, key);
     let newest: SitePageVersion | null = null;
+    let waiting: SitePageVersion | null = null;
     let isDamaged = false;
     try {
-      const [first] = await pagesOf(runtime).listVersions(key);
-      if (first) newest = versionView(first, liveVersion, nameOf);
+      const versions = (await pagesOf(runtime).listVersions(key)).map((version) =>
+        versionView(version, liveVersion, nameOf),
+      );
+      newest = versions[0] ?? null;
+      waiting =
+        versions.find(
+          ({ version, status }) =>
+            (status === "in_review" || status === "published") && version > (liveVersion ?? 0),
+        ) ?? null;
     } catch (error) {
       // One damaged page must not close the screen that repairs it.
       if (!isAppError(error) || isStoreError(error)) throw error;
@@ -150,10 +162,11 @@ export async function listPages(request: AdminRequest): Promise<{ pages: SitePag
       isNotice: isNoticeKey(key),
       liveVersion,
       newest,
+      waiting,
       isDamaged,
     });
   }
-  return { pages };
+  return { pages, topics: categories.map(({ slug, labels }) => ({ slug, name: labels.en })) };
 }
 
 export async function readPage(
@@ -193,21 +206,6 @@ export async function readPage(
       approve: actor.capabilities.has("content.approve"),
     },
   };
-}
-
-/** For the preview page, which asks for the capability itself. Null: there is no such version. */
-export async function readPageForPreview(
-  runtime: AdminRuntime,
-  key: string,
-  version: number | null,
-): Promise<Readonly<Record<"en" | "hi", SitePage>> | null> {
-  if (pageTypeOf(key) === null) return null;
-  const store = configStore(runtime);
-  const found =
-    version === null
-      ? (await pagesOf(runtime).listVersions(key))[0]
-      : await readPageVersion(store, key, version);
-  return found ? { en: found.en.definition, hi: found.hi.definition } : null;
 }
 
 const wordsIn = (value: unknown): PageWords => {
@@ -356,32 +354,51 @@ export async function readCatalogueView(request: AdminRequest): Promise<Catalogu
   ]);
   const nameOf = new Map(definitions.map((d) => [d.id, `${d.key} ${d.version}`]));
   return {
-    products: products.map((product) => ({
-      id: product.id,
-      slug: product.slug,
-      kind: product.kind,
-      status: product.status,
-      categoryId: product.categoryId,
-      sortOrder: product.sortOrder,
-      rev: product.rev,
-      liveVersionId:
-        live.content?.products.find((p) => p.id === product.id)?.publishedVersionId ?? null,
-      versions: versions
-        .filter((v) => v.productId === product.id)
-        .map((v) => ({
-          id: v.id,
-          version: v.version,
-          status: v.status,
-          priceMinor: v.priceMinor,
-          currency: v.currency,
-          languageCodes: v.languageCodes,
-          report: nameOf.get(v.reportDefinitionId) ?? "-",
-        })),
-    })),
-    categories: categories.map((category) => ({
-      ...category,
-      isLive: live.content?.categories?.some((c) => c.id === category.id) ?? false,
-    })),
+    products: products.map((product) => {
+      const now = live.content?.products.find((p) => p.id === product.id);
+      return {
+        id: product.id,
+        slug: product.slug,
+        kind: product.kind,
+        status: product.status,
+        categoryId: product.categoryId,
+        sortOrder: product.sortOrder,
+        rev: product.rev,
+        liveVersionId: now?.publishedVersionId ?? null,
+        isChanged:
+          now !== undefined &&
+          ((now.categoryId ?? null) !== product.categoryId ||
+            (now.sortOrder ?? 0) !== product.sortOrder),
+        versions: versions
+          .filter((v) => v.productId === product.id)
+          .map((v) => ({
+            id: v.id,
+            version: v.version,
+            status: v.status,
+            priceMinor: v.priceMinor,
+            currency: v.currency,
+            languageCodes: v.languageCodes,
+            report: nameOf.get(v.reportDefinitionId) ?? "-",
+            definitions: {
+              formDefinitionId: v.formDefinitionId,
+              calculationPlanId: v.calculationPlanId,
+              reportDefinitionId: v.reportDefinitionId,
+              pdfTemplateId: v.pdfTemplateId,
+            },
+          })),
+      };
+    }),
+    categories: categories.map((category) => {
+      const now = live.content?.categories?.find((c) => c.id === category.id);
+      return {
+        ...category,
+        isLive: now !== undefined,
+        isChanged:
+          now !== undefined &&
+          (now.sortOrder !== category.sortOrder ||
+            digestCanonical(now.labels) !== digestCanonical(category.labels)),
+      };
+    }),
     definitions: definitions.filter(
       ({ status }) => status === "published" || status === "in_review",
     ),
@@ -463,7 +480,11 @@ export async function setProductStatus(
   const status = text(input.status, /^(active|paused|retired)$/) as "active" | "paused" | "retired";
   const asked = { id, expectedRev: integer(input.expectedRev), status };
   if (status !== "paused") assertFresh(request.runtime, actor, true);
-  const { slug } = await requireRow(request.runtime, "products", id);
+  const { slug, publishedVersionId } = await requireRow(request.runtime, "products", id);
+  // It cannot be undone, and no earlier release with this product could come back.
+  if (status === "retired" && publishedVersionId && !actor.roles.includes("owner")) {
+    throw new AdminError("owner_only");
+  }
   const result = await audited(
     request,
     actor,

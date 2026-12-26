@@ -59,12 +59,18 @@ const config: NextConfig = {
       "/account/:path*",
       "/api/signin/:path*",
       "/api/account/:path*",
+      "/go/:path*",
     ].map((source) => ({
       source,
       headers: privateHeaders,
     }));
     // Files of the build are the same for everyone and need none of it.
-    return [{ source: "/((?!_next/static/).*)", headers: everywhere }, ...personal];
+    return [
+      { source: "/((?!_next/static/).*)", headers: everywhere },
+      // A made-up report is not a search result.
+      { source: "/samples/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      ...personal,
+    ];
   },
 };
 export default config;

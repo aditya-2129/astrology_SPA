@@ -1,8 +1,16 @@
 /** What can be ordered now. Every page and every order asks again. */
-import { AppError, type PageLanguage } from "@arthaveda/core";
+import {
+  AppError,
+  landingKey,
+  releasePage,
+  type PageLanguage,
+  type ReleaseContent,
+} from "@arthaveda/core";
 import {
   ORDER_REFUSALS,
   createConfigurationReader,
+  readReleasedPage,
+  releasedNotice,
   reportForNewOrder,
   scopedStore,
   type Row,
@@ -10,16 +18,46 @@ import {
 } from "@arthaveda/database";
 import type { Offer } from "../contract.ts";
 import { CheckoutError } from "../errors.ts";
-import { ORDER_NOTICES } from "../notice.ts";
 import { checkoutStore, type CheckoutRuntime } from "../runtime.ts";
 
-/** Working names. Product texts come with Phase 14. */
-const PRODUCT_NAMES: Record<PageLanguage, { [kind: string]: string; other: string }> = {
+/** For a report without a page of its own, and while the pages cannot be read. */
+const PLAIN_NAMES: Record<PageLanguage, { [kind: string]: string; other: string }> = {
   en: { birth_report: "Birth report", other: "Report" },
   hi: { birth_report: "जन्म कुंडली रिपोर्ट", other: "रिपोर्ट" },
 };
-export const productName = (row: Row | null, language: PageLanguage) =>
-  PRODUCT_NAMES[language][String(row?.kind)] ?? PRODUCT_NAMES[language].other;
+const plainName = (row: Row | null, language: PageLanguage) =>
+  PLAIN_NAMES[language][String(row?.kind)] ?? PLAIN_NAMES[language].other;
+
+/**
+ * The names of reports, as their published pages say them, from the copy that visitors see too.
+ * An order can always be opened, so a page that cannot be read only makes the name plainer.
+ */
+export function productNames(runtime: CheckoutRuntime, language: PageLanguage) {
+  const store = scopedStore(runtime.store, "site_reader");
+  return async (row: Row | null): Promise<string> => {
+    try {
+      const site = await runtime.site.site(store);
+      const page = await runtime.site.page(store, site, landingKey(String(row?.slug)), language);
+      if (page?.kind === "page") return page.heading;
+    } catch {
+      // The plain name below.
+    }
+    return plainName(row, language);
+  };
+}
+
+/** The same for someone who is about to order, from the release that the offer was read from. */
+async function nameNow(
+  runtime: CheckoutRuntime,
+  content: ReleaseContent,
+  row: Row,
+  language: PageLanguage,
+): Promise<string> {
+  const named = releasePage(content, landingKey(String(row.slug)), language);
+  if (!named) return plainName(row, language);
+  const { definition } = await readReleasedPage(scopedStore(runtime.store, "site_reader"), named);
+  return definition.kind === "page" ? definition.heading : plainName(row, language);
+}
 
 export const languageName = (row: Row | null, code: string) => {
   if (!row) return code;
@@ -69,6 +107,10 @@ export function readOncePerAnswer(store: RowStore): RowStore {
 export const contentOnce = (runtime: CheckoutRuntime) =>
   readOncePerAnswer(scopedStore(runtime.store, "content_reader"));
 
+/** Zero means that nobody has decided. It is never shown as free. */
+export const shownPrice = ({ priceMinor }: { readonly priceMinor: number }) =>
+  priceMinor > 0 ? priceMinor : null;
+
 export async function loadOffer(
   runtime: CheckoutRuntime,
   slug: string,
@@ -81,6 +123,7 @@ export async function loadOffer(
   const { content } = await reader.current();
   const languages: Offer["languages"][number][] = [];
   let emailOffered = false;
+  let priceMinor: number | null = null;
   let time: Offer["time"] = { precisions: [], margins: [] };
   let refusal: unknown = new CheckoutError("ordering_paused");
   for (const { code } of content.languages) {
@@ -93,6 +136,7 @@ export async function loadOffer(
       const { form } = await reportForNewOrder(texts, version, code);
       time = { precisions: form.precisions, margins: form.margins };
       emailOffered = offersEmail(values);
+      priceMinor = shownPrice(version);
       languages.push({ code, name: languageName(await languageRow(runtime, code), code) });
     } catch (error) {
       const isLanguage =
@@ -105,13 +149,22 @@ export async function loadOffer(
     }
   }
   if (languages.length === 0) throw refusal;
+  // Without a published notice there is nothing to agree to, and so no order.
+  const notice = await releasedNotice(
+    scopedStore(runtime.store, "site_reader"),
+    content,
+    "order-notice",
+    language,
+  );
+  if (!notice) throw new CheckoutError("ordering_paused");
   return {
     slug,
-    productName: productName(product, language),
+    productName: await nameNow(runtime, content, product, language),
+    priceMinor,
     languages,
     emailOffered,
     time,
-    notice: ORDER_NOTICES[language],
+    notice,
     simulated: runtime.mode === "simulated",
   };
 }

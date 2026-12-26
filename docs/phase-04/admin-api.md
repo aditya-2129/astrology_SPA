@@ -62,6 +62,24 @@ Built in step 4. Types are in `@arthaveda/admin/contract`, the only admin import
 - Each setting has `locked`, `canDraft`, `fixedFields`, `live`, `liveSources[]` and `revisions[]` (with `mine`).
 - `publishedBy`, `updatedBy` and `actorId` are user IDs. Match them to names from GET `members` (owners only).
 
+## Pages and products (Phase 14)
+
+A page always has its English and Hindi words together. `[id]` of a page is its key, such as `home` or `report-dhan-yog`. Pages and products reach visitors only through a release: `releases/preview` and `releases/publish` also take `pages: [{key, version}]`, `products: [{id, versionId}]` and `categories`, and answer with `findings[]`. A finding of the level `stop` prevents publishing. Policies, notices, contact details and prices can be published by the owner only (`owner_only`).
+
+| Method and path                          | Capability               | What it does                                                             |
+| ---------------------------------------- | ------------------------ | ------------------------------------------------------------------------ |
+| GET `pages`, `pages/[id]`                | `config.read`            | List, or one page with its shown version and what visitors see now       |
+| POST `pages`                             | `content.draft`          | Starts a version                                                         |
+| PATCH `pages/[id]`                       | `content.draft`          | Changes a draft                                                          |
+| POST `pages/[id]/submit`                 | `content.draft`          | Hands it in. After this the words are fixed                              |
+| POST `pages/[id]/approve`                | `content.approve`, fresh | Needs the checksums of the words that were shown                         |
+| POST `pages/[id]/retire`                 | `content.approve`        | Puts a version away. Refused while visitors see it                       |
+| GET `products`                           | `catalogue.manage`       | Products, versions, categories and what a version can be made of         |
+| POST `products`, `categories`            | `catalogue.manage`       | Creates one. Its address never changes                                   |
+| PATCH `products/[id]`, `categories/[id]` | `catalogue.manage`       | Changes place, category or names                                         |
+| POST `products/[id]/versions`            | `catalogue.manage`       | A new price or new definitions. A version never changes                  |
+| POST `products/[id]/status`              | `catalogue.manage`       | Pausing works at once. Selling again and ending for good need a new code |
+
 ## Members and activity (owner only)
 
 | Method and path               | Capability              | Body or query → data                                                                                                                             |

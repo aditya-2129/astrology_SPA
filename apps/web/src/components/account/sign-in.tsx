@@ -37,7 +37,7 @@ const REMIND_MS = 60_000;
 const SLOWEST_MS = 10_000;
 
 export function SignIn({ data, simulated }: { data: SignInPageData; simulated: boolean }) {
-  const { t } = useSite();
+  const { t, home } = useSite();
   const [step, setStep] = useState<Step>(data.view);
   const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
   const [recovery, setRecovery] = useState("");
   /** The version that was agreed to. In another language it is another text, and asks again. */
   const [agreedTo, setAgreedTo] = useState<string | null>(null);
-  const agreed = agreedTo === data.notice.version;
+  const agreed = data.notice !== null && agreedTo === data.notice.version;
   const [saved, setSaved] = useState(false);
   const [late, setLate] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
@@ -242,7 +242,7 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
               busy={busy}
               onClick={() =>
                 void send("signin/cancel", {}, () =>
-                  openPage(step.purpose === "sign_in" ? "/" : "/account"),
+                  openPage(step.purpose === "sign_in" ? home : "/account"),
                 )
               }
             >
@@ -308,7 +308,16 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
         </>
       ) : null}
 
-      {step.step === "new" ? (
+      {step.step === "new" && !data.notice ? (
+        <>
+          <p>{t.signIn.noNewAccounts}</p>
+          <Button className="self-start" onClick={() => !busy && go({ step: "choose" })}>
+            {t.signIn.back}
+          </Button>
+        </>
+      ) : null}
+
+      {step.step === "new" && data.notice ? (
         <form
           method="post"
           noValidate
@@ -317,7 +326,7 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
             if (!agreed) return setProblem({ code: "agreement_missing" });
             void send(
               "signin/finish",
-              { choice: "new", noticeVersion: data.notice.version, agree: true },
+              { choice: "new", noticeVersion: data.notice!.version, agree: true },
               finished,
             );
           })}
@@ -330,7 +339,7 @@ export function SignIn({ data, simulated }: { data: SignInPageData; simulated: b
               checked={agreed}
               aria-invalid={problem?.code === "agreement_missing" || undefined}
               aria-describedby={problem?.code === "agreement_missing" ? "agree-error" : undefined}
-              onChange={(event) => setAgreedTo(event.target.checked ? data.notice.version : null)}
+              onChange={(event) => setAgreedTo(event.target.checked ? data.notice!.version : null)}
             />
             {problem?.code === "agreement_missing" ? (
               <FieldError id="agree-error">{t.accountProblems.agreement_missing[0]}</FieldError>

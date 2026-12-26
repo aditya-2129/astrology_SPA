@@ -10,11 +10,13 @@ import {
   type Logger,
 } from "@arthaveda/core";
 import {
+  createSiteReader,
   createTokensRepository,
   scopedStore,
   type FileStore,
   type PersonalKeys,
   type RowStore,
+  type SiteReader,
 } from "@arthaveda/database";
 
 export type CheckoutMode = "simulated" | "appwrite";
@@ -25,6 +27,8 @@ export interface CheckoutRuntime {
   readonly keys: PersonalKeys;
   /** The PDFs. Null: none can be downloaded, and everything else works. */
   readonly files: FileStore | null;
+  /** The published pages, for the names of the reports. Nothing depends on them. */
+  readonly site: SiteReader;
   /** Keys for cookies, access tokens and limits are derived from this, each with its own label. */
   readonly guestSecret: Buffer;
   /** The only origin that may send changes. */
@@ -37,14 +41,15 @@ export interface CheckoutRuntime {
 
 export type RuntimeInput = Omit<
   CheckoutRuntime,
-  "files" | "clientAddress" | "clock" | "ids" | "logger"
+  "files" | "site" | "clientAddress" | "clock" | "ids" | "logger"
 > &
-  Partial<Pick<CheckoutRuntime, "files" | "clientAddress" | "clock" | "ids" | "logger">>;
+  Partial<Pick<CheckoutRuntime, "files" | "site" | "clientAddress" | "clock" | "ids" | "logger">>;
 
 export function createCheckoutRuntime(input: RuntimeInput): CheckoutRuntime {
   return {
     ...input,
     files: input.files ?? null,
+    site: input.site ?? createSiteReader({ headMs: 0, liveMs: 0 }),
     clientAddress: input.clientAddress ?? "unknown",
     clock: input.clock ?? defaultClock,
     ids: input.ids ?? defaultIdSource,

@@ -66,8 +66,8 @@
 }
 
 /*
- * The only main colours an admin may choose from, tested like the plum itself. Phase 14 connects
- * the setting. The names stand in src/lib/brand.ts.
+ * The only main colours an admin may choose from, tested like the plum itself. The setting
+ * is look.colour. The names stand in src/lib/brand.ts.
  */
 [data-main="indigo"] {
   --main: #2f3677;

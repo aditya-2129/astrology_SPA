@@ -33,6 +33,7 @@ import {
   type AdminFixtureOptions,
 } from "./admin-fixture.ts";
 import { ORIGIN, Shopper, details } from "./checkout-fixture.ts";
+import { publishNotices } from "./notices-fixture.ts";
 import { filesOf, quickPdf } from "./pdf-fixture.ts";
 
 const PERSON = "Madeup Person";
@@ -216,6 +217,7 @@ describe("a customer", () => {
 describe("the owner", () => {
   async function world(options: AdminFixtureOptions = {}) {
     const f = await adminFixture({ ...options, store: { forSale: true, ...options.store } });
+    await publishNotices(f.store);
     const runtime = createCheckoutRuntime({
       mode: "simulated",
       store: f.store,

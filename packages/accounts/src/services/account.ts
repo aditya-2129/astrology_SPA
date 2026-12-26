@@ -17,7 +17,8 @@ import {
   customerReport,
   hasReport,
   heldOrder,
-  productName,
+  noticeForWithdrawal,
+  productNames,
   stageOf,
   type CustomerReport,
 } from "@arthaveda/checkout";
@@ -41,7 +42,6 @@ import {
 import type { AccountOrder, AccountView, SignInView } from "../contract.ts";
 import { clearCookie, readSecret, secretCookie } from "../cookies.ts";
 import { AccountError } from "../errors.ts";
-import { ACCOUNT_NOTICES } from "../notice.ts";
 import {
   accessPlace,
   accountStore,
@@ -73,11 +73,11 @@ export async function viewAccount(runtime: AccountRuntime, headers: Headers): Pr
   const rows = (await Promise.all(links.map((l) => store.get("orders", String(l.orderId))))).filter(
     (row): row is Row => row !== null,
   );
+  const nameOf = productNames(runtime.checkout, pageLanguage(headers));
   const products = new Map(
     await Promise.all(
       [...new Set(rows.map((row) => String(row.productId)))].map(
-        async (id) =>
-          [id, productName(await store.get("products", id), pageLanguage(headers))] as const,
+        async (id) => [id, await nameOf(await store.get("products", id))] as const,
       ),
     ),
   );
@@ -351,7 +351,11 @@ export async function deleteAccount(context: Context): Promise<Done> {
   const { runtime, headers, setCookie } = context;
   const store = accountStore(runtime);
   // The notice of the page on which it is deleted. The one agreed to keeps its own row.
-  const notice = ACCOUNT_NOTICES[pageLanguage(headers)];
+  const notice = await noticeForWithdrawal(
+    runtime.checkout.store,
+    "account-notice",
+    pageLanguage(headers),
+  );
   await change(
     context,
     { recent: true, action: "account.deleted" },

@@ -4,6 +4,9 @@
  */
 import type { ReportView, SitePage } from "@arthaveda/core";
 
+/** Types only, so a screen can use them without the code behind them. */
+export type { Field as SiteField, OwnerPart, SiteFinding, SitePage } from "@arthaveda/core";
+
 export const ADMIN_ERROR_STATUS = {
   invalid_request: 400,
   signin_failed: 401,
@@ -94,7 +97,14 @@ export interface SitePageEntry {
   /** Null: visitors do not see it. */
   readonly liveVersion: number | null;
   readonly newest: SitePageVersion | null;
+  /** The newest one that was handed in and is not on the website. A release can take it. */
+  readonly waiting: SitePageVersion | null;
   readonly isDamaged: boolean;
+}
+export interface SitePageList {
+  readonly pages: readonly SitePageEntry[];
+  /** Categories that a link can lead to. */
+  readonly topics: readonly { readonly slug: string; readonly name: string }[];
 }
 export interface SitePageDetail {
   readonly key: string;
@@ -121,6 +131,8 @@ export interface CatalogueView {
     readonly sortOrder: number;
     readonly rev: number;
     readonly liveVersionId: string | null;
+    /** Its category or place in the list differs from the active release. */
+    readonly isChanged: boolean;
     readonly versions: readonly {
       readonly id: string;
       readonly version: number;
@@ -129,6 +141,13 @@ export interface CatalogueView {
       readonly currency: string;
       readonly languageCodes: readonly string[];
       readonly report: string;
+      /** What it was made with, to start the next version from. */
+      readonly definitions: {
+        readonly formDefinitionId: string;
+        readonly calculationPlanId: string;
+        readonly reportDefinitionId: string;
+        readonly pdfTemplateId: string;
+      };
     }[];
   }[];
   readonly categories: readonly {
@@ -139,6 +158,8 @@ export interface CatalogueView {
     readonly sortOrder: number;
     readonly rev: number;
     readonly isLive: boolean;
+    /** Its names or its place differ from the active release. */
+    readonly isChanged: boolean;
   }[];
   /** Complete sets that a product version can be made with. */
   readonly definitions: readonly DefinitionChoice[];

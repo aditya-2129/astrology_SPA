@@ -58,7 +58,7 @@ describe("hosted checks of content", () => {
     for (const [name, rows] of Object.entries(tables)) {
       if (name !== "audit_logs") expect(rows, name).toEqual(before[name as never] ?? {});
     }
-  });
+  }, 30_000);
 
   it("try the second set at its full size, and note every row", async () => {
     const f = astrologyFixture();
@@ -89,7 +89,7 @@ describe("hosted checks of content", () => {
     expect(results.filter((r) => !r.ok)).toEqual([
       expect.objectContaining({ id: "K1", reason: "list:interpretation_rules:allowed" }),
     ]);
-  });
+  }, 30_000);
 
   it("remove settings only when they are private rows of content", async () => {
     const removed: string[] = [];

@@ -108,7 +108,7 @@ export function createPagesRepository(deps: { store: RowStore; clock?: Clock }) 
 
   function checked(key: string, words: PageWords): Readonly<Record<PageLanguage, SitePage>> {
     if (pageTypeOf(key) === null) throw new AppError("not_found", "There is no such page");
-    return { en: parseSitePage(key, words.en), hi: parseSitePage(key, words.hi) };
+    return { en: parseSitePage(key, words.en, "en"), hi: parseSitePage(key, words.hi, "hi") };
   }
   const requireActor = (actorId: string) => {
     if (!ID_PATTERN.test(actorId)) throw new AppError("invalid", "actorId is not valid");
@@ -191,6 +191,8 @@ export function createPagesRepository(deps: { store: RowStore; clock?: Clock }) 
     input: { key: string; version: number; expectedRev: number },
     from: readonly PageStatus[],
     next: (page: PageRecord) => Record<string, string | null>,
+    /** Looks at the very words that are then changed. */
+    check?: (current: PageVersion) => void,
   ): Promise<PageVersion> {
     const current = await get(input.key, input.version);
     for (const language of CONTENT_LANGUAGES) {
@@ -200,6 +202,7 @@ export function createPagesRepository(deps: { store: RowStore; clock?: Clock }) 
         throw new AppError("invalid_transition", `This version is ${page.status}`);
       }
     }
+    check?.(current);
     await save(
       CONTENT_LANGUAGES.flatMap((l) => guardedUpdate("page_content", current[l], next(current[l]))),
       async () => {
@@ -235,18 +238,31 @@ export function createPagesRepository(deps: { store: RowStore; clock?: Clock }) 
 
   /** From here on the words are fixed. Forbidden claims and two different structures stop it. */
   async function submit(input: { key: string; version: number; expectedRev: number }) {
-    const { en, hi } = await get(input.key, input.version);
-    const place = structureDifference(en.definition, hi.definition);
-    if (place !== null) {
-      throw new AppError("invalid", `The languages differ at "${place}"`, "page_languages_differ");
-    }
-    for (const { definition } of [en, hi]) {
-      const claim = wordsOf(definition).find(({ text }) => claimsIn(text).length > 0);
-      if (claim) {
-        throw new AppError("invalid", `Forbidden claim at "${claim.path}"`, "page_claim");
-      }
-    }
-    return change(input, ["draft"], () => ({ status: "in_review" }));
+    return change(
+      input,
+      ["draft"],
+      () => ({ status: "in_review" }),
+      ({ en, hi }) => {
+        const place = structureDifference(en.definition, hi.definition);
+        if (place !== null) {
+          throw new AppError(
+            "invalid",
+            `The languages differ at "${place}"`,
+            "page_languages_differ",
+          );
+        }
+        for (const { language, definition } of [en, hi]) {
+          const claim = wordsOf(definition).find(({ text }) => claimsIn(text).length > 0);
+          if (claim) {
+            throw new AppError(
+              "invalid",
+              `Forbidden claim at "${language}.${claim.path}"`,
+              "page_claim",
+            );
+          }
+        }
+      },
+    );
   }
 
   /** The owner approves exactly the words that were shown: both checksums have to fit. */

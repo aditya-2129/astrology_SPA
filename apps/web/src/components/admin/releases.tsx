@@ -4,20 +4,30 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReleaseDifference, SelfApproval } from "@arthaveda/admin/contract";
+import type {
+  OwnerPart,
+  ReleaseDifference,
+  SelfApproval,
+  SiteFinding,
+} from "@arthaveda/admin/contract";
 import type { Problem } from "@/lib/admin-client";
 import {
   LANGUAGE_STATES,
   flagName,
+  pageName,
   plural,
+  priceText,
   providerName,
   settingName,
   summarize,
 } from "@/lib/admin-text";
+import { LANG_NAMES } from "@/lib/site-form";
+import { OWNER_PART_NAMES } from "@/lib/admin-findings";
 import { cn } from "@/lib/utils";
 import { ActionDialog, ProblemNotice, useAction } from "./action";
 import { PageTitle, useConsole } from "./console";
 import { Loaded, byLine, useLoad, type Settings } from "./load";
+import { Findings, SiteChoices, siteSelection, type SiteChoice } from "./release-site";
 import { Button, Check, Compare, Notice, StatusLabel, Time, buttonClass } from "./ui";
 
 interface Preview {
@@ -26,12 +36,25 @@ interface Preview {
   readonly changes: readonly ReleaseDifference[];
   readonly selfApproval: SelfApproval;
   readonly anotherPublisher: boolean;
+  readonly findings: readonly SiteFinding[];
+  /** What only the owner may change. */
+  readonly ownerParts: readonly OwnerPart[];
+  readonly isOwner: boolean;
 }
 
 interface Selection {
   readonly include: string[];
   readonly remove: { scope: string; scopeId: string; key: string }[];
+  /** Pages, products and categories, each under the name the server knows. */
+  readonly [part: string]: unknown[];
 }
+/** What is ticked. It stays while the person looks at the result. */
+interface Kept {
+  readonly versions: readonly string[];
+  readonly removals: readonly string[];
+  readonly site: readonly SiteChoice[];
+}
+const NOTHING: Kept = { versions: [], removals: [], site: [] };
 
 /** What is being published or gone back to. */
 type Checked = Preview &
@@ -63,6 +86,20 @@ function describe(change: ReleaseDifference, value: unknown): string {
   if (value === null || value === undefined) return "Not in the release";
   if (change.kind === "setting") return summarize(change.ref, (value as { value: unknown }).value);
   if (change.kind === "flag") return value ? "On" : "Off";
+  if (change.kind === "page") return `Version ${(value as { version: number }).version}`;
+  if (change.kind === "productVersion") {
+    const v = value as { priceMinor: number; currency: string; languageCodes: string[] };
+    const languages = v.languageCodes.map((code) => LANG_NAMES[code as "en" | "hi"] ?? code);
+    return `Price: ${priceText(v)}. Languages: ${languages.join(", ")}`;
+  }
+  if (change.kind === "category") {
+    const { labels } = value as { labels: { en: string; hi: string } };
+    return `${labels.en}, ${labels.hi}`;
+  }
+  if (change.kind === "product") {
+    const p = value as { status?: string; publishedVersionId?: string };
+    return p.publishedVersionId && p.status === "active" ? "For sale" : "Not for sale";
+  }
   if (change.kind === "language") {
     const l = value as { status: string; fallbackCode?: string };
     return `${LANGUAGE_STATES[l.status] ?? l.status}, fallback ${l.fallbackCode ?? "none"}`;
@@ -83,9 +120,13 @@ const changeName = (c: ReleaseDifference) =>
         ? `Language ${c.ref}`
         : c.kind === "provider"
           ? providerName(c.ref)
-          : c.kind === "product"
-            ? "A product"
-            : "A product version";
+          : c.kind === "page"
+            ? `${pageName(c.ref)}, ${LANG_NAMES[c.scopeId as "en" | "hi"]}`
+            : c.kind === "category"
+              ? "Category"
+              : c.kind === "product"
+                ? `Product ${((c.after ?? c.before) as { slug?: string }).slug ?? ""}`
+                : "Price and languages of a product";
 
 function ChangeList({
   changes,
@@ -113,10 +154,7 @@ function ChangeList({
 export function Releases({ view }: { view: "waiting" | "history" }) {
   const settings = useLoad<Settings>("settings");
   const [checked, setChecked] = useState<Checked | null>(null);
-  const [kept, setKept] = useState<{ versions: string[]; removals: string[] }>({
-    versions: [],
-    removals: [],
-  });
+  const [kept, setKept] = useState<Kept>(NOTHING);
   return (
     <>
       {checked ? (
@@ -128,7 +166,7 @@ export function Releases({ view }: { view: "waiting" | "history" }) {
           onChecked={setChecked}
           onDone={() => {
             setChecked(null);
-            setKept({ versions: [], removals: [] });
+            setKept(NOTHING);
             void settings.reload();
           }}
         />
@@ -177,8 +215,8 @@ function Waiting({
   onChecked,
 }: {
   data: Settings;
-  kept: { versions: string[]; removals: string[] };
-  onKeep: (kept: { versions: string[]; removals: string[] }) => void;
+  kept: Kept;
+  onKeep: (kept: Kept) => void;
   onChecked: (checked: Checked) => void;
 }) {
   const { can } = useConsole();
@@ -195,7 +233,8 @@ function Waiting({
   // What was ticked before and is still there.
   const versions = kept.versions.filter((id) => waiting.some((w) => w.revision.id === id));
   const removals = kept.removals.filter((id) => published.some((p) => p.source.id === id));
-  const count = versions.length + removals.length;
+  const { site } = kept;
+  const count = versions.length + removals.length + site.length;
 
   const tick = (id: string, on: boolean) => {
     setNothing(false);
@@ -214,7 +253,7 @@ function Waiting({
       setAnnounce(`Version ${rivals[0]!.version} was unticked. Only one version can be published.`);
     }
     const rest = versions.filter((v) => v !== id && !(on && rivals.some((r) => r.id === v)));
-    onKeep({ removals, versions: on ? [...rest, id] : rest });
+    onKeep({ site, removals, versions: on ? [...rest, id] : rest });
   };
 
   const check = () => {
@@ -224,11 +263,13 @@ function Waiting({
       remove: published
         .filter((p) => removals.includes(p.source.id))
         .map((p) => ({ scope: p.source.scope, scopeId: p.source.scopeId, key: p.setting.key })),
+      ...siteSelection(site),
     };
     const chosen = waiting.filter((w) => versions.includes(w.revision.id));
     const names = [
       ...chosen.map((w) => settingName(w.setting.key)),
       ...selection.remove.map((r) => `${settingName(r.key)} (built-in default)`),
+      ...site.map(({ part, name }) => (part.startsWith("remove") ? `${name} (removed)` : name)),
     ];
     const own = chosen.filter((w) => w.revision.mine).map((w) => settingName(w.setting.key));
     void action.run<Preview>({
@@ -282,7 +323,7 @@ function Waiting({
         </ul>
       ) : (
         <div className="flex flex-col items-start gap-1">
-          <p className="font-semibold">Nothing is waiting</p>
+          <p className="font-semibold">No setting is waiting</p>
           <p>To change something, open a setting, save a draft and send it for review.</p>
           <Link href="/admin/settings" className={buttonClass("link")}>
             Open settings
@@ -292,6 +333,15 @@ function Waiting({
       <p role="status" className="sr-only">
         {announce}
       </p>
+      {publisher ? (
+        <SiteChoices
+          chosen={site}
+          onChange={(next) => {
+            setNothing(false);
+            onKeep({ versions, removals, site: next });
+          }}
+        />
+      ) : null}
       {publisher && published.length ? (
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
@@ -310,6 +360,7 @@ function Waiting({
               onChange={(e) => {
                 setNothing(false);
                 onKeep({
+                  site,
                   versions,
                   removals: e.target.checked
                     ? [...removals, source.id]
@@ -320,7 +371,7 @@ function Waiting({
           ))}
         </details>
       ) : null}
-      {publisher && (waiting.length || published.length) ? (
+      {publisher ? (
         <>
           {nothing ? (
             <Notice type="error" role="alert" title="Choose at least one change." />
@@ -358,6 +409,10 @@ function releaseProblems(problem: Problem): string {
 }
 const SETTING_PATHS = Object.fromEntries(
   [
+    "site.banner",
+    "site.contact",
+    "look.colour",
+    "look.start",
     "site.notice",
     "language.policy",
     "commerce.currencies",
@@ -388,6 +443,7 @@ function CheckPage({
   const router = useRouter();
   const again = useAction();
   const [confirm, setConfirm] = useState(false);
+  const [acceptsEmpty, setAcceptsEmpty] = useState(false);
   const [refused, setRefused] = useState<Problem | null>(null);
   const warning = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -399,8 +455,15 @@ function CheckPage({
   const publish = checked.kind === "publish";
   const number = publish ? checked.expectedActivation + 1 : checked.release;
   const settings = checked.changes.filter((c) => c.kind === "setting");
-  const rest = checked.changes.filter((c) => c.kind !== "setting");
-  const blocked = checked.selfApproval === "refused";
+  const isSite = (c: ReleaseDifference) =>
+    ["page", "product", "productVersion", "category"].includes(c.kind);
+  const site = checked.changes.filter(isSite);
+  const rest = checked.changes.filter((c) => c.kind !== "setting" && !isSite(c));
+  const own = checked.selfApproval === "refused";
+  const ownerOnly = checked.isOwner ? [] : checked.ownerParts;
+  const isEmptied = checked.ownerParts.includes("no_pages");
+  const isStopped = checked.findings.some(({ level }) => level === "stop");
+  const blocked = own || isStopped || ownerOnly.length > 0;
   const self = checked.selfApproval === "allowed";
   const nothing = publish ? "Nothing has been published." : "Nothing has changed.";
   const after = publish ? "After publishing" : "After going back";
@@ -464,6 +527,19 @@ function CheckPage({
       ) : (
         <p>No setting changes.</p>
       )}
+      {site.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Pages and products</h2>
+          <ChangeList changes={site} afterTitle={after} />
+        </section>
+      ) : null}
+      <Findings findings={checked.findings} />
+      {ownerOnly.length ? (
+        <Notice type="warning" title="Only the owner can do this">
+          It changes {ownerOnly.map((part) => OWNER_PART_NAMES[part]).join(", ")}.
+          {publish ? " Take that out of the selection to publish the rest." : null}
+        </Notice>
+      ) : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">
           Feature controls, languages and providers in this release
@@ -473,7 +549,7 @@ function CheckPage({
       {publish ? null : (
         <Notice title="Switches still apply">Anything turned off since then stays off.</Notice>
       )}
-      {blocked && publish ? (
+      {own && publish ? (
         <Notice
           type="warning"
           title={
@@ -483,7 +559,7 @@ function CheckPage({
           }
         >
           {checked.anotherPublisher
-            ? `You saved ${checked.own.join(", ")}. Another owner or administrator needs to check it.`
+            ? `${checked.own.length ? `You saved ${checked.own.join(", ")}.` : "You made this product version."} Another owner or administrator needs to check it.`
             : "Ask the owner to publish it, or to add another administrator."}
           {checked.others ? " Take it out of the selection to publish the rest." : null}
         </Notice>
@@ -512,11 +588,17 @@ function CheckPage({
           title={title}
           confirm={button}
           needsCode
+          ready={publish || !isEmptied || acceptsEmpty}
           request={{
             method: "POST",
             path: publish ? "releases/publish" : "releases/rollback",
             body: {
-              ...(publish ? checked.selection : { toActivation: checked.toActivation }),
+              ...(publish
+                ? checked.selection
+                : {
+                    toActivation: checked.toActivation,
+                    ...(isEmptied ? { acceptNoPages: acceptsEmpty } : {}),
+                  }),
               approvedChecksum: checked.checksum,
               expectedActivation: checked.expectedActivation,
             },
@@ -550,10 +632,20 @@ function CheckPage({
               {self && me ? <p>You are approving your own work. Activity will show this.</p> : null}
             </>
           ) : (
-            <p>
-              Release {number} replaces release {current} on the website straight away. Release{" "}
-              {current} stays in the history. Anything turned off since then stays off.
-            </p>
+            <>
+              <p>
+                Release {number} replaces release {current} on the website straight away. Release{" "}
+                {current} stays in the history. Anything turned off since then stays off.
+              </p>
+              {isEmptied ? (
+                <Check
+                  label="Empty the website"
+                  hint="This release has no pages. Visitors see an empty website, and nobody can order or open a new account."
+                  checked={acceptsEmpty}
+                  onChange={(e) => setAcceptsEmpty(e.target.checked)}
+                />
+              ) : null}
+            </>
           )}
         </ActionDialog>
       ) : null}

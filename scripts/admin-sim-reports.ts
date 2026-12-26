@@ -76,6 +76,7 @@ export async function addSimulatedReports(
       ref,
       language: "en",
       noticeVersion: "order-notice.v1",
+      priceMinor: null,
       buyer: { name: order.person, phone: "9000000003" },
       subject: {
         relation: "self",

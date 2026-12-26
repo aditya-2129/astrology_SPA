@@ -25,7 +25,6 @@ import type { SubmitResult } from "../contract.ts";
 import { readCheckoutCookie, type CheckoutCookie } from "../cookies.ts";
 import { CheckoutError } from "../errors.ts";
 import type { Submission } from "../input.ts";
-import { orderNotice } from "../notice.ts";
 import {
   checkoutSecrets,
   checkoutStore,
@@ -34,7 +33,8 @@ import {
   type CheckoutRuntime,
 } from "../runtime.ts";
 import { stateOf } from "./access.ts";
-import { contentOnce, offersEmail } from "./offer.ts";
+import { shownNoticeStillPublished } from "./notices.ts";
+import { contentOnce, offersEmail, shownPrice } from "./offer.ts";
 import { stageOf } from "./view-order.ts";
 
 /** Actions on the order page. Viewing is not counted. */
@@ -123,9 +123,15 @@ export async function placeOrder(
     throw new CheckoutError("checkout_expired");
   }
   // The one the page showed, also when another language was chosen in another tab meanwhile.
-  const notice = orderNotice(submission.noticeVersion);
+  const notice = await shownNoticeStillPublished(
+    runtime.store,
+    "order-notice",
+    submission.noticeVersion,
+  );
   if (!notice) throw new CheckoutError("notice_changed");
   const { version, values } = await reader.forNewOrder(request);
+  // The same reading that the order is made from, so no other price can come in between.
+  if (shownPrice(version) !== submission.priceMinor) throw new CheckoutError("price_changed");
   // A choice that was not offered gets no record, and no email is kept without the offer.
   if (offersEmail(values) !== (details.choices.delivery_email !== undefined)) {
     throw new CheckoutError("invalid_request");

@@ -176,6 +176,29 @@ describe("The website for visitors", () => {
     expect(w.problems).toEqual(["page_corrupt"]);
   });
 
+  it("keeps the last good words when new ones cannot be read, but never those of a notice", async () => {
+    const w = await setup();
+    const before = await w.heading();
+    const notice = async () =>
+      w.reader.page(w.visitor, await w.reader.site(w.visitor), "order-notice", "en");
+    expect(await notice()).not.toBeNull();
+    await w.publishHeading("Unreadable");
+    await publish(w.repo, { pages: [await w.page("order-notice")] });
+    const damaged = w.store.snapshot();
+    const table = damaged.tables.page_content!;
+    for (const [id, row] of Object.entries(table)) {
+      if (row.version !== 2) continue;
+      const definitionJson = String(row.definitionJson).replace(/ [a-z]/, " Q");
+      table[id] = { ...row, definitionJson } as never;
+    }
+    w.store.loadSnapshot(damaged);
+    w.clock.advanceSeconds(MINUTE);
+    expect(await w.heading()).toBe(before);
+    await expect(notice()).rejects.toThrow();
+    w.clock.advanceSeconds(25 * HOUR);
+    await expect(w.heading()).rejects.toThrow();
+  });
+
   it("never finds a draft, an approved page that is in no release, or another table", async () => {
     const w = await setup();
     const words = wordsFor("home");

@@ -154,15 +154,25 @@ export const roleNames = (roles: readonly string[]) =>
   roles.map((r) => ROLE_NAMES[r] ?? r).join(", ") || "no access";
 
 export const ROLE_HELP: Record<string, string> = {
-  administrator: "settings, publishing and switches",
-  content: "writes notices, chapters and rules",
+  administrator: "settings, products, publishing and switches",
+  content: "writes the pages of the website",
   support: "no tools yet",
   reviewer: "reads and decides saved reports",
   analyst: "no tools yet",
 };
 
 export const SETTING_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
-  { title: "Website", keys: ["site.notice", "language.policy"] },
+  {
+    title: "Website",
+    keys: [
+      "site.banner",
+      "site.contact",
+      "look.colour",
+      "look.start",
+      "site.notice",
+      "language.policy",
+    ],
+  },
   {
     title: "Orders",
     keys: ["commerce.currencies", "commerce.maxPriceMinor", "limits.familyProfiles"],
@@ -173,7 +183,11 @@ export const SETTING_GROUPS: readonly { title: string; keys: readonly string[] }
 ];
 
 export const SETTING_NAMES: Record<string, string> = {
-  "site.notice": "Website notice",
+  "site.banner": "Note at the top of every page",
+  "site.contact": "Contact details",
+  "look.colour": "Main colour",
+  "look.start": "Top of the start page",
+  "site.notice": "Website notice (not used)",
   "language.policy": "Languages offered",
   "commerce.currencies": "Currencies",
   "commerce.maxPriceMinor": "Highest price",
@@ -240,6 +254,28 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 type Value = Record<string, unknown>;
 
+export const COLOUR_NAMES: Record<string, string> = {
+  plum: "Plum",
+  indigo: "Indigo",
+  teal: "Teal",
+  slate: "Slate",
+};
+export const START_NAMES: Record<string, string> = {
+  plum: "In the main colour",
+  white: "White",
+};
+export const CONTACT_NAMES: Record<string, string> = {
+  legalName: "Name of the business",
+  address: "Postal address",
+  email: "Email",
+  phone: "Phone",
+  hours: "When someone answers",
+  officerName: "Person for complaints",
+  officerTitle: "Their position",
+  officerEmail: "Their email",
+  officerPhone: "Their phone",
+};
+
 const CONDITIONS: Record<string, string> = {
   equals: "equals",
   notEquals: "does not equal",
@@ -254,6 +290,14 @@ const yesNo = (v: unknown) => (v ? "yes" : "no");
 export const rupees = (paise: unknown) =>
   `₹${(Number(paise) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
+/** Zero means that nobody has decided on a price. */
+export const priceText = ({ priceMinor, currency }: { priceMinor: number; currency: string }) =>
+  priceMinor === 0
+    ? "no price yet"
+    : currency === "INR"
+      ? rupees(priceMinor)
+      : `${currency} ${priceMinor / 100}`;
+
 /** A stored setting value in words. */
 const languageName = (code: unknown): string =>
   new Intl.DisplayNames(["en"], { type: "language" }).of(String(code)) ?? String(code);
@@ -264,6 +308,16 @@ export function summarize(key: string, value: unknown): string {
   switch (key) {
     case "site.notice":
       return String(value) || "No notice";
+    case "site.banner":
+      return v.en ? `English: ${String(v.en)}\nHindi: ${String(v.hi)}` : "No note";
+    case "site.contact":
+      return Object.entries(CONTACT_NAMES)
+        .map(([field, name]) => `${name}: ${String(v[field] || "missing")}`)
+        .join("\n");
+    case "look.colour":
+      return COLOUR_NAMES[String(value)] ?? "Not known";
+    case "look.start":
+      return START_NAMES[String(value)] ?? "Not known";
     case "language.policy":
       return `Main: ${languageName(v.default)}. Offered: ${(v.offered as string[]).map(languageName).join(", ")}`;
     case "commerce.currencies": {

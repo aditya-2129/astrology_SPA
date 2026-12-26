@@ -1,7 +1,7 @@
 /**
  * What an admin may change about the look, and the check that refuses the rest. The values stand
  * in globals.css. Fonts, sizes, spacing, corners and the colours of messages are fixed.
- * Phase 14 connects the setting. See docs/phase-13/implementation-plan.md section 7.
+ * The setting is `look.colour`. See docs/phase-13/implementation-plan.md section 7.
  */
 export const MAIN_COLOURS = ["plum", "indigo", "teal", "slate"] as const;
 export type MainColour = (typeof MAIN_COLOURS)[number];

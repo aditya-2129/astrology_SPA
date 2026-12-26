@@ -19,14 +19,14 @@ export const PICTURES = {
 } as const satisfies Record<string, { sample: ReportSample; file: string; page: number }>;
 export type PictureKey = keyof typeof PICTURES;
 export const PICTURE_KEYS = Object.keys(PICTURES) as readonly PictureKey[];
-export const PICTURE_SIZE = Object.freeze({ width: 893, height: 1263 });
+export const PICTURE_SIZE = Object.freeze({ width: 892, height: 1261 });
 
 /**
  * The rules and texts that each sample was made from. If the published ones say something else,
  * the sample is old. A test makes the samples again and holds this value.
  */
 export const SAMPLE_TEXTS: Readonly<Record<ReportSample, string>> = {
-  dhan_yog: "",
+  dhan_yog: "3ac86387010bf0f4247865bc06b30801f5a9ef79287ca5be8c799aa231216223",
 };
 /** Without version numbers, because the same words can be brought in twice. */
 export const sampleTextsOf = (content: Pick<ContentRelease, "rules" | "texts">): string =>

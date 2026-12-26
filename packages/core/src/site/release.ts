@@ -40,7 +40,14 @@ export function priceOf(content: ReleaseContent, product: ReleaseProduct) {
     : null;
 }
 
-export const OWNER_PARTS = ["policies", "notices", "contact", "prices", "no_pages"] as const;
+export const OWNER_PARTS = [
+  "policies",
+  "notices",
+  "contact",
+  "prices",
+  "categories",
+  "no_pages",
+] as const;
 export type OwnerPart = (typeof OWNER_PARTS)[number];
 
 /**
@@ -62,6 +69,11 @@ export function ownerPartsOf(
     );
   const contactOf = (content: ReleaseContent | null) =>
     content ? resolveConfig(content).values["site.contact"] : null;
+  /** Their names are texts for visitors, and nobody else has approved them. */
+  const namesOf = (content: ReleaseContent | null) =>
+    Object.fromEntries(
+      (content?.categories ?? []).map(({ id, slug, labels }) => [id, { slug, labels }]),
+    );
   const differs = (read: (content: ReleaseContent | null) => unknown) =>
     canonicalJson(read(before)) !== canonicalJson(read(after));
   const isPolicy = (key: string) => pageTypeOf(key) === "policy" && !isNoticeKey(key);
@@ -71,6 +83,7 @@ export function ownerPartsOf(
     notices: differs((c) => pagesOf(c, isNoticeKey)),
     contact: before !== null && differs(contactOf),
     prices: differs(pricesOf),
+    categories: differs(namesOf),
     // Back to a release from before the pages: an empty website, no orders, no new accounts.
     no_pages: (before?.pages?.length ?? 0) > 0 && (after.pages?.length ?? 0) === 0,
   };

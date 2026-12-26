@@ -23,7 +23,7 @@
         "items": [
           {
             "title": "Give the birth details",
-            "text": "Date, time and town. No account needed."
+            "text": "Date, time and town, and your name and mobile number. No account needed."
           },
           {
             "title": "The chart is calculated",
@@ -44,7 +44,7 @@
         "point": "Your house of work has more than thirty points in the traditional point count (Ashtakavarga). A classical text counts this as much and says that such a house prospers.",
         "rows": [
           {
-            "title": "In your chart",
+            "title": "In the sample chart",
             "text": "Ascendant: Cancer; Aries: 32 points"
           },
           {
@@ -102,7 +102,7 @@
     "links": [],
     "report": {
       "card": "Wealth combinations, work and income, keeping money, home, and your planetary periods.",
-      "facts": ["9 to 13 pages in our samples", "English or Hindi", "Birth time needed"],
+      "facts": ["9 to 13 pages in our tests", "English or Hindi", "Birth time needed"],
       "cover": "dhan_yog.cover",
       "coverText": "Cover: Your Dhan Yog report",
       "coverNote": "The birth details and the calculation are made up.",
@@ -178,6 +178,10 @@
           {
             "title": "Age and consent",
             "text": "The person must be 18 or older, and must agree if it is not you."
+          },
+          {
+            "title": "Names and your number",
+            "text": "Your name and mobile number, and the name of the person the report is about. If it is not you, also how you are related."
           }
         ]
       },
@@ -247,9 +251,9 @@
     "schema": 1,
     "kind": "page",
     "title": "Our reports | ArthaVeda",
-    "description": "Every report we offer, with its price and a sample to read.",
+    "description": "Every report we offer, each with a sample to read.",
     "heading": "Our reports",
-    "lead": "Every report we offer, with its price and a sample to read.",
+    "lead": "Every report we offer, each with a sample to read.",
     "links": [],
     "sections": [
       {
@@ -381,7 +385,7 @@
         "type": "text",
         "heading": "In the same browser, for 30 days",
         "paragraphs": [
-          "The page opens in the browser you ordered with. Save the PDF, and keep your order number. [Once accounts are open: within these 30 days, in the same browser, you can add the order to an account with the same number.]"
+          "The page opens in the browser you ordered with. Save the PDF, and keep your order number. [After the 30 days: whether and how you can still get the report.] [Once accounts are open: within these 30 days, in the same browser, you can add the order to an account with the same number.]"
         ],
         "links": []
       },
@@ -403,8 +407,8 @@
       },
       {
         "type": "text",
-        "heading": "Nothing is sent by post",
-        "paragraphs": ["Email and WhatsApp copies are not available yet."],
+        "heading": "No copies by post, email or WhatsApp",
+        "paragraphs": ["We send nothing by post. Email and WhatsApp copies are not available yet."],
         "links": []
       }
     ]
@@ -477,7 +481,7 @@
         "type": "text",
         "heading": "Changes",
         "paragraphs": [
-          "This page shows its version and date. [How customers are told of a change.]"
+          "If this page changes, the new version stands here. [How customers are told of a change.]"
         ],
         "links": []
       }
@@ -503,7 +507,7 @@
         "type": "text",
         "heading": "Optional choices",
         "paragraphs": [
-          "WhatsApp, email and saving the birth details are separate and optional. The order works without them."
+          "Where the order form asks about WhatsApp, email or saving the birth details, each choice is separate and optional. The order works without them."
         ],
         "links": []
       },

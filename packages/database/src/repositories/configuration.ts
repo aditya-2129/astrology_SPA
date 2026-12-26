@@ -832,6 +832,17 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     }
   };
 
+  /** From a damaged release nobody can tell what goes away, so an empty target always asks. */
+  const partsGoingBack = (
+    head: ActivationRecord | null,
+    active: ReleaseContent | null,
+    target: ReleaseContent,
+  ): readonly OwnerPart[] => {
+    const parts = ownerPartsOf(active, target);
+    const isUnknown = head?.releaseNumber != null && active === null;
+    return isUnknown && !target.pages?.length ? [...parts, "no_pages"] : parts;
+  };
+
   async function previewRollback(toActivation: number): Promise<Preview> {
     const head = await readHead(store);
     const { checksum, content } = await rollbackTarget(toActivation);
@@ -841,7 +852,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       checksum,
       content,
       findings: await rollbackProblems(content, active),
-      ownerParts: ownerPartsOf(active, content),
+      ownerParts: partsGoingBack(head, active, content),
     };
   }
 
@@ -862,7 +873,10 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         throw new AppError("forbidden", "Only the owner may publish this", "owner_only");
       }
       refuseOwnerParts(active, target.content, input);
-      if (!input.acceptNoPages && ownerPartsOf(active, target.content).includes("no_pages")) {
+      if (
+        !input.acceptNoPages &&
+        partsGoingBack(head, active, target.content).includes("no_pages")
+      ) {
         throw new AppError("invalid", "This release has no pages", "no_pages");
       }
       refuseProblems(await rollbackProblems(target.content, active));

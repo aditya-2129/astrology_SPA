@@ -38,4 +38,4 @@ export async function accountFetch<T>(path: string, body?: object): Promise<Acco
 }
 
 /** Loads the page anew on purpose: the server decides again what this browser may see. */
-export const openPage = (path: "/" | "/account" | "/sign-in") => location.assign(path);
+export const openPage = (path: "/" | "/hi" | "/account" | "/sign-in") => location.assign(path);

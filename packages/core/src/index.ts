@@ -101,3 +101,4 @@ export * from "./site/contact.ts";
 export * from "./site/release.ts";
 export * from "./site/checks.ts";
 export * from "./site/notices.ts";
+export * from "./site/view.ts";

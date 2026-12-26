@@ -34,11 +34,11 @@ import {
   type Row,
   type RowOperation,
 } from "@arthaveda/database";
+import { shownNoticeStillPublished } from "@arthaveda/checkout";
 import type { Notice } from "@arthaveda/checkout/contract";
 import type { FinishBody, FinishResult } from "../contract.ts";
 import { clearCookie, secretCookie } from "../cookies.ts";
 import { AccountError } from "../errors.ts";
-import { accountNotice } from "../notice.ts";
 import {
   accessPlace,
   nowIso,
@@ -334,7 +334,11 @@ export async function finishSignin(
     return finishNumberChange(context, signin);
   }
   if (body.choice === "new") {
-    const notice = accountNotice(body.noticeVersion);
+    const notice = await shownNoticeStillPublished(
+      context.runtime.checkout.store,
+      "account-notice",
+      body.noticeVersion,
+    );
     if (!notice) throw new AccountError("notice_changed");
     return createAccount(context, signin, notice);
   }

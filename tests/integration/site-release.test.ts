@@ -77,7 +77,59 @@ describe("going back to an older release", () => {
   });
 });
 
+describe("going back from a damaged release", () => {
+  it("still asks before the website is empty", async () => {
+    const f = await siteFixture();
+    await f.wholeSite();
+    const damaged = f.store.snapshot();
+    const settings = damaged.tables.settings!;
+    const [id, part] = Object.entries(settings)
+      .filter(([, row]) => String(row.settingKey).startsWith("config.release"))
+      .sort(([, a], [, b]) => Number(b.version) - Number(a.version))[0]!;
+    settings[id] = { ...part, valueJson: String(part.valueJson).replace(/[a-z]/, "x") } as never;
+    f.store.loadSnapshot(damaged);
+    expect((await f.repo.previewRollback(1)).ownerParts).toContain("no_pages");
+    await expect(f.goBack(1)).rejects.toMatchObject({ detailCode: "no_pages" });
+    await f.goBack(1, { acceptNoPages: true });
+  });
+});
+
 describe("publishing pages and products", () => {
+  it("checks the name of a category and the line at the top like every other text", async () => {
+    const f = await siteFixture();
+    const category = await f.catalogue.createCategory({
+      slug: "money",
+      labels: { en: "Guaranteed wealth", hi: "धन" },
+      sortOrder: 1,
+    });
+    const draft = await f.repo.createDraft({
+      scope: "global",
+      scopeId: "*",
+      key: "site.banner",
+      value: { en: "Today: guaranteed wealth", hi: "नमस्ते" },
+      isPublic: true,
+      actorId,
+    });
+    await f.repo.submitForReview({ id: draft.id, expectedRev: draft.rev, actorId });
+    const change = { categories: [category.id], include: [draft.id] };
+    const found = await problems(f, change);
+    expect(found).toContain("stop claim money");
+    expect(found).toContain("stop claim site.banner");
+    expect((await f.repo.preview(change)).ownerParts).toEqual(["categories"]);
+  });
+
+  it("lets a corrected policy out while a product is paused", async () => {
+    const f = await siteFixture();
+    const { id } = await f.wholeSite();
+    const { rev } = (await f.catalogue.list()).products.find((p) => p.id === id)!;
+    await f.catalogue.setProductStatus({ id, expectedRev: rev, status: "paused" });
+    const change = { pages: [await f.page("privacy")] };
+    const found = await problems(f, change);
+    expect(found).toContain("note link_broken home");
+    expect(found.filter((text) => text.startsWith("stop"))).toEqual([]);
+    await publish(f.repo, change);
+  });
+
   it("publishes the whole draft website for testing, and says what customers still need", async () => {
     const f = await siteFixture();
     await f.wholeSite();

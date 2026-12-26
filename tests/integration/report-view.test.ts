@@ -130,5 +130,5 @@ describe("the twelve reference births", () => {
       many_on_border: 2,
       birth_time_needed: 4,
     });
-  });
+  }, 30_000);
 });

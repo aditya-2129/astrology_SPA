@@ -40,6 +40,8 @@ export const MFA_CODES_PER_SESSION = 5;
 export const SIGNIN_MINIMUM_MS = 1_000;
 export const IDENTITY_TIMEOUT_MS = 5_000;
 export const MAX_ADMIN_BODY_BYTES = 64 * 1024;
+/** A page in two languages: 24,000 characters each, with 3 bytes for a Hindi letter, and room. */
+export const MAX_PAGE_BODY_BYTES = 192 * 1024;
 /** The business owner. There is no second or recovery owner. */
 export const MAX_OWNERS = 1;
 export const AUDIT_PAGE_SIZE = 50;

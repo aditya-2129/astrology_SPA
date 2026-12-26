@@ -69,19 +69,24 @@ export interface Submission {
   readonly ref: string;
   readonly language: string;
   readonly noticeVersion: string;
+  readonly priceMinor: number | null;
   readonly details: GuestDetails;
 }
 
 export function parseSubmission(body: unknown, nowMs: number): Submission {
   const top = fields(
     body,
-    ["ref", "language", "noticeVersion", "buyer", "subject", "choices"],
+    ["ref", "language", "noticeVersion", "priceMinor", "buyer", "subject", "choices"],
     [TRAP_FIELD],
   );
   if (top[TRAP_FIELD] !== undefined && top[TRAP_FIELD] !== "") throw refuse();
   const ref = match(top.ref, REF);
   const language = match(top.language, LANGUAGE);
   const noticeVersion = match(top.noticeVersion, /^[a-z0-9.-]{1,64}$/);
+  const { priceMinor } = top;
+  if (priceMinor !== null && !(Number.isSafeInteger(priceMinor) && Number(priceMinor) > 0)) {
+    throw refuse();
+  }
   const buyer = fields(top.buyer, ["name", "phone"], ["email"]);
   const subject = fields(
     top.subject,
@@ -134,6 +139,7 @@ export function parseSubmission(body: unknown, nowMs: number): Submission {
     ref,
     language,
     noticeVersion,
+    priceMinor: priceMinor as number | null,
     details: {
       buyer: {
         name: buyerName,

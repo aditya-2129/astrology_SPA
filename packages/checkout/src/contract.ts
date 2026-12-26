@@ -2,7 +2,7 @@
  * Request, response and error types for guest orders. No runtime import, safe for the browser.
  * See docs/phase-05/implementation-plan.md section 12.
  */
-import type { ChartDrawing, ReportView } from "@arthaveda/core";
+import type { ChartDrawing, ReportView, ShownNotice } from "@arthaveda/core";
 
 export const CHECKOUT_ERROR_STATUS = {
   invalid_request: 400,
@@ -18,6 +18,7 @@ export const CHECKOUT_ERROR_STATUS = {
   checkout_expired: 409,
   already_ordered: 409,
   notice_changed: 409,
+  price_changed: 409,
   too_late: 409,
   too_many_orders_here: 409,
   busy: 429,
@@ -85,19 +86,14 @@ export type TimeMarginName = 5 | 15 | 30 | 60;
 export type ClockChoiceName = "first" | "second" | "unknown";
 export type TimePrecisionName = "exact" | "approximate" | "unknown";
 
-export interface Notice {
-  readonly version: string;
-  readonly language: string;
-  readonly draft: string;
-  readonly title: string;
-  readonly sections: readonly { readonly heading: string; readonly text: string }[];
-  readonly agreement: string;
-}
+export type Notice = ShownNotice;
 
 /** Everything the order form needs. */
 export interface Offer {
   readonly slug: string;
   readonly productName: string;
+  /** In paise, asked for live. Null: nobody has decided on a price. */
+  readonly priceMinor: number | null;
   readonly languages: readonly { readonly code: string; readonly name: string }[];
   readonly emailOffered: boolean;
   /** What the form of this report asks for. */
@@ -155,6 +151,8 @@ export interface SubmitBody {
   readonly ref: string;
   readonly language: string;
   readonly noticeVersion: string;
+  /** The price on the screen, in paise. Null: the page said that none has been decided. */
+  readonly priceMinor: number | null;
   readonly buyer: { readonly name: string; readonly phone: string; readonly email?: string };
   readonly subject: BirthBody & { readonly relation: RelationName; readonly name?: string };
   readonly choices: {

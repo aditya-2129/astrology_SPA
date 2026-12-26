@@ -5,6 +5,7 @@
  * See docs/phase-14/implementation-plan.md section 7.
  */
 import {
+  isNoticeKey,
   AppError,
   defaultClock,
   isAppError,
@@ -139,6 +140,7 @@ export function createSiteReader(options: SiteReaderOptions = {}) {
   /** By checksum. The words behind one never change, so a kept page is always the right one. */
   const pages = new Map<string, SitePage>();
   const pageWork = new Map<string, Promise<SitePage>>();
+  const lastGood = new Map<string, { readonly page: SitePage; readonly at: number }>();
   const pageFailures = new Map<string, { readonly at: number; readonly error: unknown }>();
 
   async function load(store: RowStore, previous: Copy | null): Promise<Copy> {
@@ -218,8 +220,30 @@ export function createSiteReader(options: SiteReaderOptions = {}) {
     pageFailures.clear();
   }
 
-  /** Null: the release has no such page. Everything else that goes wrong is an error. */
+  /**
+   * Null: the release has no such page. If the published words cannot be read, the last good ones
+   * of the same address stay for a while. Never for a notice: people agree to its words.
+   */
   async function page(
+    store: RowStore,
+    site: PublishedSite,
+    key: string,
+    language: PageLanguage,
+  ): Promise<SitePage | null> {
+    const address = `${key}:${language}`;
+    try {
+      const found = await released(store, site, key, language);
+      if (found) lastGood.set(address, { page: found, at: clock.nowMs() });
+      else lastGood.delete(address);
+      return found;
+    } catch (error) {
+      const old = lastGood.get(address);
+      if (!old || isNoticeKey(key) || clock.nowMs() - old.at >= LAST_GOOD_MS) throw error;
+      return old.page;
+    }
+  }
+
+  async function released(
     store: RowStore,
     { content }: PublishedSite,
     key: string,
@@ -272,7 +296,9 @@ export async function releasedNotice(
   const named = releasePage(content, key, language);
   if (!named) return null;
   const { definition } = await readReleasedPage(store, named);
-  return definition.kind === "notice" ? shownNotice(key, language, named.version, definition) : null;
+  return definition.kind === "notice"
+    ? shownNotice(key, language, named.version, definition)
+    : null;
 }
 
 /** The notice a page really showed. Null when it is not the published one any more. */

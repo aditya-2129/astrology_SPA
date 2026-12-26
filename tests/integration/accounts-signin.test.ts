@@ -124,8 +124,10 @@ describe("a number is never revealed (A-01 to A-04)", () => {
     const [known, unknown] = [await run(KNOWN_NUMBER), await run(OTHER_NUMBER)];
     expect(known).toEqual(unknown);
     expect(known.seen.map((s) => s.status)).toEqual([200, 200, 200, 400, 200]);
+    // Which release is active is asked for the notice, and says nothing about a person.
+    const aboutPeople = known.steps.filter((s) => !s.startsWith("list settings "));
     // Nothing is listed on the way, except an account's own access after it is known.
-    expect(known.steps.filter((s) => s.startsWith("list"))).toEqual([]);
+    expect(aboutPeople.filter((s) => s.startsWith("list"))).toEqual([]);
   });
 
   it("gives no identity of accounts a way to list or search customers (A-03)", async () => {

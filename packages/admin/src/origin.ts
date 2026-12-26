@@ -8,9 +8,12 @@ export function assertSameOrigin(headers: Headers, origin: string): void {
 }
 
 /** An empty body counts as `{}`. Reading stops as soon as the limit is passed. */
-export async function readJsonBody(request: Request): Promise<unknown> {
+export async function readJsonBody(
+  request: Request,
+  limit = MAX_ADMIN_BODY_BYTES,
+): Promise<unknown> {
   try {
-    return await readLimitedJson(request, MAX_ADMIN_BODY_BYTES);
+    return await readLimitedJson(request, limit);
   } catch (error) {
     if ((error as { code?: unknown }).code === "invalid_request") {
       throw new AdminError("invalid_request");

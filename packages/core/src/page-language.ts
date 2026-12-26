@@ -7,7 +7,7 @@ import { cookieHeader, readCookie, readLimitedJson } from "./http.ts";
 
 export type PageLanguage = ContentLanguage;
 export const LANGUAGE_COOKIE = "av_lang";
-const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+export const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 const known = (value: unknown): PageLanguage | null =>
   CONTENT_LANGUAGES.find((language) => language === value) ?? null;

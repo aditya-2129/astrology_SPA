@@ -80,7 +80,10 @@ export async function siteFixture() {
     await publish(repo, { products: [{ id: item.id, versionId: item.versionId }], pages: all });
     return item;
   }
-  async function goBack(toActivation: number, more: { ordinaryOnly?: boolean; acceptNoPages?: boolean } = {}) {
+  async function goBack(
+    toActivation: number,
+    more: { ordinaryOnly?: boolean; acceptNoPages?: boolean } = {},
+  ) {
     const preview = await repo.previewRollback(toActivation);
     return repo.rollback({
       toActivation,

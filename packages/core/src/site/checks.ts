@@ -111,13 +111,31 @@ export function checkSite(input: {
       .filter((p) => p.status === "active" && p.publishedVersionId !== undefined)
       .map((p) => [p.slug!, p]),
   );
+  /** Paused or not, it is in the release. A pause must not stop a corrected notice. */
+  const isOnlyPaused = (to: LinkTarget) => {
+    const [kind, name] = linkParts(to);
+    if (kind === "page" || kind === "account" || kind === "sign-in") return false;
+    const topic = (content.categories ?? []).find((c) => c.slug === name);
+    return content.products.some(
+      (p) =>
+        p.status === "paused" &&
+        p.publishedVersionId !== undefined &&
+        (kind === "topic"
+          ? topic !== undefined && p.categoryId === topic.id
+          : p.slug === name && hasBoth(landingKey(name))),
+    );
+  };
   const keys = [...new Set((content.pages ?? []).map((p) => p.key))];
   const hasBoth = (key: string) =>
     CONTENT_LANGUAGES.every((language) => releasePage(content, key, language) !== null);
   const leadsSomewhere = (to: LinkTarget) => {
     const [kind, name] = linkParts(to);
     if (kind === "page") return hasBoth(name);
-    if (kind === "topic") return (content.categories ?? []).some((c) => c.slug === name);
+    // An empty category has no page.
+    if (kind === "topic") {
+      const topic = (content.categories ?? []).find((c) => c.slug === name);
+      return [...shown.values()].some((p) => topic !== undefined && p.categoryId === topic.id);
+    }
     if (kind === "account" || kind === "sign-in") return true;
     return shown.has(name) && hasBoth(landingKey(name));
   };
@@ -146,7 +164,9 @@ export function checkSite(input: {
         add("gap", key, { language, path: "draft" });
       }
       for (const { path, to } of linksOf(page.definition)) {
-        if (!leadsSomewhere(to)) add("link_broken", key, { language, path, detail: to });
+        if (leadsSomewhere(to)) continue;
+        const level = isOnlyPaused(to) ? "note" : "stop";
+        add("link_broken", key, { language, path, detail: to, level });
       }
     }
     const { en, hi } = languages;
@@ -200,7 +220,23 @@ export function checkSite(input: {
     }
   }
 
-  const contact = resolveConfig(content).values["site.contact"] as SiteContact;
+  const { values } = resolveConfig(content);
+  const contact = values["site.contact"] as SiteContact;
+  // Texts for visitors that do not stand on a page.
+  const outside = (text: string, where: string, more: Partial<SiteFinding>) => {
+    for (const group of claimsIn(text)) add("claim", where, { ...more, detail: group });
+    if (hasGap(text)) add("gap", where, more);
+  };
+  for (const language of CONTENT_LANGUAGES) {
+    const banner = values["site.banner"] as Readonly<Record<PageLanguage, string>>;
+    outside(banner[language], "site.banner", { language });
+    for (const { slug, labels } of content.categories ?? []) {
+      outside(labels[language], slug, { language, path: `category.${language}` });
+    }
+  }
+  for (const [field, text] of Object.entries(contact)) {
+    outside(String(text), "contact", { path: `contact.${field}` });
+  }
   for (const field of contactGaps(contact)) add("contact_missing", "contact", { path: field });
   for (const key of FIXED_PAGE_KEYS) {
     if (!keys.includes(key)) add("page_missing", FIXED_PAGES[key].path || "home");

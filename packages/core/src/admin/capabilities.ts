@@ -56,11 +56,7 @@ const CONFIGURATION: readonly Capability[] = [
   "catalogue.manage",
 ];
 const SUPPORT_LATER: readonly Capability[] = ["orders.lookup", "delivery.resend", "tokens.revoke"];
-const OPERATIONS_LATER: readonly Capability[] = [
-  "orders.manage",
-  "jobs.recover",
-  ...SUPPORT_LATER,
-];
+const OPERATIONS_LATER: readonly Capability[] = ["orders.manage", "jobs.recover", ...SUPPORT_LATER];
 
 const ROLE_CAPABILITIES: Readonly<Record<AdminRole, readonly Capability[]>> = Object.freeze({
   owner: [
@@ -100,7 +96,9 @@ export function capabilitiesFor(roles: readonly string[]): ReadonlySet<Capabilit
 const CONTENT_KEYS: readonly string[] = [
   "site.notice",
   "site.banner",
-  "report.chapters", "report.rules"];
+  "report.chapters",
+  "report.rules",
+];
 
 export function draftCapabilityFor(key: string): "content.draft" | "config.draft" {
   return CONTENT_KEYS.includes(key) ? "content.draft" : "config.draft";

@@ -238,7 +238,7 @@ export function DesignParts({
 
         <Part title={say("chart")}>
           <div className="grid gap-10 lg:grid-cols-2">
-            <HouseChart />
+            <HouseChart texts={t.houses} />
             <BirthChart
               chart={CHART}
               planets={chartWords[language].planets}
@@ -246,7 +246,7 @@ export function DesignParts({
             />
           </div>
           <div className="on-main bg-background p-5 text-foreground">
-            <HouseChart first={10} />
+            <HouseChart first={10} texts={t.houses} />
             <div className="mt-4 flex flex-wrap gap-3">
               <Button kind="main">{say("main")}</Button>
               <Button>{say("second")}</Button>

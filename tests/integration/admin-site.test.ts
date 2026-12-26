@@ -89,7 +89,28 @@ describe("pages in the admin area", () => {
       path: "pages/contact/submit",
       body: { version: 1, expectedRev: 0, idempotencyKey: key() },
     });
-    expect(refused).toMatchObject({ code: "config_invalid", body: { fields: ["heading"] } });
+    expect(refused).toMatchObject({ code: "config_invalid", body: { fields: ["en.heading"] } });
+  });
+
+  it("takes the longest page in Hindi, and nothing endless", async () => {
+    const editor = await signedIn(await team(), "content");
+    const words = wordsFor("terms");
+    const long = (letter: string, times: number) => [
+      {
+        type: "text",
+        heading: "x",
+        paragraphs: Array.from({ length: times }, () => letter.repeat(900)),
+        links: [],
+      },
+    ];
+    const send = (times: number) => {
+      for (const language of ["en", "hi"] as const) {
+        words[language].sections = [...long("क", times), ...long("ख", times)];
+      }
+      return editor.call("POST pages", { body: { key: "terms", words, idempotencyKey: key() } });
+    };
+    expect((await send(12)).code).toBeUndefined();
+    expect((await send(40)).code).toBe("invalid_request");
   });
 
   it("knows no other page, and writes no invented name into the log", async () => {
@@ -162,11 +183,19 @@ describe("products in the admin area", () => {
     // Pausing in an emergency needs no new code. Ending a product for good does.
     expect((await status("retired")).code).toBe("fresh_auth_required");
     expect((await status("paused")).code).toBeUndefined();
+    // It would also close the way back, so what was on the website is ended by the owner only.
+    const again = await signedIn(f, "administrator");
+    const ended = await again.call("POST products/[id]/status", {
+      path: `products/${id}/status`,
+      body: { expectedRev: shown.rev + 1, status: "retired", idempotencyKey: key() },
+    });
+    expect(ended.code).toBe("owner_only");
     expect(actions(f, "product.")).toEqual([
       "product.created:success",
       "product.version_created:success",
       "product.status_changed.refused:denied",
       "product.status_changed:success",
+      "product.status_changed.refused:denied",
     ]);
   });
 

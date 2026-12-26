@@ -1,6 +1,5 @@
 /** The account in Hindi: the message to send, the notice that is kept, and the way through. */
 import { expect, it } from "vitest";
-import { ACCOUNT_NOTICES } from "@arthaveda/accounts";
 import { Customer, accountsFixture } from "./accounts-fixture.ts";
 
 it("signs in with the Hindi message and keeps the Hindi notice", async () => {
@@ -9,7 +8,7 @@ it("signs in with the Hindi message and keeps the Hindi notice", async () => {
   customer.cookies.set("av_lang", "hi");
   await customer.verified();
   expect(customer.text).toContain("मेरा कोड:");
-  const { version } = ACCOUNT_NOTICES.hi;
+  const version = "account-notice.hi.v1";
   const made = await customer.on("POST signin/finish", {
     choice: "new",
     noticeVersion: version,

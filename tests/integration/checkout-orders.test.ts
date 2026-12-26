@@ -1,7 +1,6 @@
 /** Placing guest orders: no sign-in, no duplicates, nothing revealed about a number. */
 import { describe, expect, it } from "vitest";
 import { ORDER_LIMITS, digest } from "@arthaveda/core";
-import { ORDER_NOTICES } from "@arthaveda/checkout";
 import { MemoryRowStore, type CommitFault, type RowStore } from "@arthaveda/database";
 import {
   KNOWN_NUMBER,
@@ -525,24 +524,12 @@ describe("one checkout, one order (F)", () => {
 });
 
 describe("the notice", () => {
-  it("never changes a released version", () => {
-    // A new text needs a new version. Do not update this value for the same one.
-    expect(ORDER_NOTICES.en.version).toBe("order-notice.v1");
-    expect(digest(JSON.stringify(ORDER_NOTICES.en))).toBe(
-      "61d19adedfcadf5dad7283035783e05af3eba058cd9b307b8b02847369577661",
-    );
-    expect(ORDER_NOTICES.hi.version).toBe("order-notice.hi.v1");
-    expect(digest(JSON.stringify(ORDER_NOTICES.hi))).toMatchInlineSnapshot(
-      `"dd1016545f74c6d3ba336c84bf5fc329e5262d2cd56272b0758b14c6693fb77a"`,
-    );
-  });
-
   it("is kept in the version and language that the page showed", async () => {
     const f = await checkoutFixture();
     const reader = new Shopper(f);
     reader.cookies.set("av_lang", "hi");
     const { ref } = (await reader.start()).data;
-    const shown = ORDER_NOTICES.hi.version;
+    const shown = "order-notice.hi.v1";
     // Meanwhile another tab changed the language back. What was read still counts.
     reader.cookies.set("av_lang", "en");
     expect((await reader.submit(ref, { noticeVersion: shown })).status).toBe(200);

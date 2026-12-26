@@ -26,6 +26,7 @@ export type Field =
   | { readonly kind: "lines"; readonly max: number; readonly most: number; readonly least: number }
   | { readonly kind: "choice"; readonly options: readonly string[]; readonly optional?: true }
   | { readonly kind: "link" }
+  | { readonly kind: "yes" }
   | {
       readonly kind: "items";
       readonly most: number;
@@ -72,6 +73,28 @@ export const SECTIONS = {
   contact: { heading: HEADING, complaints: text(120), promise: text(400) },
   notices: { heading: HEADING, text: text(400) },
 } as const satisfies Record<string, Readonly<Record<string, Field>>>;
+/** The parts around the sections. */
+export const PAGE_FIELDS = {
+  title: text(110),
+  description: text(300),
+  heading: HEADING,
+  lead: { ...text(400), optional: true },
+  links: items(2, LINK, 0),
+} as const satisfies Record<string, Field>;
+export const REPORT_FIELDS = {
+  card: text(300),
+  facts: lines(120, 6),
+  cover: { kind: "choice", options: PICTURE_KEYS },
+  coverText: text(200),
+  coverNote: text(200),
+  needsBirthTime: { kind: "yes" },
+} as const satisfies Record<string, Field>;
+export const NOTICE_FIELDS = {
+  draft: { ...text(400), optional: true },
+  title: text(120),
+  sections: items(20, { heading: HEADING, text: text(1_200) }),
+  agreement: text(400),
+} as const satisfies Record<string, Field>;
 export type SectionType = keyof typeof SECTIONS;
 export const SECTION_TYPES = Object.keys(SECTIONS) as readonly SectionType[];
 
@@ -147,16 +170,22 @@ function parserOf(field: Field): Parser<unknown> {
       return oneOf(field.options);
     case "link":
       return linkTarget;
+    case "yes":
+      return boolean;
     case "items":
       return list(shapeOf(field.fields), { min: field.least, max: field.most });
   }
 }
+const parsersOf = <K extends string>(fields: Readonly<Record<K, Field>>) =>
+  Object.fromEntries(
+    Object.entries<Field>(fields).map(([name, field]) => [name, parserOf(field)]),
+  ) as Record<K, Parser<unknown>>;
 const shapeOf = (
   fields: Readonly<Record<string, Field>>,
   more: Record<string, Parser<unknown>> = {},
 ) =>
   object(
-    { ...more, ...Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, parserOf(f)])) },
+    { ...more, ...parsersOf(fields) },
     Object.keys(fields).filter((k) => (fields[k] as { optional?: true }).optional === true),
   );
 const SECTION_PARSERS = Object.fromEntries(
@@ -172,55 +201,37 @@ const pageShape = object(
   {
     schema: fixed(1),
     kind: oneOf(["page"] as const),
-    title: pageText(110),
-    description: pageText(300),
-    heading: pageText(120),
-    lead: pageText(400),
-    links: list(shapeOf(LINK), { max: 2 }),
-    report: object({
-      card: pageText(300),
-      facts: list(pageText(120), { min: 1, max: 6 }),
-      cover: oneOf(PICTURE_KEYS),
-      coverText: pageText(200),
-      coverNote: pageText(200),
-      needsBirthTime: boolean,
-    }),
+    ...parsersOf(PAGE_FIELDS),
+    report: shapeOf(REPORT_FIELDS),
     sections: list(section, { min: 1, max: PAGE_LIMITS.sections }),
   },
   ["lead", "report"],
 );
-const noticeShape = object(
-  {
-    schema: fixed(1),
-    kind: oneOf(["notice"] as const),
-    draft: pageText(400),
-    title: pageText(120),
-    sections: list(object({ heading: pageText(120), text: pageText(1_200) }), { min: 1, max: 20 }),
-    agreement: pageText(400),
-  },
-  ["draft"],
-);
+const noticeShape = shapeOf(NOTICE_FIELDS, {
+  schema: fixed(1),
+  kind: oneOf(["notice"] as const),
+});
 
-/** Exactly what may be saved under this key. */
-export function parseSitePage(key: string, value: unknown): SitePage {
+/** Exactly what may be saved under this key. A mistake is named by its place below `root`. */
+export function parseSitePage(key: string, value: unknown, root = key): SitePage {
   const type = pageTypeOf(key);
   if (type === null) return invalid(key, "there is no such page");
-  if (JSON.stringify(value)?.length > PAGE_LIMITS.characters) invalid(key, "page is too large");
-  if (isNoticeKey(key)) return noticeShape(value, key) as NoticeDefinition;
-  const page = pageShape(value, key) as unknown as PageDefinition;
+  if (JSON.stringify(value)?.length > PAGE_LIMITS.characters) invalid(root, "page is too large");
+  if (isNoticeKey(key)) return noticeShape(value, root) as unknown as NoticeDefinition;
+  const page = pageShape(value, root) as unknown as PageDefinition;
   if (!page.lead && (type === "landing" || type === "home"))
-    invalid(`${key}.lead`, "missing field");
+    invalid(`${root}.lead`, "missing field");
   if (type !== "landing") {
-    if (page.report) invalid(`${key}.report`, "only for a page about a report");
+    if (page.report) invalid(`${root}.report`, "only for a page about a report");
     return page;
   }
-  if (!page.report) invalid(`${key}.report`, "missing field");
+  if (!page.report) invalid(`${root}.report`, "missing field");
   for (const wanted of SECTION_ROLES) {
     const count = page.sections.filter((s) => "role" in s && s.role === wanted).length;
-    if (count !== 1) invalid(`${key}.sections`, `needs exactly one section "${wanted}"`);
+    if (count !== 1) invalid(`${root}.sections`, `needs exactly one section "${wanted}"`);
   }
   if (page.sections.filter((s) => s.type === "disclaimer").length !== 1) {
-    invalid(`${key}.sections`, "needs exactly one disclaimer");
+    invalid(`${root}.sections`, "needs exactly one disclaimer");
   }
   return page;
 }
