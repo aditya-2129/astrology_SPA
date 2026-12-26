@@ -318,6 +318,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 - [ ] Show job failures, provider usage, estimated and actual costs, quota warnings and available recovery actions.
 - [ ] Audit sensitive actions, restrict role access and require confirmation for destructive changes or credit-consuming operations.
 - [ ] Validate dependency integrity before retiring any configuration used by an existing order.
+- [ ] Left by Phase 14: list what each release changed, preview colour and banner before publishing, upload pictures, show names instead of internal codes.
 
 - [ ] **Exit check** Create a new test product using existing capabilities entirely through admin. Confirm its version is reproducible and a restricted user cannot publish it.
 
@@ -363,6 +364,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 - [ ] Measure Free plan headroom with realistic synthetic loads. Recheck commercial permissions, usage limits, privacy notices and data handling.
 - [ ] Prepare encrypted backups and test restoration in an isolated environment. Document rollback, incident handling and support contacts.
 - [ ] Confirm domain ownership, HTTPS, DNS and production environment separation. Do not purchase a domain or enable paid services automatically.
+- [ ] Before a release can be marked for real customers: refuse every order without a decided price, and open search engines only with the owner's yes ([why](docs/phase-14/security-review.md#accepted)).
 - [ ] Review launch readiness with the owner. Deploy publicly only after authorisation, then verify core flows and rollback readiness.
 
 - [ ] **Exit check** Produce a release record with evidence, unresolved blockers, rollback steps and explicit sign-off. Do not claim production readiness for untested integrations. Payments remain disabled.
