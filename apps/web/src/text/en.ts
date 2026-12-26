@@ -407,7 +407,7 @@ export const en = {
     read: "Read your report",
     readLabel: "Read your report, order {number}",
     remove: "Remove from account",
-    removeLabel: "Remove order {number} from account",
+    removeLabel: "Remove from account, order {number}",
     removeTitle: "Remove order {number}?",
     removeBody:
       "It is no longer shown here. The order itself continues, and you can add it again from its own page.",

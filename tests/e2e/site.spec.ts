@@ -1,7 +1,7 @@
 /**
  * The look of the customer pages in both languages: narrow screens, large text, keyboard, blocked
  * fonts, a slow or lost connection, and how much is loaded. The server counts orders and sign-ins
- * of a whole run, so this file starts two sign-ins and places no order.
+ * of a whole run, so this file starts four sign-ins and places no order.
  * One order is placed in Hindi in checkout.spec.ts.
  */
 import { mkdirSync, readFileSync } from "node:fs";
@@ -9,7 +9,9 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { en, type Texts } from "../../apps/web/src/text/en.ts";
+import { fill } from "../../apps/web/src/lib/fill.ts";
 import { hi } from "../../apps/web/src/text/hi.ts";
+import { messageCall, signBody, simulatedAccounts } from "@arthaveda/accounts/simulated-whatsapp";
 
 const TEXTS = { en, hi };
 type Language = keyof typeof TEXTS;
@@ -17,7 +19,7 @@ const LANGUAGES: readonly Language[] = ["en", "hi"];
 const SHOTS = "generated/qa/frontend";
 const FORM = "/order/syn-dhan-yog";
 const isDev = process.env.E2E_DEV === "1";
-/** A fixture number. Never contacted. */
+/** A fixture number, also on the made-up orders. Never contacted. */
 const NUMBER = "9000000003";
 
 interface Made {
@@ -423,3 +425,77 @@ test("loads little and does not jump on a slow phone network", async ({ browser 
     await context.close();
   }
 });
+
+/** Plays WhatsApp, as in accounts.spec.ts. */
+async function send(text: string, from: string) {
+  const { whatsapp } = simulatedAccounts(process.env.ARTHAVEDA_ADMIN_SIM_SEED!);
+  const body = JSON.stringify(messageCall(whatsapp, [{ from, at: Date.now(), text }]));
+  const answer = await fetch(`${test.info().project.use.baseURL}/api/webhooks/whatsapp`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-hub-signature-256": signBody(whatsapp.appSecret, body),
+    },
+    body,
+  });
+  expect(answer.status).toBe(200);
+}
+
+// Last, because the made-up orders then belong to an account.
+for (const language of LANGUAGES) {
+  const t = TEXTS[language];
+
+  test(`shows the account well (${language})`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await visitor(browser, language);
+    const page = await context.newPage();
+    await page.goto("/sign-in");
+    await expect(button(page, t.signIn.continue)).toBeEnabled();
+    await page.getByLabel(t.signIn.phone).fill(NUMBER);
+    await button(page, t.signIn.continue).click();
+    await title(page, t.signIn.sendTitle);
+    const text = (await page.getByTestId("message").textContent())!;
+    await send(text, "919000000006");
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(t.signIn.sendTitle);
+    await inspect(page, `${language}-account-other-sender`);
+    await button(page, t.signIn.startAgain).click();
+    await page.getByLabel(t.signIn.phone).fill(NUMBER);
+    await button(page, t.signIn.continue).click();
+    await title(page, t.signIn.sendTitle);
+    await send((await page.getByTestId("message").textContent())!, `91${NUMBER}`);
+    await title(page, t.signIn.confirmTitle);
+    await inspect(page, `${language}-account-confirm`);
+    await button(page, t.signIn.continue).click();
+    await title(page, t.signIn.chooseTitle);
+    await inspect(page, `${language}-account-choose`);
+    await button(page, t.signIn.startNew).click();
+    await title(page, t.signIn.newTitle);
+    await button(page, t.signIn.create).click();
+    await expect(page.getByRole("checkbox")).toBeFocused();
+    await inspect(page, `${language}-account-notice`);
+    await page.getByRole("checkbox").check();
+    await button(page, t.signIn.create).click();
+    await title(page, t.signIn.codeTitle);
+    await inspect(page, `${language}-account-code`);
+    await page.getByRole("checkbox").check();
+    await button(page, t.signIn.toAccount).click();
+    await title(page, t.account.title);
+    await inspect(page, `${language}-account-empty`);
+    await page.goto(`/my-order/${refOf(language === "en" ? "english" : "hindi")}`);
+    await button(page, t.addOrder.add).click();
+    await expect(page.getByText(t.addOrder.added)).toBeVisible();
+    await inspect(page, `${language}-account-order-added`);
+    await page.goto("/account");
+    await expect(
+      page.getByRole("link", { name: fill(t.account.readLabel, { number: "" }) }),
+    ).toBeVisible();
+    await inspect(page, `${language}-account`);
+    await button(page, t.account.changeNumber).click();
+    await inspect(page, `${language}-account-change`);
+    await page.goto("/account");
+    await button(page, t.account.delete).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await inspect(page, `${language}-account-delete`);
+    await context.close();
+  });
+}
