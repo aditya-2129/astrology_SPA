@@ -2,7 +2,7 @@
 
 Written 26 December 2026, on the basis of commit `97cfa73`.
 
-**Status: a proposal. Nothing is built. It waits for the owner's approval.** All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
+**Status: approved by the owner on 26 December 2026, with all six recommendations of section 14.** It is being built on the owner's computer with made-up data. Nothing on Appwrite has changed. All page texts are drafts and stand in [their own file](content-draft.md). A draft of two pages exists on the owner's computer (`dist/phase-14-sample/`, not in Git).
 
 **One approval covers:** building this on the computer with made-up data, the recommendations in [section 14](#14-decisions-for-the-owner), and the merge once GitHub's checks pass and the security review has no open high or medium finding. Nothing new is downloaded or installed.
 

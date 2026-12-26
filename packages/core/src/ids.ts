@@ -27,7 +27,11 @@ export type RowIdPrefix =
   | "pus_"
   | "irl_"
   | "knl_"
-  | "cnt_";
+  | "cnt_"
+  | "pag_"
+  | "pct_"
+  | "prd_"
+  | "prv_";
 
 const ROW_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 

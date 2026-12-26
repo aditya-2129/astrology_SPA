@@ -34,6 +34,9 @@ export {
   type SettingRevision,
 } from "./repositories/configuration-rows.ts";
 export { readCatalogue, readLiveControls } from "./repositories/configuration-live.ts";
+export * from "./repositories/pages.ts";
+export * from "./repositories/catalogue.ts";
+export * from "./repositories/site-check.ts";
 export * from "./repositories/content.ts";
 export * from "./repositories/content-impact.ts";
 export * from "./repositories/definitions.ts";

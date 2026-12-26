@@ -301,14 +301,14 @@ describe("size bounds and pagination", () => {
   }
 
   it("reads every page of dependencies and splits a large release into parts", async () => {
-    const { repo, reader, store } = await fixture();
+    // Only a first release takes the catalogue from the rows.
+    const { repo, reader, store, seeded } = await fixture({ publishSeed: false });
     await addVersions(store, 250);
-    const change = await reviewed(repo, "site.notice", "हिन्दी ".repeat(70), { isPublic: true });
-    const result = await publish(repo, { include: [change.id] });
+    const result = await publish(repo, { include: seeded.awaitingPublish });
     const loaded = await reader.current();
     expect(loaded.content.productVersions).toHaveLength(251);
     const parts = rows(store, "settings").filter(
-      (r) => r.settingKey === "config.release" && Math.floor(Number(r.version) / 32) === 2,
+      (r) => r.settingKey === "config.release" && Math.floor(Number(r.version) / 32) === 1,
     );
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.every((r) => String(r.valueJson).length <= PART_SIZE)).toBe(true);
@@ -316,7 +316,7 @@ describe("size bounds and pagination", () => {
   });
 
   it("rejects a release over the size bound without writing anything", async () => {
-    const { repo, store } = await fixture();
+    const { repo, store } = await fixture({ publishSeed: false });
     await addVersions(store, (MAX_RELEASE_PARTS * PART_SIZE) / 200);
     const writes = store.writeCount;
     await expect(repo.preview({})).rejects.toMatchObject({ code: "limit" });

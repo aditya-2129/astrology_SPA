@@ -38,10 +38,20 @@ const provider: ProviderRecord = {
   rev: 0,
 };
 
-const product = { id: "p1", status: "active", publishedVersionId: "v1" };
+const product = {
+  id: "p1",
+  status: "active",
+  publishedVersionId: "v1",
+  slug: "one",
+  kind: "birth_report",
+  sortOrder: 0,
+};
 
 const content = (overrides: Partial<ReleaseContent> = {}): ReleaseContent => ({
   schema: RELEASE_SCHEMA_VERSION,
+  mark: "test",
+  categories: [],
+  pages: [],
   defaults: registryDefaults(),
   sources: [],
   flags: [flag],

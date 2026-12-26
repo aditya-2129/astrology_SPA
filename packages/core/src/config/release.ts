@@ -1,6 +1,10 @@
 /** Compiled release shape, dependency validation, precedence and public projection. */
 import { digestCanonical } from "../canonical.ts";
+import { CONTENT_LANGUAGES } from "../content/blocked.ts";
 import { rowIdFrom } from "../ids.ts";
+import type { PageLanguage } from "../page-language.ts";
+import { pageTypeOf, siteSlug } from "../site/addresses.ts";
+import { pageText } from "../site/text.ts";
 import {
   ALLOWED_CURRENCIES,
   CONFIG_KEYS,
@@ -31,7 +35,20 @@ import {
   safeText,
 } from "./validate.ts";
 
-export const RELEASE_SCHEMA_VERSION = 1;
+/**
+ * The second format adds pages, categories, a mark, and the address and category of a product.
+ * Releases in the first format stay readable: orders point to them. They are checked against the
+ * settings of that time.
+ */
+export const RELEASE_SCHEMA_VERSION = 2;
+/** What a release is good for. A mark for real customers does not exist yet. */
+export const RELEASE_MARKS = ["test"] as const;
+export type ReleaseMark = (typeof RELEASE_MARKS)[number];
+export const PRODUCT_KINDS = ["birth_report", "name_report", "remedy_guide"] as const;
+/** The kinds that the program can make. */
+export const SUPPORTED_PRODUCT_KINDS: readonly string[] = ["birth_report"];
+/** Two rows for each page, one for each language. */
+export const MAX_RELEASE_PAGES = 400;
 
 export interface ReleaseSource {
   readonly id: string;
@@ -81,6 +98,26 @@ export interface ReleaseProduct {
   readonly id: string;
   readonly status: string;
   readonly publishedVersionId?: string;
+  /** From here on only in the second format. */
+  readonly slug?: string;
+  readonly kind?: string;
+  readonly categoryId?: string;
+  readonly sortOrder?: number;
+}
+
+export interface ReleaseCategory {
+  readonly id: string;
+  readonly slug: string;
+  readonly labels: Readonly<Record<PageLanguage, string>>;
+  readonly sortOrder: number;
+}
+
+/** Names one approved version. Its words stay in `page_content`. */
+export interface ReleasePage {
+  readonly key: string;
+  readonly language: PageLanguage;
+  readonly version: number;
+  readonly checksum: string;
 }
 
 export interface ReleaseProductVersion {
@@ -106,6 +143,9 @@ export interface ReleaseContent {
   readonly providers: readonly ProviderRecord[];
   readonly products: readonly ReleaseProduct[];
   readonly productVersions: readonly ReleaseProductVersion[];
+  readonly mark?: ReleaseMark;
+  readonly categories?: readonly ReleaseCategory[];
+  readonly pages?: readonly ReleasePage[];
 }
 
 export interface ResolveTarget {
@@ -169,6 +209,36 @@ const productShape = object(
   },
   ["publishedVersionId"],
 );
+
+const siteProductShape = object(
+  {
+    id: configId,
+    status: oneOf(["draft", "active", "paused"] as const),
+    publishedVersionId: configId,
+    slug: siteSlug,
+    kind: oneOf(PRODUCT_KINDS),
+    categoryId: configId,
+    sortOrder: integer(0, 9999),
+  },
+  ["publishedVersionId", "categoryId"],
+);
+/** The name of a category in every language of the website. */
+export const categoryLabels = object({ en: pageText(60), hi: pageText(60) });
+const categoryShape = object({
+  id: configId,
+  slug: siteSlug,
+  labels: categoryLabels,
+  sortOrder: integer(0, 9999),
+});
+const pageShape = object({
+  key: (value: unknown, path: string) =>
+    typeof value === "string" && pageTypeOf(value) !== null
+      ? value
+      : invalid(path, "there is no such page"),
+  language: oneOf(CONTENT_LANGUAGES),
+  version: positive,
+  checksum: sha256Hex,
+});
 
 /** Definition IDs are checked for form only: their tables belong to later phases. */
 const productVersionShape = object(
@@ -236,7 +306,8 @@ function validateControlShapes(content: ReleaseContent): void {
 }
 
 function validateCatalogue(content: ReleaseContent): void {
-  content.products.forEach((p, i) => productShape(p, `products[${i}]`));
+  const shape = content.schema === 1 ? productShape : siteProductShape;
+  content.products.forEach((p, i) => shape(p, `products[${i}]`));
   content.productVersions.forEach((v, i) => productVersionShape(v, `productVersions[${i}]`));
   unique(content.products, "products", (p) => [p.id]);
   unique(content.productVersions, "productVersions", (v) => [v.id]);
@@ -259,6 +330,25 @@ function validateCatalogue(content: ReleaseContent): void {
     }
     if (version && version.productId !== product.id) {
       invalid(product.id, "published version belongs to another product");
+    }
+  }
+}
+
+function validateSite(content: ReleaseContent): void {
+  oneOf(RELEASE_MARKS)(content.mark, "mark");
+  const categories = content.categories!;
+  const pages = content.pages!;
+  if (pages.length > MAX_RELEASE_PAGES) invalid("pages", "too many pages");
+  categories.forEach((c, i) => categoryShape(c, `categories[${i}]`));
+  pages.forEach((p, i) => pageShape(p, `pages[${i}]`));
+  unique(categories, "categories", (c) => [c.id]);
+  unique(categories, "categories", (c) => [c.slug]);
+  unique(content.products, "products", (p) => [p.slug]);
+  unique(pages, "pages", (p) => [p.key, p.language]);
+  const known = new Set(categories.map((c) => c.id));
+  for (const { id, categoryId } of content.products) {
+    if (categoryId !== undefined && !known.has(categoryId)) {
+      invalid(id, "its category is not in the release");
     }
   }
 }
@@ -400,14 +490,18 @@ const RELEASE_LISTS = [
   "products",
   "productVersions",
 ] as const;
+const SITE_LISTS = ["categories", "pages"] as const;
 
 /** Frozen defaults must hold exactly the registered keys, each passing its own parser. */
-function validateDefaults(defaults: unknown): void {
+function validateDefaults(defaults: unknown, schema: number): void {
   if (!isPlainObject(defaults)) return invalid("defaults", "expected a plain object");
+  const registered = CONFIG_KEYS.filter((def) => def.since <= schema);
   for (const key of Object.keys(defaults)) {
-    if (!getConfigKey(key)) invalid(`defaults.${key}`, "unknown setting key");
+    if (!registered.some((def) => def.key === key)) {
+      invalid(`defaults.${key}`, "unknown setting key");
+    }
   }
-  for (const def of CONFIG_KEYS) {
+  for (const def of registered) {
     if (!Object.hasOwn(defaults, def.key)) invalid(`defaults.${def.key}`, "missing default");
     def.parse(defaults[def.key], `defaults.${def.key}`);
   }
@@ -424,15 +518,19 @@ function unique<T>(items: readonly T[], path: string, identity: (item: T) => unk
 
 export function validateReleaseContent(content: ReleaseContent): void {
   if (!isPlainObject(content)) invalid("release", "expected a plain object");
-  if (content.schema !== RELEASE_SCHEMA_VERSION) invalid("schema", "unsupported release schema");
-  const sections: readonly string[] = ["schema", "defaults", ...RELEASE_LISTS];
+  const { schema } = content;
+  if (schema !== 1 && schema !== RELEASE_SCHEMA_VERSION) {
+    invalid("schema", "unsupported release schema");
+  }
+  const lists = schema === 1 ? RELEASE_LISTS : [...RELEASE_LISTS, ...SITE_LISTS];
+  const sections = ["schema", "defaults", ...(schema === 1 ? [] : ["mark"]), ...lists] as string[];
   for (const key of Object.keys(content)) {
     if (!sections.includes(key)) invalid(key, "unknown release section");
   }
-  for (const key of RELEASE_LISTS) {
+  for (const key of lists) {
     if (!Array.isArray(content[key])) invalid(key, "expected a list");
   }
-  validateDefaults(content.defaults);
+  validateDefaults(content.defaults, schema);
   validateControlShapes(content);
   unique(content.flags, "flags", (f) => [f.flagKey, f.scope, f.scopeId]);
   unique(content.providers, "providers", (p) => [p.providerKey]);
@@ -440,11 +538,15 @@ export function validateReleaseContent(content: ReleaseContent): void {
   content.flags.forEach(validateFlag);
   content.providers.forEach(validateProvider);
   validateCatalogue(content);
+  if (schema !== 1) validateSite(content);
 
   const productIds = new Set(content.products.map((p) => p.id));
   const versionIds = new Set(content.productVersions.map((v) => v.id));
   const seen = new Set<string>();
   content.sources.forEach(validateSource);
+  for (const { key } of content.sources) {
+    if (getConfigKey(key)!.since > schema) invalid(key, "unknown setting key");
+  }
   unique(content.sources, "sources", (s) => [s.id]);
   for (const source of content.sources) {
     const slot = `${source.scope}|${source.scopeId}|${source.key}`;

@@ -1,13 +1,17 @@
 /** Offline draft, review, publish, rollback and retire workflows. */
 import {
   AppError,
+  CONTENT_LANGUAGES,
   RELEASE_SCHEMA_VERSION,
   canonicalJson,
   defaultClock,
   digest,
   digestCanonical,
   getConfigKey,
+  isAppError,
   isStoreError,
+  ownerPartsOf,
+  pageRowId,
   parseSetting,
   registryDefaults,
   revisionChecksum,
@@ -21,13 +25,28 @@ import {
   type ConfigScope,
   type FlagRecord,
   type LanguageRecord,
+  type OwnerPart,
   type ProviderRecord,
+  type ReleaseCategory,
   type ReleaseContent,
+  type ReleasePage,
+  type ReleaseProduct,
+  type ReleaseProductVersion,
   type ReleaseSource,
+  type SiteFinding,
 } from "@arthaveda/core";
 import type { RowData, RowOperation, RowStore, TableId } from "../store/port.ts";
-import { readCatalogue, readLiveControls } from "./configuration-live.ts";
-import { definitionsForSale } from "./definitions.ts";
+import {
+  by,
+  readCatalogue,
+  readLiveControls,
+  rowToCategory,
+  rowToProduct,
+  rowToProductVersion,
+} from "./configuration-live.ts";
+import { definitionsToShow } from "./definitions.ts";
+import { rowToPage } from "./pages.ts";
+import { findSiteProblems, inGroups } from "./site-check.ts";
 import {
   ACTIVATION_KEY,
   GUARD_KEY,
@@ -50,6 +69,8 @@ import {
 
 /** Keeps one publish inside the 100-operation transaction limit. */
 export const MAX_PUBLISH_CHANGES = 40;
+/** Appwrite takes 100 in one transaction. One of them is the audit row. */
+const MAX_OPERATIONS = 99;
 const MAX_VALUE_CHARS = 16_000;
 const LANGUAGE_GRAPH = "language-graph";
 const MAX_ATTEMPTS = 4;
@@ -75,13 +96,36 @@ export interface ReleaseChange {
   readonly include?: readonly string[];
   /** Overrides to drop, so the next lower layer applies. */
   readonly remove?: readonly SettingSlot[];
+  /** Products to add or change. Without a version the one for sale stays. */
+  readonly products?: readonly { readonly id: string; readonly versionId?: string }[];
+  readonly removeProducts?: readonly string[];
+  /** Category IDs, to take their present names and order. */
+  readonly categories?: readonly string[];
+  readonly removeCategories?: readonly string[];
+  /** Versions of pages, always in both languages. */
+  readonly pages?: readonly { readonly key: string; readonly version: number }[];
+  readonly removePages?: readonly string[];
 }
+/** The parts besides settings. Left out of the request when empty, as before Phase 14. */
+const SITE_PARTS = [
+  "products",
+  "removeProducts",
+  "categories",
+  "removeCategories",
+  "pages",
+  "removePages",
+] as const satisfies readonly (keyof ReleaseChange)[];
 
 export interface Approval {
   readonly expectedActivation: number;
   readonly approvedChecksum: string;
   readonly idempotencyKey: string;
   readonly actorId: string;
+  /**
+   * For anyone but the owner: refuses a change of policies, notices, contact details or prices,
+   * and pages that the owner has not approved.
+   */
+  readonly ordinaryOnly?: boolean;
 }
 
 export interface ActivationResult {
@@ -95,6 +139,10 @@ export interface Preview {
   readonly expectedActivation: number;
   readonly checksum: string;
   readonly content: ReleaseContent;
+  /** Problems of the website. Any "stop" refuses the publication. */
+  readonly findings: readonly SiteFinding[];
+  /** Changes that only the owner may publish. */
+  readonly ownerParts: readonly OwnerPart[];
 }
 
 /** Reassembles a release and checks it against the checksum recorded when it was approved. */
@@ -285,41 +333,175 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
   }
 
   /**
-   * A new or changed product version must name its form, call plan, report and PDF template, each published.
-   * Only the first release of a project may start with a version that names none. It cannot be
-   * ordered, and settings can still be changed around it.
+   * A new or changed product version must name its form, call plan, report and PDF template. They
+   * may still wait for a person: then the product can be seen, and no order is possible. Only the
+   * first release of a project may start with a version that names none.
    */
   async function requireDefinitions(
     versions: ReleaseContent["productVersions"],
-    head: ActivationRecord | null,
+    active: ReleaseContent | null,
   ) {
-    const release = head?.releaseNumber ?? null;
-    const isFirst = release === null;
-    const active = isFirst ? [] : (await loadRelease(store, release)).content.productVersions;
-    const known = new Set(active.map((version) => canonicalJson(version)));
+    const known = new Set((active?.productVersions ?? []).map((version) => canonicalJson(version)));
     const checked = new Set<string>();
     for (const version of versions) {
       if (known.has(canonicalJson(version))) continue;
       const { formDefinitionId, calculationPlanId, reportDefinitionId, pdfTemplateId } = version;
       const ids = [formDefinitionId, calculationPlanId, reportDefinitionId, pdfTemplateId];
-      if (isFirst && ids.every((id) => id === undefined)) continue;
+      if (!active && ids.every((id) => id === undefined)) continue;
       const name = ids.join();
-      if (!checked.has(name)) await definitionsForSale(store, version);
+      if (!checked.has(name)) await definitionsToShow(store, version);
       checked.add(name);
     }
   }
 
-  async function compile(change: ReleaseChange, head: ActivationRecord | null) {
+  const present = async (table: TableId, id: string, what: string) => {
+    const row = await store.get(table, id);
+    if (!row) throw new AppError("not_found", `This ${what} does not exist`);
+    if (row.status === "retired") {
+      throw new AppError("invalid_transition", `This ${what} is retired`);
+    }
+    return row;
+  };
+
+  /** The products of the next release, and what happens to their rows when it is published. */
+  async function nextCatalogue(
+    change: ReleaseChange,
+    active: ReleaseContent | null,
+    actorId: string,
+    writes: RowOperation[],
+  ) {
+    const start = await readCatalogue(store, active);
+    const products = new Map<string, ReleaseProduct>(start.products.map((p) => [p.id, p]));
+    const versions = new Map<string, ReleaseProductVersion>(
+      start.productVersions.map((v) => [v.id, v]),
+    );
+    for (const id of change.removeProducts ?? []) {
+      if (!products.delete(id)) throw new AppError("not_found", "This product is not published");
+      for (const v of [...versions.values()]) if (v.productId === id) versions.delete(v.id);
+    }
+    for (const { id, versionId } of change.products ?? []) {
+      const row = await present("products", id, "product");
+      const { publishedVersionId: rowVersion, ...live } = rowToProduct(row);
+      const before = products.get(id);
+      if (before?.slug !== undefined && before.slug !== live.slug) {
+        throw new AppError("invalid", "The address of a published product stays as it is");
+      }
+      const chosen = versionId ?? before?.publishedVersionId ?? rowVersion;
+      if (!chosen) throw new AppError("invalid", "Choose a version of this product");
+      const versionRow = await present("product_versions", chosen, "version");
+      if (versionRow.productId !== id) {
+        throw new AppError("invalid", "This version belongs to another product");
+      }
+      if ((versionRow.compareAtMinor ?? null) !== null) {
+        throw new AppError("invalid", "A crossed-out old price is not allowed", "config_invalid");
+      }
+      const status = live.status === "draft" ? "active" : live.status;
+      products.set(id, { ...live, status, publishedVersionId: chosen });
+      // Orders keep the release they were placed with, so the version before is not needed here.
+      if (before?.publishedVersionId && before.publishedVersionId !== chosen) {
+        versions.delete(before.publishedVersionId);
+      }
+      versions.set(chosen, rowToProductVersion(versionRow));
+      if (versionRow.status !== "published") {
+        writes.push(
+          ...guardedUpdate(
+            "product_versions",
+            { id: chosen, rev: Number(versionRow.rev) },
+            {
+              status: "published",
+              publishedAt: clock.nowIso(),
+              publishedBy: actorId,
+            },
+          ),
+        );
+      }
+      if (row.publishedVersionId !== chosen || row.status !== status) {
+        writes.push(
+          ...guardedUpdate(
+            "products",
+            { id, rev: Number(row.rev) },
+            {
+              publishedVersionId: chosen,
+              status,
+            },
+          ),
+        );
+      }
+    }
+    return {
+      products: [...products.values()].sort(by((p) => p.id)),
+      productVersions: [...versions.values()].sort(by((v) => v.id)),
+    };
+  }
+
+  async function nextCategories(
+    change: ReleaseChange,
+    active: ReleaseContent | null,
+    writes: RowOperation[],
+  ) {
+    const categories = new Map<string, ReleaseCategory>(
+      (active?.categories ?? []).map((c) => [c.id, c]),
+    );
+    for (const id of change.removeCategories ?? []) {
+      if (!categories.delete(id)) {
+        throw new AppError("not_found", "This category is not published");
+      }
+    }
+    for (const id of change.categories ?? []) {
+      const row = await present("product_categories", id, "category");
+      categories.set(id, rowToCategory(row));
+      if (row.status === "draft") {
+        writes.push(
+          ...guardedUpdate(
+            "product_categories",
+            { id, rev: Number(row.rev) },
+            { status: "active" },
+          ),
+        );
+      }
+    }
+    return [...categories.values()].sort(by((c) => c.id));
+  }
+
+  /** No row of a page changes. The versions were approved before, and the release names them. */
+  async function nextPages(change: ReleaseChange, active: ReleaseContent | null) {
+    const pages = new Map<string, ReleasePage>();
+    const place = (p: ReleasePage) => `${p.key}|${p.language}`;
+    for (const page of active?.pages ?? []) pages.set(place(page), page);
+    for (const key of change.removePages ?? []) {
+      const had = CONTENT_LANGUAGES.map((language) => pages.delete(`${key}|${language}`));
+      if (!had.includes(true)) throw new AppError("not_found", "This page is not published");
+    }
+    const chosen = change.pages ?? [];
+    if (new Set(chosen.map(({ key }) => key)).size !== chosen.length) {
+      throw new AppError("invalid", "Two versions of one page in one publish");
+    }
+    let areApproved = true;
+    const wanted = chosen.flatMap((page) =>
+      CONTENT_LANGUAGES.map((language) => ({ ...page, language })),
+    );
+    await inGroups(wanted, async ({ key, version, language }) => {
+      const id = pageRowId(key, language, version);
+      const { status, checksum } = rowToPage(await present("page_content", id, "page"));
+      if (status === "draft") {
+        throw new AppError("invalid_transition", "A draft of a page cannot be published");
+      }
+      if (status !== "published") areApproved = false;
+      const page = { key, language, version, checksum };
+      pages.set(place(page), page);
+    });
+    return { pages: [...pages.values()].sort(by(place)), areApproved };
+  }
+
+  async function compile(change: ReleaseChange, head: ActivationRecord | null, actorId = "") {
     const include = [...new Set(change.include ?? [])].sort();
     if (include.length > MAX_PUBLISH_CHANGES) {
       throw new AppError("limit", `At most ${MAX_PUBLISH_CHANGES} revisions per publish`);
     }
+    const active =
+      head?.releaseNumber != null ? (await loadRelease(store, head.releaseNumber)).content : null;
     const slots = new Map<string, ReleaseSource>();
-    if (head?.releaseNumber != null) {
-      for (const source of (await loadRelease(store, head.releaseNumber)).content.sources) {
-        slots.set(slotOf(source), source);
-      }
-    }
+    for (const source of active?.sources ?? []) slots.set(slotOf(source), source);
     for (const slot of change.remove ?? []) {
       if (!slots.delete(slotOf(slot))) {
         throw new AppError("not_found", `"${slot.key}" is not in the active release`);
@@ -350,10 +532,28 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     }
 
     const live = await readLiveControls(store);
-    const catalogue = await readCatalogue(store);
-    await requireDefinitions(catalogue.productVersions, head);
+    const writes: RowOperation[] = [];
+    const catalogue = await nextCatalogue(change, active, actorId, writes);
+    await requireDefinitions(catalogue.productVersions, active);
+    const categories = await nextCategories(change, active, writes);
+    const { pages, areApproved } = await nextPages(change, active);
+    for (const source of [...slots.values()]) {
+      // Settings of a product or version that leaves the release leave with it.
+      const wasThere = (
+        list: readonly { id: string }[] | undefined,
+        now: readonly { id: string }[],
+      ) => list?.some((i) => i.id === source.scopeId) && !now.some((i) => i.id === source.scopeId);
+      const isGone =
+        (source.scope === "product" && wasThere(active?.products, catalogue.products)) ||
+        (source.scope === "product_version" &&
+          wasThere(active?.productVersions, catalogue.productVersions));
+      if (isGone && !added.has(slotOf(source))) slots.delete(slotOf(source));
+    }
     const content: ReleaseContent = {
       schema: RELEASE_SCHEMA_VERSION,
+      mark: "test",
+      categories,
+      pages,
       defaults: registryDefaults(),
       sources: [...slots.keys()].sort().map((k) => slots.get(k)!),
       ...live,
@@ -363,13 +563,56 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
     const json = canonicalJson(content);
     const parts = splitParts(json);
     if (parts.length > MAX_RELEASE_PARTS) throw new AppError("limit", "Release is too large");
-    return { content, json, parts, checksum: digest(json), revisions };
+    return {
+      content,
+      active,
+      json,
+      parts,
+      checksum: digest(json),
+      revisions,
+      writes,
+      areApproved,
+      findings: await findSiteProblems(store, content, active),
+    };
   }
+
+  function refuseOwnerParts(
+    before: ReleaseContent | null,
+    after: ReleaseContent,
+    approval: Approval,
+    areApproved = true,
+  ): void {
+    if (!approval.ordinaryOnly) return;
+    if (!areApproved || ownerPartsOf(before, after).length > 0) {
+      throw new AppError("forbidden", "Only the owner may publish this", "owner_only");
+    }
+  }
+
+  const refuseProblems = (findings: readonly SiteFinding[]) => {
+    const stop = findings.find(({ level }) => level === "stop");
+    if (stop) {
+      throw new AppError("invalid", `${stop.problem} at "${stop.where}"`, "site_problems");
+    }
+  };
+
+  /** Before anything is written, so that a release is never saved in part. */
+  const refuseTooMany = (writes: readonly RowOperation[]) => {
+    // The activation and the request record come on top.
+    if (writes.length + 2 > MAX_OPERATIONS) {
+      throw new AppError("limit", "Too many changes in one release. Publish them in two steps");
+    }
+  };
 
   async function preview(change: ReleaseChange): Promise<Preview> {
     const head = await readHead(store);
-    const { content, checksum } = await compile(change, head);
-    return { expectedActivation: head?.activation ?? 0, checksum, content };
+    const { content, active, checksum, findings } = await compile(change, head);
+    return {
+      expectedActivation: head?.activation ?? 0,
+      checksum,
+      content,
+      findings,
+      ownerParts: ownerPartsOf(active, content),
+    };
   }
 
   async function replayOf(idempotencyKey: string, requestHash: string) {
@@ -477,12 +720,20 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       include: [...(input.include ?? [])].sort(),
       remove: (input.remove ?? []).map(slotOf).sort(),
       approvedChecksum: input.approvedChecksum,
+      ...Object.fromEntries(
+        SITE_PARTS.filter((part) => (input[part]?.length ?? 0) > 0).map((part) => [
+          part,
+          input[part],
+        ]),
+      ),
     };
     return activate(request, input, async (head, next) => {
-      const compiled = await compile(input, head);
+      const compiled = await compile(input, head, input.actorId);
       if (compiled.checksum !== input.approvedChecksum) {
         throw new AppError("stale", "Content differs from the approved checksum");
       }
+      refuseOwnerParts(compiled.active, compiled.content, input, compiled.areApproved);
+      refuseProblems(compiled.findings);
       const writes: RowOperation[] = compiled.parts.map((part, i) =>
         reservedRow(
           releaseRowId(next, i),
@@ -502,6 +753,8 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
           }),
         );
       }
+      writes.push(...compiled.writes);
+      refuseTooMany(writes);
       return {
         record: {
           kind: "publish",
@@ -529,10 +782,24 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
         throw new AppError("invalid_transition", `Release uses a retired "${source.key}" revision`);
       }
     }
+    // Which version is for sale goes back together with the release. A pause stays in force.
+    const writes: RowOperation[] = [];
     for (const product of content.products) {
       const row = await store.get("products", product.id);
       if (!row || row.status === "retired") {
         throw new AppError("invalid_transition", "Release uses a retired product");
+      }
+      const wanted = product.publishedVersionId;
+      if (wanted !== undefined && row.publishedVersionId !== wanted) {
+        writes.push(
+          ...guardedUpdate(
+            "products",
+            { id: product.id, rev: Number(row.rev) },
+            {
+              publishedVersionId: wanted,
+            },
+          ),
+        );
       }
     }
     for (const version of content.productVersions) {
@@ -542,13 +809,38 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       }
     }
     const { parts } = (await readActivation(store, target.releaseNumber))!;
-    return { releaseNumber: target.releaseNumber, checksum, content, parts };
+    return { releaseNumber: target.releaseNumber, checksum, content, parts, writes };
   }
+
+  /** In an emergency only a page that cannot be shown stops the way back. The rest is a note. */
+  async function rollbackProblems(content: ReleaseContent, active: ReleaseContent | null) {
+    return (await findSiteProblems(store, content, active)).map((finding) => ({
+      ...finding,
+      level: finding.problem === "page_damaged" ? ("stop" as const) : ("note" as const),
+    }));
+  }
+  /** Null also for a damaged one: that is a reason to go back, not an obstacle. */
+  const activeContent = async (head: ActivationRecord | null) => {
+    if (head?.releaseNumber == null) return null;
+    try {
+      return (await loadRelease(store, head.releaseNumber)).content;
+    } catch (error) {
+      if (!isAppError(error) || error.code !== "invalid") throw error;
+      return null;
+    }
+  };
 
   async function previewRollback(toActivation: number): Promise<Preview> {
     const head = await readHead(store);
     const { checksum, content } = await rollbackTarget(toActivation);
-    return { expectedActivation: head?.activation ?? 0, checksum, content };
+    const active = await activeContent(head);
+    return {
+      expectedActivation: head?.activation ?? 0,
+      checksum,
+      content,
+      findings: await rollbackProblems(content, active),
+      ownerParts: ownerPartsOf(active, content),
+    };
   }
 
   async function rollback(input: Approval & { toActivation: number }): Promise<ActivationResult> {
@@ -557,11 +849,19 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
       toActivation: input.toActivation,
       approvedChecksum: input.approvedChecksum,
     };
-    return activate(request, input, async () => {
+    return activate(request, input, async (head) => {
       const target = await rollbackTarget(input.toActivation);
       if (target.checksum !== input.approvedChecksum) {
         throw new AppError("stale", "Release differs from the approved checksum");
       }
+      const active = await activeContent(head);
+      if (!active && input.ordinaryOnly) {
+        // Without the active release nobody can tell what would change.
+        throw new AppError("forbidden", "Only the owner may publish this", "owner_only");
+      }
+      refuseOwnerParts(active, target.content, input);
+      refuseProblems(await rollbackProblems(target.content, active));
+      refuseTooMany(target.writes);
       return {
         record: {
           kind: "rollback",
@@ -569,7 +869,7 @@ export function createConfigurationRepository(deps: { store: RowStore; clock?: C
           releaseChecksum: target.checksum,
           parts: target.parts,
         },
-        writes: [],
+        writes: target.writes,
       };
     });
   }

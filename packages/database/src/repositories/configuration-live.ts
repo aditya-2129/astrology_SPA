@@ -3,6 +3,8 @@ import type {
   FlagRecord,
   LanguageRecord,
   ProviderRecord,
+  ReleaseCategory,
+  ReleaseContent,
   ReleaseProduct,
   ReleaseProductVersion,
 } from "@arthaveda/core";
@@ -59,6 +61,26 @@ export function rowToProduct(row: Row): ReleaseProduct {
     id: row.$id,
     status: String(row.status),
     ...optional("publishedVersionId", row.publishedVersionId),
+    // Not coerced, like the versions below.
+    slug: row.slug as string,
+    kind: row.kind as string,
+    ...optional("categoryId", row.categoryId),
+    sortOrder: (row.sortOrder ?? 0) as number,
+  };
+}
+
+export function rowToCategory(row: Row): ReleaseCategory {
+  let labels: unknown = null;
+  try {
+    labels = JSON.parse(String(row.labelsJson));
+  } catch {
+    // Validation refuses it and names the place.
+  }
+  return {
+    id: row.$id,
+    slug: row.slug as string,
+    labels: labels as ReleaseCategory["labels"],
+    sortOrder: row.sortOrder as number,
   };
 }
 
@@ -81,7 +103,7 @@ export function rowToProductVersion(row: Row): ReleaseProductVersion {
   };
 }
 
-const by =
+export const by =
   <T>(key: (item: T) => string) =>
   (a: T, b: T) =>
     key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
@@ -99,8 +121,11 @@ export async function readLiveControls(store: RowStore) {
   };
 }
 
-/** Products that are not retired, with every published version of them. */
-export async function readCatalogue(store: RowStore) {
+/**
+ * Products that are not retired, with their published versions. Only the first release takes them
+ * as they stand in the tables. Later ones start from the release that is active.
+ */
+async function firstCatalogue(store: RowStore) {
   const products = (await listAll(store, "products"))
     .map(rowToProduct)
     .filter((p) => p.status !== "retired")
@@ -113,4 +138,32 @@ export async function readCatalogue(store: RowStore) {
     .filter((v) => ids.has(v.productId))
     .sort(by((v) => v.id));
   return { products, productVersions };
+}
+
+/**
+ * The catalogue of the active release as the start of the next one. The rows decide only whether
+ * a product is paused or gone. Which version is for sale, and under which name, stays as it was
+ * published, also after going back to an older release.
+ */
+export async function readCatalogue(store: RowStore, active: ReleaseContent | null) {
+  if (!active) return firstCatalogue(store);
+  const rows = new Map((await listAll(store, "products")).map((row) => [row.$id, row]));
+  const products = active.products.flatMap((product) => {
+    const row = rows.get(product.id);
+    if (!row || row.status === "retired") return [];
+    const { status, ...live } = omitVersion(rowToProduct(row));
+    // The first format did not hold the address, the kind and the category.
+    return [{ ...(active.schema === 1 ? live : {}), ...product, status }];
+  });
+  const kept = new Set(products.map((p) => p.id));
+  return {
+    products,
+    productVersions: active.productVersions.filter((v) => kept.has(v.productId)),
+  };
+}
+
+function omitVersion(product: ReleaseProduct): Omit<ReleaseProduct, "publishedVersionId"> {
+  const { publishedVersionId, ...rest } = product;
+  void publishedVersionId;
+  return rest;
 }

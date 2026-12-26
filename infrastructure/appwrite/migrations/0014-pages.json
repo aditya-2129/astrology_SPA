@@ -1,0 +1,163 @@
+{
+  "id": "0014-pages",
+  "order": 14,
+  "requires": ["0002-catalogue", "0006-configuration"],
+  "tables": [
+    {
+      "id": "product_categories",
+      "name": "product_categories",
+      "phase": 14,
+      "group": "catalogue",
+      "sensitivity": "P0",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "slug",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "labelsJson",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "active", "retired"],
+          "required": true
+        },
+        {
+          "key": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 9999
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_slug",
+          "type": "unique",
+          "columns": ["slug"]
+        },
+        {
+          "key": "ix_status_sort",
+          "type": "key",
+          "columns": ["status", "sortOrder"]
+        }
+      ],
+      "dependsOn": ["languages"]
+    },
+    {
+      "id": "page_content",
+      "name": "page_content",
+      "phase": 14,
+      "group": "catalogue",
+      "sensitivity": "P0",
+      "permissions": [],
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "defKey",
+          "type": "varchar",
+          "size": 100,
+          "required": true
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 2147483647
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "elements": ["draft", "in_review", "published", "retired"],
+          "required": true
+        },
+        {
+          "key": "definitionJson",
+          "type": "mediumtext",
+          "required": true
+        },
+        {
+          "key": "checksum",
+          "type": "varchar",
+          "size": 64,
+          "required": true
+        },
+        {
+          "key": "authorId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "publishedAt",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "key": "publishedBy",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "rev",
+          "type": "integer",
+          "required": true,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "key": "languageCode",
+          "type": "varchar",
+          "size": 12,
+          "required": true
+        },
+        {
+          "key": "productId",
+          "type": "varchar",
+          "size": 36,
+          "required": false
+        },
+        {
+          "key": "pageType",
+          "type": "enum",
+          "elements": ["landing", "policy", "support", "home"],
+          "required": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key_lang_version",
+          "type": "unique",
+          "columns": ["defKey", "languageCode", "version"]
+        },
+        {
+          "key": "ix_type_lang_status",
+          "type": "key",
+          "columns": ["pageType", "languageCode", "status"]
+        },
+        {
+          "key": "ix_product_lang",
+          "type": "key",
+          "columns": ["productId", "languageCode"]
+        }
+      ],
+      "dependsOn": ["languages", "products"]
+    }
+  ]
+}

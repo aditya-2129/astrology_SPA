@@ -1,0 +1,743 @@
+{
+  "home": {
+    "schema": 1,
+    "kind": "page",
+    "title": "ArthaVeda: what tradition reads about money in your birth chart",
+    "description": "The Dhan Yog report explains it in plain words, and names the old text behind every point.",
+    "heading": "What tradition reads about money in your birth chart",
+    "lead": "The Dhan Yog report explains it in plain words, and names the old text behind every point.",
+    "links": [
+      {
+        "label": "See the report",
+        "to": "report:dhan-yog"
+      },
+      {
+        "label": "Read the sample",
+        "to": "sample:dhan-yog"
+      }
+    ],
+    "sections": [
+      {
+        "type": "steps",
+        "heading": "How it works",
+        "items": [
+          {
+            "title": "Give the birth details",
+            "text": "Date, time and town. No account needed."
+          },
+          {
+            "title": "The chart is calculated",
+            "text": "Then software compares it with rules from old texts."
+          },
+          {
+            "title": "Read it or keep the PDF",
+            "text": "In English or Hindi, on your own order page."
+          }
+        ]
+      },
+      {
+        "type": "example",
+        "heading": "Every point shows where it comes from",
+        "text": "You see the place in your chart and the verse. Where the old texts disagree, the report says so. Where our rules find too little, it says that too.",
+        "label": "From the sample, with made-up birth details",
+        "tag": "Helpful",
+        "point": "Your house of work has more than thirty points in the traditional point count (Ashtakavarga). A classical text counts this as much and says that such a house prospers.",
+        "rows": [
+          {
+            "title": "In your chart",
+            "text": "Ascendant: Cancer; Aries: 32 points"
+          },
+          {
+            "title": "Source",
+            "text": "Brihat Parashara Hora Shastra 72.3-7"
+          }
+        ]
+      },
+      {
+        "type": "reports",
+        "heading": "Our first report",
+        "text": "We begin with one report and finish it properly before the next one comes."
+      },
+      {
+        "type": "disclaimer",
+        "heading": "What you should know first",
+        "paragraphs": [
+          "Astrology is a traditional belief system, not a proven science. The report does not promise money or any other result, and it is not financial, medical or legal advice.",
+          "It is prepared by software. Its wording was written and checked by AI. No astrologer has reviewed it."
+        ]
+      },
+      {
+        "type": "questions",
+        "heading": "Questions",
+        "items": [
+          {
+            "question": "I don't know the exact birth time. Can I order?",
+            "answer": "If you know it within an hour, often yes. The form checks whether that is enough. Without any time we can't prepare this report."
+          },
+          {
+            "question": "Does it say when I will get money?",
+            "answer": "No. It names no amounts and no dates of events. It says what old texts link with your chart."
+          },
+          {
+            "question": "Who writes the report?",
+            "answer": "Software puts it together from texts that AI wrote and checked. No astrologer has reviewed it."
+          }
+        ],
+        "links": [
+          {
+            "label": "All questions",
+            "to": "page:questions"
+          }
+        ]
+      }
+    ]
+  },
+  "report-dhan-yog": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Dhan Yog report from your birth chart | ArthaVeda",
+    "description": "What classical texts say about money in your birth chart, in plain words and with sources. In English or Hindi, as a PDF. No promise of results.",
+    "heading": "Dhan Yog report",
+    "lead": "What classical texts say about money in your birth chart, in plain words.",
+    "links": [],
+    "report": {
+      "card": "Wealth combinations, work and income, keeping money, home, and your planetary periods.",
+      "facts": ["9 to 13 pages in our samples", "English or Hindi", "Birth time needed"],
+      "cover": "dhan_yog.cover",
+      "coverText": "Cover: Your Dhan Yog report",
+      "coverNote": "The birth details and the calculation are made up.",
+      "needsBirthTime": true
+    },
+    "sections": [
+      {
+        "type": "entries",
+        "role": "inside",
+        "heading": "What is inside",
+        "items": [
+          {
+            "title": "In short",
+            "text": "Which signs help and which need care, counted openly."
+          },
+          {
+            "title": "Your chart at a glance",
+            "text": "The chart, the planets and your money houses."
+          },
+          {
+            "title": "Wealth combinations",
+            "text": "Which of 14 traditional combinations your chart has. It may have none."
+          },
+          {
+            "title": "Strengths and points for care",
+            "text": "About you, learning and fortune."
+          },
+          {
+            "title": "Money, work and home",
+            "text": "Keeping money, work and income, home and vehicles."
+          },
+          {
+            "title": "Your planetary periods",
+            "text": "The periods that touch the next five years, with their approximate months. No events are predicted."
+          },
+          {
+            "title": "Traditional practices",
+            "text": "Optional, the same for everyone, and nothing to buy."
+          },
+          {
+            "title": "Sources",
+            "text": "The verse behind each point, and how the report was made."
+          }
+        ]
+      },
+      {
+        "type": "pictures",
+        "heading": "Pages from the sample",
+        "items": [
+          {
+            "picture": "dhan_yog.short",
+            "text": "“In short”: the summary"
+          },
+          {
+            "picture": "dhan_yog.chart",
+            "text": "The birth chart with its tables"
+          }
+        ]
+      },
+      {
+        "type": "facts",
+        "role": "needs",
+        "heading": "What we need from you",
+        "items": [
+          {
+            "title": "Date and town of birth",
+            "text": "Any town. If it is not in our list, choose the nearest larger one."
+          },
+          {
+            "title": "Time of birth",
+            "text": "Within an hour at most. Without a time we can't prepare this report, and we never guess."
+          },
+          {
+            "title": "Age and consent",
+            "text": "The person must be 18 or older, and must agree if it is not you."
+          }
+        ]
+      },
+      {
+        "type": "points",
+        "role": "limits",
+        "heading": "What it does not tell you",
+        "items": [
+          "An amount of money, or the date of an event.",
+          "Whether to take a job, start a business or where to put your money.",
+          "How to arrange your home (Vastu)."
+        ]
+      },
+      {
+        "type": "text",
+        "role": "delivery",
+        "heading": "How you get it",
+        "paragraphs": [
+          "On your own order page, to read or to download as a PDF. The page opens in the browser you ordered with, for 30 days, so save the PDF. We don't promise a time yet, because we have not measured it with real orders."
+        ],
+        "links": [
+          {
+            "label": "How you get your report",
+            "to": "page:delivery"
+          }
+        ]
+      },
+      {
+        "type": "disclaimer",
+        "heading": "What you should know first",
+        "paragraphs": [
+          "Astrology is a traditional belief system, not a proven science. The report does not promise money or any other result, and it is not financial, medical or legal advice.",
+          "It is prepared by software. Its wording was written and checked by AI. No astrologer has reviewed it."
+        ]
+      },
+      {
+        "type": "questions",
+        "heading": "Questions",
+        "items": [
+          {
+            "question": "I don't know the exact birth time. Can I order?",
+            "answer": "If you know it within an hour, often yes. The form checks whether that is enough. Without any time we can't prepare this report."
+          },
+          {
+            "question": "Does it say when I will get money?",
+            "answer": "No. It names no amounts and no dates of events. It says what old texts link with your chart."
+          },
+          {
+            "question": "Who writes the report?",
+            "answer": "Software puts it together from texts that AI wrote and checked. No astrologer has reviewed it."
+          },
+          {
+            "question": "What happens to my birth details?",
+            "answer": "We keep them encrypted and use them for this order. We plan to delete them [180] days after the order is finished."
+          }
+        ],
+        "links": [
+          {
+            "label": "All questions",
+            "to": "page:questions"
+          }
+        ]
+      }
+    ]
+  },
+  "reports": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Our reports | ArthaVeda",
+    "description": "Every report we offer, with its price and a sample to read.",
+    "heading": "Our reports",
+    "lead": "Every report we offer, with its price and a sample to read.",
+    "links": [],
+    "sections": [
+      {
+        "type": "reports",
+        "heading": "Our first report",
+        "text": "We begin with one report and finish it properly before the next one comes."
+      },
+      {
+        "type": "disclaimer",
+        "heading": "What you should know first",
+        "paragraphs": [
+          "Astrology is a traditional belief system, not a proven science. The report does not promise money or any other result, and it is not financial, medical or legal advice.",
+          "It is prepared by software. Its wording was written and checked by AI. No astrologer has reviewed it."
+        ]
+      },
+      {
+        "type": "text",
+        "heading": "How our reports are made",
+        "paragraphs": ["Which rules we use, who wrote the words, and what we leave out."],
+        "links": [
+          {
+            "label": "How our reports are made",
+            "to": "page:how-reports-are-made"
+          }
+        ]
+      }
+    ]
+  },
+  "questions": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Questions | ArthaVeda",
+    "description": "Birth time, account, language, your details and what the report can't tell you: short answers.",
+    "heading": "Questions and answers",
+    "links": [],
+    "sections": [
+      {
+        "type": "questions",
+        "heading": "About ordering and the report",
+        "items": [
+          {
+            "question": "I don't know the exact birth time. Can I order?",
+            "answer": "If you know it within an hour, often yes. The form checks whether that is enough. Without any time we can't prepare this report."
+          },
+          {
+            "question": "Does it say when I will get money?",
+            "answer": "No. It names no amounts and no dates of events. It says what old texts link with your chart."
+          },
+          {
+            "question": "Who writes the report?",
+            "answer": "Software puts it together from texts that AI wrote and checked. No astrologer has reviewed it."
+          },
+          {
+            "question": "What happens to my birth details?",
+            "answer": "We keep them encrypted and use them for this order. We plan to delete them [180] days after the order is finished."
+          },
+          {
+            "question": "Do I need an account?",
+            "answer": "No. You order with your name and mobile number. [Once accounts are open: an account is optional and only helps you find your orders again.]"
+          },
+          {
+            "question": "Can I order for someone else?",
+            "answer": "Yes, if the person is 18 or older and agreed that you share their details."
+          },
+          {
+            "question": "Which language is the report in?",
+            "answer": "English or Hindi. You choose when you order. It can differ from the language of this website."
+          },
+          {
+            "question": "What if my chart has none of the wealth combinations?",
+            "answer": "Then the report says so. It does not mean that you will have no money. The report also looks at other places in the chart."
+          },
+          {
+            "question": "Should I make money decisions from it?",
+            "answer": "No. It describes a tradition. For money, law or health, ask someone qualified in that field."
+          },
+          {
+            "question": "Do I have to buy anything after the report?",
+            "answer": "No. The practices it names are optional, and nothing has to be bought for them."
+          },
+          {
+            "question": "How do I pay?",
+            "answer": "[Payments are not open. This answer is written when they are.]"
+          }
+        ],
+        "links": [
+          {
+            "label": "Contact",
+            "to": "page:contact"
+          }
+        ]
+      }
+    ]
+  },
+  "contact": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Contact | ArthaVeda",
+    "description": "How to reach us about an order, your details or a mistake in a report.",
+    "heading": "Contact",
+    "lead": "Write to us about an order, your details or a mistake in a report. Please give your order number. Never send us a password, a card number or a sign-in code.",
+    "links": [],
+    "sections": [
+      {
+        "type": "contact",
+        "heading": "How to reach us",
+        "complaints": "If you have a complaint",
+        "promise": "We confirm your complaint within [48 hours] and answer within [one month]."
+      }
+    ]
+  },
+  "delivery": {
+    "schema": 1,
+    "kind": "page",
+    "title": "How you get your report | ArthaVeda",
+    "description": "Where your report appears, how long its page opens, and what happens if it can't be made.",
+    "heading": "How you get your report",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "On your order page",
+        "paragraphs": [
+          "After ordering you see your order page. The report appears there, to read or to download as a PDF."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "In the same browser, for 30 days",
+        "paragraphs": [
+          "The page opens in the browser you ordered with. Save the PDF, and keep your order number. [Once accounts are open: within these 30 days, in the same browser, you can add the order to an account with the same number.]"
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "How long it takes",
+        "paragraphs": [
+          "We don't promise a time yet. [After tests with real orders: the measured time.] Your order page shows what is happening."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "If we can't make it",
+        "paragraphs": [
+          "If the birth time is not certain enough, we tell you before you order. If something fails later, your order page says so. [What happens with the payment.]"
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Nothing is sent by post",
+        "paragraphs": ["Email and WhatsApp copies are not available yet."],
+        "links": []
+      }
+    ]
+  },
+  "privacy": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Privacy | ArthaVeda",
+    "description": "What we collect, why, who else handles it, how long we keep it, and your rights.",
+    "heading": "Privacy",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "Who is responsible",
+        "paragraphs": [
+          "ArthaVeda, run by [legal name and address]. Questions about your details: [name or role, email]."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "What we collect",
+        "paragraphs": [
+          "For an order: your name and mobile number, [your email only if you ask for a copy, once this is possible,] and the name, date, time and place of birth of the person the report is about, and how they are related to you. For an account: your mobile number, when you signed in, and a short name for each browser. If you sign in by WhatsApp, a service of Meta, also the WhatsApp user ID. Against misuse: a coded form of your internet address, for [a short time]."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Why",
+        "paragraphs": [
+          "To prepare the report, bring it to you and help you. We do not use these details for advertising and we do not sell them."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Who else handles them",
+        "paragraphs": [
+          "Our hosting provider stores them, encrypted, in [Singapore: confirm before launch]. [List the calculation and messaging services, and what each receives, before they are switched on.]"
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "How long",
+        "paragraphs": [
+          "Contact details, birth details and the report: [180] days after the order is finished, at the latest [210] days after you ordered. The order record without them: [12] months. A record of your choices: [3 years]. An account: until you delete it, or [24] months after your last sign-in."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Cookies",
+        "paragraphs": [
+          "We use only cookies that the website needs: your language, your order and your sign-in. No advertising and no trackers from other companies."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Your rights",
+        "paragraphs": [
+          "You may ask to see, correct or delete your details, and take back your agreement: [support contact]. You may also complain to the Data Protection Board of India [confirm wording and link]."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Changes",
+        "paragraphs": [
+          "This page shows its version and date. [How customers are told of a change.]"
+        ],
+        "links": []
+      }
+    ]
+  },
+  "consent": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Your consent | ArthaVeda",
+    "description": "What you agree to before you order, what is optional, and how to take it back.",
+    "heading": "Your consent",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "What you agree to",
+        "paragraphs": [
+          "Before you order, you read a short notice and tick a box yourself. It is never ticked for you. Your order keeps the version that you saw."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Optional choices",
+        "paragraphs": [
+          "WhatsApp, email and saving the birth details are separate and optional. The order works without them."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "For another person",
+        "paragraphs": ["They must be 18 or older and must have agreed."],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Taking it back",
+        "paragraphs": [
+          "Before work starts, cancel on your order page. Later, write to [support contact]. [What is deleted then, and what the law makes us keep.]"
+        ],
+        "links": []
+      },
+      {
+        "type": "notices",
+        "heading": "The notices in full",
+        "text": "This page shows the present order notice and account notice, word for word, with their version names."
+      }
+    ]
+  },
+  "refunds": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Cancelling and refunds | ArthaVeda",
+    "description": "When you can cancel an order, and what happens with the money.",
+    "heading": "Cancelling and refunds",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "Before work starts",
+        "paragraphs": [
+          "You can cancel on your order page. Your contact and birth details are then deleted."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "After work has started",
+        "paragraphs": [
+          "[cancelling is no longer possible, because the report is made for one person: a lawyer has to confirm this]."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "If the report is missing, damaged or wrong by our fault",
+        "paragraphs": ["[we correct it free of charge, or pay the money back within ... days]."],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "If you gave a wrong birth detail",
+        "paragraphs": ["[what we do: owner decides]."],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "How the money comes back",
+        "paragraphs": ["[payments are not open yet]."],
+        "links": []
+      }
+    ]
+  },
+  "terms": {
+    "schema": 1,
+    "kind": "page",
+    "title": "Terms | ArthaVeda",
+    "description": "What you buy, what the report is and is not, and what we ask of you.",
+    "heading": "Terms",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "What you buy",
+        "paragraphs": [
+          "One report for one person, made from the birth details you give, to read on the website and as a PDF."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "What it is",
+        "paragraphs": [
+          "A description of what traditional texts say. Not a proven science, no promise of a result, no financial, medical or legal advice. Software prepares it, AI wrote and checked the wording, and no astrologer has reviewed it."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Your part",
+        "paragraphs": [
+          "Give correct details, be 18 or older, and order for another person only with their agreement."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Use of the report",
+        "paragraphs": ["For you and the person it is about. [Copying, selling on: lawyer.]"],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Price and tax",
+        "paragraphs": ["[Total price with all taxes, once it is decided.]"],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "Liability, law and court",
+        "paragraphs": ["[Lawyer. Nothing here is drafted by us on purpose.]"],
+        "links": []
+      }
+    ]
+  },
+  "how-reports-are-made": {
+    "schema": 1,
+    "kind": "page",
+    "title": "How our reports are made | ArthaVeda",
+    "description": "How we calculate the chart, which rules we use, who wrote the words, and what we leave out.",
+    "heading": "How our reports are made",
+    "links": [],
+    "sections": [
+      {
+        "type": "text",
+        "heading": "The chart",
+        "paragraphs": [
+          "We calculate it from date, time and place of birth, with the sidereal zodiac and the Lahiri value, a common choice in India."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "The rules",
+        "paragraphs": [
+          "Software compares the chart with a fixed list of rules. Each rule names the verse it rests on. If two old texts disagree, the report says so."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "The words",
+        "paragraphs": [
+          "AI wrote them and AI checked them. No astrologer has reviewed them. We say this openly because you should know it before you order."
+        ],
+        "links": []
+      },
+      {
+        "type": "text",
+        "heading": "What we leave out",
+        "paragraphs": [
+          "Amounts of money, dates of events, health, and fear. Where our rules find too little, the report says that we can say little."
+        ],
+        "links": []
+      }
+    ]
+  },
+  "order-notice": {
+    "schema": 1,
+    "kind": "notice",
+    "draft": "DRAFT. The owner and a lawyer still have to check this text. Words in [brackets] are missing information.",
+    "title": "Before you order",
+    "sections": [
+      {
+        "heading": "Who we are",
+        "text": "ArthaVeda, run by [legal name and address]."
+      },
+      {
+        "heading": "What we collect",
+        "text": "Your name and mobile number. Your email, only if you ask for an email copy. The name, date, time and place of birth of the person the report is about, and how they are related to you."
+      },
+      {
+        "heading": "Why",
+        "text": "To prepare this report, deliver it and help you with this order. We do not use these details for advertising and we do not sell them."
+      },
+      {
+        "heading": "A customer record is created",
+        "text": "When you order, we create a record for this order. It is not an account and needs no password. Typing a mobile number never shows earlier orders, to you or to anyone else."
+      },
+      {
+        "heading": "If the report is about someone else",
+        "text": "They must be 18 or older. Order only if they agreed that you may share their details."
+      },
+      {
+        "heading": "Who else handles the details",
+        "text": "Our hosting provider stores them, encrypted, in [Singapore: confirm before launch]. [List the calculation and messaging services before they are switched on.]"
+      },
+      {
+        "heading": "How long we keep them",
+        "text": "Contact and birth details and the report are deleted [180] days after the order is finished. An order record without your name, number or birth details is kept for [12] months. A record of your choices is kept for [3 years]."
+      },
+      {
+        "heading": "Your choices",
+        "text": "WhatsApp, email and saving the birth details are optional. You can cancel from your order page before work starts, and your details are then deleted. For anything else, including seeing or correcting your details or withdrawing your agreement, contact [support contact]. You may also complain to the Data Protection Board of India [confirm wording and link]."
+      }
+    ],
+    "agreement": "I have read this. Use these details to prepare and deliver this order. If the report is about someone else, they are 18 or older and agreed to this."
+  },
+  "account-notice": {
+    "schema": 1,
+    "kind": "notice",
+    "draft": "DRAFT. The owner and a lawyer still have to check this text. Words in [brackets] are missing information.",
+    "title": "Before you create an account",
+    "sections": [
+      {
+        "heading": "What we keep",
+        "text": "Your mobile number, encrypted, and when you signed in. For each browser a short name such as \"Chrome on Android\". Orders you add yourself."
+      },
+      {
+        "heading": "Why",
+        "text": "To let you open your account and your orders. We do not use these details for advertising and we do not sell them."
+      },
+      {
+        "heading": "WhatsApp",
+        "text": "Your message goes through WhatsApp, a service of Meta. We read only the code, the number it came from, WhatsApp's user ID and the time. We keep no message text."
+      },
+      {
+        "heading": "How long we keep it",
+        "text": "Until you delete the account, or [24] months after your last sign-in. Ended sign-ins are emptied after [30] days."
+      },
+      {
+        "heading": "Who else handles it",
+        "text": "Our hosting provider stores it in [Singapore: confirm before launch]."
+      },
+      {
+        "heading": "Your choices",
+        "text": "You can delete the account on its page at any time. For anything else, contact [support contact]. You may also complain to the Data Protection Board of India [confirm wording and link]."
+      }
+    ],
+    "agreement": "I have read this. Create an account with this number."
+  }
+}

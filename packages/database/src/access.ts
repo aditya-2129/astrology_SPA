@@ -30,7 +30,8 @@ export type ServiceIdentity =
   | "pdf_writer"
   | "report_reader"
   | "report_check"
-  | "report_review";
+  | "report_review"
+  | "site_reader";
 
 export interface TableAccessRule {
   readonly read: readonly TableId[];
@@ -78,7 +79,7 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "usage_counters",
     ],
   },
-  // Configuration workflows. No web route uses it until admin authentication exists.
+  // Configuration, products and pages, for signed-in admins only.
   config_admin: {
     read: [
       "settings",
@@ -87,13 +88,40 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
       "service_providers",
       "products",
       "product_versions",
+      "product_categories",
+      "page_content",
       "form_definitions",
       "calculation_plans",
       "report_definitions",
       "pdf_templates",
       "audit_logs",
     ],
-    write: ["settings", "feature_flags", "languages", "service_providers", "audit_logs"],
+    write: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+      "product_categories",
+      "page_content",
+      "audit_logs",
+    ],
+  },
+  // The public pages, and the notice that someone agrees to. No person, no order and no report, and nothing can be written. A page is
+  // read only by the ID that the active release names, so a draft cannot be found.
+  site_reader: {
+    read: [
+      "settings",
+      "feature_flags",
+      "languages",
+      "service_providers",
+      "products",
+      "product_versions",
+      "page_content",
+    ],
+    write: [],
+    byIdOnly: ["page_content"],
   },
   // Admin sign-in, membership and attempt counting.
   admin_security: {
@@ -369,6 +397,8 @@ export const SERVICE_ACCESS_MATRIX: Record<ServiceIdentity, TableAccessRule> = {
 /** Rows in `settings` that say which rules and texts are published. */
 const isContentRow = (rowId: string) => rowId.startsWith("cnt_");
 const CONTENT_IDENTITIES: readonly ServiceIdentity[] = ["content_admin", "content_reader"];
+/** They act for someone who is not an admin, so they never learn who is one. */
+const VISITOR_IDENTITIES: readonly ServiceIdentity[] = ["guest_checkout", "site_reader"];
 const CONTENT_TABLES: readonly TableId[] = ["interpretation_rules", "knowledge_library"];
 /** What a decision about content may change, and what an import may already say. */
 const DECISION_FIELDS: readonly string[] = [
@@ -423,6 +453,48 @@ function mayWriteDefinition(identity: ServiceIdentity, op: RowOperation): boolea
   );
 }
 
+/** What the admin area may write about products, categories and pages. Anything else is refused. */
+const CATALOGUE_RULES: Readonly<
+  Partial<Record<TableId, { readonly starts: string; readonly fields: readonly string[] }>>
+> = {
+  products: {
+    starts: "draft",
+    fields: ["status", "publishedVersionId", "categoryId", "sortOrder", "rev"],
+  },
+  // Price, languages and definitions of a version never change.
+  product_versions: {
+    starts: "in_review",
+    fields: ["status", "publishedAt", "publishedBy", "rev"],
+  },
+  product_categories: { starts: "draft", fields: ["status", "labelsJson", "sortOrder", "rev"] },
+  page_content: {
+    starts: "draft",
+    fields: [
+      "status",
+      "definitionJson",
+      "checksum",
+      "authorId",
+      "publishedAt",
+      "publishedBy",
+      "rev",
+    ],
+  },
+};
+function mayWriteCatalogue(op: RowOperation): boolean {
+  const rule = CATALOGUE_RULES[op.table]!;
+  if (op.kind === "increment" || op.kind === "decrement") return false;
+  if (op.kind === "create") {
+    const hidden = ["publishedVersionId", "publishedAt", "publishedBy", "compareAtMinor"];
+    return op.data.status === rule.starts && hidden.every((f) => (op.data[f] ?? null) === null);
+  }
+  // Words and a decision about them are never saved in one step.
+  const changesWords = op.data.definitionJson !== undefined || op.data.checksum !== undefined;
+  return (
+    Object.keys(op.data).every((field) => rule.fields.includes(field)) &&
+    !(op.table === "page_content" && changesWords && op.data.status !== undefined)
+  );
+}
+
 /** Rows in `settings` that say who has admin access. */
 const isMemberStateRow = (rowId: string) => rowId.startsWith("adm_");
 
@@ -457,10 +529,9 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
     throw new AppError("forbidden_table", `Identity "${identity}" cannot ${what}`);
   };
   const seesOnlyContent = CONTENT_IDENTITIES.includes(identity);
+  const isVisitor = VISITOR_IDENTITIES.includes(identity);
   const maySee = (rowId: string) =>
-    seesOnlyContent
-      ? isContentRow(rowId)
-      : identity !== "guest_checkout" || !isMemberStateRow(rowId);
+    seesOnlyContent ? isContentRow(rowId) : !isVisitor || !isMemberStateRow(rowId);
 
   return {
     async get(table: TableId, rowId: string): Promise<Row | null> {
@@ -507,6 +578,9 @@ export function scopedStore(store: RowStore, identity: ServiceIdentity): RowStor
           refuse("change this row");
         }
         if (CONTENT_TABLES.includes(op.table) && !mayWriteContent(identity, op)) {
+          refuse(`write this into "${op.table}"`);
+        }
+        if (identity === "config_admin" && CATALOGUE_RULES[op.table] && !mayWriteCatalogue(op)) {
           refuse(`write this into "${op.table}"`);
         }
         if (DEFINITION_TABLES.includes(op.table) && !mayWriteDefinition(identity, op)) {
