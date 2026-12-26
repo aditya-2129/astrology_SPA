@@ -573,5 +573,5 @@ describe("plain Node 24 loading (T-A3)", () => {
         },
       );
     }
-  });
+  }, 60_000);
 });

@@ -17,6 +17,12 @@ An independent AI agent that did not write the code reviewed the branch `phase-1
 
 **Second look, all low and fixed:** the test tool now tries to delete both Function and Site whatever happens to the other, and starts a Site only after the exact refusal; the files are looked at last; a repeat may only be one group of letters; the admin page says that a good file is kept.
 
+## Third look, after the run on Appwrite
+
+The way files are read changed after the second look, so another independent agent checked that part, with the real SDK and pretend answers. It found **one medium and one low point**: a cut-off file could still stop the program instead of being replaced, and a web page from something in between could pass as "file missing". Files are now read as plain text, and only Appwrite's own answer counts as missing. **The agent looked again: the medium point is closed.**
+
+A small rest is accepted: an answer that is no web page, but also not our file, looks like a broken file. The PDF is then made again from the saved report, or the order waits for a person. Nothing wrong goes out.
+
 ## Open
 
 - **Owner and reviewers see name and birth details in the PDF**, which the admin page itself does not show. This follows the approved plan, and every opening is written down first. It is still more than the reviewer role saw before.

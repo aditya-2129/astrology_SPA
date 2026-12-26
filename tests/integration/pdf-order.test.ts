@@ -1,4 +1,6 @@
 /** From an approved report to its saved PDF, and everything that can go wrong on the way. */
+import { createRequire } from "node:module";
+import { Client, Storage } from "node-appwrite";
 import { describe, expect, it } from "vitest";
 import { AppError, StoreError } from "@arthaveda/core";
 import { createSimulatedSender } from "@arthaveda/astrology";
@@ -602,7 +604,10 @@ describe("the store of Appwrite", () => {
       async createFile(params) {
         calls.push(["create", params.bucketId, params.fileId, params.permissions]);
       },
-      getFileDownload: async () => new Uint8Array(Buffer.from("content")).buffer,
+      client: {
+        config: { endpoint: "http://localhost/v1", project: "p" },
+        call: async () => "content",
+      },
       async getFile() {
         throw missing();
       },
@@ -612,7 +617,7 @@ describe("the store of Appwrite", () => {
       listFiles: async () => ({ files: [{ $id: "a", $createdAt: "2026-01-01" }] }),
       ...over,
     };
-    return { files: createAppwriteFileStore(storage), calls };
+    return { files: createAppwriteFileStore(storage), storage, calls };
   }
 
   it("saves privately, reads, lists, and trusts a deletion only when the file is gone", async () => {
@@ -627,40 +632,75 @@ describe("the store of Appwrite", () => {
     });
   });
 
-  it("reads the same words, whether the SDK gives bytes or unpacks the JSON", async () => {
-    const content = JSON.stringify({ schema: 1, sealed: "v1.abc" });
-    const bytes = Buffer.from(content);
-    const answers = [
-      JSON.parse(content) as unknown,
-      new Uint8Array(bytes).buffer,
-      new Uint8Array(bytes),
-      content,
-    ];
-    for (const answer of answers) {
-      const { files } = stub({ getFileDownload: async () => answer });
-      expect(await files.read("pdf_1")).toBe(content);
+  it("reads through the real SDK: exact words, broken files, and faults that stay faults", async () => {
+    // The tests have no network, so the SDK gets the pretend connection of its own library.
+    const { MockAgent } = createRequire(import.meta.resolve("node-appwrite"))("undici") as {
+      MockAgent: new () => {
+        disableNetConnect(): void;
+        get(origin: string): {
+          intercept(on: { path: string; method: string; headers: object }): {
+            reply(status: number, body: string, options: object): void;
+          };
+        };
+      };
+    };
+    const agent = new MockAgent();
+    agent.disableNetConnect();
+    const client = new Client().setEndpoint("http://appwrite.test/v1").setProject("project");
+    const prepare = client.prepareRequest.bind(client);
+    client.prepareRequest = (...given) => {
+      const { uri, options } = prepare(...given);
+      return { uri, options: { ...options, dispatcher: agent as never } };
+    };
+    const files = createAppwriteFileStore(new Storage(client) as unknown as StorageLike);
+    const read = (status: number, type: string, body: string) => {
+      agent
+        .get("http://appwrite.test")
+        .intercept({
+          path: "/v1/storage/buckets/private-files/files/pdf_1/download",
+          method: "GET",
+          headers: { "x-appwrite-project": "project" },
+        })
+        .reply(status, body, { headers: { "content-type": type } });
+      return files.read("pdf_1");
+    };
+    const whole = JSON.stringify({ schema: 1, sealed: "v1.abc" });
+    const odd = [whole, whole.slice(0, 12), "", '{"__proto__":1}', '{"n":12345678901234567890}'];
+    for (const type of ["application/json", "text/plain"]) {
+      for (const body of odd) expect(await read(200, type, body)).toBe(body);
     }
-    const { files } = stub({
-      getFileDownload: async () => {
-        throw new SyntaxError("Unexpected end of JSON input");
-      },
-    });
-    expect(await files.read("pdf_1")).toBe("");
+    const error = (type: string) => JSON.stringify({ message: "x", type });
+    expect(await read(404, "application/json", error("storage_file_not_found"))).toBeNull();
+    for (const [status, type, body, code] of [
+      [404, "application/json", error("storage_bucket_not_found"), "invalid"],
+      [404, "text/html", "<html>Not here</html>", "unavailable"],
+      [200, "text/html", "<!doctype html><p>Back soon</p>", "unavailable"],
+      [503, "application/json", '{"message":', "unavailable"],
+      [503, "application/json", "", "unavailable"],
+      [500, "text/plain", "{}", "unavailable"],
+    ] as const) {
+      await expect(read(status, type, body)).rejects.toMatchObject({ code });
+    }
   });
 
   it("tells taken, missing, unknown and wrongly set up apart", async () => {
     const throwing = (error: Error) => async () => {
       throw error;
     };
+    const failing = (error: Error) => ({ ...stub().storage.client, call: throwing(error) });
     const taken = stub({ createFile: throwing(fail("storage_file_already_exists", 409)) });
     await expect(taken.files.create("x", "y")).rejects.toMatchObject({ code: "conflict" });
     const lost = stub({ createFile: throwing(new Error("socket")) });
     await expect(lost.files.create("x", "y")).rejects.toMatchObject({ code: "unknown_outcome" });
-    const gone = stub({ getFileDownload: throwing(missing()), deleteFile: throwing(missing()) });
+    const gone = stub({ client: failing(missing()), deleteFile: throwing(missing()) });
     expect(await gone.files.read("x")).toBeNull();
     await gone.files.remove("x");
     const noBucket = throwing(fail("storage_bucket_not_found", 404));
-    const wrong = stub({ createFile: noBucket, getFileDownload: noBucket, deleteFile: noBucket });
+    const wrong = stub({
+      createFile: noBucket,
+      client: failing(fail("storage_bucket_not_found", 404)),
+      deleteFile: noBucket,
+    });
     for (const work of [
       wrong.files.create("x", "y"),
       wrong.files.read("x"),

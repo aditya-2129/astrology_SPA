@@ -72,13 +72,21 @@ Steps B1 to B8 of the plan on `arthaveda-dev`, with `scripts/pdf-hosted.ts`:
 | B6, B7 | The 9 files and 1,539 rows of the run are removed. Every count was the same as before                                                                                                                                                                                                            |
 | B8     | The PDF template is added as **in review**. That is one row and not two: the product version names it, so the report definition stayed as it was. **Nothing is published**                                                                                                                       |
 
-**The first run failed in 6 of 7 checks, and that was a real mistake of ours.** Appwrite's SDK unpacks a JSON file while downloading it, so our program got something else than the bytes it expected. No local test could show that, because our stand-in gave bytes. It is fixed, tested both ways, and proven by the second run. All 1,525 rows and 7 files of the first run are removed as well.
+**The first run failed in 6 of 7 checks, and that was a real mistake of ours.** Appwrite's SDK unpacks a JSON file while downloading it, so our program got something else than the bytes it expected. No local test could show that, because our stand-in gave bytes. It was fixed before the second run. A later security look found that a cut-off file could still stop our program, so files are now read as plain text. This last version was proven on Appwrite with four made-up files, whole and broken, which are deleted. The 7 checks were not repeated with it. All 1,525 rows and 7 files of the first run are removed as well.
 
 Together about 4,600 reads, 2,100 writes and 3,000 deletions of test rows, more than the 3,000 reads and 2,500 writes we expected for one run. The test Site was uploaded seven times, about 190 MB. An order with its PDF takes about 45 seconds there, most of it for the report itself. To undo B8: retire it, or delete exactly this row while nothing uses it.
 
 ## Tests
 
-@@TESTS@@
+| Check, on this computer                                    | Result       |
+| ---------------------------------------------------------- | ------------ |
+| Lint, formatting, types                                    | Clean        |
+| Unit and integration tests                                 | 1,781 passed |
+| Browser tests of the built app, phone, desktop and sign-in | 86 passed    |
+| Browser tests in development mode, phone and desktop       | 80 passed    |
+| Plan for Appwrite, packages of both Functions, build       | Passed       |
+
+These are the parts of `npm.cmd run check`, run beside each other instead of in a row.
 
 Every case the task named has a test: long names and texts, joined letters, a missing letter, mixed scripts, tables over several pages, page breaks, text like Typst code, a changed report, a missing font, a failed and a half upload, two workers at once, a PDF made again without a new call, a correction, a deleted and an expired order, and a stranger's download.
 

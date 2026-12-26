@@ -9,13 +9,22 @@ export const PRIVATE_FILES_BUCKET_ID = "private-files";
 const FILE_NAME = "report.json";
 
 export interface StorageLike {
+  readonly client: {
+    readonly config: { readonly endpoint: string; readonly project: string };
+    call(
+      method: string,
+      url: URL,
+      headers: Record<string, string>,
+      params: Record<string, unknown>,
+      responseType: string,
+    ): Promise<unknown>;
+  };
   createFile(params: {
     bucketId: string;
     fileId: string;
     file: InputFile;
     permissions?: string[];
   }): Promise<unknown>;
-  getFileDownload(params: { bucketId: string; fileId: string }): Promise<unknown>;
   getFile(params: { bucketId: string; fileId: string }): Promise<unknown>;
   deleteFile(params: { bucketId: string; fileId: string }): Promise<unknown>;
   listFiles(params: {
@@ -25,20 +34,9 @@ export interface StorageLike {
   }): Promise<{ files: { $id: string; $createdAt: string }[] }>;
 }
 
-/**
- * The SDK promises bytes, but unpacks an answer that Appwrite calls JSON, and our file is JSON.
- * Written back it is the same text, and the seal inside shows whether anything was changed.
- */
-function textOf(answer: unknown): string {
-  if (typeof answer === "string") return answer;
-  if (answer instanceof ArrayBuffer) return Buffer.from(answer).toString("utf8");
-  if (ArrayBuffer.isView(answer)) {
-    return Buffer.from(answer.buffer, answer.byteOffset, answer.byteLength).toString("utf8");
-  }
-  return JSON.stringify(answer) ?? "";
-}
-
-const isGone = (error: unknown) => mapAppwriteError(error, "read").code === "not_found";
+/** Only Appwrite's own words count. A page of something in between says nothing about our file. */
+const isGone = (error: unknown) =>
+  (error as { type?: unknown } | null)?.type === "storage_file_not_found";
 /** A missing bucket is a mistake in the setup and never "no such file". */
 const isBucketMissing = (error: unknown) =>
   (error as { type?: unknown } | null)?.type === "storage_bucket_not_found";
@@ -47,6 +45,22 @@ export function createAppwriteFileStore(
   storage: StorageLike,
   bucketId: string = PRIVATE_FILES_BUCKET_ID,
 ): FileStore {
+  const { client } = storage;
+  /**
+   * The SDK's own download unpacks JSON, and stops at a file that is cut off. As text it hands
+   * over exactly what is stored, and an answer with an error stays an error.
+   */
+  async function download(fileId: string): Promise<string> {
+    const path = `/storage/buckets/${encodeURIComponent(bucketId)}/files/${encodeURIComponent(fileId)}/download`;
+    const headers = { "X-Appwrite-Project": client.config.project, accept: "*/*" };
+    const url = new URL(client.config.endpoint + path);
+    const text = await client.call("get", url, headers, {}, "text");
+    // Our files start with a bracket, also broken ones. This is a web page in place of the file.
+    if (typeof text !== "string" || text.trimStart().startsWith("<")) {
+      throw new StoreError("unavailable", "The answer is not a file");
+    }
+    return text;
+  }
   const bucketMissing = () => new StoreError("invalid", "The store for files is missing");
   return {
     async create(fileId, content) {
@@ -60,13 +74,12 @@ export function createAppwriteFileStore(
     },
     async read(fileId) {
       try {
-        return textOf(await storage.getFileDownload({ bucketId, fileId }));
+        return await download(fileId);
       } catch (error) {
-        // Called JSON and is not: a broken file, which the caller replaces.
-        if (error instanceof SyntaxError) return "";
         if (isBucketMissing(error)) throw bucketMissing();
         if (isGone(error)) return null;
-        throw mapAppwriteError(error, "read");
+        const known = mapAppwriteError(error, "read");
+        throw known.code === "not_found" ? new StoreError("unavailable", known.message) : known;
       }
     },
     async remove(fileId) {

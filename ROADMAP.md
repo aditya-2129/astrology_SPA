@@ -239,9 +239,9 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 - [x] Package the pinned Typst Node compiler for the actual Appwrite Linux runtime. Include font licences, templates and selected Noto fonts.
 - [x] Define original page designs, covers, contents, headings, chapter layouts, numbering, margins, headers and footers.
-- [x] Prefer verified provider chart SVGs after sanitisation. Use validated chart data for custom vector diagrams and tables.
+- [x] Prefer verified provider chart SVGs after sanitisation. Use validated chart data for custom vector diagrams and tables. *Changed with the owner's approval: only our own drawing from validated chart data.*
 - [x] Render structured content as data, never executable markup. Restrict file access and external asset loading.
-- [x] Test long names, complex conjuncts, missing glyphs, mixed scripts, overflow, page breaks and multi-page tables in all nine target languages.
+- [x] Test long names, complex conjuncts, missing glyphs, mixed scripts, overflow, page breaks and multi-page tables in all nine target languages. *Tested in all nine. Five pass, four stay blocked until Phase 20.*
 - [x] Measure cold and warm runtime, peak memory, output size and deployment size against current Free limits. Record cloud results separately from local results.
 - [x] Store PDFs privately with revision, size, page count, retention and quality metadata. Recover from failed upload without repeating previous stages.
 
@@ -345,6 +345,7 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 - [ ] 10. Business Vastu
 - [ ] 11. Other universal remedies, each with an individual release record
 - [ ] Use minimal inputs for static remedies. Verify they incur no unnecessary astrology calls.
+- [ ] Before offering Bengali, Telugu, Punjabi or Tamil, make their PDFs pass the comparison, and give long Tamil words room in the tables ([Phase 12](docs/phase-12/verification.md#nine-languages)).
 - [ ] Expand languages individually after native-language review and PDF checks. Recheck existing products after shared changes.
 
 - [ ] **Exit check** Record a release checklist and reviewed sample for every enabled product and language. Verify catalogue controls, no duplicated engines and no regressions in Dhan Yog.
@@ -401,6 +402,7 @@ Add one row per verification run. Link to sanitised evidence only. Record live b
 | Second set | 2026-12-25 | `content/dhan-yog`, `packages/core/src/content`, `packages/interpretation`, `/admin/content`, `scripts/second-set-*.ts`, tests. Full local check, four rounds of text checks, 30 free Groq requests, security review, steps S1 to S4 on `arthaveda-dev`. [Evidence](docs/second-set/verification.md). | Local pass: 1,578 tests and 66 browser tests of the built app. Hosted pass. Texts read by AI only, approved on the word of AI, not published. | [Pull request 17](https://github.com/aditya-2129/astrology_SPA/pull/17) |
 | 08 | 2026-12-25 | [One real report for the owner](docs/phase-08/verification.md#one-real-report-for-the-owner) with AstrologyAPI, asked for in the chat, by a tool for this one run. | 12 requests, at most ₹1.20 at list prices. All answers passed our checks. Not an order, and nothing personal is in Git. It showed two gaps, in the town search and in simulated answers, both fixed with tests. **Open:** the wallet's figure. | See `git log` |
 | 11 | 2026-12-26 | [Verification](docs/phase-11/verification.md): `packages/core/src/report`, report engine, `packages/database/src/repositories/{definitions,reports}.ts`, customer and admin report pages, `content/dhan-yog`, migration `0012`, `scripts/report-hosted.ts`. [Independent review](docs/phase-11/security-review.md). | 1,700 unit and integration tests, 84 browser tests, 8 of 8 Appwrite checks after four runs, 72 orders from 12 made-up births, 18 free Groq requests. The security review has no open high or medium finding. Simulated answers only. The owner approved 38 new and 68 changed texts and one sample in each language on the word of AI. Nothing is published. | See `git log` |
+| 12 | 2026-12-26 | [Verification](docs/phase-12/verification.md): `packages/pdf`, `functions/report-engine/src/pdf.ts`, private files, customer and admin downloads, migration `0013`, `scripts/pdf-*.ts`. [Independent review](docs/phase-12/security-review.md). | 1,781 unit and integration tests, 86 browser tests of the built app, 7 of 7 Appwrite checks at the second try, the same 7 PDFs byte for byte on Appwrite's Linux as here. No paid or AI calls. The security review has no open high or medium finding. **Open:** new words read by AI only, template in review, four later languages, Functions not updated. | See `git log` |
 
 ### Phase 01 verification notes
 

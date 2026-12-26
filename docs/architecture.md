@@ -116,7 +116,7 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - **One encrypted file for each report version** in the bucket `private-files`. Its ID follows from the report, so whoever tries again finds what is there. The file is saved first and the row names it afterwards; at the end the file goes first and then the row. Nobody can use a link to Appwrite: a download always goes through our server.
 - **When it cannot be made,** the order waits for a person and never ends because of it. "Make the PDF again" replaces only a lost or damaged file.
 - **Rights for the first deployment:** report engine `files.read` and `files.write`, delivery engine `files.read`, web server `files.read` and `files.write`. Update both Functions before the website. Only the report engine carries the PDF program (27 MB).
-- Appwrite's SDK unpacks a JSON file while downloading it. `packages/database/src/appwrite/files.ts` turns it back into the same text.
+- Appwrite's SDK unpacks a JSON file while downloading it, and stops at one that is cut off. So `packages/database/src/appwrite/files.ts` asks for plain text. Only Appwrite's own answer "file not found" counts as missing.
 - Migration `0013`. See the [plan](phase-12/implementation-plan.md), [verification](phase-12/verification.md) and [security review](phase-12/security-review.md).
 
 ## Phase 11 Dhan Yog report (test content and simulated answers only, not deployed)
