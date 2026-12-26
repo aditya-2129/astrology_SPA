@@ -2,7 +2,7 @@
 
 Written 26 December 2026, on the basis of commit `941d726`.
 
-**Status: waiting for the owner's approval.** Nothing in this plan is built. The two samples are drafts from a trial.
+**Status: approved by the owner on 26 December 2026, with all six recommendations, including the temporary test Site if the Function is refused.** The two samples are drafts from a trial.
 
 **One approval covers:** building this on the computer with made-up births and simulated answers, the free downloads in [section 3](#3-parts-and-licences), the Appwrite development steps in [section 17](#17-appwrite-steps) with one temporary test Function, and the merge once GitHub's checks pass and the security review has no open high or medium finding.
 
