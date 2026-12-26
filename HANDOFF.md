@@ -46,7 +46,7 @@ The main chat owns architectural consistency, scope, coordination, final integra
 
 ## 4. Next gate | A plan for Phase 14
 
-The owner approved Phase 13 on 26 December 2026 for local work with made-up data, the free downloads in the plan, and the merge. That work is finished. The approval covers no paid call, no change on Appwrite, no approval or publishing of content or legal texts, no deployment and not Phase 14. Whether the owner has approved the new words of the pages stands in [the verification](docs/phase-13/verification.md#who-approved-words-and-notice).
+The owner approved Phase 13 on 26 December 2026 for local work with made-up data, the free downloads in the plan, and the merge. That work is finished. The approval covers no paid call, no change on Appwrite, no approval or publishing of content or legal texts, no deployment and not Phase 14. On the same day the owner also approved the words of the customer pages in the chat ([what it covers](docs/phase-13/verification.md#who-approved-words-and-notice)). The order notice and the account notice are still drafts.
 
 The owner approved Phase 12 on 26 December 2026 for local work, free downloads, Appwrite steps B1 to B8 with one temporary test Function or Site, and the merge. Those steps are finished, and the approval does not cover running them again. On the same day the owner also approved the look and the new words of the PDF in the chat ([what it covers](docs/phase-12/verification.md#who-approved-look-and-words)). On `arthaveda-dev` the template is still "in review", like the three definitions of Phase 11. Updating the two Functions, publishing, the final price, lasting keys and real AstrologyAPI calls each need a new approval.
 
