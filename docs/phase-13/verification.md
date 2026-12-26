@@ -75,7 +75,12 @@ These are the parts of `npm.cmd run check`, and after it the development mode. A
 
 ## Who approved words and notice
 
-On 26 December 2026 the owner approved the plan with the look and the merge. The finished pages were shown as pictures before the merge. **The new words and the two draft notices are not approved yet.** The owner was asked for the words separately. The notices also need a lawyer, and nothing was marked as approved in the owner's name.
+On 26 December 2026 the owner approved the plan with the look and the merge. The finished pages were shown as pictures before the merge. On the same day, after the merge, the owner wrote in the chat: "I approve the words on the customer pages".
+
+- **What it covers:** the words of the customer pages in English and Hindi as merged in `c48adcb`, in `apps/web/src/text`. Later words need a new yes.
+- **What it does not cover:** the order notice and the account notice. Both stay drafts in both languages until a lawyer has read them and the owner approves them. It publishes nothing either.
+- **What the owner had:** pictures of most pages in both languages, and the running site on their computer. Rare messages, such as those for errors, were not shown one by one.
+- **What it does not say:** that a person has read the Hindi. As far as we know, only AI has checked it.
 
 ## Not proven
 
