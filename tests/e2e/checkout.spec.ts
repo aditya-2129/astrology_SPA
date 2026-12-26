@@ -4,6 +4,7 @@
  */
 import { mkdirSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { hi } from "../../apps/web/src/text/hi.ts";
 
 const FORM = "/order/syn-dhan-yog";
 const SHOTS = "generated/qa/frontend";
@@ -168,13 +169,25 @@ test("the same number in a fresh browser shows nothing from before (X-02)", asyn
   await review(page);
   await expect(page.getByText("You placed an order")).toHaveCount(0);
   const seen = [await page.content()];
-  await agreeAndPlace(page);
-  const number = await orderNumber(page);
+  // This one is placed in Hindi, and its page then speaks Hindi too.
+  await button(page, "हिन्दी").click();
+  await title(page, hi.review.title);
+  await agreeAndPlace(page, hi.review.submit);
+  await title(page, hi.status.title);
+  await expect(page).toHaveTitle(`${hi.titles.myOrder} | ArthaVeda`);
+  await expect(page.getByText(hi.stages.received[0], { exact: true })).toBeVisible();
+  await page.reload();
+  await title(page, hi.status.title);
   seen.push(await page.content());
+  await button(page, "English").click();
+  const number = await orderNumber(page);
   expect(number).not.toBe(earlier.number);
   const cookies = await context.cookies();
-  expect(cookies).toHaveLength(1);
-  expect(cookies[0]).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
+  expect(cookies).toHaveLength(2);
+  expect(cookies.find(({ name }) => name === "av_lang")?.value).toBe("en");
+  for (const cookie of cookies) {
+    expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
+  }
   const text = [...seen, ...answers, JSON.stringify(cookies)].join("\n");
   for (const secret of [earlier.number, earlier.family, earlier.url.split("/").pop()!]) {
     expect(text).not.toContain(secret);
@@ -446,7 +459,7 @@ test("removes access from this browser at once", async () => {
   await page.goto(earlier.url);
   await button(page, "Remove access from this device").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("The order itself continues.")).toBeVisible();
+  await expect(dialog.getByText("Your order is not cancelled.")).toBeVisible();
   await button(page, "Keep it").click();
   await expect(dialog).toHaveCount(0);
   await button(page, "Remove access from this device").click();

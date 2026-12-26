@@ -1,4 +1,5 @@
 /** What the guest pages show before the browser does anything. */
+import { pageLanguage } from "@arthaveda/core";
 import type { CheckoutErrorCode, CustomerReport, Offer, OrderView } from "./contract.ts";
 import { resolveCheckoutRuntime } from "./environment.ts";
 import { CheckoutError, toCheckoutError } from "./errors.ts";
@@ -37,7 +38,7 @@ export const orderFormPage = (headers: Headers, slug: string, runtime?: Checkout
     } catch {
       throw new CheckoutError("product_unavailable");
     }
-    return loadOffer(r, known);
+    return loadOffer(r, known, pageLanguage(headers));
   });
 
 export const myOrderPage = (headers: Headers, ref: string, runtime?: CheckoutRuntime | null) =>

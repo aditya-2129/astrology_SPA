@@ -20,7 +20,7 @@ This is the working checklist for the website rebuild. An unchecked item is work
 |---|---|
 | Scope | Mobile-first website only. AstroShubh is a business reference. Create original content, branding and layouts. |
 | Repository | One npm workspace, Next.js and TypeScript modular monolith. Existing GitHub repository aditya-2129/astrology_SPA. |
-| UI | Tailwind CSS, shadcn/ui, Lucide React, Motion and locally served Google Fonts. |
+| UI | Tailwind CSS, shadcn/ui, Lucide React and locally served Google Fonts. |
 | Infrastructure | Appwrite Cloud Free, existing arthaveda-dev project. Sites for web and short API routes, TablesDB, Auth, Teams, private Storage, Analytics, Monitors and Domains. |
 | Workers | Two Node.js Functions. Report engine handles calculation through PDF. Delivery engine handles messaging, retries, expired job recovery and cleanup. |
 | Configuration | Admin-managed business values, forms, chapters, prices, prompts, quotas, language options and layouts. Version published configurations. Code enforces security, type checks, allowed operations and spend ceilings. |
@@ -249,13 +249,15 @@ Use indexed typed columns for lookup and lifecycle fields, schema-validated JSON
 
 ## Phase 13 — Website design system
 
-- [ ] Define original brand assets, colours, typography, icons, spacing and responsive breakpoints.
-- [ ] Build shared components for navigation, product cards, buttons, forms, dialogs, alerts, loading states and errors.
-- [ ] Use local fonts, language-aware layouts and accessible labels. Support keyboard navigation, visible focus and reduced motion.
-- [ ] Document editable branding tokens and safe constraints on admin customisation.
-- [ ] Check mobile touch targets, narrow screens, long translated text and slow-loading assets.
+**Built and checked on 26 December 2026 with made-up data** ([plan](docs/phase-13/implementation-plan.md), [verification](docs/phase-13/verification.md), [security review](docs/phase-13/security-review.md)). It was tested only on this computer and on GitHub, with Chromium. **No person has read the new Hindi**, and the order and account notices are drafts in both languages. A real old phone, other browsers and a real screen reader were not tried. The start page is still a placeholder: Phase 14 builds it.
 
-- [ ] **Exit check** Review representative mobile and desktop screens in both launch languages. Check contrast, keyboard use, zoom and horizontal overflow.
+- [x] Define original brand assets, colours, typography, icons, spacing and responsive breakpoints.
+- [x] Build shared components for navigation, product cards, buttons, forms, dialogs, alerts, loading states and errors.
+- [x] Use local fonts, language-aware layouts and accessible labels. Support keyboard navigation, visible focus and reduced motion.
+- [x] Document editable branding tokens and safe constraints on admin customisation. *The limits are written down and checked in code. The switch in the admin area belongs to Phase 14.*
+- [x] Check mobile touch targets, narrow screens, long translated text and slow-loading assets.
+
+- [x] **Exit check** Review representative mobile and desktop screens in both launch languages. Check contrast, keyboard use, zoom and horizontal overflow.
 
 ## Phase 14 — Homepage and configurable product pages
 

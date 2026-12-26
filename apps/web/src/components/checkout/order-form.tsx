@@ -1,7 +1,7 @@
 "use client";
 
 /** Form and review in one page, so what was typed stays in memory only. */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   BirthCheck,
   ClockChoiceName,
@@ -13,15 +13,14 @@ import type {
   SubmitResult,
   TimePrecisionName,
 } from "@arthaveda/checkout/contract";
-import {
-  Button,
-  Check,
-  Field,
-  FieldError,
-  Notice,
-  buttonClass,
-  inputClass,
-} from "@/components/admin/ui";
+import { Frame, StepTitle, useReady } from "@/components/site/frame";
+import { useSite } from "@/components/site/texts";
+import { Button } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button-class";
+import { Facts } from "@/components/ui/content";
+import { Check, Choice, Field, FieldError, Group, inputClass } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { PrivacyNotice } from "@/components/site/privacy-notice";
 import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
 import {
   birthBody,
@@ -32,19 +31,8 @@ import {
   toBody,
   type OrderForm as Form,
 } from "@/lib/checkout-form";
-import {
-  CLOCKS,
-  LEFT_OUT,
-  MARGINS,
-  PRECISIONS,
-  RELATIONS,
-  TIME_NEEDED,
-  clockText,
-  fieldText,
-  longDate,
-  problemText,
-} from "@/lib/checkout-text";
-import { OrderFrame, StepTitle } from "./frame";
+import { fill } from "@/lib/fill";
+import { clockText, fieldText, longDate, orderProblem } from "@/lib/page-text";
 import { TownField } from "./town-field";
 
 const id = (field: DetailField) => `order-${field}`;
@@ -66,58 +54,20 @@ const ORDER: DetailField[] = [
 
 const MARGIN_ORDER = ["5", "15", "30", "60", "more"] as const;
 
-function Group({
-  field,
-  legend,
-  hint,
-  error,
-  children,
-}: {
-  field: DetailField;
-  legend: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  const described = [hint && `${id(field)}-hint`, error && `${id(field)}-error`].filter(Boolean);
-  return (
-    <fieldset
-      id={id(field)}
-      tabIndex={-1}
-      aria-describedby={described.join(" ") || undefined}
-      className="flex min-w-0 flex-col gap-1"
-    >
-      <legend className="mb-1 font-semibold">{legend}</legend>
-      {hint ? (
-        <p id={`${id(field)}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {children}
-      {error ? <FieldError id={`${id(field)}-error`}>{error}</FieldError> : null}
-    </fieldset>
-  );
-}
-
-function Rows({ rows }: { rows: readonly (readonly [string, string])[] }) {
-  return (
-    <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-[12rem_1fr]">
-      {rows.map(([name, value]) => (
-        <div key={name} className="contents">
-          <dt className="text-muted-foreground max-sm:-mb-3">{name}</dt>
-          <dd className="font-semibold wrap-anywhere">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+const isStillOpen = ({ submitBy }: StartResult) => Date.parse(submitBy) - Date.now() > 60_000;
 
 export function OrderForm({ offer }: { offer: Offer }) {
+  const { t, language: pageLanguage } = useSite();
   const only = offer.languages.length === 1 ? offer.languages[0]! : null;
-  const [form, setForm] = useState<Form>(() => emptyForm(only?.code ?? ""));
+  const [typed, setForm] = useState<Form>(() => emptyForm(only?.code ?? ""));
+  // The language of the page is suggested for the report until the customer chooses one.
+  const suggested = offer.languages.some(({ code }) => code === pageLanguage) ? pageLanguage : "";
+  const form: Form = { ...typed, language: typed.language || suggested };
   const [step, setStep] = useState<"form" | "review">("form");
   const [moved, setMoved] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  /** The version that was agreed to. In another language it is another text, and asks again. */
+  const [agreedTo, setAgreedTo] = useState<string | null>(null);
+  const agreed = agreedTo === offer.notice.version;
   /** Set once the server said that the clocks showed this time twice. */
   const [asksClock, setAsksClock] = useState(false);
   const [birth, setBirth] = useState<BirthCheck | null>(null);
@@ -125,7 +75,8 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const [problems, setProblems] = useState<DetailProblems>({});
   const [problem, setProblem] = useState<OrderProblem | null>(null);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
+  // Before this, nothing may be typed or sent: the page would lose it when it takes over.
+  const ready = useReady();
   /** Closed while we wait, so what is reviewed is what was checked. */
   const isOpen = ready && !busy;
   const summary = useRef<HTMLDivElement>(null);
@@ -135,9 +86,6 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const sentBack = useRef(false);
 
   useEffect(() => {
-    // Before this, nothing may be typed or sent: the page would lose it when it takes over.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReady(true);
     // The browser's own Back goes from the review to the form, with everything still filled in.
     const back = () => {
       setStep("form");
@@ -159,7 +107,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
     setAsksClock(false);
   };
   const errorOf = (field: DetailField) =>
-    problems[field] ? fieldText(field, problems[field]) : undefined;
+    problems[field] ? fieldText(t, field, problems[field]) : undefined;
   const refused = (fields: DetailProblems) => {
     if (fields.clock) setAsksClock(true);
     setProblems(fields);
@@ -169,7 +117,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
   /** The same checkout is used again after a problem, so a repeat never makes a second order. */
   async function begin(): Promise<StartResult | null> {
     if (checkout?.ref === sent.current && checkout) return checkout;
-    if (checkout && Date.parse(checkout.submitBy) - Date.now() > 60_000) return checkout;
+    if (checkout && isStillOpen(checkout)) return checkout;
     const answer = await orderFetch<StartResult>("checkout/start", { product: offer.slug });
     if (answer.ok) {
       setCheckout(answer.data);
@@ -257,7 +205,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
   const self = form.relation === "self";
   const language = offer.languages.find((l) => l.code === form.language)?.name ?? "";
   const listed = ORDER.filter((field) => problem?.fields?.[field]);
-  const message = problem ? problemText(problem) : null;
+  const message = problem ? orderProblem(t, problem, "open") : null;
   const notice = message ? (
     <Notice
       ref={summary}
@@ -267,7 +215,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
       action={
         problem?.code === "already_ordered" && checkout ? (
           <a className={buttonClass("secondary")} href={`/my-order/${checkout.ref}`}>
-            View that order
+            {t.review.viewOrder}
           </a>
         ) : undefined
       }
@@ -278,7 +226,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
             <li key={field}>
               <a
                 href={`#${id(field)}`}
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
+                className="inline-flex min-h-11 items-center py-2 underline underline-offset-4"
                 onClick={(event) => {
                   event.preventDefault();
                   const target = document.getElementById(id(field));
@@ -288,7 +236,7 @@ export function OrderForm({ offer }: { offer: Offer }) {
                   (input ?? target)?.focus();
                 }}
               >
-                {fieldText(field, problem!.fields![field]!)}
+                {fieldText(t, field, problem!.fields![field]!)}
               </a>
             </li>
           ))}
@@ -299,17 +247,18 @@ export function OrderForm({ offer }: { offer: Offer }) {
     </Notice>
   ) : null;
 
+  const strip = offer.simulated ? "orders" : null;
   const aside = (
     <aside
       aria-labelledby="order-summary"
-      className="flex h-fit flex-col gap-2 rounded-lg border border-border bg-surface p-4 lg:w-80 lg:shrink-0"
+      className="flex h-fit flex-col gap-2 border-t-4 border-primary bg-surface p-5 lg:w-80 lg:shrink-0"
     >
-      <h2 id="order-summary" className="font-semibold">
+      <h2 id="order-summary" className="type-sub">
         {offer.productName}
       </h2>
-      {only ? <p>Language: {only.name}</p> : null}
-      <p>No account or password needed.</p>
-      <p>Payments are not open. You will not be charged.</p>
+      {only ? <p>{fill(t.order.summaryLanguage, { name: only.name })}</p> : null}
+      <p>{t.order.noAccount}</p>
+      <p>{t.order.noPayment}</p>
     </aside>
   );
 
@@ -317,80 +266,63 @@ export function OrderForm({ offer }: { offer: Offer }) {
     const date = birthDate(form);
     const recent = checkout?.recent;
     return (
-      <OrderFrame simulated={offer.simulated}>
+      <Frame strip={strip} closed="links">
         <StepTitle key="review" focus={moved}>
-          Check your order
+          {t.review.title}
         </StepTitle>
         {notice}
         {recent && !problem ? (
           <Notice
-            title="You placed an order for this report a short while ago"
+            title={t.review.recentTitle}
             action={
               <a className={buttonClass("secondary")} href={`/my-order/${recent.ref}`}>
-                View that order
+                {t.review.viewOrder}
               </a>
             }
           >
-            Order {recent.orderNumber}. You can also place another one below.
+            {fill(t.review.recentBody, { number: recent.orderNumber })}
           </Notice>
         ) : null}
-        <Rows
+        <Facts
           rows={[
-            ["Report", offer.productName],
-            ["Language", language],
-            ["Report for", RELATIONS[form.relation as RelationName]],
-            ["Your name", form.buyerName.trim()],
-            ...(self ? [] : ([["Their name", form.subjectName.trim()]] as const)),
-            ["Your mobile number", form.phone.trim()],
-            ["Date of birth", longDate(date)],
+            [t.review.report, offer.productName],
+            [t.review.language, language],
+            [t.review.relation, t.relations[form.relation as RelationName]],
+            [t.review.buyerName, form.buyerName.trim()],
+            ...(self ? [] : ([[t.review.subjectName, form.subjectName.trim()]] as const)),
+            [t.review.phone, form.phone.trim()],
+            [t.review.birthDate, longDate(t, date)],
             [
-              "Time of birth",
+              t.review.birthTime,
               form.precision === "approximate" && form.margin
-                ? `${form.birthTime}, ${MARGINS[form.margin].toLowerCase()}`
+                ? fill(t.marginsAfter[form.margin], { time: form.birthTime })
                 : form.birthTime,
             ],
-            ["Place of birth", birth?.place ?? ""],
-            ["Clock time then", birth ? clockText(birth.offsetSeconds) : ""],
-            ["WhatsApp", form.whatsapp ? "Yes" : "No"],
+            [t.review.place, birth?.place ?? ""],
+            [t.review.clock, birth ? clockText(t, birth.offsetSeconds) : ""],
+            [t.review.whatsapp, form.whatsapp ? t.review.yes : t.review.no],
             ...(offer.emailOffered
-              ? ([["Email copy", form.emailCopy ? form.email.trim() : "No"]] as const)
+              ? ([[t.review.email, form.emailCopy ? form.email.trim() : t.review.no]] as const)
               : []),
-            ["Keep birth details for a future account", form.keep ? "Yes" : "No"],
+            [t.review.keep, form.keep ? t.review.yes : t.review.no],
           ]}
         />
         {birth && birth.leftOut.length > 0 ? (
-          <Notice title="Because the time is rough, your report leaves out:">
+          <Notice title={t.review.leftOutTitle}>
             <ul className="list-disc pl-5">
               {birth.leftOut.map((part) => (
-                <li key={part}>{LEFT_OUT[part]}</li>
+                <li key={part}>{t.leftOut[part]}</li>
               ))}
             </ul>
           </Notice>
         ) : null}
         {birth?.needsCheck ? (
-          <Notice title="We check the clock time first">
-            The records about clocks at that time and place are not certain. A person looks at them
-            before your report is prepared, so it can take longer.
-          </Notice>
+          <Notice title={t.review.unsureTitle}>{t.review.unsureBody}</Notice>
         ) : null}
         <Button className="self-start" onClick={() => history.back()}>
-          Edit details
+          {t.review.edit}
         </Button>
-        <section
-          aria-labelledby="notice-title"
-          className="flex flex-col gap-3 rounded-lg border border-border p-4"
-        >
-          <h2 id="notice-title" className="text-lg font-semibold">
-            {offer.notice.title}
-          </h2>
-          <p className="font-semibold text-warning">{offer.notice.draft}</p>
-          {offer.notice.sections.map(({ heading, text }) => (
-            <div key={heading}>
-              <h3 className="font-semibold">{heading}</h3>
-              <p>{text}</p>
-            </div>
-          ))}
-        </section>
+        <PrivacyNotice notice={offer.notice} />
         <form method="post" noValidate onSubmit={place} className="flex flex-col gap-4">
           <div>
             <Check
@@ -399,17 +331,17 @@ export function OrderForm({ offer }: { offer: Offer }) {
               checked={agreed}
               aria-invalid={problems.agreement ? true : undefined}
               aria-describedby={problems.agreement ? `${id("agreement")}-error` : undefined}
-              onChange={(e) => setAgreed(e.target.checked)}
+              onChange={(e) => setAgreedTo(e.target.checked ? offer.notice.version : null)}
             />
             {problems.agreement ? (
               <FieldError id={`${id("agreement")}-error`}>{errorOf("agreement")}</FieldError>
             ) : null}
           </div>
-          <Button type="submit" kind="main" busy={busy} busyText="Placing your order…">
-            {recent ? "Place another order" : "Place order"}
+          <Button type="submit" kind="main" busy={busy} busyText={t.review.placing}>
+            {recent ? t.review.placeAnother : t.review.submit}
           </Button>
         </form>
-      </OrderFrame>
+      </Frame>
     );
   }
 
@@ -430,9 +362,8 @@ export function OrderForm({ offer }: { offer: Offer }) {
     order: readonly T[] = Object.keys(options) as T[],
   ) =>
     order.map((key) => (
-      <Check
+      <Choice
         key={key}
-        type="radio"
         name={name}
         label={options[key]}
         checked={value === key}
@@ -442,26 +373,29 @@ export function OrderForm({ offer }: { offer: Offer }) {
     ));
 
   return (
-    <OrderFrame simulated={offer.simulated} wide>
+    <Frame strip={strip} closed="links" wide>
       <StepTitle key="form" focus={moved && !problem}>
-        Order your report
+        {t.order.title}
       </StepTitle>
       <noscript>
-        <p className="font-semibold">
-          Ordering needs JavaScript. Switch it on and reload the page.
-        </p>
+        <p className="font-semibold">{t.order.needsScript}</p>
       </noscript>
-      <div className="flex flex-col gap-6 lg:flex-row-reverse lg:justify-end lg:gap-10">
+      <div className="flex flex-col gap-8 lg:flex-row-reverse lg:justify-end lg:gap-10">
         {aside}
         <form
           method="post"
           noValidate
           onSubmit={review}
-          className="flex w-full max-w-[640px] min-w-0 flex-col gap-6"
+          className="flex w-full max-w-2xl min-w-0 flex-col gap-7"
         >
           {notice}
-          <Group field="relation" legend="Who is the report for?" error={errorOf("relation")}>
-            {radios<RelationName>("relation", RELATIONS, form.relation, (relation) =>
+          <Group
+            cards="short"
+            id={id("relation")}
+            legend={t.order.relation}
+            error={errorOf("relation")}
+          >
+            {radios<RelationName>("relation", t.relations, form.relation, (relation) =>
               setForm((old) => ({
                 ...old,
                 relation,
@@ -469,13 +403,16 @@ export function OrderForm({ offer }: { offer: Offer }) {
               })),
             )}
           </Group>
-          <Field {...text("buyerName", "buyerName", "Your name")} autoComplete="name" />
+          <Field {...text("buyerName", "buyerName", t.order.buyerName)} autoComplete="name" />
           {form.relation && !self ? (
-            <Field {...text("subjectName", "subjectName", "Their name")} autoComplete="off" />
+            <Field
+              {...text("subjectName", "subjectName", t.order.subjectName)}
+              autoComplete="off"
+            />
           ) : null}
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={id("phone")} className="font-semibold">
-              Your mobile number
+              {t.order.phone}
             </label>
             <div className="flex items-center gap-2">
               <span aria-hidden className="font-semibold">
@@ -494,25 +431,25 @@ export function OrderForm({ offer }: { offer: Offer }) {
                 className={inputClass(problems.phone)}
               />
             </div>
-            <p id={`${id("phone")}-hint`} className="text-sm text-muted-foreground">
-              Indian mobile number. +91 is added for you.
+            <p id={`${id("phone")}-hint`} className="type-small text-muted-foreground">
+              {t.order.phoneHint}
             </p>
             {problems.phone ? (
               <FieldError id={`${id("phone")}-error`}>{errorOf("phone")}</FieldError>
             ) : null}
           </div>
           <Group
-            field="birthDate"
-            legend="Date of birth"
-            hint="For example 5 11 1990. The person must be 18 or older."
+            id={id("birthDate")}
+            legend={t.order.birthDate}
+            hint={t.order.birthDateHint}
             error={errorOf("birthDate")}
           >
             <div className="flex gap-3">
               {(
                 [
-                  ["day", "Day", 2],
-                  ["month", "Month", 2],
-                  ["year", "Year", 4],
+                  ["day", t.order.day, 2],
+                  ["month", t.order.month, 2],
+                  ["year", t.order.year, 4],
                 ] as const
               ).map(([key, label, max]) => (
                 <div key={key} className={max === 4 ? "w-28" : "w-20"}>
@@ -531,13 +468,14 @@ export function OrderForm({ offer }: { offer: Offer }) {
             </div>
           </Group>
           <Group
-            field="timePrecision"
-            legend="Do you know the birth time?"
+            cards="long"
+            id={id("timePrecision")}
+            legend={t.order.precision}
             error={errorOf("timePrecision")}
           >
             {radios<TimePrecisionName>(
               "precision",
-              PRECISIONS,
+              t.precisions,
               form.precision,
               (precision) =>
                 setMoment({
@@ -551,25 +489,21 @@ export function OrderForm({ offer }: { offer: Offer }) {
           </Group>
           {form.precision && form.precision !== "unknown" ? (
             <Field
-              {...text(
-                "birthTime",
-                "birthTime",
-                "Time of birth",
-                "As written on birth papers, if you have them.",
-              )}
+              {...text("birthTime", "birthTime", t.order.birthTime, t.order.birthTimeHint)}
               type="time"
               onChange={(e) => setMoment({ birthTime: e.target.value })}
             />
           ) : null}
           {form.precision === "approximate" ? (
             <Group
-              field="timeMargin"
-              legend="How close is this time?"
+              cards="long"
+              id={id("timeMargin")}
+              legend={t.order.margin}
               error={errorOf("timeMargin")}
             >
               {radios(
                 "margin",
-                MARGINS,
+                t.margins,
                 form.margin,
                 (margin) => setMoment({ margin }),
                 MARGIN_ORDER.filter(
@@ -579,8 +513,8 @@ export function OrderForm({ offer }: { offer: Offer }) {
             </Group>
           ) : null}
           {lacksTime(form) && !problems.timePrecision && !problems.timeMargin ? (
-            <Notice type="warning" role="status" title={TIME_NEEDED.title}>
-              {TIME_NEEDED.text}
+            <Notice type="warning" role="status" title={t.timeNeeded.title}>
+              {t.timeNeeded.text}
             </Notice>
           ) : null}
           <TownField
@@ -592,16 +526,24 @@ export function OrderForm({ offer }: { offer: Offer }) {
           />
           {asksClock ? (
             <Group
-              field="clock"
-              legend="Which one was it?"
-              hint="The clocks were set back that night, so this time came twice."
+              cards="short"
+              id={id("clock")}
+              legend={t.order.clock}
+              hint={t.order.clockHint}
               error={errorOf("clock")}
             >
-              {radios<ClockChoiceName>("clock", CLOCKS, form.clock, (clock) => set("clock", clock))}
+              {radios<ClockChoiceName>("clock", t.clocks, form.clock, (clock) =>
+                set("clock", clock),
+              )}
             </Group>
           ) : null}
           {only ? null : (
-            <Group field="language" legend="Report language" error={errorOf("language")}>
+            <Group
+              cards="short"
+              id={id("language")}
+              legend={t.order.language}
+              error={errorOf("language")}
+            >
               {radios(
                 "language",
                 Object.fromEntries(offer.languages.map((l) => [l.code, l.name])),
@@ -611,35 +553,35 @@ export function OrderForm({ offer }: { offer: Offer }) {
             </Group>
           )}
           <fieldset className="flex flex-col">
-            <legend className="mb-1 font-semibold">Your choices (optional)</legend>
+            <legend className="mb-1 font-semibold">{t.order.choices}</legend>
             <Check
-              label="Send it to me on WhatsApp"
-              hint="WhatsApp delivery is not running yet. We only note your choice."
+              label={t.order.whatsapp}
+              hint={t.order.whatsappHint}
               checked={form.whatsapp}
               disabled={!isOpen}
               onChange={(e) => set("whatsapp", e.target.checked)}
             />
             {offer.emailOffered ? (
               <Check
-                label="Also send a copy by email"
+                label={t.order.emailCopy}
                 checked={form.emailCopy}
                 disabled={!isOpen}
                 onChange={(e) => set("emailCopy", e.target.checked)}
               />
             ) : null}
             {offer.emailOffered && form.emailCopy ? (
-              <Field {...text("email", "email", "Your email")} type="email" autoComplete="email" />
+              <Field {...text("email", "email", t.order.email)} type="email" autoComplete="email" />
             ) : null}
             <Check
-              label="Keep these birth details for my future account"
-              hint="This works only once you have an account and have confirmed your number. Until then the details are deleted on the normal date."
+              label={t.order.keep}
+              hint={t.order.keepHint}
               checked={form.keep}
               disabled={!isOpen}
               onChange={(e) => set("keep", e.target.checked)}
             />
           </fieldset>
           <div aria-hidden className="absolute -left-[999rem] size-px overflow-hidden">
-            <label htmlFor="order-website">Leave this empty</label>
+            <label htmlFor="order-website">{t.order.trap}</label>
             <input
               id="order-website"
               tabIndex={-1}
@@ -648,11 +590,11 @@ export function OrderForm({ offer }: { offer: Offer }) {
               onChange={(e) => set("website", e.target.value)}
             />
           </div>
-          <Button type="submit" kind="main" disabled={!ready} busy={busy} busyText="One moment…">
-            Review order
+          <Button type="submit" kind="main" disabled={!ready} busy={busy} busyText={t.frame.moment}>
+            {t.order.review}
           </Button>
         </form>
       </div>
-    </OrderFrame>
+    </Frame>
   );
 }

@@ -18,7 +18,8 @@ export async function startCheckout(
   slug: string,
   setCookie: (header: string) => void,
 ): Promise<StartResult> {
-  await loadOffer(runtime, slug);
+  // Only whether it can be ordered. No word of it is shown.
+  await loadOffer(runtime, slug, "en");
   const product = await findProduct(runtime, slug);
   const now = runtime.clock.nowMs();
 

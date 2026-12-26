@@ -6,12 +6,10 @@ loadEnvironment(resolve(__dirname, "../../.env.local"), process.env);
 
 // Next needs inline scripts. `unsafe-eval` is for development only.
 const scripts = `'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`;
-const privateHeaders = [
-  { key: "Cache-Control", value: "private, no-store" },
+const everywhere = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "no-referrer" },
-  { key: "X-Robots-Tag", value: "noindex" },
   {
     key: "Content-Security-Policy",
     value: [
@@ -25,10 +23,18 @@ const privateHeaders = [
     ].join("; "),
   },
 ];
+/** Pages about one person, and the admin area. */
+const privateHeaders = [
+  { key: "Cache-Control", value: "private, no-store" },
+  { key: "X-Robots-Tag", value: "noindex" },
+  ...everywhere,
+];
 
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  // The page with all parts, /design, exists only while developing.
+  pageExtensions: ["tsx", "ts", ...(process.env.NODE_ENV === "development" ? ["dev.tsx"] : [])],
   transpilePackages: [
     "@arthaveda/accounts",
     "@arthaveda/admin",
@@ -39,8 +45,9 @@ const config: NextConfig = {
   ],
   serverExternalPackages: ["node-appwrite"],
   async headers() {
-    return [
+    const personal = [
       "/admin",
+      "/api/language",
       "/admin/:path*",
       "/api/admin/:path*",
       "/order/:path*",
@@ -56,6 +63,8 @@ const config: NextConfig = {
       source,
       headers: privateHeaders,
     }));
+    // Files of the build are the same for everyone and need none of it.
+    return [{ source: "/((?!_next/static/).*)", headers: everywhere }, ...personal];
   },
 };
 export default config;

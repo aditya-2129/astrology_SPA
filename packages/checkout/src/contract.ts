@@ -2,7 +2,7 @@
  * Request, response and error types for guest orders. No runtime import, safe for the browser.
  * See docs/phase-05/implementation-plan.md section 12.
  */
-import type { ReportView } from "@arthaveda/core";
+import type { ChartDrawing, ReportView } from "@arthaveda/core";
 
 export const CHECKOUT_ERROR_STATUS = {
   invalid_request: 400,
@@ -199,6 +199,8 @@ export interface CustomerReport {
     readonly place: string | null;
   };
   readonly report: ReportView;
+  /** Null: the table of the planets is enough. */
+  readonly chart: ChartDrawing | null;
   /** Null: it can be read on this page only. */
   readonly pdf: { readonly pages: number; readonly sizeBytes: number } | null;
 }

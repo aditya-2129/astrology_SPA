@@ -33,6 +33,8 @@ Dates: `24 Dec 2026, 14:05`, in the viewer's time zone, in a `<time datetime>` e
 
 ## 2. Tokens
 
+**Since Phase 13** these stand in one place with the values of the customer pages, `apps/web/src/app/globals.css`. The admin area looks as described here.
+
 Add these to `globals.css` beside the existing three tokens, which stay as they are. Neutral text and background come from the project. The one new accent is a deep mulberry, chosen because it cannot be mistaken for a green, amber, red or blue status.
 
 | Token                         | Value                | Use                                        | Contrast                |

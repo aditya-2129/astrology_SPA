@@ -437,7 +437,7 @@ test("changes the number, removes the order and deletes the account (X-06)", asy
   await button(page, "Go to my account").click();
   await expect(page.getByText("Number ending 02")).toBeVisible();
 
-  await button(page, `Remove order ${orderNumber} from account`).click();
+  await button(page, `Remove from account, order ${orderNumber}`).click();
   await button(page, "Remove from account").click();
   await expect(page.getByText("No orders here yet.")).toBeVisible();
 

@@ -39,6 +39,11 @@ describe("every route", () => {
       expect(entry.name).toBe("route.ts");
       const text = readFileSync(join(entry.parentPath, entry.name), "utf8");
       if (path === "webhooks/whatsapp") continue;
+      if (path === "language") {
+        // Holds nothing about a person. Its own rules are in tests/unit/page-language.test.ts.
+        expect(text).toContain("export const POST = chooseLanguage;");
+        continue;
+      }
       for (const [, method] of text.matchAll(/export const (\w+) =/g)) {
         expect(text.replace(/\s+/g, " ")).toContain(`handleAccount("${method} ${path}", request)`);
         found.push(`${method} ${path}`);

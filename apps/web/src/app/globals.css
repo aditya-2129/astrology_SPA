@@ -1,8 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../fonts/fonts.css";
 
+/*
+ * Every colour, size and font of the website is defined here and nowhere else. Pages and parts use
+ * the names below. tests/unit/design.test.ts calculates the contrast of the pairs from this file.
+ */
 @theme inline {
-  --font-sans: "Noto Sans Variable", sans-serif;
+  --font-sans: "Noto Sans Variable", "Noto Sans Fallback", sans-serif;
+  --font-hindi-word: "Noto Sans Hindi Word", sans-serif;
+  --font-heading: "Noto Serif Web", "Noto Serif Fallback", "Noto Sans Variable", serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
@@ -13,6 +20,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
+  --color-chosen: var(--chosen);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -32,9 +40,10 @@
   --surface: #f6f4f7;
   --border: #dad5dc;
   --input: #7a7480;
-  --primary: #5b2a4e;
+  --main: #5b2a4e;
+  --main-deep: #451e3b;
+  --main-light: #f5e1ec;
   --primary-foreground: #ffffff;
-  --primary-hover: #451e3b;
   --primary-soft: #f5ecf2;
   --success: #17603a;
   --success-soft: #e8f4ec;
@@ -46,6 +55,97 @@
   --info-soft: #e9f1f9;
   --neutral: #3f3b45;
   --neutral-soft: #eeecf0;
+
+  /* Sizes of the admin area. Customer pages have their own below. */
+  --size-body: 1rem;
+  --size-small: 0.875rem;
+  --line-small: calc(1.25 / 0.875);
+  --size-chapter: 1.25rem;
+  --height-button: 2.75rem;
+  --height-field: 3rem;
+}
+
+/*
+ * The only main colours an admin may choose from, tested like the plum itself. Phase 14 connects
+ * the setting. The names stand in src/lib/brand.ts.
+ */
+[data-main="indigo"] {
+  --main: #2f3677;
+  --main-deep: #22285b;
+  --main-light: #e6e8f7;
+}
+[data-main="teal"] {
+  --main: #0f4f55;
+  --main-deep: #0a3a3f;
+  --main-light: #dbeeef;
+}
+[data-main="slate"] {
+  --main: #34424f;
+  --main-deep: #25303a;
+  --main-light: #e4eaef;
+}
+
+:root,
+[data-main] {
+  --primary: var(--main);
+  --primary-hover: var(--main-deep);
+  --chosen: var(--main-light);
+}
+
+/* Customer pages. */
+.site {
+  --foreground: #1f1b22;
+  --muted-foreground: #57515c;
+  --size-body: 1.0625rem;
+  --size-small: 0.9375rem;
+  --line-small: 1.5;
+  --size-chapter: clamp(1.3125rem, 1.2rem + 0.55vw, 1.625rem);
+  --height-button: 3.25rem;
+  --height-field: 3.25rem;
+}
+
+/* The same parts on the main colour, as at the top of the start page. */
+.on-main {
+  --background: var(--main);
+  --foreground: #ffffff;
+  --muted-foreground: var(--main-light);
+  --surface: var(--main-deep);
+  --border: var(--main-light);
+  --input: var(--main-light);
+  --primary: #ffffff;
+  --primary-hover: var(--main-light);
+  --primary-foreground: var(--main);
+  --chosen: var(--main-deep);
+}
+
+@utility type-body {
+  font-size: var(--size-body);
+}
+@utility type-small {
+  font-size: var(--size-small);
+  line-height: var(--line-small);
+}
+@utility type-lead {
+  font-size: 1.1875rem;
+}
+@utility type-title {
+  font-size: clamp(1.75rem, 1.45rem + 1.4vw, 2.375rem);
+}
+@utility type-section {
+  font-size: clamp(1.3125rem, 1.2rem + 0.55vw, 1.625rem);
+}
+@utility type-chapter {
+  font-size: var(--size-chapter);
+  line-height: 1.4;
+}
+@utility type-sub {
+  font-size: 1.125rem;
+}
+@utility h-button {
+  min-height: var(--height-button);
+}
+@utility h-field {
+  min-height: var(--height-field);
 }
 
 @layer base {
@@ -53,10 +153,23 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
+  .site :focus-visible {
+    outline-width: 3px;
+  }
   /* A title focused by the app is not something the person tabbed to. */
   h1[tabindex="-1"]:focus,
-  h2[tabindex="-1"]:focus {
+  h2[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
     outline: none;
+  }
+  .site {
+    line-height: 1.6;
+  }
+  .site :is(h1, h2, h3) {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
   }
 }
 
@@ -76,14 +189,17 @@ details[open] > summary::before {
   rotate: 45deg;
 }
 
-/* Devanagari needs more room between lines. */
+/* Devanagari needs more room between lines, and has no serif letters in our fonts. */
 .report:lang(hi),
-.report:lang(hi) * {
-  line-height: 1.85;
+.report *:lang(hi),
+.site:lang(hi),
+.site *:lang(hi) {
+  line-height: 1.8;
 }
-
-.report:lang(hi) :is(h1, h2) {
-  line-height: 1.55;
+.report :is(h1, h2):lang(hi),
+.site :is(h1, h2, h3):lang(hi) {
+  font-family: var(--font-sans);
+  line-height: 1.5;
 }
 
 /* Buttons fixed at the bottom of a narrow screen must not cover what has the focus. */

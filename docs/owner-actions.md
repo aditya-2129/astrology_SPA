@@ -9,6 +9,14 @@
 
 **The admin area is closed for now, on purpose.** Email/password sign-in is off and there is no public site. Your account, authenticator and recovery codes are kept. To open it again, follow the undo note in [Part 7](phase-04/hosted-verification-plan.md#part-7--close-down). If you lose your phone: [recovery guide](phase-04/recovery.md).
 
+## Later: Phase 13
+
+| #   | What                                                                       | Why                                                                                     |
+| --- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1   | A person you trust reads the Hindi of the pages and of both notices        | Only AI has read it ([what it found](phase-13/verification.md#what-the-checkers-found)) |
+| 2   | A lawyer checks the order notice and the account notice, in both languages | They are drafts with gaps in [brackets]                                                 |
+| 3   | A search for similar trademarks, for the name and the logo                 | Nobody has looked yet                                                                   |
+
 ## Later: Phase 12
 
 Nothing is needed now. Before the first deployment:

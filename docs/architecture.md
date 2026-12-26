@@ -108,6 +108,17 @@ Allowlisted keys, validators and precedence live in `packages/core/src/config`. 
 - The admin area shows AI writing as "Off, fixed". The server refuses to turn it on (`fixed_off`), and no code acts on that switch.
 - No new table, field, migration or key. The planned table `prompt_templates` is not created: prompts are versioned files in `content/writing/prompts`. See the [plan](phase-10/implementation-plan.md), [verification](phase-10/verification.md) and [security review](phase-10/security-review.md).
 
+## Phase 13 Look and language of the website (made-up data only, not deployed)
+
+- **Two frames.** `app/(site)/layout.tsx` is for customers and sets the language of the page. `app/admin/layout.tsx` is for the admin area, which stays English and keeps its look.
+- **One place for each thing:** colours and sizes in `globals.css`, words in `src/text`, shared parts in `components/ui`. Tests refuse a loose colour, a missing word and an import from the admin area.
+- **Language:** the visitor chooses. `POST /api/language` saves `en` or `hi` in the cookie `av_lang`, for one year, and page code cannot read it. Anything else counts as English. What was typed stays when the language changes. A report keeps its own language inside a page of the other one.
+- **Notices:** the order notice and the account notice have a version for each language. The page sends the version that was on the screen, the server accepts only a present one, and order or account keeps it. After a change of language the person has to tick again.
+- **The page `/design`** has the file ending `.dev.tsx`. Next.js reads that ending only in development, so the built app does not contain it.
+- **When someone cancels or deletes the account,** the note about it names the notice in the language of that page. These services may write such notes but never read them.
+- **No link away while something would be lost:** the order form and the page with a recovery code have no menu.
+- There is no migration and no change on Appwrite. See the [plan](phase-13/implementation-plan.md), [verification](phase-13/verification.md) and [security review](phase-13/security-review.md).
+
 ## Phase 12 PDF of a report (made-up data only, not deployed)
 
 - **After the report, before the delivery.** An approved report gets its own job with one stage. It makes the PDF, reads it back, compares it with the saved report, and saves it encrypted. Only then the order goes on to the delivery, which opens the file once more. The job reads no answers and has no way to send a request, so it can never cost money.

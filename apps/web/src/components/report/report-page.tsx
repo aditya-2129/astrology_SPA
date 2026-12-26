@@ -1,33 +1,35 @@
 /** A customer's finished report: whose chart it is, the contents and the chapters. */
 import { Download } from "lucide-react";
-import { REPORT_HEAD_WORDS, subjectLines } from "@arthaveda/core";
+import { PDF_WORDS, REPORT_HEAD_WORDS, subjectLines } from "@arthaveda/core";
 import type { CustomerReport } from "@arthaveda/checkout/contract";
-import { OrderFrame } from "@/components/checkout/frame";
-import { buttonClass } from "@/components/admin/button-class";
-import { Notice } from "@/components/admin/ui";
-import { REPORT_TEXT, fileSize, type PdfProblem } from "@/lib/report-text";
+import { Frame, type Strip } from "@/components/site/frame";
+import { buttonClass } from "@/components/ui/button-class";
+import { Facts } from "@/components/ui/content";
+import { Notice } from "@/components/ui/notice";
+import { fill } from "@/lib/fill";
+import { fileSize, type PdfProblem } from "@/lib/report-text";
+import { TEXTS } from "@/text";
 import { PrintButton } from "./print-button";
 import { ReportBody, chapterLink } from "./report-body";
 
 export function ReportPage({
-  data: { subject, report, pdf },
-  simulated,
+  data: { subject, report, pdf, chart },
   strip,
   back,
   pdfHref,
   problem,
 }: {
   data: CustomerReport;
-  simulated: boolean;
-  strip?: string;
+  strip: Strip;
   back: { readonly to: "order" | "account"; readonly href: string };
   /** Our own server decides again at every press who gets the file. */
   pdfHref: string;
   problem: PdfProblem | null;
 }) {
-  const words = REPORT_TEXT[report.language];
+  // Around the report too: its own language, whatever the rest of the page speaks.
+  const words = TEXTS[report.language].report;
   const head = REPORT_HEAD_WORDS[report.language];
-  const trouble = problem && words.pdfProblems[problem];
+
   const backLink = (
     <a
       href={back.href}
@@ -37,26 +39,19 @@ export function ReportPage({
     </a>
   );
   return (
-    <OrderFrame simulated={simulated} {...(strip ? { strip } : {})}>
-      <div lang={report.language} className="report flex min-w-0 flex-col gap-6">
+    <Frame strip={strip}>
+      <div lang={report.language} className="report flex min-w-0 flex-col gap-7">
         {backLink}
         <div className="flex flex-col gap-3 wrap-break-word">
-          <h1 className="text-2xl font-semibold md:text-[28px]">{report.title}</h1>
-          <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
-            {subjectLines(subject, report.language).map(([name, value]) => (
-              <div key={name} className="contents">
-                <dt className="text-muted-foreground max-sm:mt-1">{name}</dt>
-                <dd className="font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <h1 className="type-title">{report.title}</h1>
+          <Facts rows={subjectLines(subject, report.language)} />
           {report.mode === "simulated" ? <Notice title={head.madeUp} /> : null}
           <p>{report.opening}</p>
         </div>
         <div className="flex flex-col gap-3 print:hidden">
-          {trouble ? (
-            <Notice type="warning" role="alert" title={trouble.title}>
-              {trouble.body}
+          {problem ? (
+            <Notice type="warning" role="alert" title={words[`${problem}Title`]}>
+              {words[`${problem}Body`]}
             </Notice>
           ) : null}
           <div className="flex flex-wrap gap-3">
@@ -70,12 +65,13 @@ export function ReportPage({
           </div>
           {pdf ? (
             <p id="about-pdf" className="text-muted-foreground">
-              {words.aboutPdf(pdf.pages, fileSize(pdf.sizeBytes))} {words.keepSafe}
+              {fill(words.aboutPdf, { pages: pdf.pages, size: fileSize(pdf.sizeBytes) })}{" "}
+              {words.keepSafe}
             </p>
           ) : null}
         </div>
         <nav aria-label={head.contents} className="print:hidden">
-          <h2 className="text-lg font-semibold">{head.contents}</h2>
+          <h2 className="type-section">{head.contents}</h2>
           <ol className="mt-1 border-t border-border">
             {report.chapters.map((chapter) => (
               <li key={chapter.key} className="border-b border-border">
@@ -89,9 +85,12 @@ export function ReportPage({
             ))}
           </ol>
         </nav>
-        <ReportBody view={report} />
+        <ReportBody
+          view={report}
+          chart={chart ? { drawing: chart, words: PDF_WORDS[report.language] } : null}
+        />
         {backLink}
       </div>
-    </OrderFrame>
+    </Frame>
   );
 }

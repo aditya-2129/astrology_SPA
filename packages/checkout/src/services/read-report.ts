@@ -6,6 +6,7 @@
 import {
   DownloadFile,
   PDF_DOWNLOAD_LIMIT,
+  chartDrawing,
   isAppError,
   personalEndDate,
   reportView,
@@ -47,6 +48,7 @@ export async function customerReport(
     orderNumber: order.orderNumber,
     subject: await readBirthForReport(deps, order),
     report: reportView(report),
+    chart: chartDrawing(report),
     pdf: pdf && { pages: Number(pdf.pageCount), sizeBytes: Number(pdf.sizeBytes) },
   };
 }

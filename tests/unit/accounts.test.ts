@@ -2,11 +2,12 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  ACCOUNT_NOTICE,
+  ACCOUNT_NOTICES,
   qrGrid,
   readAccountSettings,
   resolveAccountRuntime,
 } from "@arthaveda/accounts";
+import { messageText } from "../../packages/accounts/src/services/challenge.ts";
 import {
   browserLabel,
   cleanRecoveryCode,
@@ -89,15 +90,29 @@ describe("QR code", () => {
     const bits = grid.map((row) => row.map((d) => (d ? "1" : "0")).join("")).join("");
     expect(createHash("sha256").update(bits).digest("hex").slice(0, 16)).toBe(expected);
   });
+  it.each(["en", "hi"] as const)("a camera can read the one for the message (%s)", (language) => {
+    const code = "ABCD-EFGH-JKLM";
+    for (const purpose of ["sign_in", "change_number"] as const) {
+      const message = messageText(purpose, code, language);
+      expect(message).toContain(code);
+      const link = `https://wa.me/919999999999?text=${encodeURIComponent(message)}`;
+      // More squares than this get too small on a screen.
+      expect(qrGrid(link).length).toBeLessThanOrEqual(85);
+    }
+  });
   it("refuses a text that is too long", () => {
     expect(() => qrGrid("x".repeat(900))).toThrow(RangeError);
   });
 });
 
 it("never changes a released notice", () => {
-  expect(ACCOUNT_NOTICE.version).toBe("account-notice.v1");
-  expect(digestCanonical(ACCOUNT_NOTICE)).toMatchInlineSnapshot(
+  expect(ACCOUNT_NOTICES.en.version).toBe("account-notice.v1");
+  expect(digestCanonical(ACCOUNT_NOTICES.en)).toMatchInlineSnapshot(
     `"ca2cd41b0f16c94ffea0091a39ecfefa112cdb4184104fc4fe145e32bd9e58ec"`,
+  );
+  expect(ACCOUNT_NOTICES.hi.version).toBe("account-notice.hi.v1");
+  expect(digestCanonical(ACCOUNT_NOTICES.hi)).toMatchInlineSnapshot(
+    `"98fd3c0351b4f393b440b8a49cc9e532df8503aa2559d092a88537fb930ca24b"`,
   );
 });
 

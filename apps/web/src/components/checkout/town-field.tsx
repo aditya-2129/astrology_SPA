@@ -6,9 +6,14 @@
  */
 import { useRef, useState } from "react";
 import type { PlacesResult, TownMatch } from "@arthaveda/checkout/contract";
-import { Button, Check, FieldError, inputClass } from "@/components/admin/ui";
-import { orderFetch } from "@/lib/checkout-client";
-import { problemText } from "@/lib/checkout-text";
+import { Rich, useSite } from "@/components/site/texts";
+import { Button } from "@/components/ui/button";
+import { Check, FieldError, inputClass } from "@/components/ui/field";
+import { orderFetch, type OrderProblem } from "@/lib/checkout-client";
+import { fill } from "@/lib/fill";
+import { orderProblem } from "@/lib/page-text";
+
+type Outcome = null | "short" | number | OrderProblem;
 
 export function TownField({
   id,
@@ -23,9 +28,11 @@ export function TownField({
   error: string | undefined;
   onChoose: (town: TownMatch | null) => void;
 }) {
+  const { t } = useSite();
   const [text, setText] = useState(town?.label ?? "");
   const [towns, setTowns] = useState<readonly TownMatch[]>(town ? [town] : []);
-  const [message, setMessage] = useState("");
+  /** What happened, not its words, so that it follows a change of language. */
+  const [outcome, setOutcome] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
   /** Only the answer to the newest search counts. */
   const search = useRef(0);
@@ -35,31 +42,38 @@ export function TownField({
     const query = text.trim();
     onChoose(null);
     setTowns([]);
-    if (query.length < 2) return setMessage("Type at least two letters.");
+    if (query.length < 2) return setOutcome("short");
     const number = (search.current += 1);
     setBusy(true);
-    setMessage("");
+    setOutcome(null);
     const answer = await orderFetch<PlacesResult>("checkout/places", { query });
     setBusy(false);
     if (number !== search.current) return;
     if (!answer.ok) {
       const code = answer.code === "unknown_outcome" ? "unavailable" : answer.code;
-      return setMessage(problemText({ ...answer, code }).join(". "));
+      return setOutcome({ ...answer, code });
     }
-    const count = answer.data.towns.length;
     setTowns(answer.data.towns);
-    setMessage(
-      count === 0
-        ? "We found no town with this name. Try another spelling or the nearest larger town."
-        : `${count} ${count === 1 ? "place" : "places"} found. Choose the right one.`,
-    );
+    setOutcome(answer.data.towns.length);
   }
+  const message =
+    outcome === null
+      ? ""
+      : outcome === "short"
+        ? t.town.tooShort
+        : typeof outcome === "object"
+          ? orderProblem(t, outcome, "open").join(". ")
+          : outcome === 0
+            ? t.town.none
+            : outcome === 1
+              ? t.town.foundOne
+              : fill(t.town.found, { n: outcome });
 
   const described = [`${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className="font-semibold">
-        Place of birth
+        {t.town.label}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -76,7 +90,7 @@ export function TownField({
             search.current += 1;
             setText(event.target.value);
             setTowns([]);
-            setMessage("");
+            setOutcome(null);
             onChoose(null);
           }}
           onKeyDown={(event) => {
@@ -91,14 +105,14 @@ export function TownField({
           className="shrink-0"
           disabled={!ready}
           busy={busy}
-          busyText="Looking…"
+          busyText={t.town.finding}
           onClick={() => void find()}
         >
-          Find town
+          {t.town.find}
         </Button>
       </div>
-      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-        Town or city, for example Nashik.
+      <p id={`${id}-hint`} className="type-small text-muted-foreground">
+        {t.town.hint}
       </p>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
       <p role="status" className="empty:hidden">
@@ -106,7 +120,7 @@ export function TownField({
       </p>
       {towns.length > 0 ? (
         <fieldset className="mt-1 flex min-w-0 flex-col rounded-lg border border-border px-3 pb-2">
-          <legend className="px-1 font-semibold">Choose the right place</legend>
+          <legend className="px-1 font-semibold">{t.town.choose}</legend>
           {towns.map((match) => (
             <Check
               key={match.id}
@@ -118,17 +132,22 @@ export function TownField({
               onChange={() => onChoose(match)}
             />
           ))}
-          <p className="text-sm text-muted-foreground">
-            Not here? Choose the nearest larger town. Town list:{" "}
-            <a
-              href="https://www.geonames.org/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-4"
-            >
-              GeoNames
-            </a>
-            , CC BY 4.0, shortened by us.
+          <p className="type-small text-muted-foreground">
+            <Rich
+              text={t.town.source}
+              values={{
+                link: (
+                  <a
+                    href="https://www.geonames.org/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    GeoNames
+                  </a>
+                ),
+              }}
+            />
           </p>
         </fieldset>
       ) : null}

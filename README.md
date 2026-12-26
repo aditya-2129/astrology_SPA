@@ -22,7 +22,8 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 | 10    | Free AI: a workshop to check our own texts       | Built and tried with free requests. Off for reports ⁷        |
 | 11    | The complete Dhan Yog report, saved and reviewed | Done with made-up data. Not published ⁸                      |
 | 12    | The report as a private PDF                      | Done with made-up data. Not deployed ⁹                       |
-| 13–21 | Website, delivery and more                       | Not started. Each needs approval                             |
+| 13    | One look for the website, in English and Hindi   | Done with made-up data. Hindi read by AI only ¹⁰             |
+| 14–21 | Start page, delivery and more                    | Not started. Each needs approval                             |
 | 22    | Payments                                         | Locked                                                       |
 
 ¹ One follow-up reading of hosting usage is still due. See [owner actions](docs/owner-actions.md).
@@ -43,12 +44,15 @@ ArthaVeda is a mobile-first website, in development, for selling personalised as
 
 ⁹ The program that makes the PDF ran on Appwrite's own Linux in a temporary test, with the same result as here. The two Functions there are not updated. Bengali, Telugu, Punjabi and Tamil do not pass our check yet. See [what is not proven](docs/phase-12/verification.md#not-proven).
 
+¹⁰ Tested on this computer and on GitHub, in one browser type. No person has read the new Hindi, and both notices are drafts. See [what is not proven](docs/phase-13/verification.md#not-proven).
+
 The [roadmap](ROADMAP.md) holds every checklist, exit check and piece of evidence.
 
 ### What works today
 
 - **Admin area** at `/admin`: overview, settings, releases, content, reports, feature controls, languages, providers, members, activity and account pages. It works at phone and desktop widths.
 - **Sign-in** with email, password and an authenticator app, plus one-use recovery codes. Six roles are enforced on the server.
+- **One look, two languages**: the customer pages share a logo, header, footer and parts, and visitors switch between English and Hindi on every page where nothing would be lost. Fonts and icons are our own files.
 - **Guest checkout**: a person orders for themselves or for family without an account, code or required email. A private page shows the order in the same browser, where they can cancel it and delete their details. It is off by default.
 - **Customer sign-in**, optional and off by default: the customer sends us a WhatsApp message with a one-time code. A recovery code protects the account when a number changes hands. Guest orders can be added one by one.
 - **Configuration engine**: settings are drafted, reviewed, published and rolled back, and an order keeps the settings it was made with.
@@ -158,20 +162,20 @@ flowchart LR
   DB --> Store[("In memory, or Appwrite")]
 ```
 
-| Folder                                               | Contents                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [`apps/web`](apps/web)                               | Next.js site: placeholder home page, order form, order page, sign-in, admin screens and endpoints |
-| [`packages/core`](packages/core)                     | Shared rules: configuration, roles, audit codes, retries, redaction                               |
-| [`packages/database`](packages/database)             | Table definitions, access rules, repositories and Appwrite adapters                               |
-| [`packages/admin`](packages/admin)                   | Admin server logic and the made-up account simulator                                              |
-| [`packages/checkout`](packages/checkout)             | Guest order server logic, encryption and private order access                                     |
-| [`packages/accounts`](packages/accounts)             | Customer sign-in, sessions, recovery and the made-up WhatsApp simulator                           |
-| [`packages/astrology`](packages/astrology)           | Allowed AstrologyAPI operations, answer checks, budgets and simulated answers                     |
-| [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                                                          |
-| [`functions`](functions)                             | Report and delivery Functions                                                                     |
-| [`content`](content)                                 | Starting configuration, rules, texts and report definition, with no secrets                       |
-| [`scripts`](scripts)                                 | Demo, simulator, packaging and hosted check tools                                                 |
-| [`tests`](tests)                                     | Unit, integration, build and browser tests                                                        |
+| Folder                                               | Contents                                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web)                               | Next.js site: placeholder start page, order form, order page, sign-in, admin screens and endpoints |
+| [`packages/core`](packages/core)                     | Shared rules: configuration, roles, audit codes, retries, redaction                                |
+| [`packages/database`](packages/database)             | Table definitions, access rules, repositories and Appwrite adapters                                |
+| [`packages/admin`](packages/admin)                   | Admin server logic and the made-up account simulator                                               |
+| [`packages/checkout`](packages/checkout)             | Guest order server logic, encryption and private order access                                      |
+| [`packages/accounts`](packages/accounts)             | Customer sign-in, sessions, recovery and the made-up WhatsApp simulator                            |
+| [`packages/astrology`](packages/astrology)           | Allowed AstrologyAPI operations, answer checks, budgets and simulated answers                      |
+| [`infrastructure/appwrite`](infrastructure/appwrite) | Migrations and the operator command line                                                           |
+| [`functions`](functions)                             | Report and delivery Functions                                                                      |
+| [`content`](content)                                 | Starting configuration, rules, texts and report definition, with no secrets                        |
+| [`scripts`](scripts)                                 | Demo, simulator, packaging and hosted check tools                                                  |
+| [`tests`](tests)                                     | Unit, integration, build and browser tests                                                         |
 
 It is one npm workspace with one lockfile. Main tools: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Appwrite, Vitest and Playwright.
 

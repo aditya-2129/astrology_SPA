@@ -11,6 +11,8 @@ import {
   codeFrom,
   networkOf,
   numberEnding,
+  pageLanguage,
+  type PageLanguage,
   type AttemptLimit,
 } from "@arthaveda/core";
 import {
@@ -109,12 +111,33 @@ export async function failSignin(
   }
 }
 
-const FIRST_LINE: Record<SignInPurpose, string> = {
-  sign_in: "Sign me in to ArthaVeda.",
-  change_number: "Use this number for my ArthaVeda account.",
+/**
+ * The customer sends it, so it is in the language they read. Only the code in it counts. Hindi is
+ * short on purpose: in a link each of its letters takes nine places, and a QR code has few.
+ */
+const MESSAGE: Record<
+  PageLanguage,
+  Record<SignInPurpose, string> & { readonly code: string; readonly warning: string }
+> = {
+  en: {
+    sign_in: "Sign me in to ArthaVeda.",
+    change_number: "Use this number for my ArthaVeda account.",
+    code: "My code:",
+    warning:
+      "Only send this if you are signing in yourself right now. If someone sent you this text, delete it.",
+  },
+  hi: {
+    sign_in: "ArthaVeda में साइन इन।",
+    change_number: "ArthaVeda अकाउंट का नया नंबर।",
+    code: "मेरा कोड:",
+    // English as well: whoever starts the sign-in chooses the language, not who gets the text.
+    warning: "खुद साइन इन न कर रहे हों, तो डिलीट करें। Not signing in yourself? Delete this.",
+  },
 };
-export const messageText = (purpose: SignInPurpose, code: string) =>
-  `${FIRST_LINE[purpose]} My code: ${code}\nOnly send this if you are signing in yourself right now. If someone sent you this text, delete it.`;
+export function messageText(purpose: SignInPurpose, code: string, language: PageLanguage) {
+  const words = MESSAGE[language];
+  return `${words[purpose]} ${words.code} ${code}\n${words.warning}`;
+}
 
 export async function startSignin(
   runtime: AccountRuntime,
@@ -159,10 +182,14 @@ export async function startSignin(
   const rowId = challengeRowId(codeDigest(runtime, cookie.code));
   await signinStore(runtime).commit([{ kind: "create", table: "signin_challenges", rowId, data }]);
   setCookie(signinCookie(runtime, cookie));
-  return viewOf(runtime, { cookie, row: { $id: rowId, ...data } });
+  return viewOf(runtime, { cookie, row: { $id: rowId, ...data } }, pageLanguage(headers));
 }
 
-export function viewOf(runtime: AccountRuntime, signin: OpenSignin | null): SignInView {
+export function viewOf(
+  runtime: AccountRuntime,
+  signin: OpenSignin | null,
+  language: PageLanguage,
+): SignInView {
   if (!signin) return { step: "number" };
   const { cookie, row } = signin;
   const { purpose } = cookie;
@@ -176,7 +203,7 @@ export function viewOf(runtime: AccountRuntime, signin: OpenSignin | null): Sign
   const endsAt = new Date(String(row.expiresAt)).toISOString();
   // Also when it was used: the answer may have been lost, and pressing again repeats it.
   if (row.status !== "waiting") return { step: "confirm", purpose, ending, endsAt };
-  const message = messageText(purpose, cookie.code);
+  const message = messageText(purpose, cookie.code, language);
   const { number } = runtime.whatsapp;
   const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   const simulated = runtime.checkout.mode === "simulated";
@@ -197,7 +224,7 @@ export async function signinStatus(
   runtime: AccountRuntime,
   headers: Headers,
 ): Promise<SignInStatus> {
-  const view = viewOf(runtime, await currentSignin(runtime, headers));
+  const view = viewOf(runtime, await currentSignin(runtime, headers), pageLanguage(headers));
   if (view.step === "number") return { state: "none" };
   if (view.step === "stopped") return { state: "stopped", reason: view.reason };
   return { state: view.step === "send" ? "waiting" : "verified" };

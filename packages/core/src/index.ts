@@ -69,6 +69,7 @@ export * from "./admin/limits.ts";
 export * from "./admin/audit.ts";
 export * from "./sealing.ts";
 export * from "./http.ts";
+export * from "./page-language.ts";
 export * from "./customers/phone.ts";
 export * from "./customers/birth.ts";
 export * from "./customers/clock.ts";

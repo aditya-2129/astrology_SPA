@@ -1,5 +1,5 @@
 /** What can be ordered now. Every page and every order asks again. */
-import { AppError } from "@arthaveda/core";
+import { AppError, type PageLanguage } from "@arthaveda/core";
 import {
   ORDER_REFUSALS,
   createConfigurationReader,
@@ -10,12 +10,16 @@ import {
 } from "@arthaveda/database";
 import type { Offer } from "../contract.ts";
 import { CheckoutError } from "../errors.ts";
-import { ORDER_NOTICE } from "../notice.ts";
+import { ORDER_NOTICES } from "../notice.ts";
 import { checkoutStore, type CheckoutRuntime } from "../runtime.ts";
 
 /** Working names. Product texts come with Phase 14. */
-const PRODUCT_NAMES: Record<string, string> = { birth_report: "Birth report" };
-export const productName = (row: Row | null) => PRODUCT_NAMES[String(row?.kind)] ?? "Report";
+const PRODUCT_NAMES: Record<PageLanguage, { [kind: string]: string; other: string }> = {
+  en: { birth_report: "Birth report", other: "Report" },
+  hi: { birth_report: "जन्म कुंडली रिपोर्ट", other: "रिपोर्ट" },
+};
+export const productName = (row: Row | null, language: PageLanguage) =>
+  PRODUCT_NAMES[language][String(row?.kind)] ?? PRODUCT_NAMES[language].other;
 
 export const languageName = (row: Row | null, code: string) => {
   if (!row) return code;
@@ -65,7 +69,11 @@ export function readOncePerAnswer(store: RowStore): RowStore {
 export const contentOnce = (runtime: CheckoutRuntime) =>
   readOncePerAnswer(scopedStore(runtime.store, "content_reader"));
 
-export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise<Offer> {
+export async function loadOffer(
+  runtime: CheckoutRuntime,
+  slug: string,
+  language: PageLanguage,
+): Promise<Offer> {
   const store = readOncePerAnswer(checkoutStore(runtime));
   const product = await findProduct(runtime, slug);
   const reader = createConfigurationReader({ store });
@@ -87,10 +95,10 @@ export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise
       emailOffered = offersEmail(values);
       languages.push({ code, name: languageName(await languageRow(runtime, code), code) });
     } catch (error) {
-      const language =
+      const isLanguage =
         error instanceof AppError &&
         (error.message === ORDER_REFUSALS.language || error.detailCode === "language_missing");
-      if (!language) {
+      if (!isLanguage) {
         refusal = error;
         break;
       }
@@ -99,11 +107,11 @@ export async function loadOffer(runtime: CheckoutRuntime, slug: string): Promise
   if (languages.length === 0) throw refusal;
   return {
     slug,
-    productName: productName(product),
+    productName: productName(product, language),
     languages,
     emailOffered,
     time,
-    notice: ORDER_NOTICE,
+    notice: ORDER_NOTICES[language],
     simulated: runtime.mode === "simulated",
   };
 }

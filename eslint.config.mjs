@@ -19,4 +19,11 @@ export default defineConfig([
   ...next,
   ...ts,
   { settings: { next: { rootDir: "apps/web/" } } },
+  {
+    // Links between customer pages load the page anew on purpose: the server decides each time what
+    // this browser may see, and nothing about a person is fetched before someone asks for it.
+    files: ["apps/web/src/**"],
+    ignores: ["apps/web/src/**/admin/**"],
+    rules: { "@next/next/no-html-link-for-pages": "off" },
+  },
 ]);

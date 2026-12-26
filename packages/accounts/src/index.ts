@@ -1,6 +1,6 @@
 export * from "./contract.ts";
 export { AccountError } from "./errors.ts";
-export { ACCOUNT_NOTICE } from "./notice.ts";
+export { ACCOUNT_NOTICES, accountNotice } from "./notice.ts";
 export { readAccountSettings, resolveAccountRuntime } from "./environment.ts";
 export { handleAccount } from "./handler.ts";
 export { handleWhatsApp } from "./webhook.ts";
